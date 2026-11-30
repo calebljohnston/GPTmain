@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Command four soldiers in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -1804,6 +1804,33 @@ dialog::backdrop {
   }
 }
 
+
+.firstpatrol,.coach {display:flex;align-items:center;justify-content:space-between;gap:12px;background:#30392a;border:1px solid #687455;border-left:3px solid #d1b46f;padding:12px 14px;}
+.firstpatrol {margin:10px 0 18px;}
+.coach {border-width:0 0 1px 3px;}
+.firstpatrol :is(small,strong,span),.coach :is(small,strong){display:block;}
+.firstpatrol small,.coach small,.intentpanel h3 small {color:#e5c680;font:700 10px var(--mono);letter-spacing:.08em;}
+.firstpatrol strong,.coach strong {color:#fff0c9;font-size:18px;margin:3px 0;}
+.firstpatrol span,.coach p,.intentline,.intentpanel details p{font-size:14px;line-height:1.35;color:#e1dece;margin:4px 0;}
+.coachbuttons{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.intentpanel{border-top:1px solid #545946;margin:10px 0 4px;padding:9px 0 0;}
+.intentpanel h3 {font-size:15px;margin:0 0 6px;color:#ece0c5;}
+.intentpanel h3 small{margin-left:5px;font-size:9px;}
+.intentline{display:flex;align-items:flex-start;gap:6px;}
+.intentline svg{flex:0 0 auto;margin-top:2px;color:#deac77;}
+.intentpanel details summary {font:600 13px var(--mono);cursor:pointer;padding:10px 0;color:#d7d4c0;}
+#playback:not([hidden]){width:max-content;max-width:min(94vw,540px);white-space:normal;}
+#playback span {line-height:1.3;}
+@media(max-width:700px){
+ .firstpatrol,.coach{display:block;padding:9px 11px;}
+ .firstpatrol .primary{margin-top:8px;}
+ .coach strong{font-size:16px;}
+ .coach p{margin:3px 0 5px;}
+ .coachbuttons .plainbtn{margin-left:auto;}
+ .coachbuttons button {min-height:44px;}
+ .intentline{line-height:1.4;}
+}
+.orderpreview .afterorder {color:#e8cb92;font-size:13px;}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -1824,6 +1851,8 @@ const RULES = Object.freeze({
   defenseTurns: 3,
   pressureWindow: 2,
   woundedAt: 2,
+  pinRecovery: 2,
+  markRange: 5,
   firstAid: 2
 });
 const ROLES = {
@@ -1861,7 +1890,7 @@ const ROLES = {
   },
   sentry: {
     label: 'Sentry',
-    move: 0,
+    move: 1,
     range: 4,
     damage: 2,
     hp: 3,
@@ -1872,15 +1901,15 @@ const ROLES = {
     move: 2,
     range: 3,
     damage: 2,
-    hp: 3,
+    hp: 4,
     icon: 'boot'
   },
   gunner: {
     label: 'Gunner',
-    move: 0,
+    move: 1,
     range: 5,
     damage: 3,
-    hp: 4,
+    hp: 5,
     icon: 'target'
   }
 };
@@ -1919,7 +1948,7 @@ const PLACES = {
     code: '02',
     art: 'ridge',
     desc: 'The old signal post overlooks the eastern approach. Send a runner to its radio to mark a forward starting line.',
-    benefit: 'Deploy one row closer at Greywatch Battery.',
+    benefit: 'Recruit Shaw, a field medic, and unlock forward deployment.',
     intent: 'Reach the radio'
   },
   depot: {
@@ -1931,7 +1960,7 @@ const PLACES = {
     code: '03',
     art: 'depot',
     desc: 'Stores are stacked in a railway shed. Pick up the marked crate and carry it back to the blue extraction line.',
-    benefit: 'Extract four supplies from a one-time cache.',
+    benefit: 'Recover four supplies and recruit Ellis, a sapper with smoke.',
     intent: 'Extract the cache'
   },
   battery: {
@@ -1942,7 +1971,7 @@ const PLACES = {
     type: 'Fortified battery',
     code: '04',
     art: 'battery',
-    desc: 'The battery controls the eastern end of the valley. Take its command post and hold the radio through one enemy phase.',
+    desc: 'The battery controls the eastern end of the valley. Occupy its flag through one enemy phase or clear its defenders.',
     benefit: 'Ends the counterattack and wins the campaign.',
     intent: 'Capture the battery'
   }
@@ -1957,7 +1986,7 @@ const PATTERNS = {
 const SCENARIOS = {
   road: {
     goal: [3, 2],
-    foes: [['sentry', 4, 1], ['patrol', 6, 3]]
+    foes: [['sentry', 3, 1], ['patrol', 4, 4]]
   },
   depot: {
     goal: [5, 2],
@@ -2040,16 +2069,8 @@ function newCampaign(seed = 1944, difficulty = 'regular') {
     day: 1,
     supply: R.startingSupply,
     sites,
-    roster: INITIAL.map(([id, first, name, role]) => ({
-      id,
-      first,
-      name,
-      role,
-      status: 'ready',
-      recoverAt: 0,
-      service: 0,
-      missingAt: null
-    })),
+    muster: 1,
+    roster: [person('mercer')],
     pressure: null,
     pressureUsed: false,
     won: false,
@@ -2061,6 +2082,21 @@ function newCampaign(seed = 1944, difficulty = 'regular') {
       text: 'Westmere Camp established. First objective: Alder Crossing.'
     }]
   };
+}
+function person(id) {
+  const [, first, name, role] = INITIAL.find(entry => entry[0] === id);
+  return {id, first, name, role, status: 'ready', recoverAt: 0, service: 0, missingAt: null};
+}
+function enlist(s, id) {
+  if (s.roster.some(u => u.id === id)) return null;
+  const recruit = person(id);
+  s.roster.push(recruit);
+  s.muster = Math.min(R.squadCap, (s.muster ?? R.squadCap) + 1);
+  log(s, recruit.first + ' ' + recruit.name + ' joined the squad.');
+  return recruit;
+}
+function firstPatrol(s) {
+  return !s.sites.road.held && !s.pressureUsed && s.muster === 1;
 }
 function ready(s) {
   return s.roster.filter(u => u.status === 'ready');
@@ -2100,9 +2136,10 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
   s.supply -= extra ? R.bonusSmokePrice : 0;
   site.visits++;
   s.serial++;
-  const startRow = defend ? 4 : forward ? 6 : 7;
+  const opening = id === 'road' && firstPatrol(s);
+  const startRow = opening ? 6 : defend ? 4 : forward ? 6 : 7;
   const spawn = i => {
-    const base = gridId([2, 4, 1, 6][i], startRow);
+    const base = gridId(opening ? (site.goal % 8 === 4 ? 6 : 1) : [2, 4, 1, 6][i], startRow);
     return base;
   };
   const units = ids.map((key, i) => {
@@ -2134,6 +2171,8 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
     id,
     defend,
     forward,
+    opening,
+    phaseSummary: [],
     turn: 1,
     units,
     smoke: [],
@@ -2155,12 +2194,13 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
       ...u,
       p
     }).ok));
-    u.p = defend ? candidates[0] : sheltered ?? line[0];
+    u.p = defend || opening ? candidates[0] : sheltered ?? line[0];
     taken.add(u.p);
   }
   s.report = null;
   refresh(s);
   log(s, (defend ? 'Defending ' : 'Dispatched to ') + PLACES[id].name + '.');
+  resolveGround(s);
   return s;
 }
 const friends = b => b.units.filter(u => u.side === 'ally' && u.hp > 0);
@@ -2216,13 +2256,13 @@ function line(a, b) {
   }
   return [...new Set(points)];
 }
-function shot(s, attacker, target) {
+function shot(s, attacker, target, range = ROLES[attacker.role].range) {
   const b = s.battle,
     t = s.sites[b.id].terrain,
     role = ROLES[attacker.role];
-  if (distance(attacker.p, target.p) > role.range) return {
+  if (distance(attacker.p, target.p) > range) return {
     ok: false,
-    why: 'Outside range ' + role.range
+    why: 'Outside range ' + range
   };
   const path = line(attacker.p, target.p);
   if (path.some(p => t[p] === 'T')) return {
@@ -2254,10 +2294,12 @@ function exposure(s, u, p) {
 }
 function goalText(s) {
   const b = s.battle;
-  if (b.defend) return 'Hold within one tile of the crossing at the end of enemy phase ' + R.defenseTurns + '.';
-  if (b.id === 'depot') return b.carrier ? 'Bring the carrier to row 1, then extract.' : 'Pick up the crate and extract it at row 1.';
-  if (b.id === 'ridge') return 'Reach the radio and use Secure to mark the forward approach.';
-  return b.armed ? 'Keep the signaler standing through the enemy phase.' : 'Stand on the flag, secure it, then hold through one enemy phase.';
+  if (b.defend) return 'Hold near the flag through phase ' + R.defenseTurns + ', or clear the attackers.';
+  if (b.id === 'depot') return b.carrier ? 'Bring the cache carrier to row 1, or clear the defenders.' : 'Reach the crate and carry it to row 1, or clear the depot.';
+  if (b.id === 'ridge') return 'Reach the radio flag or clear its defenders.';
+  const blockers = enemies(b).filter(e => distance(e.p, s.sites[b.id].goal) <= 1 && !e.pinned);
+  if (b.armed && blockers.length) return 'Flag contested by ' + blockers.map(e=>e.name).join(' and ') + '. Pin or clear adjacent defenders.';
+  return b.armed ? 'Flag occupied. Keep its holder standing through this enemy phase.' : 'Occupy the flag through one enemy phase, or clear the defenders.';
 }
 function preview(s, id, type, target) {
   const b = s.battle,
@@ -2295,17 +2337,25 @@ function preview(s, id, type, target) {
       detail: path.length - 1 + ' tile' + (path.length === 2 ? '' : 's') + ' · ' + cover + ' · ' + (threats.length ? threats.length + ' current enemy firing line' + (threats.length === 1 ? '' : 's') : 'Outside current enemy fire')
     };
   }
-  if (type === 'shoot') {
-    if (!at || at.side !== 'enemy') return fail('Choose a visible defender.');
-    const result = shot(s, u, at);
+  if (['shoot', 'pin', 'mark'].includes(type)) {
+    if (!at || at.side !== 'enemy') return fail('Choose a defender.');
+    if (type === 'mark' && u.role !== 'scout') return fail('Scouts can mark targets.');
+    if (type === 'pin' && u.role !== 'rifle') return fail('Riflemen can pin targets.');
+    const result = shot(s, u, at, type === 'mark' ? R.markRange : undefined);
     if (!result.ok) return fail(result.why);
-    return {
-      ...base,
-      ...result,
-      label: 'Fire at ' + at.name,
-      detail: result.damage + ' guaranteed damage · ' + (result.covered ? 'cover absorbs 1' : 'exposed target') + ' · ends actions',
-      ends: true
-    };
+    if (type === 'mark') {
+      if (at.markedBy) return fail('Already marked this turn.');
+      return {...base, label:'Mark ' + at.name, detail:'Another soldier’s next Fire deals +1 damage this turn. Bell keeps her remaining AP.'};
+    }
+    if (type === 'pin') {
+      if ((u.pinReady ?? 0) > b.turn) return fail('Pin is ready on turn ' + u.pinReady + '.');
+      if (at.pinned) return fail('Already pinned this phase.');
+      return {...base, label:'Pin ' + at.name, damage:1, ends:true, detail:'1 damage · cancels its next order · ends actions. Pin recharges after one turn.'};
+    }
+    const bonus = at.markedBy && at.markedBy !== id ? 1 : 0;
+    return {...base, ...result, damage:result.damage + bonus, ends:true,
+      label:'Fire at ' + at.name, detail:(result.damage + bonus) + ' damage · ' +
+      (bonus ? 'includes +1 from Mark · ' : '') + (result.covered ? 'cover absorbs 1' : 'exposed target') + ' · ends actions'};
   }
   if (type === 'smoke') {
     if (!u.smoke) return fail('No smoke remaining.');
@@ -2322,29 +2372,6 @@ function preview(s, id, type, target) {
       ...base,
       label: 'Treat ' + at.name,
       detail: 'Restore ' + Math.min(R.firstAid, R.soldierHealth - at.hp) + ' health · one dressing.'
-    };
-  }
-  if (type === 'interact') {
-    if (b.defend) return fail('Hold within one tile of the flag at the end of phase ' + R.defenseTurns + '.');
-    if (b.id === 'depot') {
-      if (!b.carrier && u.p === b.crate) return {
-        ...base,
-        label: 'Lift cache',
-        detail: 'Carry the crate to the blue extraction line.'
-      };
-      if (b.carrier === u.id && u.p >> 3 === 7) return {
-        ...base,
-        label: 'Extract cache',
-        detail: 'Secure the depot and recover ' + site.cache + ' supplies.'
-      };
-      return fail(b.carrier ? 'The carrier must reach row 1.' : 'Stand on the crate to pick it up.');
-    }
-    if (u.p !== site.goal) return fail('Stand on the flag to secure it.');
-    if (b.armed) return fail('Signal active. Hold through the enemy phase.');
-    return {
-      ...base,
-      label: b.id === 'ridge' ? 'Mark approach' : 'Secure position',
-      detail: b.id === 'ridge' ? 'Opens the forward deployment line.' : 'Hold this tile through one enemy phase.'
     };
   }
   return fail('Unknown order.');
@@ -2382,8 +2409,10 @@ function order(s, id, type, target) {
     u.p = target;
     if (b.armed === id) b.armed = null;
   }
-  if (type === 'shoot') {
+  if (type === 'shoot' || type === 'pin') {
     const v = unitAt(b, target);
+    if (type === 'pin') { v.pinned = true; u.pinReady = b.turn + R.pinRecovery; }
+    else if (v.markedBy !== id) delete v.markedBy;
     events.push({
       type,
       unit: id,
@@ -2392,6 +2421,10 @@ function order(s, id, type, target) {
       value: a.damage
     });
     hurt(s, v, a.damage);
+  }
+  if (type === 'mark') {
+    unitAt(b, target).markedBy = id;
+    events.push({type, unit:id, from:u.p, to:target});
   }
   if (type === 'smoke') {
     u.smoke--;
@@ -2415,16 +2448,7 @@ function order(s, id, type, target) {
     });
   }
   message(b, u.name + ' · ' + a.label + (type === 'shoot' ? ' · ' + a.damage + ' damage' : '') + '.');
-  if (type === 'interact') {
-    events.push({
-      type,
-      from: u.p,
-      to: u.p
-    });
-    if (b.id === 'depot') {
-      if (b.carrier === id) finish(s, 'win');else b.carrier = id;
-    } else if (b.id === 'ridge') finish(s, 'win');else b.armed = id;
-  }
+  resolveGround(s, u, events);
   return events;
 }
 function patrolSteps(s, targets) {
@@ -2441,52 +2465,109 @@ function patrolSteps(s, targets) {
   }
   return steps;
 }
+// Every route resolves the instant the contested part of the operation is over.
+function resolveGround(s, actor, events = []) {
+  const b = s.battle;
+  if (!b) return;
+  if (!enemies(b).length && friends(b).length) { finish(s, 'win', 'Area clear. The squad secured the ground.'); return; }
+  if (b.defend) return;
+  const goal = s.sites[b.id].goal;
+  if (b.id === 'depot') {
+    if (!b.carrier && actor?.p === b.crate) {
+      b.carrier = actor.id;
+      message(b, actor.name + ' picked up the cache.');
+      events.push({type:'interact', unit:actor.id, from:actor.p, to:actor.p});
+    }
+    const carrier = friends(b).find(u => u.id === b.carrier);
+    if (carrier && (carrier.p >> 3) === 7) finish(s, 'win', carrier.name + ' extracted the cache.');
+    return;
+  }
+  const holder = friends(b).find(u => u.p === goal);
+  if (holder && b.id === 'ridge') { finish(s, 'win', holder.name + ' reached the radio.'); return; }
+  b.armed = holder?.id ?? null;
+}
+function enemyOrder(s, e) {
+  const b = s.battle, goal = s.sites[b.id].goal;
+  const base = {unit:e.id, from:e.p};
+  if (e.pinned) return {...base, type:'wait', to:e.p, text:e.name + ' is pinned and loses its order.'};
+  if (Number.isInteger(e.aim)) {
+    const hit = shot(s, e, {p:e.aim});
+    const target = unitAt(b, e.aim);
+    const value = hit.ok && target?.side === 'ally' ? hit.damage : 0;
+    return {...base, type:'burst', to:e.aim, value, text:e.name + ' fires at ' + coords(e.aim) + (value ? ' · ' + target.name + ' takes ' + value + '.' : ' · no hit.')};
+  }
+  const visible = friends(b).map(u => ({u,hit:shot(s,e,u)})).filter(x => x.hit.ok);
+  visible.sort((a,c) => Number(c.u.id === b.armed) - Number(a.u.id === b.armed) || a.u.hp-c.u.hp || c.hit.damage-a.hit.damage || distance(e.p,a.u.p)-distance(e.p,c.u.p));
+  if (visible.length) {
+    const {u,hit} = visible[0];
+    if (e.role === 'gunner') return {...base, type:'aim', to:u.p, text:'Gunner sights ' + coords(u.p) + '. Move off the marked tile before its next shot.'};
+    return {...base, type:'shoot', to:u.p, value:hit.damage, text:e.name + ' fires on ' + u.name + ' · ' + hit.damage + ' damage.'};
+  }
+  const goals = b.defend && e.role === 'patrol' && e.p !== goal ? [goal] : friends(b).map(u => u.p);
+  const steps = patrolSteps(s, goals);
+  const score = p => steps[p] + .03 * distance(p, goal);
+  const options = [...reachable(s, e)].sort((a,c) => score(a[0])-score(c[0]) || a[0]-c[0]);
+  if (options.length && score(options[0][0]) < score(e.p)) {
+    const [to,path] = options[0];
+    return {...base, type:'move', to, path, text:e.name + ' advances ' + coords(e.p) + ' → ' + coords(to) + '.'};
+  }
+  return {...base, type:'wait', to:e.p, text:e.name + ' holds ' + coords(e.p) + ' · approach blocked.'};
+}
+function executeEnemy(s, e, a) {
+  const b = s.battle;
+  if (a.type === 'shoot' || a.type === 'burst') {
+    const target = unitAt(b, a.to);
+    if (target?.side === 'ally' && a.value) hurt(s, target, a.value);
+    delete e.aim;
+  }
+  if (a.type === 'aim') e.aim = a.to;
+  if (a.type === 'move') e.p = a.to;
+  if (e.pinned) { delete e.pinned; delete e.aim; }
+  delete e.markedBy;
+}
+function forecast(s) {
+  const next = clone(s), b = next.battle, actions = [];
+  for (const e of enemies(b)) {
+    if (!friends(b).length) break;
+    const a = enemyOrder(next, e);
+    actions.push(a);
+    executeEnemy(next, e, a);
+  }
+  return actions;
+}
+function arrival(s, events) {
+  const b = s.battle;
+  if (!b.opening || b.turn !== 1 || s.roster.some(p => p.id === 'bell')) return;
+  const p = enlist(s, 'bell');
+  const anchor = friends(b)[0].p;
+  const site = s.sites.road;
+  const choices = Array.from({length:64},(_,i)=>i).filter(t=>t!==site.goal && !unitAt(b,t) && !['~','T'].includes(site.terrain[t]));
+  choices.sort((a,c)=>distance(a,anchor)-distance(c,anchor) || (c>>3)-(a>>3) || a-c);
+  const tile=choices[0];
+  b.units.push({id:p.id, name:p.name, role:p.role, side:'ally', p:tile, hp:R.soldierHealth, ap:R.actionPoints, smoke:0, aid:0});
+  events.push({type:'join', unit:p.id, to:tile, from:tile, text:'Scout Bell joins at ' + coords(tile) + '. She can mark a target for Mercer.'});
+}
 function endTurn(s) {
   const b = s.battle;
   if (!b) throw Error('No battle in progress.');
-  const events = [],
-    goal = s.sites[b.id].goal;
+  const events = [], goal = s.sites[b.id].goal;
+  resolveGround(s);
+  if (!s.battle) return events;
+  const unableToContest = new Set(enemies(b).filter(e=>e.pinned).map(e=>e.id));
   for (const e of enemies(b)) {
-    const candidates = friends(b).map(u => ({
-      u,
-      hit: shot(s, e, u)
-    })).filter(x => x.hit.ok);
-    candidates.sort((a, c) => Number(c.u.id === b.armed) - Number(a.u.id === b.armed) || a.u.hp - c.u.hp || c.hit.damage - a.hit.damage || distance(e.p, a.u.p) - distance(e.p, c.u.p));
-    if (candidates.length) {
-      const {
-        u,
-        hit
-      } = candidates[0];
-      events.push({
-        type: 'shoot',
-        unit: e.id,
-        from: e.p,
-        to: u.p,
-        value: hit.damage
-      });
-      hurt(s, u, hit.damage);
-      message(b, e.name + ' hit ' + u.name + ' for ' + hit.damage + (hit.covered ? ' through cover.' : '.'));
-      continue;
-    }
-    if (e.role !== 'patrol' || !friends(b).length) continue;
-    const steps = patrolSteps(s, b.defend ? [goal] : friends(b).map(u => u.p));
-    const score = p => steps[p] + .03 * distance(p, goal);
-    const options = [...reachable(s, e)].sort((a, c) => score(a[0]) - score(c[0]) || a[0] - c[0]);
-    if (options.length && score(options[0][0]) < score(e.p)) {
-      events.push({
-        type: 'move',
-        unit: e.id,
-        path: options[0][1]
-      });
-      e.p = options[0][0];
-    }
+    if (!friends(b).length) break;
+    const a = enemyOrder(s, e);
+    executeEnemy(s, e, a);
+    events.push(a);
+    message(b, a.text);
   }
   b.smoke = [];
   if (!friends(b).length) {
     finish(s, 'loss');
     return events;
   }
-  if (b.armed && friends(b).some(u => u.id === b.armed && u.p === goal)) {
+  const contested = enemies(b).some(e => distance(e.p, goal) <= 1 && !unableToContest.has(e.id));
+  if (b.armed && !contested && friends(b).some(u => u.id === b.armed && u.p === goal)) {
     finish(s, 'win');
     return events;
   }
@@ -2494,6 +2575,8 @@ function endTurn(s) {
     finish(s, friends(b).some(u => distance(u.p, goal) <= 1) || !enemies(b).length ? 'win' : 'loss');
     return events;
   }
+  arrival(s, events);
+  b.phaseSummary = events.map(e => e.text);
   b.turn++;
   for (const u of friends(b)) u.ap = R.actionPoints;
   message(b, 'Turn ' + b.turn + ' · orders ready.');
@@ -2523,7 +2606,7 @@ function extractPlan(s) {
     status: u.hp > 0 ? u.hp <= R.woundedAt ? 'injured' : 'ready' : up.some(a => distance(a.p, u.p) <= 1) ? 'injured' : 'missing'
   }));
 }
-function finish(s, result) {
+function finish(s, result, reason = '') {
   const b = s.battle,
     site = s.sites[b.id],
     win = result === 'win',
@@ -2585,13 +2668,20 @@ function finish(s, result) {
       p.recoverAt = s.day + 1;
       lines.push(p.name + ' recovered from the position.');
     }
-  } else lines.unshift('Standing soldiers extracted. Remaining health and personal kit carry forward until a regroup or victory.');
+  } else if (result==='loss') lines.unshift('The operation was lost. Regroup at Westmere to field replacements.');
+  else lines.unshift('Standing soldiers extracted. Remaining health and personal kit carry forward until a regroup or victory.');
   if (!b.defend && !s.won) advancePressure(s, lines);
   if (win && b.id === 'road' && !b.defend && !s.pressureUsed) {
     s.pressureUsed = true;
     s.pressure = R.pressureWindow;
     lines.push('A patrol is leaving Greywatch. Defend the crossing or capture the battery within two more operations.');
   }
+  if (win && !b.defend) {
+    const join = {road:'bell', depot:'ellis', ridge:'shaw'}[b.id];
+    const recruit = join && enlist(s, join);
+    if (recruit) lines.push(recruit.first + ' ' + recruit.name + ' joins as your ' + ROLES[recruit.role].label.toLowerCase() + '.');
+  }
+  if (reason) lines.unshift(reason);
   const title = s.won ? 'The valley is yours' : win ? b.defend ? 'Crossing defended' : 'Objective secured' : result === 'retreat' ? 'Squad withdrawn' : 'Operation lost';
   s.report = {
     title,
@@ -2613,7 +2703,7 @@ function regroup(s) {
   refresh(s);
   for (const p of ready(s)) refit(p);
   const lines = [];
-  const needed = Math.max(0, R.squadCap - ready(s).length);
+  const needed = Math.max(0, (s.muster ?? R.squadCap) - ready(s).length);
   for (let i = 0; i < needed; i++) {
     const n = ++s.serial;
     s.roster.push({
@@ -2650,12 +2740,12 @@ function treat(s, id) {
   log(s, p.name + ' treated and ready for the next dispatch.');
 }
 
-return {newCampaign, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, endTurn, extractPlan, retreat, regroup, treat};
+return {newCampaign, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, retreat, regroup, treat};
 })();
 const module_storage = (()=>{
 const { PLACES, ROLES, RULES: R } = module_content;
 const { newCampaign } = module_engine;
-const PREFIX = 'foothold.iv.';
+const PREFIX = 'foothold.patrol.';
 const validTile = p => Number.isInteger(p) && p >= 0 && p < 64;
 const int = (v, min = 0, max = 1000000) => Number.isInteger(v) && v >= min && v <= max;
 const cleanText = v => typeof v === 'string' && v.length < 1500;
@@ -2670,6 +2760,7 @@ function validate(s) {
     throw Error('The campaign data is incomplete or damaged.');
   };
   if (!int(s.seed, 0, 4294967295) || !int(s.day, 1) || !int(s.supply) || !int(s.serial) || !['regular', 'veteran'].includes(s.difficulty) || typeof s.won !== 'boolean' || typeof s.pressureUsed !== 'boolean' || !(s.pressure === null || int(s.pressure, 1, R.pressureWindow))) fail();
+  if (s.muster !== undefined && !int(s.muster, 1, R.squadCap)) fail();
   if (!Array.isArray(s.roster) || s.roster.length === 0 || s.roster.length > 10000 || !Array.isArray(s.log) || !s.log.every(v => cleanText(v.text) && int(v.day, 1))) fail();
   const ids = new Set();
   for (const v of s.roster) {
@@ -2690,6 +2781,13 @@ function validate(s) {
     const b = s.battle;
     if (!Object.hasOwn(PLACES, b.id) || b.id === 'hq' || s.won || !int(b.turn, 1) || !Array.isArray(b.units) || !Array.isArray(b.smoke) || !b.smoke.every(v => validTile(v.p)) || !Array.isArray(b.trail) || !b.trail.every(cleanText) || !cleanText(b.last) || !validTile(b.crate)) fail();
     if (!b.units.every(u => validTile(u.p) && cleanText(u.id) && cleanText(u.name) && Object.hasOwn(ROLES, u.role) && int(u.hp, 0, R.soldierHealth) && int(u.ap, 0, R.actionPoints) && (u.side === 'enemy' ? (b.defend ? s.sites[b.id].counter : s.sites[b.id].foes).some(f => f.id === u.source && u.role === f.role) : u.side === 'ally' && ids.has(u.id) && int(u.smoke, 0, 2) && int(u.aid, 0, 1)))) fail();
+    for (const u of b.units) {
+      if (u.aim !== undefined && !validTile(u.aim)) fail();
+      if (u.pinReady !== undefined && !int(u.pinReady)) fail();
+      if (u.pinned !== undefined && typeof u.pinned !== 'boolean') fail();
+      if (u.markedBy !== undefined && !ids.has(u.markedBy)) fail();
+    }
+    if (b.phaseSummary !== undefined && (!Array.isArray(b.phaseSummary) || !b.phaseSummary.every(cleanText))) fail();
     if (!b.units.some(u => u.side === 'ally' && u.hp > 0)) fail();
     for (const k of ['carrier', 'armed']) if (b[k] !== null && !b.units.some(u => u.id === b[k] && u.side === 'ally' && u.hp > 0)) fail();
   }
@@ -2719,11 +2817,11 @@ function unpack(raw) {
     state: validate(JSON.parse(d.data))
   };
 }
-function slots(storage) {
+function slots(storage, prefix = PREFIX) {
   const entries = [],
     errors = [];
   for (const i of [0, 1]) {
-    const raw = storage.getItem(PREFIX + i);
+    const raw = storage.getItem(prefix + i);
     if (raw === null) continue;
     try {
       entries.push(unpack(raw));
@@ -2736,6 +2834,9 @@ function slots(storage) {
     entries,
     errors
   };
+}
+function oldCampaign(storage) {
+  return slots(storage, 'foothold.iv.').entries[0]?.state ?? null;
 }
 function loadGame(storage) {
   const {
@@ -2785,7 +2886,7 @@ function restoreGame(storage, state) {
   return revision;
 }
 
-return {validate, pack, unpack, loadGame, saveGame, restoreGame};
+return {PREFIX, validate, pack, unpack, oldCampaign, loadGame, saveGame, restoreGame};
 })();
 const module_icons = (()=>{
 const paths = {
@@ -2839,8 +2940,8 @@ function icon(k, size = 19) {
 return {icon};
 })();
 const module_views = (()=>{
-const { RULES: R, ROLES, PLACES, LINKS, coords, distance } = module_content;
-const { linked, available, ready, goalText, preview, enemies, unitAt } = module_engine;
+const { RULES: R, ROLES, PLACES, LINKS, coords, distance, clone } = module_content;
+const { linked, available, ready, goalText, preview, enemies, unitAt, friends, forecast, order, firstPatrol } = module_engine;
 const { icon: I } = module_icons;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
@@ -2902,26 +3003,75 @@ function mission(s, v) {
   const label = defend ? 'Defend the crossing' : p.intent,
     icon = id === 'hq' ? 'tent' : defend ? 'shield' : 'flag';
   const disabled = s.won || id !== 'hq' && (!open || !ready(s).length);
-  let cta = disabled ? s.won ? 'Campaign complete' : owned ? 'Position secured' : !open ? 'Secure Alder Crossing first' : 'Regroup at camp' : id === 'hq' ? 'Regroup squad' : defend ? 'Prepare defense' : 'Deploy squad';
+  let cta = disabled ? s.won ? 'Campaign complete' : owned ? 'Position secured' : !open ? 'Secure Alder Crossing first' : 'Regroup at camp' : id === 'hq' ? 'Regroup squad' : defend ? 'Prepare defense' : id==='road' && firstPatrol(s) ? 'Play first patrol' : 'Deploy squad';
   const desc = defend ? 'A patrol from Greywatch is closing on the crossing. Hold a soldier near the flag through the third enemy phase to keep the road open.' : p.desc;
   let benefit = defend ? 'Protects the road and exhausts the battery patrol.' : p.benefit;
   if (owned && id === 'depot') benefit = 'Stores recovered. The cache has been emptied.';
   const garrison = id === 'hq' ? [] : (defend ? s.sites[id].counter : s.sites[id].foes).filter(f => f.hp > 0);
   const intel = '<dl class="dossierintel"><div><dt>Control</dt><dd>' + (owned ? 'Allied' + (linked(s, id) ? ' · connected' : ' · isolated') : 'Enemy held') + '</dd></div><div><dt>' + (id === 'hq' ? 'Force' : defend ? 'Incoming' : 'Garrison') + '</dt><dd>' + (id === 'hq' ? ready(s).length + ' ready' : owned && !defend ? 'Secure' : garrison.length + ' defenders') + '</dd></div></dl>';
-  return '<aside class="mission"><div class="panelhead"><h2>' + I('file') + 'Mission dossier</h2><span class="mapmeta">' + (id === 'hq' ? 'BASE' : 'OBJ. ' + p.code) + '</span></div><div class="plate"><img src="art/' + imageName[id] + '.webp" alt="' + esc(p.type) + ' field illustration"><span class="platetag">' + I(icon, 13) + ' ' + (defend ? 'COUNTERATTACK' : id === 'hq' ? 'HEADQUARTERS' : 'FIELD OBJECTIVE') + '</span></div><div class="missionbody"><div class="subtype"><span class="shortline"></span>' + esc(p.type) + '</div><h2>' + p.name + '</h2><p>' + desc + '</p><div class="gain"><span>' + I('route', 18) + '</span><div><small>' + (defend ? 'IF DEFENDED' : owned ? 'POSITION BENEFIT' : 'ON CAPTURE') + '</small>' + benefit + '</div></div>' + intel + '<button class="primary dispatch" data-action="' + (id === 'hq' ? 'regroupAsk' : 'prepare') + '" ' + (disabled ? 'disabled' : '') + '>' + I(id === 'hq' ? 'tent' : defend ? 'shield' : 'flag', 19) + cta + '</button></div></aside>';
+  return '<aside class="mission"><div class="panelhead"><h2>' + I('file') + 'Mission dossier</h2><span class="mapmeta">' + (id === 'hq' ? 'BASE' : 'OBJ. ' + p.code) + '</span></div><div class="plate"><img src="art/' + imageName[id] + '.webp" alt="' + esc(p.type) + ' field illustration"><span class="platetag">' + I(icon, 13) + ' ' + (defend ? 'COUNTERATTACK' : id === 'hq' ? 'HEADQUARTERS' : 'FIELD OBJECTIVE') + '</span></div><div class="missionbody"><div class="subtype"><span class="shortline"></span>' + esc(p.type) + '</div><h2>' + p.name + '</h2><p>' + desc + '</p><div class="gain"><span>' + I('route', 18) + '</span><div><small>' + (defend ? 'IF DEFENDED' : owned ? 'POSITION BENEFIT' : 'ON CAPTURE') + '</small>' + benefit + '</div></div>' + intel + '<button class="primary dispatch" data-action="' + (id === 'hq' ? 'regroupAsk' : id==='road' && firstPatrol(s) ? 'startPatrol' : 'prepare') + '" ' + (disabled ? 'disabled' : '') + '>' + I(id === 'hq' ? 'tent' : defend ? 'shield' : 'flag', 19) + cta + '</button></div></aside>';
 }
 function dispatchLog(s) {
   return '<section class="dispatchlog"><div class="radioicon">' + I('radio', 26) + '</div><div class="logcopy"><h3>Field dispatch</h3><p>' + esc(s.log[0]?.text) + '</p></div><button data-action="log" class="smallbtn">View log ' + I('chevron', 14) + '</button></section>';
 }
 function campaign(s, v) {
-  return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Campaign complete.</b> The valley is yours.</span><button class="smallbtn" data-action="victory">Campaign record</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s);
+  return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Campaign complete.</b> The valley is yours.</span><button class="smallbtn" data-action="victory">Campaign record</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + (firstPatrol(s) && !s.sites.road.visits ? '<section class="firstpatrol"><div><small>FIRST PATROL</small><strong>Mercer is on the approach.</strong><span>Scout Bell will meet him at Alder Crossing.</span></div><button class="primary" data-action="startPatrol">Start guided patrol</button></section>' : '') + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s);
 }
 function roster(s) {
   return titleBlock('PERSONNEL', 'Squad roster', 'Soldiers and equipment assigned to Iron Vale.', stats(s)) + '<div class="roster">' + s.roster.map(p => '<article class="rosterrow"><div class="rolebox">' + I(ROLES[p.role].icon, 25) + '</div><div><h3>' + esc(p.first + ' ' + p.name) + '</h3><p>' + ROLES[p.role].label + ' · ' + ROLES[p.role].kit + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP, field kit carried over' : '') + '</p></div><div class="record">' + p.service + ' objective' + (p.service === 1 ? '' : 's') + ' secured</div><b class="condition ' + p.status + '">' + esc(p.status) + '</b>' + (p.status === 'injured' && !s.battle && !s.won ? '<button class="smallbtn" data-treat="' + p.id + '" ' + (s.supply < 2 ? 'disabled' : '') + '>Treat · 2 supply</button>' : '') + '</article>').join('') + '</div>';
 }
 function manual() {
-  const topics = [['Giving orders', 'Select a soldier, then tap a clear tile to preview movement or an enemy to inspect a shot. Confirm the preview to commit. Switch soldiers freely. Orders cost one AP. Shooting ends that soldier’s actions. Standard ammunition is unlimited. End Turn gives every surviving soldier two fresh points after the enemy phase.'], ['Terrain and sight', 'Movement and range count horizontal and vertical steps. Woods, houses and water block movement. Bridges cross water. Woods and houses block sight, including lines that graze a blocked corner. Sandbags absorb one damage when the attacker is on the protected side. The shot preview gives the exact result.'], ['Equipment', 'The scout moves four tiles at once. Other soldiers move three. A scout shoots three tiles, other allies four. The sapper carries one smoke. The medic carries one dressing to restore two health to a standing adjacent ally or self. A victory or regroup refits personal kit. After a withdrawal, ready survivors carry their remaining health and kit into the next operation. Extra smoke costs one supply and travels with the first deployed soldier.'], ['Enemy phase', 'All enemies are visible. Tap one to shade its current firing range. Sentries fire for two, gunners for three. Patrols fire for two or move up to two tiles if they cannot shoot. A patrol never moves and fires in one phase. There is no reaction fire. Smoke blocks shots in either direction across its tile and its four neighbors until the enemy phase ends.'], ['Holding ground', 'Secure the crossing or battery on its flag, then keep the signaler standing there for one enemy phase. At the depot, lift the crate and extract on row 1. At the ridge, mark the radio once. A defense lasts three enemy phases. Keep a standing ally on or next to the crossing flag at the end, or neutralize every attacker.'], ['The counterattack', 'The first capture of Alder Crossing releases one patrol from Greywatch. After two further operations or regroups it takes the crossing unless you defend it or capture Greywatch. An operation resolves its strategic consequences when it ends. A cut road isolates held forward positions. Recapturing the crossing reconnects them.'], ['Loss and recovery', 'Victory recovers every downed ally. Retreat extracts every standing soldier and downed allies beside one of them. Others go missing at that location until its capture. Survivors at two health or less and rescued casualties sit out the next dispatch, or return after a regroup. Treat one immediately for two supplies. Regroup at camp costs one day and restores a four-person force with basic replacements.'], ['Campaign saves', 'Each order and complete enemy phase saves before animation. Nothing advances while you are away. Returning defenders are the surviving members of the same garrison, at their original posts with remaining health. Only successfully extracted depot stores pay out. Export a save in Settings to move your campaign to another browser.']];
+  const topics = [
+    ['Your first patrol', 'Mercer starts alone. Follow the optional battlefield prompts to preview a move, then choose Fire or Pin. Bell joins after the first enemy phase. Recruit Ellis at the depot and Shaw at the ridge.'],
+    ['Orders and teamwork', 'Each soldier receives 2 AP per turn. Move for 1 AP. Fire ends that soldier’s actions and normally deals 2 damage. A rifleman’s Pin deals 1, cancels one enemy order and prevents that enemy contesting the flag this phase. It is ready again two turns later. Bell’s Mark costs 1 AP. Another soldier’s next ordinary shot on that target gains 1 damage, including through cover. The mark expires after the enemy phase.'],
+    ['Read the enemy', 'Enemy orders show what will happen if you end the turn now. Moving, pinning or changing sight lines can change the forecast. A sentry moves one tile or fires. A patrol moves up to two tiles or fires. A gunner first sights a tile, then fires at that exact square the following phase. Moving out, smoke or Pin can spoil the shot.'],
+    ['Ground and cover', 'All units are visible. Movement and range use horizontal and vertical steps. Sandbags absorb 1 damage from the protected side. Woods and houses block movement and sight, including lines grazing their corners. Water is passable at crossings. Tap an enemy to check its range.'],
+    ['Objectives', 'The final defender falling immediately secures any operation. You can also win while defenders remain. At the crossing and battery, occupy the flag through an enemy phase. Adjacent standing enemies contest it unless pinned for that phase. Step onto the ridge radio to secure it. Step onto the depot crate to lift it and carry it to row 1 to extract. To defend the road, finish enemy phase three near the flag or clear the attackers.'],
+    ['Recruits and equipment', 'Bell moves four tiles and can Mark within five tiles of clear sight. Ellis brings one smoke canister. Smoke blocks shots across the center tile and its four neighbors through the enemy phase. Shaw can restore 2 health to a standing ally beside him or himself. An extra smoke costs 1 supply and goes to the first deployed soldier.'],
+    ['The road and its patrol', 'Taking Alder Crossing opens routes to all three forward positions. A single patrol from Greywatch will retake the road after two further operations or regroups. Defend the crossing or win at Greywatch to stop it. An isolated forward position stays held.'],
+    ['Recovery and saving', 'Victory recovers downed allies. A retreat recovers standing allies and casualties beside them. Others are missing until their position is secured. Survivors at 1–2 health and rescued casualties sit out one dispatch or recover at regroup. Treatment costs 2 supplies. A regroup costs a day and fills unlocked squad places with replacements. Every committed order saves before animation. Export and import are in Settings.']
+  ];
   return titleBlock('FIELD REFERENCE', 'Field manual', 'Rules of engagement for Operation Iron Vale.') + '<div class="manual">' + topics.map(([h, p], i) => '<details ' + (i === 0 ? 'open' : '') + '><summary>' + h + I('down', 17) + '</summary><p>' + p + '</p></details>').join('') + '</div>';
+}
+function lesson(s, v) {
+  const b=s.battle;
+  if (!b?.opening || !v.guide) return null;
+  const allies=friends(b), troop=allies.find(u=>u.role==='rifle'), bell=allies.find(u=>u.role==='scout');
+  const foe=enemies(b).find(e=>e.role==='patrol');
+  if (b.turn===1 && troop?.ap===2) {
+    const tile = s.sites.road.goal % 8 === 4 ? 45 : 42;
+    if (preview(s,troop.id,'move',tile).ok) return {title:'Get Mercer into cover', text:'The sandbags at '+coords(tile)+' protect from the north. Preview the move, then confirm. You will still have one action.',button:'Preview move',unit:troop.id,type:'move',tile};
+  }
+  if (b.turn===1 && troop?.ap && foe && preview(s,troop.id,'pin',foe.p).ok) return {title:'Deny the patrol its shot',text:'Fire does more damage. Pin costs you some damage to cancel the patrol’s next order. Try either.',button:'Preview Pin',unit:troop.id,type:'pin',tile:foe.p};
+  if (b.turn===1) return {title:'Hand over the turn',text:'Read the enemy orders below the map. End turn to watch them act. Scout Bell is on her way.'};
+  const marked=enemies(b).find(e=>e.markedBy);
+  if (b.turn===2 && marked && troop?.ap && preview(s,troop.id,'shoot',marked.p).ok)
+    return {title:'Let Mercer use Bell’s mark',text:'His shot gets one extra damage on the marked target. The preview shows whether that will finish it.',button:'Preview Mercer’s shot',unit:troop.id,type:'shoot',tile:marked.p};
+  const pick=bell && enemies(b).filter(e=>preview(s,bell.id,'mark',e.p).ok).sort((a,c)=>Number(c.role==='patrol')-Number(a.role==='patrol'))[0];
+  if (b.turn===2 && pick && !marked && troop?.ap) return {title:'Bell has joined you',text:'Bell can move farther or mark a defender. Mark costs one action and gives Mercer an extra point of damage on his next shot.',button:'Preview Mark',unit:bell.id,type:'mark',tile:pick.p};
+  return {title:'Take the crossing',text:goalText(s)+' A standing enemy next to the flag contests it. Pin cancels that enemy’s contest for the phase.'};
+}
+function guidePanel(s,v) {
+  const tip=lesson(s,v);
+  if (!tip) return '';
+  return '<section class="coach"><div><small>FIELD LESSON</small><strong>'+esc(tip.title)+'</strong><p>'+esc(tip.text)+'</p></div><div class="coachbuttons">'+(tip.button?'<button class="smallbtn" data-action="tryLesson">'+esc(tip.button)+'</button>':'')+(friends(s.battle).every(u=>!u.ap)?'<button class="primary" data-action="endAsk">Watch enemy phase</button>':'')+'<button data-action="toggleGuide" class="plainbtn">Hide tips</button></div></section>';
+}
+function predicted(s, plan) {
+  if (!plan?.ok) return {orders:forecast(s), summary:''};
+  const next=clone(s);
+  order(next,plan.unit,plan.type,plan.target);
+  if (!next.battle) return {orders:[],summary:'Secures this objective immediately.'};
+  const before=forecast(s), orders=forecast(next);
+  const changes=orders.filter(a=>before.find(old=>old.unit===a.unit)?.text!==a.text);
+  const shoots=orders.filter(a=>a.type==='shoot' || (a.type==='burst' && a.value>0));
+  const summary=changes[0]?.text || (shoots.length?'Incoming orders include '+shoots[0].text:'No incoming damage forecast.');
+  return {orders,summary};
+}
+function enemyPanel(s, orders, planned) {
+  const b=s.battle;
+  return '<section class="intentpanel"><h3>Enemy orders <small>'+(planned?'AFTER PREVIEWED ORDER':'IF YOU END TURN NOW')+'</small></h3>'+
+    orders.map(a=>'<div class="intentline">'+I(a.type==='shoot'||a.type==='burst'?'target':a.type==='move'?'boot':'radio',15)+'<span>'+esc(a.text)+'</span></div>').join('')+
+    (b.phaseSummary?.length?'<details><summary>Last enemy phase</summary><p>'+esc(b.phaseSummary.join(' '))+'</p></details>':'')+'</section>';
 }
 function battleView(s, v) {
   const b = s.battle,
@@ -2929,23 +3079,23 @@ function battleView(s, v) {
     loc = PLACES[b.id],
     u = b.units.find(u => u.id === v.unit && u.hp > 0);
   const squad = b.units.filter(x => x.side === 'ally');
-  const unitStrip = '<div class="unitstrip">' + squad.map(x => '<button data-unit="' + x.id + '" aria-pressed="' + (v.unit === x.id) + '" ' + (!x.hp ? 'disabled' : '') + ' class="' + (x.id === v.unit ? 'picked' : '') + '">' + I(ROLES[x.role].icon, 15) + '<strong>' + esc(x.name) + '</strong><small>' + (!x.hp ? 'DOWN' : x.ap + ' AP') + '</small></button>').join('') + '</div>';
+  const unitStrip = '<div class="unitstrip" style="grid-template-columns:repeat('+squad.length+',minmax(0,1fr))">' + squad.map(x => '<button data-unit="' + x.id + '" aria-pressed="' + (v.unit === x.id) + '" ' + (!x.hp ? 'disabled' : '') + ' class="' + (x.id === v.unit ? 'picked' : '') + '">' + I(ROLES[x.role].icon, 15) + '<strong>' + esc(x.name) + '</strong><small>' + (!x.hp ? 'DOWN' : x.ap + ' AP') + '</small></button>').join('') + '</div>';
   const grid = Array.from({
     length: 64
   }, (_, p) => {
     const at = unitAt(b, p);
-    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name : p === site.goal ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
+    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name + (b.carrier===at.id?' carrying cache':'') : b.id==='depot' && p>=56 && b.carrier ? 'extraction' : p === (b.id==='depot'?b.crate:site.goal) && !b.carrier ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
   }).join('');
   const enemy = b.units.find(x => x.id === v.inspect && x.hp > 0);
-  const types = [['move', 'boot', 'Move'], ['shoot', 'target', 'Fire'], ...(u?.smoke ? [['smoke', 'smoke', 'Smoke']] : []), ...(u?.aid ? [['aid', 'medical', 'Treat']] : [])];
-  const interaction = u ? preview(s, u.id, 'interact', u.p) : null;
+  const types = [['move', 'boot', 'Move'], ['shoot', 'target', 'Fire'], ...(u?.role==='rifle' ? [['pin','shield','Pin']] : []), ...(u?.role==='scout' ? [['mark','binoculars','Mark']] : []), ...(u?.smoke ? [['smoke', 'smoke', 'Smoke']] : []), ...(u?.aid ? [['aid', 'medical', 'Treat']] : [])];
+
   const details = u ? '<div class="unitdata"><span class="rolebox">' + I(ROLES[u.role].icon, 27) + '</span><div><small>' + ROLES[u.role].label + '</small><h3>' + esc(u.name) + '</h3></div><div class="vitals"><b>' + u.hp + ' / 5 HP</b><small>' + u.ap + ' / 2 AP</small></div></div>' : '';
-  const plan = v.plan;
-  const context = plan?.ok ? '<div class="orderpreview"><b>' + esc(plan.label) + '</b><p>1 AP · ' + esc(plan.detail) + '</p><div class="btnrow"><button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button></div></div>' : '<div class="commandhint" role="status">' + esc(v.hint || (b.turn > 1 && b.trail[1] && u?.ap === 2 ? b.trail[1] : u?.ap ? 'Tap a destination or an enemy to preview an order.' : 'Select another soldier or end your turn.')) + '</div>';
-  return titleBlock('TACTICAL OPERATIONS', loc.name, '<span class="frontmark">' + I('flag', 14) + '</span> ' + (b.defend ? 'Defend the crossing' : loc.intent), '<div class="turntag">' + I('clock') + ' Turn ' + pad(b.turn) + '</div>') + '<div class="battlelayout"><section class="battlemap"><div class="panelhead"><h2>' + I('target') + 'Battlefield</h2><span class="mapmeta">' + enemies(b).length + ' HOSTILE</span></div><div class="fieldwrap"><canvas id="battleboard" aria-label="Tactical battlefield"></canvas><div class="tilegrid">' + grid + '</div></div>' + unitStrip + '</section><aside class="command"><div class="panelhead"><h2>' + I('radio') + 'Squad orders</h2><span class="mapmeta">YOUR PHASE</span></div><p class="goal">' + I('flag', 18) + '<span>' + esc(goalText(s)) + '</span></p>' + details + '<div class="actions">' + types.map(([id, ic, n]) => '<button class="actionbtn ' + (v.mode === id ? 'on' : '') + '" data-mode="' + id + '" ' + (!u?.ap ? 'disabled' : '') + '>' + I(ic, 17) + n + '</button>').join('') + (interaction?.ok ? '<button class="actionbtn on" data-action="interact">' + I('flag', 17) + esc(interaction.label) + '</button>' : '') + '</div>' + context + (enemy ? '<div class="intel">' + I('target', 16) + '<span>' + esc(enemy.name) + ' · ' + enemy.hp + ' HP · Range ' + ROLES[enemy.role].range + ' · ' + ROLES[enemy.role].damage + ' damage</span></div>' : '') + '<div class="commandbottom"><button class="endturn" data-action="endAsk">' + I('clock', 18) + 'End turn</button><button class="plainbtn" data-action="retreatAsk">' + I('exit', 16) + 'Retreat</button></div><details class="battlelog"><summary>Battle log ' + I('down', 15) + '</summary><p>' + esc(b.trail.slice(0, 8).join(' / ') || b.last) + '</p></details></aside></div>';
+  const plan = v.plan, outcome = predicted(s,plan);
+  const context = plan?.ok ? '<div class="orderpreview"><b>' + esc(plan.label) + '</b><p>1 AP · ' + esc(plan.detail) + '</p><p class="afterorder">'+esc(outcome.summary)+'</p><div class="btnrow"><button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button></div></div>' : '<div class="commandhint" role="status">' + esc(v.hint || (u?.ap ? 'Tap a destination or an enemy to preview an order.' : 'Select another soldier or end your turn.')) + '</div>';
+  return titleBlock('TACTICAL OPERATIONS', loc.name, '<span class="frontmark">' + I('flag', 14) + '</span> ' + (b.defend ? 'Defend the crossing' : loc.intent), '<div class="turntag">' + I('clock') + ' Turn ' + pad(b.turn) + '</div>') + '<div class="battlelayout"><section class="battlemap"><div class="panelhead"><h2>' + I('target') + 'Battlefield</h2><span class="mapmeta">' + enemies(b).length + ' HOSTILE</span></div>' + guidePanel(s,v) + '<div class="fieldwrap"><canvas id="battleboard" aria-label="Tactical battlefield"></canvas><div class="tilegrid">' + grid + '</div></div>' + unitStrip + '</section><aside class="command"><div class="panelhead"><h2>' + I('radio') + 'Squad orders</h2><span class="mapmeta">YOUR PHASE</span></div><p class="goal">' + I('flag', 18) + '<span>' + esc(goalText(s)) + '</span></p>' + details + '<div class="actions">' + types.map(([id, ic, n]) => '<button class="actionbtn ' + (v.mode === id ? 'on' : '') + '" data-mode="' + id + '" ' + (!u?.ap || id==='pin' && u.pinReady>b.turn ? 'disabled' : '') + '>' + I(ic, 17) + (id==='pin' && u.pinReady>b.turn ? 'Pin · T'+u.pinReady : n) + '</button>').join('') + '</div>' + context + (enemy ? '<div class="intel">' + I('target', 16) + '<span>' + esc(enemy.name) + ' · ' + enemy.hp + ' HP · Range ' + ROLES[enemy.role].range + ' · ' + ROLES[enemy.role].damage + ' damage</span></div>' : '') + enemyPanel(s, outcome.orders, !!plan) + '<div class="commandbottom"><button class="endturn" data-action="endAsk">' + I('clock', 18) + 'End turn</button><button class="plainbtn" data-action="retreatAsk">' + I('exit', 16) + 'Retreat</button></div><details class="battlelog"><summary>Battle log ' + I('down', 15) + '</summary><p>' + esc(b.trail.slice(0, 8).join(' / ') || b.last) + '</p></details></aside></div>';
 }
 
-return {esc, status, nav, titleBlock, campaign, roster, manual, battleView};
+return {esc, status, nav, titleBlock, campaign, roster, manual, lesson, battleView};
 })();
 const module_board = (()=>{
 const { xy, seeded, ROLES, RULES: R, distance } = module_content;
@@ -3196,6 +3346,12 @@ function soldier(c, u, x, y, selected, angle, hit, carrier) {
   }
   c.restore();
 }
+function badge(c,x,y,text,color) {
+  c.save(); c.font='bold 14px monospace'; c.textAlign='center';
+  const width=c.measureText(text).width+10;
+  rect(c,x-width/2,y-10,width,17,color);
+  c.fillStyle='#faf0ce'; c.fillText(text,x,y+3); c.restore();
+}
 function puff(c, p, alpha) {
   const [x, y] = center(p);
   c.save();
@@ -3212,6 +3368,7 @@ function drawBoard(canvas, s, {
   mode,
   plan,
   inspect,
+  coach,
   anim
 } = {}) {
   if (!canvas || !s.battle) return;
@@ -3241,7 +3398,7 @@ function drawBoard(canvas, s, {
       ellipse(c, (x + .5) * C, (y + .5) * C, 2.4, 2.4, '#435f5388');
     }
   }
-  if (u && u.ap && mode === 'shoot' && !anim) for (const v of b.units.filter(v => v.side === 'enemy' && v.hp && shot(s, u, v).ok)) {
+  if (u && u.ap && ['shoot','mark','pin'].includes(mode) && !anim) for (const v of b.units.filter(v => v.side === 'enemy' && v.hp && shot(s, u, v, mode==='mark'?R.markRange:undefined).ok)) {
     const [x, y] = center(v.p);
     c.strokeStyle = '#993f2a';
     c.lineWidth = 3;
@@ -3260,13 +3417,25 @@ function drawBoard(canvas, s, {
   }
   const pos = b.id === 'depot' ? b.crate : s.sites[b.id].goal;
   if (b.id !== 'depot' || !b.carrier) objective(c, pos, !!b.armed || b.defend, b.id === 'depot');
+  if (!anim && Number.isInteger(coach) && !plan) {
+    const [x,y] = xy(coach);
+    c.strokeStyle = '#ffe7a2'; c.lineWidth = 5; c.setLineDash([14,8]);
+    c.strokeRect(x*C+5,y*C+5,C-10,C-10); c.setLineDash([]);
+  }
+  for (const e of b.units.filter(v=>v.hp && Number.isInteger(v.aim))) {
+    const [x,y]=center(e.aim);
+    stroke(c, [center(e.p),[x,y]],'#944229',3,[5,7]);
+    c.strokeStyle='#913d2c'; c.lineWidth=5;
+    c.strokeRect(x-C*.42,y-C*.42,C*.84,C*.84);
+    badge(c,x,y+C*.34,'SIGHTED','#803b30');
+  }
   if (plan?.ok) {
     const [x, y] = xy(plan.target);
     c.strokeStyle = '#ffe499';
     c.lineWidth = 4;
     c.strokeRect(x * C + 3, y * C + 3, C - 6, C - 6);
     if (plan.type === 'move') stroke(c, plan.path.map(center), '#fff1ba', 4, [6, 8]);
-    if (plan.type === 'shoot') stroke(c, [center(u.p), center(plan.target)], '#963f28', 4, [7, 7]);
+    if (['shoot','pin','mark'].includes(plan.type)) stroke(c, [center(u.p), center(plan.target)], '#963f28', 4, [7, 7]);
     if (plan.type === 'smoke') for (let p = 0; p < 64; p++) if (distance(p, plan.target) <= 1) {
       const [a, d] = xy(p);
       rect(c, a * C, d * C, C, C, '#e1e5dc60');
@@ -3287,31 +3456,38 @@ function drawBoard(canvas, s, {
         x = a[0] + (z[0] - a[0]) * f;
         y = a[1] + (z[1] - a[1]) * f - Math.sin(f * Math.PI) * 2;
         angle = Math.atan2(z[0] - a[0], a[1] - z[1]);
-      } else if (e.type === 'shoot') {
+      } else if (['shoot','pin','burst'].includes(e.type)) {
         const [tx, ty] = center(e.to);
         angle = Math.atan2(tx - x, y - ty);
       }
     }
-    if (anim?.event.type === 'shoot' && anim.event.to === u.p && anim.t > .35) hit = Math.max(0, 1 - (anim.t - .36) * 2);
+    if (['shoot','pin','burst'].includes(anim?.event.type) && anim.event.to === u.p && anim.t > .35) hit = Math.max(0, 1 - (anim.t - .36) * 2);
     soldier(c, u, x, y, selected === u.id, angle, hit, b.carrier === u.id);
+    if (u.hp && (u.pinned || u.markedBy)) badge(c,x,y-33,u.pinned?'PINNED':'MARKED',u.pinned?'#705137':'#39665d');
   }
   for (let p = 0; p < 64; p++) if (b.smoke.some(f => distance(p, f.p) <= R.smokeRadius)) puff(c, p, .53);
   if (anim) {
     const e = anim.event,
       t = anim.t;
-    if (e.type === 'shoot' && t > .16 && t < .65) {
+    if (['shoot','pin','burst'].includes(e.type) && t > .16 && t < .65) {
       stroke(c, [center(e.from), center(e.to)], '#684126', 7);
       stroke(c, [center(e.from), center(e.to)], '#ffe7a2', 3);
     }
-    if (e.type === 'shoot' && t > .4) {
+    if (['shoot','pin','burst'].includes(e.type) && t > .4) {
       const [x, y] = center(e.to);
       c.font = 'bold 24px sans-serif';
       c.textAlign = 'center';
       c.fillStyle = '#fff0c9';
       c.strokeStyle = '#7a382e';
       c.lineWidth = 4;
-      c.strokeText('−' + e.value, x, y - 28 * t);
-      c.fillText('−' + e.value, x, y - 28 * t);
+      c.strokeText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
+      c.fillText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
+    }
+    if (['mark','aim','join','pin','wait'].includes(e.type)) {
+      const [x,y]=center(e.to);
+      c.strokeStyle=e.type==='aim'?'#a04430':'#ffdda0'; c.lineWidth=4;
+      c.beginPath(); c.arc(x,y,10+29*t,0,2*Math.PI); c.stroke();
+      badge(c,x,y-32,({mark:'MARK',aim:'SIGHTED',join:'BELL ARRIVES',pin:'PIN',wait:'HOLD'})[e.type], '#504632');
     }
     if (e.type === 'smoke') puff(c, e.to, t * .8);
     if (e.type === 'interact' || e.type === 'aid') {
@@ -3329,9 +3505,9 @@ return {drawBoard};
 })();
 const module_app = (()=>{
 const { RULES: R, PLACES, ROLES, coords, clone, distance } = module_content;
-const { newCampaign, dispatch, ready, regroup, treat, extractPlan, retreat, order, preview, endTurn, unitAt, friends, available } = module_engine;
-const { loadGame, saveGame, restoreGame, pack, unpack } = module_storage;
-const { nav, campaign, roster, manual, battleView, esc } = module_views;
+const { newCampaign, dispatch, ready, regroup, treat, extractPlan, retreat, order, preview, endTurn, unitAt, friends, available, resolveGround, firstPatrol } = module_engine;
+const { loadGame, saveGame, restoreGame, pack, unpack, PREFIX, oldCampaign } = module_storage;
+const { nav, campaign, roster, manual, battleView, esc, lesson } = module_views;
 const { drawBoard } = module_board;
 const { icon: I } = module_icons;
 const app = document.querySelector('#app'),
@@ -3362,14 +3538,17 @@ try {
 }
 let pref = {
   speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Instant' : 'Normal',
+  guide: true,
   sound: false
 };
 try {
   const p = JSON.parse(storage.getItem('foothold.preferences') || '{}');
   if (['Normal', 'Fast', 'Instant'].includes(p.speed)) pref.speed = p.speed;
   pref.sound = p.sound === true;
+  pref.guide = p.guide !== false;
 } catch {}
 const v = {
+  guide: pref.guide,
   page: 'campaign',
   loc: state.battle?.id || 'road',
   unit: null,
@@ -3388,6 +3567,9 @@ let animation = null,
   imported = null,
   audio = null,
   toaster = null;
+let previous = null;
+try { previous = oldCampaign(storage); } catch {}
+
 function clearOrder() {
   v.plan = null;
   v.inspect = null;
@@ -3410,7 +3592,8 @@ function render() {
     selected: v.unit,
     mode: v.mode,
     plan: v.plan,
-    inspect: v.inspect
+    inspect: v.inspect,
+    coach: lesson(state,v)?.tile
   });
 }
 function say(t) {
@@ -3453,7 +3636,7 @@ function sound(kind) {
   } catch {}
 }
 async function lock(fn) {
-  return navigator.locks?.request ? navigator.locks.request('foothold.iv.write', fn) : fn();
+  return navigator.locks?.request ? navigator.locks.request(PREFIX+'write', fn) : fn();
 }
 function persist(next, basis) {
   if (damaged || stale) throw Error(notice);
@@ -3477,6 +3660,7 @@ function complete(before) {
   animation = null;
   busy = false;
   clearOrder();
+  if (before?.battle && state.battle?.units.some(u=>u.id==='bell') && !before.battle.units.some(u=>u.id==='bell')) v.unit='bell';
   whichUnit();
   render();
   if (before?.battle && !state.battle) {
@@ -3492,6 +3676,9 @@ function animate(before, events, enemyPhase = false) {
     return;
   }
   app.inert = true;
+  const bounds=canvas.getBoundingClientRect();
+  if (innerWidth<=740 && (bounds.top < -12 || bounds.bottom > innerHeight))
+    canvas.scrollIntoView({block:'center',behavior:'instant'});
   const playback = document.getElementById('playback');
   playback.hidden = false;
   playback.querySelector('span').textContent = enemyPhase ? 'Enemy phase' : 'Resolving order';
@@ -3511,6 +3698,7 @@ function animate(before, events, enemyPhase = false) {
     if (start === null) {
       start = now;
       sound(events[index].type);
+      playback.querySelector('span').textContent = events[index].text || (enemyPhase ? 'Enemy phase' : 'Resolving order');
     }
     const e = events[index],
       time = (e.type === 'move' ? Math.min(630, 180 + e.path.length * 90) : 475) * speed,
@@ -3526,7 +3714,7 @@ function animate(before, events, enemyPhase = false) {
       if (e.type === 'move') {
         visual.battle.units.find(p => p.id === e.unit).p = e.path.at(-1);
       }
-      if (e.type === 'shoot') {
+      if (['shoot','pin','burst'].includes(e.type)) {
         const target = unitAt(visual.battle, e.to);
         if (target) target.hp = Math.max(0, target.hp - e.value);
       }
@@ -3588,7 +3776,7 @@ function report() {
   openModal('report', r.title, '<div class="overline">' + esc(PLACES[r.id].name.toUpperCase()) + ' · DAY ' + state.day + (r.turn ? ' · TURN ' + r.turn : '') + '</div><ul>' + r.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul><div class="btnrow"><button class="primary" data-action="returnMap">Campaign map</button>' + (state.won ? '<button class="smallbtn" data-action="victory">Campaign record</button>' : '') + '</div>');
 }
 function settings() {
-  openModal('settings', 'Settings', '<button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Export a copy to move it to another device.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
+  openModal('settings', 'Settings', (previous && !state.battle && revision===0 ? '<div class="settingsgroup"><h3>Earlier campaign</h3><p>Continue your original squad on the revised rules, or start the guided patrol from the map.</p><button class="smallbtn" data-action="previousAsk">Resume earlier campaign</button></div>' : '')+'<button class="settingrow" data-action="toggleGuide">Field lessons<b>'+(v.guide?'On':'Off')+'</b></button><button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Export a copy to move it to another device.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
 }
 function victory() {
   if (!state.won) return;
@@ -3609,6 +3797,8 @@ function exportSave() {
   say('Campaign export prepared.');
 }
 async function replace(next) {
+  const oldBattle = next.battle;
+  if (next.battle) resolveGround(next);
   if (busy) return;
   busy = true;
   try {
@@ -3624,7 +3814,7 @@ async function replace(next) {
     clearOrder();
     close();
     render();
-    say('Campaign ready.');
+    if(oldBattle && !state.battle){v.loc=oldBattle.id;render();report();} else say('Campaign ready.');
   } catch (e) {
     say(e.message);
   } finally {
@@ -3642,7 +3832,7 @@ function selectTile(p) {
     render();
     return;
   }
-  const type = v.mode === 'smoke' || v.mode === 'aid' ? v.mode : at?.side === 'enemy' ? 'shoot' : v.mode;
+  const type = ['smoke','aid','pin','mark'].includes(v.mode) ? v.mode : at?.side === 'enemy' ? 'shoot' : v.mode;
   v.inspect = at?.side === 'enemy' ? at.id : null;
   const a = preview(state, v.unit, type, p);
   v.plan = a.ok ? a : null;
@@ -3672,6 +3862,23 @@ function retreatAsk() {
 const actions = {
   close,
   settings,
+  startPatrol: () => {
+    if (!available(state,'road') || !firstPatrol(state)) return;
+    v.loc='road';
+    mutate(s=>dispatch(s,'road'),{after:()=>{window.scrollTo(0,0);}});
+  },
+  tryLesson: () => {
+    const tip=lesson(state,v);
+    if (!tip?.type) return;
+    v.unit=tip.unit; v.mode=tip.type;
+    selectTile(tip.tile);
+  },
+  toggleGuide: () => { v.guide=pref.guide=!v.guide; prefs(); render(); if(dialog.open)settings(); },
+  previousAsk: () => {
+    if(previous && revision===0)openModal('previous','Continue earlier campaign?', '<p class="modalcopy">Bring forward your roster, territory and supplies from day '+previous.day+'. Your original copy stays available on the old link.</p><div class="btnrow"><button class="primary" data-action="previous">Continue campaign</button><button class="smallbtn" data-action="close">Cancel</button></div>');
+  },
+  previous: () => { if(previous && revision===0)replace(clone(previous)); },
+
   prepare: () => prepare(),
   victory,
   export: exportSave,
@@ -3695,7 +3902,7 @@ const actions = {
       render();
     }
   }),
-  regroupAsk: () => openModal('regroup', 'Regroup at camp?', '<p class="modalcopy">Advance one campaign day. Injured soldiers recover and replacements fill the force to four ready soldiers. Supplies stay at ' + state.supply + '.</p>' + (state.pressure !== null ? '<p class="modalcopy">Patrol clock: ' + state.pressure + ' → ' + (state.pressure === 1 ? 'crossing lost' : state.pressure - 1) + '.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="regroup">Regroup · 1 day</button><button class="smallbtn" data-action="close">Cancel</button></div>'),
+  regroupAsk: () => openModal('regroup', 'Regroup at camp?', '<p class="modalcopy">Advance one campaign day. Injured soldiers recover and replacements fill the '+(state.muster??4)+' unlocked squad places. Supplies stay at ' + state.supply + '.</p>' + (state.pressure !== null ? '<p class="modalcopy">Patrol clock: ' + state.pressure + ' → ' + (state.pressure === 1 ? 'crossing lost' : state.pressure - 1) + '.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="regroup">Regroup · 1 day</button><button class="smallbtn" data-action="close">Cancel</button></div>'),
   regroup: () => mutate(regroup, {
     after: report
   }),
@@ -3795,6 +4002,8 @@ document.addEventListener('click', event => {
     v.inspect = null;
     v.hint = {
       move: 'Tap a highlighted destination.',
+      pin: 'Tap a defender. Pin deals 1 damage and cancels its next order.',
+      mark: 'Tap a defender within five tiles. The next shot from another soldier gains 1 damage.',
       shoot: 'Tap an enemy to inspect sight and damage.',
       smoke: 'Tap a tile within three steps. Smoke fills a five-tile cross.',
       aid: 'Tap a wounded standing ally within one tile.'
@@ -3847,7 +4056,7 @@ window.addEventListener('pagehide', () => {
   if (animation) animation.skip();
 });
 window.addEventListener('storage', e => {
-  if (!e.key?.startsWith('foothold.iv.') || memoryOnly) return;
+  if (!e.key?.startsWith(PREFIX) || memoryOnly) return;
   try {
     const loaded = loadGame(storage);
     if (loaded.revision > revision) {

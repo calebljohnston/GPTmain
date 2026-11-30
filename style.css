@@ -1803,3 +1803,30 @@ dialog::backdrop {
   }
 }
 
+
+.firstpatrol,.coach {display:flex;align-items:center;justify-content:space-between;gap:12px;background:#30392a;border:1px solid #687455;border-left:3px solid #d1b46f;padding:12px 14px;}
+.firstpatrol {margin:10px 0 18px;}
+.coach {border-width:0 0 1px 3px;}
+.firstpatrol :is(small,strong,span),.coach :is(small,strong){display:block;}
+.firstpatrol small,.coach small,.intentpanel h3 small {color:#e5c680;font:700 10px var(--mono);letter-spacing:.08em;}
+.firstpatrol strong,.coach strong {color:#fff0c9;font-size:18px;margin:3px 0;}
+.firstpatrol span,.coach p,.intentline,.intentpanel details p{font-size:14px;line-height:1.35;color:#e1dece;margin:4px 0;}
+.coachbuttons{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.intentpanel{border-top:1px solid #545946;margin:10px 0 4px;padding:9px 0 0;}
+.intentpanel h3 {font-size:15px;margin:0 0 6px;color:#ece0c5;}
+.intentpanel h3 small{margin-left:5px;font-size:9px;}
+.intentline{display:flex;align-items:flex-start;gap:6px;}
+.intentline svg{flex:0 0 auto;margin-top:2px;color:#deac77;}
+.intentpanel details summary {font:600 13px var(--mono);cursor:pointer;padding:10px 0;color:#d7d4c0;}
+#playback:not([hidden]){width:max-content;max-width:min(94vw,540px);white-space:normal;}
+#playback span {line-height:1.3;}
+@media(max-width:700px){
+ .firstpatrol,.coach{display:block;padding:9px 11px;}
+ .firstpatrol .primary{margin-top:8px;}
+ .coach strong{font-size:16px;}
+ .coach p{margin:3px 0 5px;}
+ .coachbuttons .plainbtn{margin-left:auto;}
+ .coachbuttons button {min-height:44px;}
+ .intentline{line-height:1.4;}
+}
+.orderpreview .afterorder {color:#e8cb92;font-size:13px;}
