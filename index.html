@@ -1,16 +1,3874 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Color Buttons</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <h1>Hello World</h1>
-    <p>Check out these colorful buttons:</p>
-    <button class="btn-blue">Blue Button</button>
-    <button class="btn-green">Green Button</button>
-    <button class="btn-red">Red Button</button>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Command four soldiers in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+  font-family:Field;
+  src:url(fonts/field-condensed.woff) format("woff");
+  font-weight:700;
+  font-display:swap;
+}
+
+:root {
+  color-scheme:dark;
+  --base:#1a201b;
+  --panel:#262d25;
+  --panel2:#2b3229;
+  --line:#454c3e;
+  --text:#f1ecdc;
+  --muted:#bbc0ae;
+  --dim:#a1a995;
+  --gold:#e2b867;
+  --orange:#dfad59;
+  --olive:#858f64;
+  --ink:#262c24;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --head:Field,"Arial Narrow",Impact,sans-serif;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+html {
+  min-height:100%;
+  background:var(--base);
+}
+
+body {
+  margin:0;
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--text);
+  min-height:100svh;
+  background:radial-gradient(ellipse at 24% 15%,#2b3228 0,transparent 58%),linear-gradient(107deg,#20271f,#191e1a);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+button,select,input,textarea {
+  font:inherit;
+}
+
+button {
+  cursor:pointer;
+  color:inherit;
+  background:none;
+  border:none;
+  touch-action:manipulation;
+}
+
+button:disabled {
+  cursor:default;
+  opacity:.5;
+}
+
+button:focus-visible,summary:focus-visible,select:focus-visible,a:focus-visible {
+  outline:3px solid #efbc64;
+  outline-offset:3px;
+}
+
+button:active:enabled {
+  filter:brightness(1.14);
+}
+
+button svg,.gain svg,.goal svg,.pressure svg {
+  flex:none;
+}
+
+button {
+  border-radius:3px;
+}
+
+h1,h2,h3,p {
+  margin:0;
+}
+
+.mast {
+  background:#171c17;
+  border-bottom:1px solid #424839;
+  padding:env(safe-area-inset-top) max(env(safe-area-inset-right),3.9vw) 0 max(env(safe-area-inset-left),3.9vw);
+}
+
+.mastin {
+  max-width:1480px;
+  margin:auto;
+  display:flex;
+  align-items:center;
+  gap:5%;
+  height:70px;
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:0;
+  font:700 31px/1 var(--head);
+  letter-spacing:1px;
+  color:#f1ebd6;
+}
+
+.insignia {
+  width:38px;
+  height:38px;
+  background:#c7a96a;
+  display:grid;
+  place-items:center;
+  color:#272c22;
+  border-radius:4px;
+  box-shadow:inset 0 0 0 3px #b89c60;
+}
+
+.mast nav {
+  display:flex;
+  align-self:stretch;
+  gap:10px;
+}
+
+.mast nav button {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  position:relative;
+  font-size:15px;
+  font-weight:600;
+  color:#aeb5a5;
+  padding:0 15px;
+}
+
+.mast nav button.active {
+  color:#edd8a8;
+}
+
+.mast nav button.active:after {
+  content:"";
+  position:absolute;
+  height:3px;
+  bottom:0;
+  left:13px;
+  right:13px;
+  background:#dcb365;
+}
+
+.mast nav button:hover,.gear:hover,.plainbtn:hover {
+  color:#fff0cd;
+}
+
+.gear {
+  margin-left:auto;
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  color:#bcc2ae;
+}
+
+main {
+  max-width:calc(1480px + 7.8vw);
+  margin:auto;
+  padding:30px max(3.9vw,env(safe-area-inset-right)) 32px max(3.9vw,env(safe-area-inset-left));
+}
+
+.headline {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:25px;
+  margin:0 0 24px;
+}
+
+.eyebrow,.mapmeta,.subtype,.platetag,.mapscale,.rivername,.statblock small,.gain small,.vitals small,.turntag,.unitdata small,.overline,.condition,.record {
+  font-family:var(--mono);
+}
+
+.eyebrow {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--gold);
+  font-size:11px;
+  letter-spacing:2px;
+  font-weight:700;
+}
+
+.eyebrow>span,.shortline {
+  width:22px;
+  height:2px;
+  background:var(--gold);
+}
+
+h1 {
+  font:700 clamp(40px,4.05vw,64px)/1.07 var(--head);
+  letter-spacing:-1.2px;
+  margin:6px 0 5px;
+  text-transform:uppercase;
+}
+
+.subhead {
+  font-size:14px;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.frontmark {
+  display:flex;
+  color:#aab196;
+}
+
+.subhead i,.mapmeta i {
+  width:3px;
+  height:3px;
+  display:inline-block;
+  background:#858974;
+  border-radius:50%;
+}
+
+.statblock {
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:#242b23;
+  display:flex;
+  align-items:center;
+}
+
+.statblock>div {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:9px 18px;
+  position:relative;
+}
+
+.statblock>div+div:before {
+  content:"";
+  position:absolute;
+  left:0;
+  top:21%;
+  bottom:21%;
+  width:1px;
+  background:var(--line);
+}
+
+.statblock>div>svg {
+  color:#b5b79f;
+}
+
+.statblock small,.statblock b {
+  display:block;
+}
+
+.statblock small {
+  font-size:10px;
+  letter-spacing:1.3px;
+  color:#afb39e;
+  font-weight:600;
+}
+
+.statblock b {
+  font:700 24px/1.15 var(--head);
+  font-variant-numeric:tabular-nums;
+}
+
+.warroom {
+  display:grid;
+  grid-template-columns:minmax(0,2.25fr) minmax(285px,1fr);
+  gap:20px;
+  align-items:stretch;
+}
+
+.mapframe,.mission,.command,.battlemap,.manual,.roster,.dispatchlog {
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:5px;
+  overflow:hidden;
+}
+
+.mapframe,.mission {
+  display:flex;
+  flex-direction:column;
+}
+
+.panelhead {
+  min-height:45px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 17px;
+  border-bottom:1px solid var(--line);
+  background:#293027;
+}
+
+.panelhead h2 {
+  font:700 18px/1 var(--head);
+  letter-spacing:.3px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+
+.panelhead h2 svg {
+  color:#c2c5ac;
+}
+
+.mapmeta {
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:1.2px;
+  color:#b1b69e;
+  white-space:nowrap;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.mapfield {
+  min-height:345px;
+  aspect-ratio:1.67;
+  flex:auto;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#b6b28a;
+  color:#373b2d;
+}
+
+.cartography,.graticule,.routes,.cornermarks {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+
+.cartography {
+  background:url(art/campaign.webp) center / 100% 100% no-repeat;
+}
+
+.graticule {
+  background-image:linear-gradient(90deg,#4b55441b 1px,transparent 1px),linear-gradient(#4b55441b 1px,transparent 1px);
+  background-size:10% 12.5%;
+  box-shadow:inset 0 0 32px #37382032;
+}
+
+.cornermarks {
+  inset:11px;
+  width:calc(100% - 22px);
+  height:calc(100% - 22px);
+  border:1px solid #50594355;
+}
+
+.compass {
+  position:absolute;
+  right:18px;
+  top:16px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+  color:#393e2f;
+}
+
+.compass b {
+  font:bold 13px/1.1 Georgia,serif;
+}
+
+.rivername {
+  position:absolute;
+  top:23%;
+  left:33.5%;
+  transform:rotate(65deg);
+  font:italic 13px Georgia,serif;
+  letter-spacing:3px;
+  color:#5b716b;
+}
+
+.routes path {
+  fill:none;
+  stroke-width:2.2;
+  vector-effect:non-scaling-stroke;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.routes .routehalo {
+  stroke:#e2dab669;
+  stroke-width:5;
+}
+
+.routes .open {
+  stroke:#575440;
+  stroke-dasharray:7 6;
+}
+
+.routes .cut {
+  stroke:#675c4a;
+  stroke-dasharray:3 7;
+}
+
+.routes .secure {
+  stroke:#4a6857;
+  stroke-width:3.5;
+}
+
+.clean .routes,.clean .graticule {
+  display:none;
+}
+
+.mapnode {
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  width:48px;
+  height:48px;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-items:center;
+  padding:0;
+  overflow:visible;
+  z-index:1;
+  --marker:#914f43;
+  border-radius:0;
+}
+
+.mapnode.held {
+  --marker:#516e5d;
+}
+
+.mapnode.final {
+  --marker:#804c42;
+}
+
+.mapnode.chosen {
+  z-index:2;
+  --marker:#d4a451;
+}
+
+.pin {
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  transform:rotate(45deg);
+  background:var(--marker);
+  color:#fcf1d6;
+  border:1.5px solid #e4d3aa;
+  box-shadow:1px 2px 2px #373a2b66,0 0 0 1px #555543;
+}
+
+.pin>span {
+  transform:rotate(-45deg);
+  display:grid;
+  place-items:center;
+}
+
+.pin svg {
+  width:21px;
+  height:21px;
+}
+
+.held .pin {
+  border-radius:3px;
+}
+
+.chosen .pin {
+  width:36px;
+  height:36px;
+  color:#302f23;
+  border-color:#f9e5ad;
+  outline:2px solid #785c35;
+  outline-offset:3px;
+  box-shadow:0 0 0 6px #ebc47888;
+}
+
+.chosen .pin svg {
+  width:24px;
+  height:24px;
+}
+
+.pinlabel {
+  position:absolute;
+  top:calc(50% + 22px);
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  font:700 clamp(13px,1.1vw,17px)/1.05 var(--head);
+  letter-spacing:.35px;
+  background:#32372beb;
+  color:#f6efdb;
+  padding:4px 8px 5px;
+  border-radius:2px;
+  box-shadow:0 1px 2px #30302533;
+}
+
+.chosen .pinlabel {
+  top:calc(50% + 29px);
+  background:#32352a;
+  color:#f7d893;
+}
+
+.threat .pin:after {
+  content:"!";
+  position:absolute;
+  top:-12px;
+  left:-12px;
+  transform:rotate(-45deg);
+  background:#a65038;
+  color:#fff3d5;
+  font:bold 14px var(--mono);
+  padding:0 4px;
+}
+
+.mapscale {
+  position:absolute;
+  bottom:18px;
+  left:20px;
+  display:grid;
+  gap:2px;
+  font-size:9px;
+  letter-spacing:1px;
+  font-weight:700;
+}
+
+.mapscale span {
+  width:67px;
+  height:5px;
+  border:1px solid #515441;
+  background:linear-gradient(to right,#535643 50%,#dad1aa 50%);
+}
+
+.layerbtn {
+  position:absolute;
+  right:15px;
+  bottom:15px;
+  width:44px;
+  height:44px;
+  background:#e5ddbdc7;
+  border:1px solid #696d5180;
+  display:grid;
+  place-items:center;
+  color:#404635;
+}
+
+.mapfoot {
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 18px;
+  border-top:1px solid var(--line);
+}
+
+.legend {
+  display:flex;
+  align-items:center;
+  gap:18px;
+}
+
+.legend span {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:#d4d6c5;
+  font-size:12px;
+}
+
+.key {
+  width:9px;
+  height:9px;
+  background:#799a81;
+  display:inline-block;
+  border:1px solid #a5b79c;
+}
+
+.key.foe {
+  background:#b87866;
+  transform:rotate(45deg);
+  border-color:#d6a793;
+}
+
+.key.objective {
+  background:transparent;
+  border:2px solid #dcb877;
+  transform:rotate(45deg);
+}
+
+.heldcount {
+  color:var(--dim);
+  font:12px var(--mono);
+  white-space:nowrap;
+}
+
+.plate {
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:3.35;
+  background:#c2b18d;
+  border-bottom:1px solid var(--line);
+}
+
+.plate img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.platetag {
+  position:absolute;
+  bottom:9px;
+  left:13px;
+  background:#30372bdc;
+  color:#eee7d4;
+  padding:4px 7px;
+  line-height:1;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:1.25px;
+  border-radius:2px;
+}
+
+.missionbody {
+  padding:20px 21px 19px;
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  align-items:stretch;
+}
+
+.subtype {
+  font-size:10px;
+  letter-spacing:1.6px;
+  text-transform:uppercase;
+  font-weight:700;
+  color:var(--gold);
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.shortline {
+  width:13px;
+  height:1px;
+}
+
+.missionbody h2 {
+  font:700 clamp(32px,2.8vw,45px)/1.08 var(--head);
+  letter-spacing:-.6px;
+  margin:6px 0 9px;
+}
+
+.missionbody p,.modalcopy,.manual p {
+  color:#ccd0bf;
+  font-size:15px;
+  line-height:1.55;
+}
+
+.gain {
+  border-top:1px solid var(--line);
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin:16px 0 19px;
+  padding:14px 0 0;
+  color:#dedecb;
+  font-size:14px;
+  line-height:1.45;
+}
+
+.gain>span {
+  display:flex;
+  color:#b6bd99;
+  margin-top:2px;
+}
+
+.gain small {
+  font-size:10px;
+  letter-spacing:1.2px;
+  color:#adb497;
+  display:block;
+  margin-bottom:3px;
+}
+
+.primary,.endturn,.smallbtn,.plainbtn,.actionbtn,.secondary {
+  min-height:44px;
+  padding:9px 15px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  font-weight:650;
+  font-size:14px;
+}
+
+.primary {
+  background:#deb76b;
+  color:#23291e;
+  border:1px solid #ebc887;
+  box-shadow:inset 0 -2px 0 #b38d4b;
+}
+
+.primary:hover:enabled {
+  background:#eac584;
+}
+
+.dispatch {
+  width:100%;
+  margin-top:auto;
+  font-size:16px;
+  min-height:46px;
+}
+
+.primary:disabled {
+  background:#545d48;
+  border:1px solid #727b60;
+  color:#d2d6c2;
+  box-shadow:none;
+  opacity:.8;
+}
+
+.smallbtn,.secondary,.actionbtn,.endturn {
+  background:#333b30;
+  border:1px solid #56604e;
+  color:#e7e8d8;
+}
+
+.smallbtn:hover:enabled,.actionbtn:hover:enabled {
+  background:#414a3a;
+}
+
+.dispatchlog {
+  margin-top:15px;
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:15px 19px;
+  background:#242b23;
+}
+
+.radioicon,.rolebox {
+  padding:9px;
+  display:grid;
+  place-items:center;
+  background:#343d2f;
+  color:#c7cba8;
+  border:1px solid #505a45;
+  border-radius:3px;
+}
+
+.dispatchlog h3 {
+  font:700 17px/1.15 var(--head);
+  margin-bottom:4px;
+}
+
+.logcopy p {
+  color:#bac1ac;
+  font-size:14px;
+}
+
+.dispatchlog .smallbtn {
+  margin-left:auto;
+  white-space:nowrap;
+}
+
+.pressure {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 16px;
+  background:#4b3e28;
+  color:#f3d9a0;
+  border:1px solid #74613d;
+  border-radius:4px;
+  margin-bottom:15px;
+  font-size:14px;
+}
+
+.success {
+  background:#324638;
+  color:#d4e8cf;
+  border-color:#516d52;
+}
+
+.success button {
+  margin-left:auto;
+}
+
+.notice {
+  background:#63472b;
+  color:#ffebc5;
+  border-radius:3px;
+  margin-bottom:12px;
+  padding:10px 13px;
+  font-size:14px;
+}
+
+.roster,.manual {
+  max-width:1050px;
+}
+
+.rosterrow {
+  display:flex;
+  gap:16px;
+  align-items:center;
+  padding:18px;
+}
+
+.rosterrow+.rosterrow,.manual details+details {
+  border-top:1px solid var(--line);
+}
+
+.rosterrow h3,.unitdata h3,.modalhead h2 {
+  font:700 25px/1.1 var(--head);
+}
+
+.rosterrow p,.record {
+  color:var(--muted);
+  font-size:13px;
+}
+
+.record {
+  margin-left:auto;
+}
+
+.condition {
+  font-size:11px;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  color:#d1d6b9;
+  background:#394335;
+  padding:5px 8px;
+  border-radius:2px;
+}
+
+.condition.injured,.condition.missing {
+  color:#f0c4a3;
+  background:#503d32;
+}
+
+.manual summary,.battlelog summary {
+  cursor:pointer;
+  min-height:44px;
+  display:flex;
+  list-style:none;
+  align-items:center;
+  justify-content:space-between;
+  padding:13px 18px;
+  font:700 20px var(--head);
+}
+
+summary::-webkit-details-marker {
+  display:none;
+}
+
+.manual p {
+  padding:1px 18px 19px;
+  max-width:80ch;
+}
+
+.manual details[open] summary svg {
+  transform:rotate(180deg);
+}
+
+.turntag {
+  border:1px solid var(--line);
+  color:#ecd69b;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 14px;
+  font-weight:700;
+  border-radius:3px;
+}
+
+.battlelayout {
+  display:grid;
+  grid-template-columns:minmax(340px,min(64svh,650px)) minmax(290px,455px);
+  justify-content:center;
+  gap:18px;
+  align-items:start;
+}
+
+.fieldwrap {
+  position:relative;
+  width:100%;
+  aspect-ratio:1;
+  touch-action:manipulation;
+}
+
+.fieldwrap canvas,.tilegrid {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+.tilegrid {
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+}
+
+.tilegrid button {
+  background:transparent;
+  min-width:0;
+  min-height:0;
+  border-radius:0;
+  padding:0;
+}
+
+.tilegrid button:hover {
+  outline:1px inset #fff8c290;
+}
+
+.tilegrid button:focus-visible {
+  outline-offset:-3px;
+}
+
+.unitstrip {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:4px;
+  padding:7px;
+  background:#222920;
+}
+
+.unitstrip button {
+  padding:6px 3px;
+  min-height:49px;
+  display:grid;
+  grid-template-columns:auto auto;
+  justify-content:center;
+  align-items:center;
+  column-gap:4px;
+  color:#c7cdb9;
+  border:1px solid #49513f;
+  background:#2c352a;
+}
+
+.unitstrip button strong {
+  font-size:13px;
+}
+
+.unitstrip small {
+  font:11px var(--mono);
+  grid-column:1/-1;
+}
+
+.unitstrip .picked,.actionbtn.on {
+  background:#484735;
+  border-color:#d4b26e;
+  color:#f7df9e;
+}
+
+.goal {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  background:#343928;
+  color:#e3dfbb;
+  font-size:14px;
+  padding:13px 16px;
+  border-bottom:1px solid var(--line);
+}
+
+.goal svg {
+  margin-top:2px;
+}
+
+.unitdata {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:15px 15px 10px;
+}
+
+.unitdata small {
+  font-size:10px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:#b6bd9e;
+}
+
+.vitals {
+  margin-left:auto;
+  text-align:right;
+}
+
+.vitals b,.vitals small {
+  display:block;
+}
+
+.vitals b {
+  font:700 15px var(--mono);
+  color:#d4dcc2;
+}
+
+.actions,.commandbottom,.btnrow {
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+}
+
+.actions {
+  padding:4px 15px;
+}
+
+.actionbtn {
+  font-size:13px;
+  padding:8px 11px;
+  min-width:60px;
+}
+
+.commandhint,.orderpreview,.intel {
+  margin:9px 15px;
+  padding:12px;
+  color:#cbd1bd;
+  background:#20271f;
+  border:1px solid #424d3b;
+  border-radius:3px;
+  font-size:14px;
+}
+
+.orderpreview {
+  border-color:#80704a;
+}
+
+.orderpreview p {
+  margin:3px 0 9px;
+  color:var(--muted);
+}
+
+.intel {
+  display:flex;
+  gap:8px;
+  color:#e2b7a4;
+}
+
+.commandbottom {
+  border-top:1px solid var(--line);
+  margin-top:12px;
+  padding:12px 15px;
+  align-items:center;
+}
+
+.endturn {
+  flex:1;
+  color:#eddfa8;
+}
+
+.plainbtn {
+  color:#b7bfaa;
+  padding:8px;
+}
+
+.battlelog {
+  border-top:1px solid var(--line);
+}
+
+.battlelog summary {
+  font:14px var(--mono);
+  color:#b7bda6;
+}
+
+.battlelog p {
+  padding:4px 15px 12px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+dialog {
+  padding:0;
+  border:1px solid #68705a;
+  border-radius:6px;
+  background:#262e25;
+  color:var(--text);
+  width:min(460px,calc(100% - 24px));
+  max-height:85dvh;
+  box-shadow:0 25px 90px #080b08aa;
+}
+
+dialog::backdrop {
+  background:#101610b8;
+  backdrop-filter:blur(3px);
+}
+
+.modalhead {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  padding:12px 17px;
+}
+
+.modalhead button {
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+}
+
+.modalhead h2 {
+  font-size:29px;
+}
+
+.modalbody {
+  padding:18px;
+}
+
+.modalbody h3 {
+  font:700 21px var(--head);
+  margin:14px 0 7px;
+}
+
+.modalbody p+p {
+  margin-top:8px;
+}
+
+.modalbody ul {
+  padding-left:20px;
+  color:#d4d8c6;
+  font-size:15px;
+}
+
+.modalbody li+li {
+  margin-top:6px;
+}
+
+.modalbody .btnrow {
+  margin-top:16px;
+}
+
+.selectlist {
+  display:grid;
+  gap:5px;
+  margin:12px 0;
+}
+
+.selectrow,.checkrow,.settingrow {
+  width:100%;
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  border:1px solid #4c5645;
+  background:#30382d;
+  border-radius:3px;
+  text-align:left;
+}
+
+.selectrow small,.settingrow small {
+  color:#bac1ab;
+  margin-left:auto;
+  font-size:12px;
+}
+
+.selectrow em {
+  margin-left:auto;
+  color:#b5c29d;
+}
+
+.selectrow input,.checkrow input {
+  width:19px;
+  height:19px;
+  accent-color:#c5a665;
+}
+
+.checkrow {
+  font-size:14px;
+}
+
+.settingrow {
+  margin-bottom:7px;
+  justify-content:space-between;
+}
+
+.settingrow b {
+  color:var(--gold);
+  font-size:13px;
+}
+
+.settingsgroup {
+  border-top:1px solid var(--line);
+  margin-top:15px;
+  padding-top:10px;
+}
+
+.settingsgroup p,.mutetext {
+  color:var(--muted);
+  font-size:14px;
+}
+
+.modalbody a {
+  color:var(--gold);
+}
+
+.modalbody input[type=number],.modalbody select {
+  background:#1d241d;
+  color:var(--text);
+  border:1px solid #69725c;
+  min-height:44px;
+  padding:6px 9px;
+  max-width:100%;
+}
+
+.overline {
+  font-size:11px;
+  letter-spacing:1.5px;
+  color:var(--gold);
+  font-weight:700;
+}
+
+.journal {
+  list-style:none;
+  padding:0!important;
+}
+
+.journal li {
+  border-bottom:1px solid var(--line);
+  padding:8px 0;
+}
+
+.journal small {
+  display:block;
+  color:#d6b16c;
+  font:11px var(--mono);
+  margin-bottom:3px;
+}
+
+#toast {
+  position:fixed;
+  z-index:9;
+  bottom:max(15px,env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  max-width:min(94vw,550px);
+  background:#171d17;
+  color:#f4e9c8;
+  box-shadow:0 5px 18px #10151070;
+  border:1px solid #69715a;
+  padding:9px 14px;
+  display:none;
+  font-size:14px;
+  border-radius:3px;
+}
+
+#toast.show {
+  display:block;
+}
+
+@media(min-width:1570px) {
+  main {
+    max-width:1600px;
+  }
+  .mapfield {
+    max-height:650px;
+  }
+}
+
+@media(max-width:1000px) {
+  .warroom {
+    grid-template-columns:minmax(0,1.72fr) minmax(265px,1fr);
+    gap:13px;
+  }
+  .missionbody {
+    padding:15px;
+  }
+  .statblock>div {
+    padding:8px 12px;
+  }
+  .mapfield {
+    aspect-ratio:1.45;
+  }
+  .mastin {
+    gap:5%;
+  }
+  .missionbody p {
+    font-size:14px;
+  }
+}
+
+@media(max-width:740px) {
+  .mast {
+    padding-left:max(15px,env(safe-area-inset-left));
+    padding-right:max(9px,env(safe-area-inset-right));
+  }
+  .mastin {
+    height:54px;
+    gap:12px;
+  }
+  .brand {
+    font-size:23px;
+    gap:7px;
+  }
+  .insignia {
+    width:29px;
+    height:29px;
+  }
+  .insignia svg {
+    width:24px;
+  }
+  .mast nav {
+    margin-left:auto;
+    gap:0;
+  }
+  .mast nav button {
+    padding:0 8px;
+    gap:4px;
+    font-size:13px;
+  }
+  .mast nav button.active:after {
+    left:6px;
+    right:6px;
+  }
+  .gear {
+    margin-left:0;
+    width:37px;
+    height:44px;
+  }
+  .mast nav button svg {
+    width:15px;
+  }
+  .headline {
+    margin-bottom:13px;
+    align-items:start;
+    gap:9px;
+  }
+  .eyebrow {
+    font-size:10px;
+    letter-spacing:1.5px;
+  }
+  h1 {
+    font-size:36px;
+    margin:4px 0;
+  }
+  .subhead {
+    font-size:12px;
+    gap:7px;
+  }
+  main {
+    padding:18px max(12px,env(safe-area-inset-right)) 25px max(12px,env(safe-area-inset-left));
+  }
+  .statblock {
+    gap:0;
+    background:transparent;
+    border:0;
+  }
+  .statblock>div {
+    padding:0 5px;
+    gap:4px;
+  }
+  .statblock>div+div:before {
+    display:none;
+  }
+  .statblock small {
+    font-size:8px;
+    letter-spacing:.35px;
+  }
+  .statblock b {
+    font-size:19px;
+  }
+  .statblock svg {
+    display:none;
+  }
+  .warroom {
+    grid-template-columns:1fr;
+    gap:12px;
+  }
+  .mapfield {
+    min-height:0;
+    aspect-ratio:1.54;
+  }
+  .mapfoot {
+    min-height:38px;
+    padding:0 12px;
+  }
+  .panelhead {
+    min-height:39px;
+    padding:0 12px;
+  }
+  .panelhead h2 {
+    font-size:17px;
+  }
+  .plate {
+    aspect-ratio:4.6;
+  }
+  .missionbody {
+    padding:14px 15px;
+  }
+  .missionbody h2 {
+    font-size:32px;
+  }
+  .gain {
+    margin:12px 0;
+  }
+  .dispatchlog {
+    padding:12px;
+    gap:11px;
+  }
+  .logcopy p {
+    font-size:13px;
+  }
+  .mapnode {
+    width:44px;
+    height:44px;
+  }
+  .pin,.chosen .pin {
+    width:26px;
+    height:26px;
+  }
+  .pin svg,.chosen .pin svg {
+    width:18px;
+    height:18px;
+  }
+  .pinlabel {
+    font-size:12px;
+    padding:3px 5px;
+    top:calc(50% + 16px);
+  }
+  .chosen .pinlabel {
+    top:calc(50% + 22px);
+  }
+  .mapmeta {
+    font-size:9px;
+  }
+  .compass {
+    top:9px;
+    right:13px;
+  }
+  .compass svg {
+    height:27px;
+  }
+  .mapscale {
+    bottom:10px;
+    left:13px;
+  }
+  .layerbtn {
+    right:6px;
+    bottom:4px;
+    background:#d4cfaba8;
+    border-color:transparent;
+  }
+  .legend {
+    gap:11px;
+  }
+  .battlelayout {
+    grid-template-columns:1fr;
+    gap:9px;
+  }
+  .battlemap,.command {
+    width:100%;
+    max-width:535px;
+    margin:auto;
+  }
+  .battlelayout .panelhead {
+    min-height:34px;
+  }
+  .battlemap {
+    overflow:visible;
+  }
+  .battlelayout .unitstrip {
+    position:relative;
+    padding:4px;
+  }
+  .battlelayout .unitstrip button {
+    min-height:44px;
+  }
+  .command .panelhead {
+    display:none;
+  }
+  .goal {
+    padding:8px 10px;
+    font-size:13px;
+  }
+  .unitdata {
+    padding:8px 10px 5px;
+  }
+  .unitdata .rolebox {
+    padding:5px;
+  }
+  .unitdata h3 {
+    font-size:21px;
+  }
+  .actions {
+    padding:3px 10px;
+  }
+  .commandhint,.orderpreview,.intel {
+    margin:6px 10px;
+    padding:8px 10px;
+  }
+  .commandbottom {
+    margin-top:7px;
+    padding:7px 10px;
+  }
+  .rosterrow {
+    padding:11px;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .record {
+    display:none;
+  }
+  .condition {
+    margin-left:auto;
+  }
+  .rosterrow h3 {
+    font-size:20px;
+  }
+  .turntag {
+    font-size:12px;
+    padding:7px;
+  }
+  .battlepage .headline {
+    align-items:center;
+    margin-bottom:9px;
+  }
+  .battlepage h1 {
+    font-size:29px;
+  }
+  .battlepage .eyebrow {
+    display:none;
+  }
+  .battlepage {
+    padding-top:10px;
+  }
+  .heldcount {
+    font-size:10px;
+  }
+}
+
+@media(max-width:510px) {
+  .mast nav button {
+    width:44px;
+    justify-content:center;
+  }
+  .mast nav button span {
+    display:none;
+  }
+  .mast nav button svg {
+    width:19px;
+    height:19px;
+  }
+  .gear {
+    width:44px;
+  }
+  .mastin {
+    gap:2px;
+  }
+  .headline:has(.statblock) {
+    flex-wrap:wrap;
+    gap:9px;
+  }
+  .headline:has(.statblock)>.statblock {
+    width:100%;
+    border-top:1px solid #424a3c;
+    padding-top:8px;
+    justify-content:flex-start;
+    gap:16px;
+  }
+  .statblock>div {
+    padding:0;
+    display:flex;
+    gap:5px;
+  }
+  .statblock svg {
+    display:block;
+    width:13px;
+    height:13px;
+  }
+  .statblock>div>span {
+    display:flex;
+    align-items:center;
+    gap:5px;
+  }
+  .statblock small {
+    font-size:9px;
+  }
+  .statblock b {
+    font-size:14px;
+  }
+  .mapfield {
+    aspect-ratio:1.43;
+  }
+  .mapnode[data-loc=battery] .pinlabel {
+    transform:translateX(-65%);
+  }
+  .dispatchlog .radioicon {
+    display:none;
+  }
+  .mission {
+    display:grid;
+    grid-template-columns:1fr 36%;
+    grid-template-rows:auto auto;
+  }
+  .mission>.panelhead {
+    grid-column:1/-1;
+  }
+  .mission .plate {
+    grid-column:2;
+    grid-row:2;
+    align-self:start;
+    margin:13px 12px 0 0;
+    height:72px;
+    aspect-ratio:auto;
+    border:1px solid #686b54;
+    border-radius:2px;
+  }
+  .mission .plate img {
+    object-fit:cover;
+  }
+  .mission .platetag {
+    display:none;
+  }
+  .missionbody {
+    grid-column:1/-1;
+    grid-row:2;
+    display:block;
+  }
+  .missionbody h2,.missionbody .subtype {
+    max-width:61%;
+  }
+  .missionbody h2 {
+    min-height:45px;
+    padding-bottom:5px;
+  }
+  .missionbody p {
+    margin-top:12px;
+  }
+  .missionbody .dispatch {
+    margin-top:2px;
+  }
+  .pressure {
+    font-size:13px;
+    align-items:flex-start;
+  }
+  .legend span {
+    font-size:11px;
+  }
+  .rosterrow .rolebox {
+    padding:6px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  * {
+    scroll-behavior:auto!important;
+  }
+}
+
+.dossierintel {
+  margin:0 0 16px;
+  display:grid;
+  gap:5px;
+  font-size:13px;
+  border-top:1px solid var(--line);
+  padding-top:11px;
+}
+
+.dossierintel div {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.dossierintel dt {
+  color:var(--dim);
+}
+
+.dossierintel dd {
+  margin:0;
+  color:#dedfc9;
+  font-weight:550;
+}
+
+@media(max-width:740px) {
+  .dossierintel {
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px 19px;
+  }
+  .dossierintel div {
+    gap:6px;
+  }
+  .battlepage:has(.orderpreview) {
+    padding-bottom:132px;
+  }
+  .orderpreview {
+    position:fixed;
+    z-index:4;
+    bottom:max(5px,env(safe-area-inset-bottom));
+    left:50%;
+    transform:translateX(-50%);
+    max-width:480px;
+    width:calc(100% - 12px);
+    margin:0;
+    box-shadow:0 0 0 2px #242b21,0 -3px 15px #1d211b55;
+    background:#282f25;
+  }
+  .orderpreview .btnrow {
+    flex-wrap:nowrap;
+  }
+  .orderpreview .primary {
+    flex:1;
+  }
+  .orderpreview p {
+    font-size:13px;
+    margin-bottom:6px;
+  }
+}
+
+#playback:not([hidden]) {
+  position:fixed;
+  z-index:5;
+  display:flex;
+  gap:15px;
+  align-items:center;
+  justify-content:center;
+  bottom:max(10px,env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  background:#21291e;
+  border:1px solid #a08a58;
+  padding:4px 6px 4px 13px;
+  border-radius:4px;
+  white-space:nowrap;
+}
+
+#playback span {
+  font:700 14px var(--mono);
+  color:var(--gold);
+}
+
+#playback button {
+  min-height:44px;
+  border:1px solid #5e6851;
+  background:#333c2d;
+  padding:5px 10px;
+  font-size:14px;
+}
+
+@media(max-width:355px) {
+  .mast {
+    padding-left:8px;
+    padding-right:3px;
+  }
+  .brand {
+    font-size:19px;
+    gap:4px;
+  }
+  .insignia {
+    width:25px;
+    height:25px;
+  }
+  .mastin {
+    gap:0;
+  }
+  .mapmeta {
+    letter-spacing:.4px;
+    font-size:8px;
+  }
+  .mapframe .panelhead {
+    padding:0 9px;
+  }
+  .statblock {
+    gap:7px!important;
+  }
+  .statblock>div {
+    gap:3px;
+  }
+  .statblock small {
+    font-size:8px;
+  }
+  .headline h1 {
+    font-size:31px;
+  }
+}
+
+@media(max-width:430px) {
+  .battlepage {
+    padding-left:max(2px,env(safe-area-inset-left));
+    padding-right:max(2px,env(safe-area-inset-right));
+  }
+  .battlepage .headline {
+    padding:0 10px;
+  }
+}
+
+@media(min-width:741px) {
+  .battlelayout {
+    grid-template-columns:minmax(354px,min(64svh,650px)) minmax(290px,455px);
+  }
+}
+
+</style></head>
+<body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
+const module_content = (()=>{
+const RULES = Object.freeze({
+  width: 8,
+  height: 8,
+  actionPoints: 2,
+  squadCap: 4,
+  soldierHealth: 5,
+  openDamage: 2,
+  coverReduction: 1,
+  smokeRange: 3,
+  smokeRadius: 1,
+  startingSupply: 3,
+  bonusSmokePrice: 1,
+  treatmentPrice: 2,
+  depotSupply: 4,
+  defenseTurns: 3,
+  pressureWindow: 2,
+  woundedAt: 2,
+  firstAid: 2
+});
+const ROLES = {
+  rifle: {
+    label: 'Rifleman',
+    kit: 'Service rifle',
+    move: 3,
+    range: 4,
+    damage: 2,
+    icon: 'rifle'
+  },
+  scout: {
+    label: 'Scout',
+    kit: 'Scout carbine',
+    move: 4,
+    range: 3,
+    damage: 2,
+    icon: 'binoculars'
+  },
+  sapper: {
+    label: 'Sapper',
+    kit: 'Smoke canister',
+    move: 3,
+    range: 4,
+    damage: 2,
+    icon: 'smoke'
+  },
+  medic: {
+    label: 'Medic',
+    kit: 'Field dressing',
+    move: 3,
+    range: 4,
+    damage: 2,
+    icon: 'medical'
+  },
+  sentry: {
+    label: 'Sentry',
+    move: 0,
+    range: 4,
+    damage: 2,
+    hp: 3,
+    icon: 'shield'
+  },
+  patrol: {
+    label: 'Patrol',
+    move: 2,
+    range: 3,
+    damage: 2,
+    hp: 3,
+    icon: 'boot'
+  },
+  gunner: {
+    label: 'Gunner',
+    move: 0,
+    range: 5,
+    damage: 3,
+    hp: 4,
+    icon: 'target'
+  }
+};
+const INITIAL = [['mercer', 'Eli', 'Mercer', 'rifle'], ['bell', 'Ada', 'Bell', 'scout'], ['ellis', 'Tom', 'Ellis', 'sapper'], ['shaw', 'Ira', 'Shaw', 'medic']];
+const PLACES = {
+  hq: {
+    name: 'Westmere Camp',
+    x: 17,
+    y: 76,
+    icon: 'tent',
+    type: 'Headquarters',
+    code: 'HQ',
+    art: 'hq',
+    desc: 'Your permanent foothold in the valley. Regroup here to treat injuries and call up basic replacements.',
+    benefit: 'A fallback muster point in every campaign.',
+    intent: 'Regroup the squad'
+  },
+  road: {
+    name: 'Alder Crossing',
+    x: 43,
+    y: 56,
+    icon: 'bridge',
+    type: 'Road crossing',
+    code: '01',
+    art: 'road',
+    desc: 'A single stone bridge carries the road into the valley. Secure the far bank to open the route east.',
+    benefit: 'Opens routes to the depot, ridge and battery.',
+    intent: 'Secure the crossing'
+  },
+  ridge: {
+    name: 'Orne Ridge',
+    x: 61,
+    y: 24,
+    icon: 'ridge',
+    type: 'Observation post',
+    code: '02',
+    art: 'ridge',
+    desc: 'The old signal post overlooks the eastern approach. Send a runner to its radio to mark a forward starting line.',
+    benefit: 'Deploy one row closer at Greywatch Battery.',
+    intent: 'Reach the radio'
+  },
+  depot: {
+    name: 'Bellamy Depot',
+    x: 67,
+    y: 76,
+    icon: 'crate',
+    type: 'Supply depot',
+    code: '03',
+    art: 'depot',
+    desc: 'Stores are stacked in a railway shed. Pick up the marked crate and carry it back to the blue extraction line.',
+    benefit: 'Extract four supplies from a one-time cache.',
+    intent: 'Extract the cache'
+  },
+  battery: {
+    name: 'Greywatch Battery',
+    x: 85,
+    y: 37,
+    icon: 'bunker',
+    type: 'Fortified battery',
+    code: '04',
+    art: 'battery',
+    desc: 'The battery controls the eastern end of the valley. Take its command post and hold the radio through one enemy phase.',
+    benefit: 'Ends the counterattack and wins the campaign.',
+    intent: 'Capture the battery'
+  }
+};
+const LINKS = [['hq', 'road'], ['road', 'depot'], ['road', 'ridge'], ['road', 'battery']];
+const PATTERNS = {
+  road: ['..T.....', '.n..n.T.', '...w....', '~~==~~==', '.w....e.', '..n..n..', '........', '........'],
+  depot: ['....T...', '.T..n.T.', '..w...n.', '.....T..', '.n..e...', '..T...n.', '........', '........'],
+  ridge: ['.T...T..', '..n...e.', '...T....', '.w...n..', '..T...w.', '...n.T..', '........', '........'],
+  battery: ['T....T..', '..n..e..', '.T...T..', '...n....', '.w..TT..', '..n...n.', '........', '........']
+};
+const SCENARIOS = {
+  road: {
+    goal: [3, 2],
+    foes: [['sentry', 4, 1], ['patrol', 6, 3]]
+  },
+  depot: {
+    goal: [5, 2],
+    foes: [['sentry', 4, 2], ['patrol', 3, 3], ['patrol', 7, 1]]
+  },
+  ridge: {
+    goal: [4, 1],
+    foes: [['sentry', 5, 2], ['patrol', 2, 3], ['sentry', 0, 1]]
+  },
+  battery: {
+    goal: [4, 1],
+    foes: [['gunner', 4, 0], ['sentry', 2, 2], ['patrol', 6, 3]]
+  }
+};
+const COUNTER = [['patrol', 2, 1], ['patrol', 6, 2], ['gunner', 4, 1]];
+const gridId = (x, y) => y * RULES.width + x;
+const xy = p => [p % RULES.width, Math.floor(p / RULES.width)];
+const distance = (a, b) => Math.abs(a % 8 - b % 8) + Math.abs((a >> 3) - (b >> 3));
+const coords = p => String.fromCharCode(65 + p % 8) + (8 - (p >> 3));
+const clone = value => JSON.parse(JSON.stringify(value));
+function seeded(seed) {
+  let n = seed >>> 0;
+  return () => {
+    n = Math.imul(1664525, n) + 1013904223 >>> 0;
+    return n / 4294967296;
+  };
+}
+
+return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded};
+})();
+const module_engine = (()=>{
+const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded } = module_content;
+const adjacent = p => [p - 8, p + 8, p - 1, p + 1].filter(q => q >= 0 && q < 64 && distance(p, q) === 1);
+const placed = (row, mirror) => row.map(([role, x, y], i) => ({
+  id: role + i,
+  role,
+  home: gridId(mirror ? 7 - x : x, y),
+  hp: ROLES[role].hp
+}));
+function newCampaign(seed = 1944, difficulty = 'regular') {
+  const rand = seeded(seed),
+    sites = {
+      hq: {
+        held: true
+      }
+    };
+  for (const [id, spec] of Object.entries(SCENARIOS)) {
+    const mirror = seed === 1944 ? false : rand() < 0.5;
+    const cells = PATTERNS[id].join('').split('');
+    for (let i = 0; i < 3; i++) {
+      const p = 16 + Math.floor(rand() * 32);
+      if (cells[p] === '.') cells[p] = ['n', 'e', 'w'][Math.floor(rand() * 3)];
+    }
+    const terrain = Array.from({
+      length: 64
+    }, (_, p) => {
+      if (!mirror) return cells[p];
+      const c = cells[(p & 56) + 7 - p % 8];
+      return c === 'e' ? 'w' : c === 'w' ? 'e' : c;
+    });
+    const [gx, gy] = spec.goal;
+    const goal = gridId(mirror ? 7 - gx : gx, gy);
+    const roster = clone(spec.foes);
+    if (seed !== 1944 && id !== 'road' && rand() < .5) roster[1][0] = roster[1][0] === 'sentry' ? 'patrol' : 'sentry';
+    if (difficulty === 'veteran') roster.push(['patrol', 7, 0]);
+    sites[id] = {
+      held: false,
+      terrain,
+      goal,
+      foes: placed(roster, mirror),
+      counter: id === 'road' ? placed(COUNTER, mirror) : [],
+      cache: id === 'depot' ? R.depotSupply : 0,
+      visits: 0
+    };
+  }
+  return {
+    version: 1,
+    seed: seed >>> 0,
+    difficulty,
+    day: 1,
+    supply: R.startingSupply,
+    sites,
+    roster: INITIAL.map(([id, first, name, role]) => ({
+      id,
+      first,
+      name,
+      role,
+      status: 'ready',
+      recoverAt: 0,
+      service: 0,
+      missingAt: null
+    })),
+    pressure: null,
+    pressureUsed: false,
+    won: false,
+    battle: null,
+    serial: 0,
+    report: null,
+    log: [{
+      day: 1,
+      text: 'Westmere Camp established. First objective: Alder Crossing.'
+    }]
+  };
+}
+function ready(s) {
+  return s.roster.filter(u => u.status === 'ready');
+}
+function linked(s, id) {
+  return id === 'hq' || s.sites[id].held && (id === 'road' || s.sites.road.held);
+}
+function available(s, id) {
+  if (s.won || s.battle || id === 'hq') return false;
+  if (id === 'road') return !s.sites.road.held || s.pressure !== null;
+  return s.sites.road.held && !s.sites[id].held;
+}
+function log(s, text) {
+  s.log.unshift({
+    day: s.day,
+    text
+  });
+  s.log = s.log.slice(0, 100);
+}
+function refit(p) {
+  delete p.returnKit;
+}
+function refresh(s) {
+  for (const p of s.roster) if (p.status === 'injured' && p.recoverAt <= s.day) {
+    p.status = 'ready';
+    refit(p);
+  }
+}
+function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(u => u.id), useRidge = true) {
+  if (!available(s, id)) throw Error('This position is unavailable.');
+  if (!Array.isArray(ids) || !ids.length || ids.length > R.squadCap || new Set(ids).size !== ids.length || ids.some(k => !ready(s).some(p => p.id === k))) throw Error('Choose one to four ready soldiers.');
+  if (extra && s.supply < R.bonusSmokePrice) throw Error('Insufficient supplies.');
+  const site = s.sites[id],
+    defend = id === 'road' && site.held,
+    forward = useRidge && id === 'battery' && linked(s, 'ridge');
+  s.day++;
+  s.supply -= extra ? R.bonusSmokePrice : 0;
+  site.visits++;
+  s.serial++;
+  const startRow = defend ? 4 : forward ? 6 : 7;
+  const spawn = i => {
+    const base = gridId([2, 4, 1, 6][i], startRow);
+    return base;
+  };
+  const units = ids.map((key, i) => {
+    const p = s.roster.find(v => v.id === key);
+    return {
+      id: key,
+      name: p.name,
+      role: p.role,
+      p: spawn(i),
+      hp: p.returnKit?.hp ?? R.soldierHealth,
+      ap: R.actionPoints,
+      side: 'ally',
+      smoke: (p.returnKit?.smoke ?? (p.role === 'sapper' ? 1 : 0)) + (extra && i === 0 ? 1 : 0),
+      aid: p.returnKit?.aid ?? (p.role === 'medic' ? 1 : 0)
+    };
+  });
+  const foes = defend ? site.counter : site.foes;
+  for (const f of foes.filter(f => f.hp > 0)) units.push({
+    id: 'e-' + f.id,
+    source: f.id,
+    name: ROLES[f.role].label,
+    role: f.role,
+    p: f.home,
+    hp: f.hp,
+    ap: 0,
+    side: 'enemy'
+  });
+  s.battle = {
+    id,
+    defend,
+    forward,
+    turn: 1,
+    units,
+    smoke: [],
+    armed: null,
+    carrier: null,
+    crate: site.goal,
+    trail: [],
+    last: 'Squad deployed. Select a soldier and preview an order.'
+  };
+  // A forward party starts on passable unoccupied squares near its insertion line.
+  const taken = new Set(units.filter(u => u.side === 'enemy').map(u => u.p));
+  for (const u of units.filter(u => u.side === 'ally')) {
+    const candidates = Array.from({
+      length: 64
+    }, (_, i) => i).filter(p => !['T', '~'].includes(site.terrain[p]) && !taken.has(p) && p !== site.goal);
+    candidates.sort((a, b) => distance(a, u.p) - distance(b, u.p) || b - a);
+    const line = forward ? candidates.filter(p => p >> 3 === startRow) : candidates;
+    const sheltered = line.find(p => !enemies(s.battle).some(e => shot(s, e, {
+      ...u,
+      p
+    }).ok));
+    u.p = defend ? candidates[0] : sheltered ?? line[0];
+    taken.add(u.p);
+  }
+  s.report = null;
+  refresh(s);
+  log(s, (defend ? 'Defending ' : 'Dispatched to ') + PLACES[id].name + '.');
+  return s;
+}
+const friends = b => b.units.filter(u => u.side === 'ally' && u.hp > 0);
+const enemies = b => b.units.filter(u => u.side === 'enemy' && u.hp > 0);
+const unitAt = (b, p) => b.units.find(u => u.p === p && u.hp > 0);
+function reachable(s, u) {
+  const b = s.battle,
+    terrain = s.sites[b.id].terrain,
+    paths = new Map([[u.p, [u.p]]]),
+    queue = [u.p];
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i],
+      path = paths.get(p);
+    if (path.length - 1 >= ROLES[u.role].move) continue;
+    for (const q of adjacent(p)) {
+      if (paths.has(q) || ['T', '~'].includes(terrain[q]) || unitAt(b, q)) continue;
+      paths.set(q, [...path, q]);
+      queue.push(q);
+    }
+  }
+  paths.delete(u.p);
+  return paths;
+}
+function line(a, b) {
+  // Supercover of tile centers. A shot grazing the intersection of two walls is blocked.
+  let [x, y] = xy(a);
+  const [ex, ey] = xy(b),
+    dx = ex - x,
+    dy = ey - y,
+    sx = Math.sign(dx),
+    sy = Math.sign(dy),
+    ax = Math.abs(dx),
+    ay = Math.abs(dy);
+  const points = [a];
+  let ix = 0,
+    iy = 0;
+  while (ix < ax || iy < ay) {
+    const cmp = (1 + 2 * ix) * ay - (1 + 2 * iy) * ax;
+    if (cmp === 0) {
+      points.push(gridId(x + sx, y), gridId(x, y + sy));
+      x += sx;
+      y += sy;
+      ix++;
+      iy++;
+    } else if (cmp < 0) {
+      x += sx;
+      ix++;
+    } else {
+      y += sy;
+      iy++;
+    }
+    points.push(gridId(x, y));
+  }
+  return [...new Set(points)];
+}
+function shot(s, attacker, target) {
+  const b = s.battle,
+    t = s.sites[b.id].terrain,
+    role = ROLES[attacker.role];
+  if (distance(attacker.p, target.p) > role.range) return {
+    ok: false,
+    why: 'Outside range ' + role.range
+  };
+  const path = line(attacker.p, target.p);
+  if (path.some(p => t[p] === 'T')) return {
+    ok: false,
+    why: 'Solid cover blocks sight'
+  };
+  if (path.some(p => b.smoke.some(f => distance(p, f.p) <= R.smokeRadius))) return {
+    ok: false,
+    why: 'Smoke blocks sight'
+  };
+  const [ax, ay] = xy(attacker.p),
+    [tx, ty] = xy(target.p),
+    dx = ax - tx,
+    dy = ay - ty;
+  const c = t[target.p];
+  const protectedSide = c === 'n' && dy < 0 && -dy >= Math.abs(dx) || c === 's' && dy > 0 && dy >= Math.abs(dx) || c === 'w' && dx < 0 && -dx >= Math.abs(dy) || c === 'e' && dx > 0 && dx >= Math.abs(dy);
+  return {
+    ok: true,
+    damage: role.damage - (protectedSide ? R.coverReduction : 0),
+    covered: !!protectedSide,
+    path
+  };
+}
+function exposure(s, u, p) {
+  return enemies(s.battle).filter(e => shot(s, e, {
+    ...u,
+    p
+  }).ok);
+}
+function goalText(s) {
+  const b = s.battle;
+  if (b.defend) return 'Hold within one tile of the crossing at the end of enemy phase ' + R.defenseTurns + '.';
+  if (b.id === 'depot') return b.carrier ? 'Bring the carrier to row 1, then extract.' : 'Pick up the crate and extract it at row 1.';
+  if (b.id === 'ridge') return 'Reach the radio and use Secure to mark the forward approach.';
+  return b.armed ? 'Keep the signaler standing through the enemy phase.' : 'Stand on the flag, secure it, then hold through one enemy phase.';
+}
+function preview(s, id, type, target) {
+  const b = s.battle,
+    u = b?.units.find(v => v.id === id && v.side === 'ally' && v.hp > 0);
+  const fail = why => ({
+    ok: false,
+    why
+  });
+  if (!u) return fail('Select a fit soldier.');
+  if (u.ap < 1) return fail('No action points remaining.');
+  const at = unitAt(b, target),
+    site = s.sites[b.id],
+    base = {
+      ok: true,
+      type,
+      target,
+      unit: id,
+      cost: 1
+    };
+  if (!Number.isInteger(target) || target < 0 || target >= 64) return fail('Outside the battlefield.');
+  if (type === 'move') {
+    const path = reachable(s, u).get(target);
+    if (!path) return fail('No clear route within movement range.');
+    const threats = exposure(s, u, target);
+    const cover = {
+      n: 'North cover',
+      e: 'East cover',
+      s: 'South cover',
+      w: 'West cover'
+    }[site.terrain[target]] || 'Open ground';
+    return {
+      ...base,
+      path,
+      label: 'Move to ' + coords(target),
+      detail: path.length - 1 + ' tile' + (path.length === 2 ? '' : 's') + ' · ' + cover + ' · ' + (threats.length ? threats.length + ' current enemy firing line' + (threats.length === 1 ? '' : 's') : 'Outside current enemy fire')
+    };
+  }
+  if (type === 'shoot') {
+    if (!at || at.side !== 'enemy') return fail('Choose a visible defender.');
+    const result = shot(s, u, at);
+    if (!result.ok) return fail(result.why);
+    return {
+      ...base,
+      ...result,
+      label: 'Fire at ' + at.name,
+      detail: result.damage + ' guaranteed damage · ' + (result.covered ? 'cover absorbs 1' : 'exposed target') + ' · ends actions',
+      ends: true
+    };
+  }
+  if (type === 'smoke') {
+    if (!u.smoke) return fail('No smoke remaining.');
+    if (distance(u.p, target) > R.smokeRange) return fail('Smoke range is three tiles.');
+    return {
+      ...base,
+      label: 'Place smoke at ' + coords(target),
+      detail: 'Blocks all fire through the marked area for one enemy phase.'
+    };
+  }
+  if (type === 'aid') {
+    if (!u.aid || !at || at.side !== 'ally' || at.hp >= R.soldierHealth || distance(u.p, target) > 1) return fail('Choose a wounded, standing ally within one tile.');
+    return {
+      ...base,
+      label: 'Treat ' + at.name,
+      detail: 'Restore ' + Math.min(R.firstAid, R.soldierHealth - at.hp) + ' health · one dressing.'
+    };
+  }
+  if (type === 'interact') {
+    if (b.defend) return fail('Hold within one tile of the flag at the end of phase ' + R.defenseTurns + '.');
+    if (b.id === 'depot') {
+      if (!b.carrier && u.p === b.crate) return {
+        ...base,
+        label: 'Lift cache',
+        detail: 'Carry the crate to the blue extraction line.'
+      };
+      if (b.carrier === u.id && u.p >> 3 === 7) return {
+        ...base,
+        label: 'Extract cache',
+        detail: 'Secure the depot and recover ' + site.cache + ' supplies.'
+      };
+      return fail(b.carrier ? 'The carrier must reach row 1.' : 'Stand on the crate to pick it up.');
+    }
+    if (u.p !== site.goal) return fail('Stand on the flag to secure it.');
+    if (b.armed) return fail('Signal active. Hold through the enemy phase.');
+    return {
+      ...base,
+      label: b.id === 'ridge' ? 'Mark approach' : 'Secure position',
+      detail: b.id === 'ridge' ? 'Opens the forward deployment line.' : 'Hold this tile through one enemy phase.'
+    };
+  }
+  return fail('Unknown order.');
+}
+function message(b, t) {
+  b.last = t;
+  b.trail.unshift(t);
+  b.trail = b.trail.slice(0, 18);
+}
+function hurt(s, u, d) {
+  u.hp = Math.max(0, u.hp - d);
+  if (!u.hp) {
+    u.ap = 0;
+    const b = s.battle;
+    if (b.armed === u.id) b.armed = null;
+    if (b.carrier === u.id) {
+      b.carrier = null;
+      b.crate = u.p;
+    }
+  }
+}
+function order(s, id, type, target) {
+  const a = preview(s, id, type, target);
+  if (!a.ok) throw Error(a.why);
+  const b = s.battle,
+    u = b.units.find(v => v.id === id),
+    events = [];
+  u.ap = a.ends ? 0 : u.ap - 1;
+  if (type === 'move') {
+    events.push({
+      type,
+      unit: id,
+      path: a.path
+    });
+    u.p = target;
+    if (b.armed === id) b.armed = null;
+  }
+  if (type === 'shoot') {
+    const v = unitAt(b, target);
+    events.push({
+      type,
+      unit: id,
+      from: u.p,
+      to: target,
+      value: a.damage
+    });
+    hurt(s, v, a.damage);
+  }
+  if (type === 'smoke') {
+    u.smoke--;
+    b.smoke.push({
+      p: target
+    });
+    events.push({
+      type,
+      from: u.p,
+      to: target
+    });
+  }
+  if (type === 'aid') {
+    u.aid--;
+    const v = unitAt(b, target);
+    v.hp = Math.min(R.soldierHealth, v.hp + R.firstAid);
+    events.push({
+      type,
+      from: u.p,
+      to: target
+    });
+  }
+  message(b, u.name + ' · ' + a.label + (type === 'shoot' ? ' · ' + a.damage + ' damage' : '') + '.');
+  if (type === 'interact') {
+    events.push({
+      type,
+      from: u.p,
+      to: u.p
+    });
+    if (b.id === 'depot') {
+      if (b.carrier === id) finish(s, 'win');else b.carrier = id;
+    } else if (b.id === 'ridge') finish(s, 'win');else b.armed = id;
+  }
+  return events;
+}
+function patrolSteps(s, targets) {
+  const terrain = s.sites[s.battle.id].terrain,
+    steps = Array(64).fill(Infinity),
+    queue = [...targets];
+  for (const p of queue) steps[p] = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i];
+    for (const q of adjacent(p)) if (steps[q] === Infinity && !['T', '~'].includes(terrain[q])) {
+      steps[q] = steps[p] + 1;
+      queue.push(q);
+    }
+  }
+  return steps;
+}
+function endTurn(s) {
+  const b = s.battle;
+  if (!b) throw Error('No battle in progress.');
+  const events = [],
+    goal = s.sites[b.id].goal;
+  for (const e of enemies(b)) {
+    const candidates = friends(b).map(u => ({
+      u,
+      hit: shot(s, e, u)
+    })).filter(x => x.hit.ok);
+    candidates.sort((a, c) => Number(c.u.id === b.armed) - Number(a.u.id === b.armed) || a.u.hp - c.u.hp || c.hit.damage - a.hit.damage || distance(e.p, a.u.p) - distance(e.p, c.u.p));
+    if (candidates.length) {
+      const {
+        u,
+        hit
+      } = candidates[0];
+      events.push({
+        type: 'shoot',
+        unit: e.id,
+        from: e.p,
+        to: u.p,
+        value: hit.damage
+      });
+      hurt(s, u, hit.damage);
+      message(b, e.name + ' hit ' + u.name + ' for ' + hit.damage + (hit.covered ? ' through cover.' : '.'));
+      continue;
+    }
+    if (e.role !== 'patrol' || !friends(b).length) continue;
+    const steps = patrolSteps(s, b.defend ? [goal] : friends(b).map(u => u.p));
+    const score = p => steps[p] + .03 * distance(p, goal);
+    const options = [...reachable(s, e)].sort((a, c) => score(a[0]) - score(c[0]) || a[0] - c[0]);
+    if (options.length && score(options[0][0]) < score(e.p)) {
+      events.push({
+        type: 'move',
+        unit: e.id,
+        path: options[0][1]
+      });
+      e.p = options[0][0];
+    }
+  }
+  b.smoke = [];
+  if (!friends(b).length) {
+    finish(s, 'loss');
+    return events;
+  }
+  if (b.armed && friends(b).some(u => u.id === b.armed && u.p === goal)) {
+    finish(s, 'win');
+    return events;
+  }
+  if (b.defend && (b.turn >= R.defenseTurns || enemies(b).length === 0)) {
+    finish(s, friends(b).some(u => distance(u.p, goal) <= 1) || !enemies(b).length ? 'win' : 'loss');
+    return events;
+  }
+  b.turn++;
+  for (const u of friends(b)) u.ap = R.actionPoints;
+  message(b, 'Turn ' + b.turn + ' · orders ready.');
+  return events;
+}
+function loseRoad(s) {
+  const road = s.sites.road;
+  road.held = false;
+  road.foes = clone(road.counter);
+  s.pressure = null;
+  log(s, 'The battery patrol took Alder Crossing. Forward routes are cut.');
+}
+function advancePressure(s, lines) {
+  if (s.pressure === null) return;
+  s.pressure--;
+  if (s.pressure <= 0) {
+    loseRoad(s);
+    lines.push('The warned patrol took Alder Crossing. Recapture it to reconnect the road.');
+  }
+}
+function extractPlan(s) {
+  const b = s.battle,
+    up = friends(b);
+  return b.units.filter(u => u.side === 'ally').map(u => ({
+    id: u.id,
+    name: u.name,
+    status: u.hp > 0 ? u.hp <= R.woundedAt ? 'injured' : 'ready' : up.some(a => distance(a.p, u.p) <= 1) ? 'injured' : 'missing'
+  }));
+}
+function finish(s, result) {
+  const b = s.battle,
+    site = s.sites[b.id],
+    win = result === 'win',
+    lines = [];
+  const records = b.defend ? site.counter : site.foes;
+  for (const e of b.units.filter(u => u.side === 'enemy')) records.find(v => v.id === e.source).hp = e.hp;
+  for (const x of extractPlan(s)) {
+    const p = s.roster.find(v => v.id === x.id),
+      status = win && x.status === 'missing' ? 'injured' : x.status;
+    p.status = status;
+    if (status === 'missing') {
+      p.missingAt = b.id;
+      lines.push(p.name + ' is missing here until the position is secured.');
+    }
+    if (status === 'injured') {
+      p.recoverAt = s.day + 1;
+      lines.push(p.name + ' is injured and returns after the next dispatch or regroup.');
+    }
+    if (win) {
+      p.service++;
+      refit(p);
+    } else if (status === 'ready') {
+      const u = b.units.find(v => v.id === p.id);
+      p.returnKit = {
+        hp: u.hp,
+        smoke: p.role === 'sapper' ? Math.min(1, u.smoke) : 0,
+        aid: u.aid
+      };
+    }
+  }
+  if (b.defend) {
+    if (win) {
+      s.pressure = null;
+      site.counter = [];
+      lines.unshift('Alder Crossing is secure. The battery has spent its only patrol.');
+    } else {
+      loseRoad(s);
+      lines.unshift('The patrol took Alder Crossing. Westmere Camp remains available.');
+    }
+  } else if (win) {
+    site.held = true;
+    if (b.id === 'road') {
+      lines.unshift('The crossing opens the depot, ridge and battery routes.');
+    }
+    if (b.id === 'depot') {
+      s.supply += site.cache;
+      lines.unshift('Recovered ' + site.cache + ' supplies. The depot cache is empty.');
+      site.cache = 0;
+    }
+    if (b.id === 'ridge') lines.unshift('The ridge opens a forward starting line at the battery while the road is connected.');
+    if (b.id === 'battery') {
+      s.won = true;
+      s.pressure = null;
+      lines.unshift('Greywatch has fallen. The Iron Vale corridor is open.');
+    }
+    for (const p of s.roster) if (p.status === 'missing' && p.missingAt === b.id) {
+      p.status = 'injured';
+      p.missingAt = null;
+      p.recoverAt = s.day + 1;
+      lines.push(p.name + ' recovered from the position.');
+    }
+  } else lines.unshift('Standing soldiers extracted. Remaining health and personal kit carry forward until a regroup or victory.');
+  if (!b.defend && !s.won) advancePressure(s, lines);
+  if (win && b.id === 'road' && !b.defend && !s.pressureUsed) {
+    s.pressureUsed = true;
+    s.pressure = R.pressureWindow;
+    lines.push('A patrol is leaving Greywatch. Defend the crossing or capture the battery within two more operations.');
+  }
+  const title = s.won ? 'The valley is yours' : win ? b.defend ? 'Crossing defended' : 'Objective secured' : result === 'retreat' ? 'Squad withdrawn' : 'Operation lost';
+  s.report = {
+    title,
+    id: b.id,
+    turn: b.turn,
+    result,
+    lines
+  };
+  log(s, title + ' · ' + PLACES[b.id].name + '.');
+  s.battle = null;
+}
+function retreat(s) {
+  if (!s.battle) throw Error('No active dispatch.');
+  finish(s, 'retreat');
+}
+function regroup(s) {
+  if (s.battle || s.won) throw Error('Regroup at the campaign map.');
+  s.day++;
+  refresh(s);
+  for (const p of ready(s)) refit(p);
+  const lines = [];
+  const needed = Math.max(0, R.squadCap - ready(s).length);
+  for (let i = 0; i < needed; i++) {
+    const n = ++s.serial;
+    s.roster.push({
+      id: 'reserve' + n,
+      first: 'Pvt.',
+      name: ['Price', 'West', 'Reed', 'Lane', 'Vale', 'Ames'][n % 6] + ' ' + n,
+      role: 'rifle',
+      status: 'ready',
+      recoverAt: 0,
+      service: 0,
+      missingAt: null
+    });
+  }
+  lines.push(needed ? 'Mustered ' + needed + ' basic replacements.' : 'The squad has regrouped.');
+  advancePressure(s, lines);
+  s.report = {
+    title: 'Squad regrouped',
+    id: 'hq',
+    turn: 0,
+    result: 'regroup',
+    lines
+  };
+  log(s, lines.join(' '));
+  return s;
+}
+function treat(s, id) {
+  if (s.battle || s.won) throw Error('Treatment unavailable.');
+  const p = s.roster.find(v => v.id === id);
+  if (!p || p.status !== 'injured' || s.supply < R.treatmentPrice) throw Error('Treatment requires an injured soldier and two supplies.');
+  p.status = 'ready';
+  p.recoverAt = 0;
+  refit(p);
+  s.supply -= R.treatmentPrice;
+  log(s, p.name + ' treated and ready for the next dispatch.');
+}
+
+return {newCampaign, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, endTurn, extractPlan, retreat, regroup, treat};
+})();
+const module_storage = (()=>{
+const { PLACES, ROLES, RULES: R } = module_content;
+const { newCampaign } = module_engine;
+const PREFIX = 'foothold.iv.';
+const validTile = p => Number.isInteger(p) && p >= 0 && p < 64;
+const int = (v, min = 0, max = 1000000) => Number.isInteger(v) && v >= min && v <= max;
+const cleanText = v => typeof v === 'string' && v.length < 1500;
+function hash(text) {
+  let n = 2166136261;
+  for (let i = 0; i < text.length; i++) n = Math.imul(n ^ text.charCodeAt(i), 16777619);
+  return (n >>> 0).toString(36);
+}
+function validate(s) {
+  if (s?.version !== 1) throw Error('This campaign uses an unsupported save version. Your original save is preserved.');
+  const fail = () => {
+    throw Error('The campaign data is incomplete or damaged.');
+  };
+  if (!int(s.seed, 0, 4294967295) || !int(s.day, 1) || !int(s.supply) || !int(s.serial) || !['regular', 'veteran'].includes(s.difficulty) || typeof s.won !== 'boolean' || typeof s.pressureUsed !== 'boolean' || !(s.pressure === null || int(s.pressure, 1, R.pressureWindow))) fail();
+  if (!Array.isArray(s.roster) || s.roster.length === 0 || s.roster.length > 10000 || !Array.isArray(s.log) || !s.log.every(v => cleanText(v.text) && int(v.day, 1))) fail();
+  const ids = new Set();
+  for (const v of s.roster) {
+    if (!cleanText(v.id) || !/^[a-z0-9]+$/.test(v.id) || ids.has(v.id) || !cleanText(v.name) || !cleanText(v.first) || !['rifle', 'scout', 'medic', 'sapper'].includes(v.role) || !['ready', 'injured', 'missing'].includes(v.status) || !int(v.service) || !int(v.recoverAt)) fail();
+    ids.add(v.id);
+    if (v.returnKit && (!int(v.returnKit.hp, 1, R.soldierHealth) || !int(v.returnKit.smoke, 0, 1) || !int(v.returnKit.aid, 0, 1))) fail();
+  }
+  if (!s.sites?.hq?.held) fail();
+  for (const id of Object.keys(PLACES).filter(k => k !== 'hq')) {
+    const t = s.sites[id];
+    if (!t || typeof t.held !== 'boolean' || !int(t.cache, 0, R.depotSupply) || !int(t.visits) || !validTile(t.goal) || !Array.isArray(t.terrain) || t.terrain.length !== 64 || !t.terrain.every(v => ['.', 'T', '~', '=', 'n', 's', 'e', 'w'].includes(v))) fail();
+    for (const arr of [t.foes, t.counter]) {
+      if (!Array.isArray(arr) || !arr.every(f => ['sentry', 'patrol', 'gunner'].includes(f.role) && cleanText(f.id) && validTile(f.home) && int(f.hp, 0, ROLES[f.role].hp))) fail();
+    }
+  }
+  if (s.report && (!Object.hasOwn(PLACES, s.report.id) || !cleanText(s.report.title) || !Array.isArray(s.report.lines) || !s.report.lines.every(cleanText))) fail();
+  if (s.battle) {
+    const b = s.battle;
+    if (!Object.hasOwn(PLACES, b.id) || b.id === 'hq' || s.won || !int(b.turn, 1) || !Array.isArray(b.units) || !Array.isArray(b.smoke) || !b.smoke.every(v => validTile(v.p)) || !Array.isArray(b.trail) || !b.trail.every(cleanText) || !cleanText(b.last) || !validTile(b.crate)) fail();
+    if (!b.units.every(u => validTile(u.p) && cleanText(u.id) && cleanText(u.name) && Object.hasOwn(ROLES, u.role) && int(u.hp, 0, R.soldierHealth) && int(u.ap, 0, R.actionPoints) && (u.side === 'enemy' ? (b.defend ? s.sites[b.id].counter : s.sites[b.id].foes).some(f => f.id === u.source && u.role === f.role) : u.side === 'ally' && ids.has(u.id) && int(u.smoke, 0, 2) && int(u.aid, 0, 1)))) fail();
+    if (!b.units.some(u => u.side === 'ally' && u.hp > 0)) fail();
+    for (const k of ['carrier', 'armed']) if (b[k] !== null && !b.units.some(u => u.id === b[k] && u.side === 'ally' && u.hp > 0)) fail();
+  }
+  return s;
+}
+function pack(s, revision = 0) {
+  validate(s);
+  const data = JSON.stringify(s);
+  return JSON.stringify({
+    format: 'foothold-iron-vale',
+    revision,
+    checksum: hash(data),
+    data
+  });
+}
+function unpack(raw) {
+  if (typeof raw !== 'string' || raw.length > 8000000) throw Error('Invalid save size.');
+  let d;
+  try {
+    d = JSON.parse(raw);
+  } catch {
+    throw Error('Unreadable save file.');
+  }
+  if (d?.format !== 'foothold-iron-vale' || typeof d.data !== 'string' || !int(d.revision) || hash(d.data) !== d.checksum) throw Error('Save integrity check failed.');
+  return {
+    revision: d.revision,
+    state: validate(JSON.parse(d.data))
+  };
+}
+function slots(storage) {
+  const entries = [],
+    errors = [];
+  for (const i of [0, 1]) {
+    const raw = storage.getItem(PREFIX + i);
+    if (raw === null) continue;
+    try {
+      entries.push(unpack(raw));
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+  entries.sort((a, b) => b.revision - a.revision);
+  return {
+    entries,
+    errors
+  };
+}
+function loadGame(storage) {
+  const {
+    entries,
+    errors
+  } = slots(storage);
+  if (errors.some(e => e.includes('unsupported save version'))) throw Error(errors.find(e => e.includes('unsupported save version')));
+  if (entries.length) return {
+    ...entries[0],
+    notice: errors.length ? 'Recovered the last intact campaign checkpoint.' : ''
+  };
+  if (errors.length) throw Error(errors[0]);
+  return {
+    state: newCampaign(),
+    revision: 0,
+    notice: ''
+  };
+}
+function saveGame(storage, state, expected) {
+  const {
+    entries,
+    errors
+  } = slots(storage);
+  if (errors.some(e => e.includes('unsupported save version'))) throw Error('A newer save version is present. Reload before making another move.');
+  if (errors.length && !entries.length) throw Error('The stored campaign needs recovery. Export your current game before replacing it.');
+  if ((entries[0]?.revision || 0) !== expected) throw Error('Another tab saved a newer campaign. Reload to continue that save.');
+  const revision = expected + 1;
+  storage.setItem(PREFIX + revision % 2, pack(state, revision));
+  return revision;
+}
+function restoreGame(storage, state) {
+  // First write a verified replacement. An interrupted restore always leaves a usable slot.
+  const {
+    entries
+  } = slots(storage);
+  const revision = (entries[0]?.revision || 0) + 1;
+  storage.setItem(PREFIX + revision % 2, pack(state, revision));
+  const other = PREFIX + (revision + 1) % 2,
+    raw = storage.getItem(other);
+  if (raw !== null) {
+    try {
+      unpack(raw);
+    } catch {
+      storage.removeItem(other);
+    }
+  }
+  return revision;
+}
+
+return {validate, pack, unpack, loadGame, saveGame, restoreGame};
+})();
+const module_icons = (()=>{
+const paths = {
+  crest: '<path d="M3 21V11L12 3l9 8v10l-4-4v-4l-5-5-5 5v4z" fill="currentColor" stroke="none"/><path d="m8 19 4-4 4 4-4-2z" fill="currentColor" stroke="none"/>',
+  map: '<path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/>',
+  squad: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3zM16 5a3 3 0 0 1 0 6m1 3c3 0 4 2 4 5"/>',
+  book: '<path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/>',
+  settings: '<path d="m10 3-1 3-3 0-2 3 2 2v2l-2 2 2 3h3l1 3h4l1-3h3l2-3-2-2v-2l2-2-2-3h-3l-1-3z"/><circle cx="12" cy="12" r="3"/>',
+  flag: '<path d="M5 21V3m1 1h13l-3 4 3 4H6"/>',
+  date: '<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 3v5m10-5v5M3 11h18"/>',
+  crate: '<path d="M3 6h18v13H3zM7 6v13m10-13v13M8 8l8 9M3 4h18"/>',
+  tent: '<path d="m2 19 10-15 10 15zM8 19l4-8 4 8m-6-16 4 4"/>',
+  bridge: '<path d="M2 15h20M4 15V8m16 7V8M4 10c6 3 10 3 16 0M8 11v4m4-3v3m4-4v4M2 19q2-2 4 0t4 0 4 0 4 0 4 0"/>',
+  ridge: '<path d="m2 19 7-11 4 6 3-10 6 15zM7 12l2 1 2-1"/>',
+  bunker: '<path d="M2 18h20l-2-10-5-3H7l-3 4zM5 12h15M9 15h5"/>',
+  target: '<circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1.5"/>',
+  shield: '<path d="m12 2 8 3v7q0 6-8 10-8-4-8-10V5z"/><path d="m8 12 3 3 5-7"/>',
+  bolt: '<path d="m14 2-9 12h6l-1 8 9-13h-6z"/>',
+  boot: '<path d="M5 3h7v7l3 3 6 1v5H4v-5l1-3zM4 21h17M7 7h5m-5 3h5"/>',
+  binoculars: '<circle cx="6.5" cy="16" r="4.5"/><circle cx="17.5" cy="16" r="4.5"/><path d="m2 15 3-10h5l1 9m2 0 1-9h5l3 10M10 9h4"/>',
+  rifle: '<path d="m3 19 5-6 3 1 9-9M5 20l5-5m3-5 3 3m-6-1 7-7"/>',
+  medical: '<path d="M8 5V3h8v2M3 7h18v14H3zM9 14h6m-3-3v6"/>',
+  smoke: '<path d="m9 9 5-1 5 11-8 3zM10 8 9 5l6-2 2 4M6 10q-5-2-1-6"/>',
+  radio: '<rect x="3" y="8" width="18" height="12" rx="1"/><path d="m5 8 13-6M6 12h6m-6 3h5"/><circle cx="16" cy="14" r="2"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  close: '<path d="m5 5 14 14M19 5 5 19"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+  minus: '<path d="M4 12h16"/>',
+  layers: '<path d="m2 8 10-5 10 5-10 5zM3 13l9 4 9-4M3 17l9 4 9-4"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15 8-2 6-5 2 2-6z"/>',
+  medal: '<circle cx="12" cy="10" r="6"/><path d="m8 15-1 7 5-3 5 3-1-7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  sound: '<path d="M3 9h4l5-5v16l-5-5H3zM16 8q5 4 0 8m3-11q8 7 0 14"/>',
+  file: '<path d="M5 2h10l4 4v16H5zM8 11h8m-8 4h8"/>',
+  star: '<path d="m12 2 2.8 6.1 6.7.9-5 4.9 1.2 6.8-5.7-3.3-5.8 3.3 1.2-6.8L2.5 9l6.8-.9z" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  route: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 18h8q7 0 0-6l-4-2q-5-5 2-5h4"/>',
+  log: '<path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h6"/>',
+  exit: '<path d="M10 4H4v16h6m3-13 5 5-5 5m-5-5h13"/>',
+  tip: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-11v2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+  play: '<path d="m8 4 12 8-12 8z" fill="currentColor" stroke="none"/>',
+  scroll: '<path d="M5 3h14v15l-2 3H3l2-3zM8 7h8m-8 4h7"/>'
+};
+function icon(k, size = 19) {
+  return '<svg aria-hidden="true" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">' + (paths[k] || paths.flag) + '</svg>';
+}
+
+return {icon};
+})();
+const module_views = (()=>{
+const { RULES: R, ROLES, PLACES, LINKS, coords, distance } = module_content;
+const { linked, available, ready, goalText, preview, enemies, unitAt } = module_engine;
+const { icon: I } = module_icons;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+})[c]);
+const pad = n => String(n).padStart(2, '0');
+const imageName = {
+  hq: 'camp',
+  road: 'crossing',
+  ridge: 'ridge',
+  depot: 'depot',
+  battery: 'battery'
+};
+function status(s, id) {
+  if (id === 'road' && s.pressure !== null) return 'Threatened';
+  if (s.sites[id].held) return linked(s, id) ? 'Allied' : 'Isolated';
+  return available(s, id) ? 'Open objective' : 'Enemy held';
+}
+function nav(s, v) {
+  const tab = v.page === 'campaign' && s.battle ? 'battle' : v.page;
+  return '<header class="mast"><div class="mastin"><button class="brand" data-go="campaign" aria-label="Foothold campaign"><span class="insignia">' + I('crest', 30) + '</span><span>FOOTHOLD</span></button><nav aria-label="Command views">' + [['campaign', s.battle ? 'Battlefield' : 'Campaign', s.battle ? 'target' : 'map'], ['squad', 'Squad', 'squad'], ['manual', 'Field manual', 'book']].map(([id, n, ic]) => '<button aria-label="' + n + '" data-go="' + id + '" class="' + (tab === id || tab === 'battle' && id === 'campaign' ? 'active' : '') + '">' + I(ic, 17) + '<span>' + n + '</span></button>').join('') + '</nav><button class="gear" data-action="settings" aria-label="Settings and save files">' + I('settings', 20) + '</button></div></header>';
+}
+function stats(s) {
+  return '<div class="statblock"><div>' + I('date') + '<span><small>CAMPAIGN DAY</small><b>' + pad(s.day) + '</b></span></div><div>' + I('crate') + '<span><small>SUPPLIES</small><b>' + pad(s.supply) + '</b></span></div><div>' + I('squad') + '<span><small>READY</small><b>' + pad(ready(s).length) + '</b></span></div></div>';
+}
+function titleBlock(kicker, title, subtitle, side = '') {
+  return '<div class="headline"><div><div class="eyebrow"><span></span>' + kicker + '</div><h1>' + title + '</h1>' + (subtitle ? '<div class="subhead">' + subtitle + '</div>' : '') + '</div>' + side + '</div>';
+}
+const routePaths = {
+  'hq-road': 'M170 760 Q235 727 277 683 T430 560',
+  'road-depot': 'M430 560 Q483 627 544 659 T670 760',
+  'road-ridge': 'M430 560 Q482 480 506 402 T610 240',
+  'road-battery': 'M430 560 Q536 552 611 508 T850 370'
+};
+function map(s, v) {
+  const nodes = Object.entries(PLACES).map(([id, p]) => {
+    const stat = status(s, id),
+      sel = v.loc === id;
+    const kind = s.sites[id].held ? 'held' : id === 'battery' ? 'final' : 'hostile';
+    return '<button data-loc="' + id + '" class="mapnode ' + kind + ' ' + (sel ? 'chosen' : '') + ' ' + (stat === 'Threatened' ? 'threat' : '') + '" style="--x:' + p.x + '%;--y:' + p.y + '%" aria-label="' + p.name + ', ' + stat + '" aria-pressed="' + sel + '"><span class="pin"><span>' + I(p.icon, 23) + '</span></span><span class="pinlabel">' + p.name + '</span></button>';
+  }).join('');
+  const routes = LINKS.map(([a, b]) => {
+    const key = a + '-' + b,
+      secure = linked(s, a) && linked(s, b),
+      open = linked(s, a);
+    return '<path d="' + routePaths[key] + '" class="routehalo"/><path d="' + routePaths[key] + '" class="' + (secure ? 'secure' : open ? 'open' : 'cut') + '"/>';
+  }).join('');
+  return '<section class="mapframe" aria-label="Operational map"><div class="panelhead"><h2>' + I('map', 19) + 'Operational map</h2><span class="mapmeta">SECTOR IV <i></i> 1:25,000</span></div><div class="mapfield ' + (v.layers ? '' : 'clean') + '"><div class="cartography"></div><div class="graticule"></div><div class="cornermarks"></div><div class="compass" aria-hidden="true"><b>N</b><svg width="23" height="36" viewBox="0 0 24 40"><path d="m12 0 8 30-8-7z" fill="#363c31"/><path d="M12 0 4 30l8-7z" fill="#e7dabb" stroke="#363c31"/></svg></div><span class="rivername" aria-hidden="true">R. ALDER</span><svg class="routes" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">' + routes + '</svg>' + nodes + '<div class="mapscale"><span></span>0 &nbsp; 1 &nbsp; 2 KM</div><button class="layerbtn" data-action="layers" aria-label="Toggle route overlay" aria-pressed="' + v.layers + '">' + I('layers', 18) + '</button></div><div class="mapfoot"><div class="legend"><span><i class="key held"></i>Allied</span><span><i class="key foe"></i>Enemy</span><span><i class="key objective"></i>Selected</span></div><span class="heldcount">' + Object.values(s.sites).filter(p => p.held).length + ' / 5 held</span></div></section>';
+}
+function mission(s, v) {
+  const id = v.loc,
+    p = PLACES[id],
+    defend = id === 'road' && s.pressure !== null,
+    open = available(s, id),
+    owned = s.sites[id].held;
+  const label = defend ? 'Defend the crossing' : p.intent,
+    icon = id === 'hq' ? 'tent' : defend ? 'shield' : 'flag';
+  const disabled = s.won || id !== 'hq' && (!open || !ready(s).length);
+  let cta = disabled ? s.won ? 'Campaign complete' : owned ? 'Position secured' : !open ? 'Secure Alder Crossing first' : 'Regroup at camp' : id === 'hq' ? 'Regroup squad' : defend ? 'Prepare defense' : 'Deploy squad';
+  const desc = defend ? 'A patrol from Greywatch is closing on the crossing. Hold a soldier near the flag through the third enemy phase to keep the road open.' : p.desc;
+  let benefit = defend ? 'Protects the road and exhausts the battery patrol.' : p.benefit;
+  if (owned && id === 'depot') benefit = 'Stores recovered. The cache has been emptied.';
+  const garrison = id === 'hq' ? [] : (defend ? s.sites[id].counter : s.sites[id].foes).filter(f => f.hp > 0);
+  const intel = '<dl class="dossierintel"><div><dt>Control</dt><dd>' + (owned ? 'Allied' + (linked(s, id) ? ' · connected' : ' · isolated') : 'Enemy held') + '</dd></div><div><dt>' + (id === 'hq' ? 'Force' : defend ? 'Incoming' : 'Garrison') + '</dt><dd>' + (id === 'hq' ? ready(s).length + ' ready' : owned && !defend ? 'Secure' : garrison.length + ' defenders') + '</dd></div></dl>';
+  return '<aside class="mission"><div class="panelhead"><h2>' + I('file') + 'Mission dossier</h2><span class="mapmeta">' + (id === 'hq' ? 'BASE' : 'OBJ. ' + p.code) + '</span></div><div class="plate"><img src="art/' + imageName[id] + '.webp" alt="' + esc(p.type) + ' field illustration"><span class="platetag">' + I(icon, 13) + ' ' + (defend ? 'COUNTERATTACK' : id === 'hq' ? 'HEADQUARTERS' : 'FIELD OBJECTIVE') + '</span></div><div class="missionbody"><div class="subtype"><span class="shortline"></span>' + esc(p.type) + '</div><h2>' + p.name + '</h2><p>' + desc + '</p><div class="gain"><span>' + I('route', 18) + '</span><div><small>' + (defend ? 'IF DEFENDED' : owned ? 'POSITION BENEFIT' : 'ON CAPTURE') + '</small>' + benefit + '</div></div>' + intel + '<button class="primary dispatch" data-action="' + (id === 'hq' ? 'regroupAsk' : 'prepare') + '" ' + (disabled ? 'disabled' : '') + '>' + I(id === 'hq' ? 'tent' : defend ? 'shield' : 'flag', 19) + cta + '</button></div></aside>';
+}
+function dispatchLog(s) {
+  return '<section class="dispatchlog"><div class="radioicon">' + I('radio', 26) + '</div><div class="logcopy"><h3>Field dispatch</h3><p>' + esc(s.log[0]?.text) + '</p></div><button data-action="log" class="smallbtn">View log ' + I('chevron', 14) + '</button></section>';
+}
+function campaign(s, v) {
+  return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Campaign complete.</b> The valley is yours.</span><button class="smallbtn" data-action="victory">Campaign record</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s);
+}
+function roster(s) {
+  return titleBlock('PERSONNEL', 'Squad roster', 'Soldiers and equipment assigned to Iron Vale.', stats(s)) + '<div class="roster">' + s.roster.map(p => '<article class="rosterrow"><div class="rolebox">' + I(ROLES[p.role].icon, 25) + '</div><div><h3>' + esc(p.first + ' ' + p.name) + '</h3><p>' + ROLES[p.role].label + ' · ' + ROLES[p.role].kit + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP, field kit carried over' : '') + '</p></div><div class="record">' + p.service + ' objective' + (p.service === 1 ? '' : 's') + ' secured</div><b class="condition ' + p.status + '">' + esc(p.status) + '</b>' + (p.status === 'injured' && !s.battle && !s.won ? '<button class="smallbtn" data-treat="' + p.id + '" ' + (s.supply < 2 ? 'disabled' : '') + '>Treat · 2 supply</button>' : '') + '</article>').join('') + '</div>';
+}
+function manual() {
+  const topics = [['Giving orders', 'Select a soldier, then tap a clear tile to preview movement or an enemy to inspect a shot. Confirm the preview to commit. Switch soldiers freely. Orders cost one AP. Shooting ends that soldier’s actions. Standard ammunition is unlimited. End Turn gives every surviving soldier two fresh points after the enemy phase.'], ['Terrain and sight', 'Movement and range count horizontal and vertical steps. Woods, houses and water block movement. Bridges cross water. Woods and houses block sight, including lines that graze a blocked corner. Sandbags absorb one damage when the attacker is on the protected side. The shot preview gives the exact result.'], ['Equipment', 'The scout moves four tiles at once. Other soldiers move three. A scout shoots three tiles, other allies four. The sapper carries one smoke. The medic carries one dressing to restore two health to a standing adjacent ally or self. A victory or regroup refits personal kit. After a withdrawal, ready survivors carry their remaining health and kit into the next operation. Extra smoke costs one supply and travels with the first deployed soldier.'], ['Enemy phase', 'All enemies are visible. Tap one to shade its current firing range. Sentries fire for two, gunners for three. Patrols fire for two or move up to two tiles if they cannot shoot. A patrol never moves and fires in one phase. There is no reaction fire. Smoke blocks shots in either direction across its tile and its four neighbors until the enemy phase ends.'], ['Holding ground', 'Secure the crossing or battery on its flag, then keep the signaler standing there for one enemy phase. At the depot, lift the crate and extract on row 1. At the ridge, mark the radio once. A defense lasts three enemy phases. Keep a standing ally on or next to the crossing flag at the end, or neutralize every attacker.'], ['The counterattack', 'The first capture of Alder Crossing releases one patrol from Greywatch. After two further operations or regroups it takes the crossing unless you defend it or capture Greywatch. An operation resolves its strategic consequences when it ends. A cut road isolates held forward positions. Recapturing the crossing reconnects them.'], ['Loss and recovery', 'Victory recovers every downed ally. Retreat extracts every standing soldier and downed allies beside one of them. Others go missing at that location until its capture. Survivors at two health or less and rescued casualties sit out the next dispatch, or return after a regroup. Treat one immediately for two supplies. Regroup at camp costs one day and restores a four-person force with basic replacements.'], ['Campaign saves', 'Each order and complete enemy phase saves before animation. Nothing advances while you are away. Returning defenders are the surviving members of the same garrison, at their original posts with remaining health. Only successfully extracted depot stores pay out. Export a save in Settings to move your campaign to another browser.']];
+  return titleBlock('FIELD REFERENCE', 'Field manual', 'Rules of engagement for Operation Iron Vale.') + '<div class="manual">' + topics.map(([h, p], i) => '<details ' + (i === 0 ? 'open' : '') + '><summary>' + h + I('down', 17) + '</summary><p>' + p + '</p></details>').join('') + '</div>';
+}
+function battleView(s, v) {
+  const b = s.battle,
+    site = s.sites[b.id],
+    loc = PLACES[b.id],
+    u = b.units.find(u => u.id === v.unit && u.hp > 0);
+  const squad = b.units.filter(x => x.side === 'ally');
+  const unitStrip = '<div class="unitstrip">' + squad.map(x => '<button data-unit="' + x.id + '" aria-pressed="' + (v.unit === x.id) + '" ' + (!x.hp ? 'disabled' : '') + ' class="' + (x.id === v.unit ? 'picked' : '') + '">' + I(ROLES[x.role].icon, 15) + '<strong>' + esc(x.name) + '</strong><small>' + (!x.hp ? 'DOWN' : x.ap + ' AP') + '</small></button>').join('') + '</div>';
+  const grid = Array.from({
+    length: 64
+  }, (_, p) => {
+    const at = unitAt(b, p);
+    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name : p === site.goal ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
+  }).join('');
+  const enemy = b.units.find(x => x.id === v.inspect && x.hp > 0);
+  const types = [['move', 'boot', 'Move'], ['shoot', 'target', 'Fire'], ...(u?.smoke ? [['smoke', 'smoke', 'Smoke']] : []), ...(u?.aid ? [['aid', 'medical', 'Treat']] : [])];
+  const interaction = u ? preview(s, u.id, 'interact', u.p) : null;
+  const details = u ? '<div class="unitdata"><span class="rolebox">' + I(ROLES[u.role].icon, 27) + '</span><div><small>' + ROLES[u.role].label + '</small><h3>' + esc(u.name) + '</h3></div><div class="vitals"><b>' + u.hp + ' / 5 HP</b><small>' + u.ap + ' / 2 AP</small></div></div>' : '';
+  const plan = v.plan;
+  const context = plan?.ok ? '<div class="orderpreview"><b>' + esc(plan.label) + '</b><p>1 AP · ' + esc(plan.detail) + '</p><div class="btnrow"><button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button></div></div>' : '<div class="commandhint" role="status">' + esc(v.hint || (b.turn > 1 && b.trail[1] && u?.ap === 2 ? b.trail[1] : u?.ap ? 'Tap a destination or an enemy to preview an order.' : 'Select another soldier or end your turn.')) + '</div>';
+  return titleBlock('TACTICAL OPERATIONS', loc.name, '<span class="frontmark">' + I('flag', 14) + '</span> ' + (b.defend ? 'Defend the crossing' : loc.intent), '<div class="turntag">' + I('clock') + ' Turn ' + pad(b.turn) + '</div>') + '<div class="battlelayout"><section class="battlemap"><div class="panelhead"><h2>' + I('target') + 'Battlefield</h2><span class="mapmeta">' + enemies(b).length + ' HOSTILE</span></div><div class="fieldwrap"><canvas id="battleboard" aria-label="Tactical battlefield"></canvas><div class="tilegrid">' + grid + '</div></div>' + unitStrip + '</section><aside class="command"><div class="panelhead"><h2>' + I('radio') + 'Squad orders</h2><span class="mapmeta">YOUR PHASE</span></div><p class="goal">' + I('flag', 18) + '<span>' + esc(goalText(s)) + '</span></p>' + details + '<div class="actions">' + types.map(([id, ic, n]) => '<button class="actionbtn ' + (v.mode === id ? 'on' : '') + '" data-mode="' + id + '" ' + (!u?.ap ? 'disabled' : '') + '>' + I(ic, 17) + n + '</button>').join('') + (interaction?.ok ? '<button class="actionbtn on" data-action="interact">' + I('flag', 17) + esc(interaction.label) + '</button>' : '') + '</div>' + context + (enemy ? '<div class="intel">' + I('target', 16) + '<span>' + esc(enemy.name) + ' · ' + enemy.hp + ' HP · Range ' + ROLES[enemy.role].range + ' · ' + ROLES[enemy.role].damage + ' damage</span></div>' : '') + '<div class="commandbottom"><button class="endturn" data-action="endAsk">' + I('clock', 18) + 'End turn</button><button class="plainbtn" data-action="retreatAsk">' + I('exit', 16) + 'Retreat</button></div><details class="battlelog"><summary>Battle log ' + I('down', 15) + '</summary><p>' + esc(b.trail.slice(0, 8).join(' / ') || b.last) + '</p></details></aside></div>';
+}
+
+return {esc, status, nav, titleBlock, campaign, roster, manual, battleView};
+})();
+const module_board = (()=>{
+const { xy, seeded, ROLES, RULES: R, distance } = module_content;
+const { reachable, shot } = module_engine;
+const C = 92,
+  N = C * 8,
+  center = p => xy(p).map(v => (v + .5) * C);
+function rect(c, x, y, w, h, col) {
+  c.fillStyle = col;
+  c.fillRect(x, y, w, h);
+}
+function ellipse(c, x, y, rx, ry, col, angle = 0) {
+  c.fillStyle = col;
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+  c.fill();
+}
+function stroke(c, pts, col, w = 2, dash = []) {
+  c.save();
+  c.beginPath();
+  c.setLineDash(dash);
+  c.strokeStyle = col;
+  c.lineWidth = w;
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  c.stroke();
+  c.restore();
+}
+function tree(c, x, y, size, r) {
+  ellipse(c, x + 8, y + 10, size * .94, size * .62, '#38442d66', .4);
+  ellipse(c, x, y, size * .91, size * .83, '#394933');
+  for (let i = 0; i < 28; i++) {
+    const a = r() * Math.PI * 2,
+      rr = Math.sqrt(r()) * size * .82,
+      xx = x + Math.cos(a) * rr,
+      yy = y + Math.sin(a) * rr * .87;
+    ellipse(c, xx, yy, 3 + r() * 5, 2 + r() * 4, ['#475a38', '#687548', '#82905b', '#526541', '#384832'][Math.floor(r() * 5)]);
+  }
+}
+function bags(c, x, y, dir) {
+  c.save();
+  c.translate(x, y);
+  c.rotate({
+    n: 0,
+    s: Math.PI,
+    e: Math.PI / 2,
+    w: -Math.PI / 2
+  }[dir]);
+  for (let i = -2; i <= 2; i++) {
+    const xx = i * 13,
+      yy = -31 + Math.abs(i) * 1.3;
+    c.save();
+    c.translate(xx, yy);
+    c.rotate(i * .08);
+    ellipse(c, 2, 3, 10, 5, '#41402c88');
+    ellipse(c, 0, 0, 8.5, 5.8, '#5c5941');
+    ellipse(c, -1, -1, 7.9, 4.3, '#b9ac7c');
+    stroke(c, [[-5, 1], [0, 2], [5, 1]], '#8e815a', 1);
+    c.restore();
+  }
+  c.restore();
+}
+let bgCache = {};
+function ground(s) {
+  const b = s.battle,
+    site = s.sites[b.id],
+    key = s.seed + b.id + site.terrain.join('');
+  if (bgCache.key === key) return bgCache.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = N;
+  const c = canvas.getContext('2d'),
+    r = seeded(s.seed + b.id.charCodeAt(0) * 31);
+  rect(c, 0, 0, N, N, '#a5a37b');
+  for (let i = 0; i < 2000; i++) ellipse(c, r() * N, r() * N, r() * 28 + 2, r() * 15 + 1, ['#b5af8650', '#79865840', '#c9bb9544', '#93996777'][i % 4], r() * 3);
+  for (let i = 0; i < 15500; i++) {
+    const x = r() * N,
+      y = r() * N;
+    rect(c, x, y, 1 + r() * 2, 1 + r() * 1.8, r() < .5 ? '#4f59342b' : '#e5d9ac42');
+  }
+  // Worn field paths lead toward each written objective.
+  const goal = center(site.goal);
+  const path = [[N * .36, N + 20], [N * .41, N * .71], [goal[0] - 15, N * .53], [goal[0] + 13, goal[1]], [goal[0] + 55, -10]];
+  stroke(c, path, '#8d876a66', 44);
+  stroke(c, path, '#c0b38b', 37);
+  stroke(c, path, '#ad9e7877', 27);
+  stroke(c, path, '#d6c59a88', 13);
+  for (let p = 0; p < 64; p++) {
+    const [xx, yy] = xy(p),
+      x = xx * C,
+      y = yy * C,
+      t = site.terrain[p];
+    if (t === '~' || t === '=') {
+      rect(c, x, y, C, C, '#7b9892');
+      rect(c, x, y, C, 5, '#777b54');
+      rect(c, x, y + C - 5, C, 5, '#787a51');
+      for (let i = 0; i < 53; i++) {
+        const bx = x + r() * C,
+          by = y + 6 + r() * (C - 12);
+        stroke(c, [[bx, by], [Math.min(x + C, bx + r() * 14), by - 1]], i % 2 ? '#b1c0a98a' : '#627f7977', 1.4);
+      }
+      if (t === '=' && (site.terrain[24] === '=' ? xx <= 1 : xx >= 6)) {
+        for (let j = 0; j < 13; j++) {
+          const bx = x + 14 + j * 17 % 65,
+            by = y + j * 7;
+          ellipse(c, bx, by, 7, 3, '#586e69');
+          ellipse(c, bx - 1, by - 1, 7, 3, '#b8b69a');
+        }
+      } else if (t === '=') {
+        rect(c, x + 3, y, C - 6, C, '#766f51');
+        for (let j = 0; j < 10; j++) rect(c, x + 5, y + j * 9.2, C - 10, 7.9, j % 2 ? '#b3a17a' : '#a3936c');
+        for (const dx of [3, C - 6]) {
+          rect(c, x + dx, y, 4, C, '#5f5d4b');
+          for (let j = 0; j < 3; j++) rect(c, x + dx - 1, y + j * 36, 6, 7, '#c8b99a');
+        }
+      }
+    } else {
+      for (let i = 0; i < 11; i++) {
+        const bx = x + r() * C,
+          by = y + r() * C;
+        stroke(c, [[bx - 2, by - 3], [bx, by], [bx + 1, by - 6]], '#5e694349', 1.3);
+      }
+      if (t === 'T') {
+        if ((p + s.seed) % 4 === 0) {
+          c.save();
+          c.translate(x + C / 2, y + C / 2);
+          c.rotate(-.11);
+          rect(c, -33, -24, 74, 57, '#4d503852');
+          rect(c, -35, -29, 68, 54, '#77725e');
+          rect(c, -32, -29, 63, 25, '#a99b7f');
+          rect(c, -32, -5, 63, 24, '#8a7b60');
+          for (let i = -29; i < 31; i += 5) stroke(c, [[i, -27], [i, 17]], '#5e5a4a44', 1);
+          stroke(c, [[-35, -5], [33, -5]], '#d1b997', 3);
+          rect(c, 14, -18, 7, 8, '#625b4c');
+          c.restore();
+        } else {
+          for (const [dx, dy, rd] of [[21, 29, 19], [52, 22, 23], [72, 48, 20], [32, 64, 25], [55, 60, 22]]) tree(c, x + dx, y + dy, rd, r);
+        }
+      }
+      if ('nsew'.includes(t)) bags(c, x + C / 2, y + C / 2, t);
+    }
+    stroke(c, [[x, y], [x + C, y], [x + C, y + C]], '#403f3038', 1.3);
+  }
+  bgCache = {
+    key,
+    canvas
+  };
+  return canvas;
+}
+function objective(c, p, secured, crate) {
+  const [x, y] = center(p);
+  c.save();
+  c.translate(x, y);
+  c.strokeStyle = secured ? '#3f655b' : '#9a5e22';
+  c.lineWidth = 3;
+  c.setLineDash([7, 5]);
+  c.strokeRect(-C * .43, -C * .43, C * .86, C * .86);
+  c.setLineDash([]);
+  if (crate) {
+    rect(c, -17, -8, 34, 25, '#755632');
+    rect(c, -16, -10, 32, 22, '#b79151');
+    stroke(c, [[-15, -9], [15, 11]], '#664a29', 3);
+    stroke(c, [[-9, -10], [-9, 13]], '#584b36', 3);
+    stroke(c, [[9, -10], [9, 13]], '#584b36', 3);
+  } else {
+    ellipse(c, 5, 12, 19, 5, '#34362355', .2);
+    stroke(c, [[-11, 18], [-11, -23]], '#363b2b', 4);
+    c.fillStyle = secured ? '#5a8273' : '#d9953e';
+    c.beginPath();
+    c.moveTo(-10, -22);
+    c.lineTo(16, -18);
+    c.lineTo(8, -11);
+    c.lineTo(17, -5);
+    c.lineTo(-10, -9);
+    c.fill();
+    c.strokeStyle = '#53482c';
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  c.restore();
+}
+function soldier(c, u, x, y, selected, angle, hit, carrier) {
+  const ally = u.side === 'ally';
+  c.save();
+  c.translate(x, y);
+  if (!u.hp) {
+    stroke(c, [[-8, -8], [8, 8]], '#453f34', 4);
+    stroke(c, [[8, -8], [-8, 8]], '#453f34', 4);
+    c.restore();
+    return;
+  }
+  ellipse(c, 4, 8, 24, 15, '#33372259', .3);
+  c.beginPath();
+  c.arc(0, 0, 26, 0, Math.PI * 2);
+  c.lineWidth = selected ? 4 : 2.5;
+  c.fillStyle = ally ? '#4f777a88' : '#954b3c88';
+  c.fill();
+  c.strokeStyle = selected ? '#fbde7c' : ally ? '#b5dadc' : '#edb09b';
+  c.stroke();
+  c.save();
+  c.rotate(angle);
+  ellipse(c, -6, 10, 5, 10, '#393c30', -.17);
+  ellipse(c, 7, 10, 5, 10, '#444235', .2);
+  ellipse(c, 0, 2, 14, 17, ally ? '#596142' : '#61665b');
+  rect(c, -13, -4, 7, 15, ally ? '#77734f' : '#727168');
+  if (u.role === 'medic') {
+    rect(c, -16, -3, 9, 11, '#d3c9a7');
+    rect(c, -13, -2, 3, 8, '#995340');
+    rect(c, -15, 0, 7, 3, '#995340');
+  }
+  if (u.role === 'sapper') {
+    rect(c, -14, 2, 6, 11, '#a69b70');
+    rect(c, -14, 5, 6, 2, '#534e39');
+  }
+  if (u.role === 'scout') {
+    stroke(c, [[-11, 9], [6, 13]], '#a69c74', 5);
+  }
+  ellipse(c, 12, -3, 5, 11, ally ? '#7c805a' : '#838377', .27);
+  stroke(c, [[6, 11], [10, -5], [9, -30]], '#343830', 4.5);
+  stroke(c, [[6, 10], [10, -7]], '#7d6542', 4);
+  ellipse(c, 8, -8, 4, 4, '#bea381');
+  ellipse(c, -5, -5, 5, 6, '#b19a78');
+  ellipse(c, -1, -3, 11, 12, ally ? '#414b35' : '#454a43');
+  ellipse(c, -2, -6, 11, 9, ally ? '#7d8860' : '#818579');
+  stroke(c, [[-11, -3], [-4, 0], [6, 0]], ally ? '#a7ae84' : '#9b9b8a', 2);
+  c.restore();
+  if (hit > 0) {
+    ellipse(c, 0, 0, 18 * (1 - hit * .4), 17, 'rgba(245,216,166,' + hit * .58 + ')');
+  }
+  const width = 35,
+    max = ally ? R.soldierHealth : ROLES[u.role].hp;
+  rect(c, -width / 2, 29, width, 5, '#333a30');
+  rect(c, -width / 2, 29, width * u.hp / max, 5, ally ? '#b6d8c9' : '#db8a6c');
+  c.textAlign = 'center';
+  c.font = 'bold 12px monospace';
+  c.fillStyle = '#fbefd0';
+  c.strokeStyle = '#353d31';
+  c.lineWidth = 3;
+  const label = carrier ? '▣' : ally ? u.name[0] : {
+    sentry: 'S',
+    patrol: 'P',
+    gunner: 'G'
+  }[u.role];
+  c.strokeText(label, -22, -19);
+  c.fillText(label, -22, -19);
+  if (ally) {
+    for (let i = 0; i < 2; i++) rect(c, 12 + i * 6, -23, 4, 5, i < u.ap ? '#f6da82' : '#635e4c');
+  }
+  c.restore();
+}
+function puff(c, p, alpha) {
+  const [x, y] = center(p);
+  c.save();
+  c.globalAlpha = alpha;
+  for (let k = 0; k < 13; k++) {
+    const ox = Math.cos(k * 2.4) * Math.sqrt(k) * 10,
+      oy = Math.sin(k * 2.4) * Math.sqrt(k) * 9;
+    ellipse(c, x + ox, y + oy, 25, 20, k % 2 ? '#dbd9c9' : '#bcbdb0', k * .2);
+  }
+  c.restore();
+}
+function drawBoard(canvas, s, {
+  selected,
+  mode,
+  plan,
+  inspect,
+  anim
+} = {}) {
+  if (!canvas || !s.battle) return;
+  canvas.width = N;
+  canvas.height = N;
+  const c = canvas.getContext('2d'),
+    b = s.battle,
+    u = b.units.find(v => v.id === selected);
+  c.drawImage(ground(s), 0, 0);
+  c.font = 'bold 12px monospace';
+  c.fillStyle = '#444c36';
+  c.textAlign = 'center';
+  for (let i = 0; i < 8; i++) {
+    c.fillText(String.fromCharCode(65 + i), (i + .5) * C, 13);
+    c.fillText(8 - i, 8, (i + .5) * C);
+  }
+  for (let col = 0; col < 8; col++) {
+    rect(c, col * C, 7 * C, C, 6, '#567b7c');
+  }
+  if (u && u.hp && u.ap && mode === 'move' && !anim) {
+    for (const [p] of reachable(s, u)) {
+      const [x, y] = xy(p);
+      rect(c, x * C + 2, y * C + 2, C - 4, C - 4, '#a1d6c24d');
+      c.strokeStyle = '#536f5659';
+      c.lineWidth = 2;
+      c.strokeRect(x * C + 3, y * C + 3, C - 6, C - 6);
+      ellipse(c, (x + .5) * C, (y + .5) * C, 2.4, 2.4, '#435f5388');
+    }
+  }
+  if (u && u.ap && mode === 'shoot' && !anim) for (const v of b.units.filter(v => v.side === 'enemy' && v.hp && shot(s, u, v).ok)) {
+    const [x, y] = center(v.p);
+    c.strokeStyle = '#993f2a';
+    c.lineWidth = 3;
+    c.setLineDash([4, 4]);
+    c.beginPath();
+    c.arc(x, y, 32, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  const enemy = b.units.find(v => v.id === inspect && v.side === 'enemy' && v.hp > 0);
+  if (enemy && !anim) for (let p = 0; p < 64; p++) if (shot(s, enemy, {
+    p
+  }).ok) {
+    const [x, y] = xy(p);
+    rect(c, x * C + 2, y * C + 2, C - 4, C - 4, '#aa493c32');
+  }
+  const pos = b.id === 'depot' ? b.crate : s.sites[b.id].goal;
+  if (b.id !== 'depot' || !b.carrier) objective(c, pos, !!b.armed || b.defend, b.id === 'depot');
+  if (plan?.ok) {
+    const [x, y] = xy(plan.target);
+    c.strokeStyle = '#ffe499';
+    c.lineWidth = 4;
+    c.strokeRect(x * C + 3, y * C + 3, C - 6, C - 6);
+    if (plan.type === 'move') stroke(c, plan.path.map(center), '#fff1ba', 4, [6, 8]);
+    if (plan.type === 'shoot') stroke(c, [center(u.p), center(plan.target)], '#963f28', 4, [7, 7]);
+    if (plan.type === 'smoke') for (let p = 0; p < 64; p++) if (distance(p, plan.target) <= 1) {
+      const [a, d] = xy(p);
+      rect(c, a * C, d * C, C, C, '#e1e5dc60');
+    }
+  }
+  for (const u of b.units) {
+    let [x, y] = center(u.p),
+      angle = u.side === 'ally' ? -.2 : 3,
+      hit = 0;
+    if (anim?.event.unit === u.id) {
+      const e = anim.event;
+      if (e.type === 'move') {
+        const progress = Math.min(.999999, anim.t) * (e.path.length - 1),
+          i = Math.floor(progress),
+          f = progress - i;
+        const a = center(e.path[i]),
+          z = center(e.path[i + 1]);
+        x = a[0] + (z[0] - a[0]) * f;
+        y = a[1] + (z[1] - a[1]) * f - Math.sin(f * Math.PI) * 2;
+        angle = Math.atan2(z[0] - a[0], a[1] - z[1]);
+      } else if (e.type === 'shoot') {
+        const [tx, ty] = center(e.to);
+        angle = Math.atan2(tx - x, y - ty);
+      }
+    }
+    if (anim?.event.type === 'shoot' && anim.event.to === u.p && anim.t > .35) hit = Math.max(0, 1 - (anim.t - .36) * 2);
+    soldier(c, u, x, y, selected === u.id, angle, hit, b.carrier === u.id);
+  }
+  for (let p = 0; p < 64; p++) if (b.smoke.some(f => distance(p, f.p) <= R.smokeRadius)) puff(c, p, .53);
+  if (anim) {
+    const e = anim.event,
+      t = anim.t;
+    if (e.type === 'shoot' && t > .16 && t < .65) {
+      stroke(c, [center(e.from), center(e.to)], '#684126', 7);
+      stroke(c, [center(e.from), center(e.to)], '#ffe7a2', 3);
+    }
+    if (e.type === 'shoot' && t > .4) {
+      const [x, y] = center(e.to);
+      c.font = 'bold 24px sans-serif';
+      c.textAlign = 'center';
+      c.fillStyle = '#fff0c9';
+      c.strokeStyle = '#7a382e';
+      c.lineWidth = 4;
+      c.strokeText('−' + e.value, x, y - 28 * t);
+      c.fillText('−' + e.value, x, y - 28 * t);
+    }
+    if (e.type === 'smoke') puff(c, e.to, t * .8);
+    if (e.type === 'interact' || e.type === 'aid') {
+      const [x, y] = center(e.to);
+      c.strokeStyle = e.type === 'aid' ? '#c0e3cd' : '#ffe49c';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(x, y, 8 + t * 31, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+}
+
+return {drawBoard};
+})();
+const module_app = (()=>{
+const { RULES: R, PLACES, ROLES, coords, clone, distance } = module_content;
+const { newCampaign, dispatch, ready, regroup, treat, extractPlan, retreat, order, preview, endTurn, unitAt, friends, available } = module_engine;
+const { loadGame, saveGame, restoreGame, pack, unpack } = module_storage;
+const { nav, campaign, roster, manual, battleView, esc } = module_views;
+const { drawBoard } = module_board;
+const { icon: I } = module_icons;
+const app = document.querySelector('#app'),
+  dialog = document.querySelector('#modal'),
+  toast = document.querySelector('#toast');
+let state = newCampaign(),
+  revision = 0,
+  notice = '',
+  damaged = false,
+  memoryOnly = false,
+  stale = false;
+let storage;
+try {
+  storage = window.localStorage;
+  ({
+    state,
+    revision,
+    notice
+  } = loadGame(storage));
+} catch (e) {
+  if (e.name === 'SecurityError' || e.name === 'QuotaExceededError') {
+    memoryOnly = true;
+    notice = 'Browser storage is unavailable. Export your campaign before closing this tab.';
+  } else {
+    damaged = true;
+    notice = e.message + ' Import a backup in Settings to continue.';
+  }
+}
+let pref = {
+  speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Instant' : 'Normal',
+  sound: false
+};
+try {
+  const p = JSON.parse(storage.getItem('foothold.preferences') || '{}');
+  if (['Normal', 'Fast', 'Instant'].includes(p.speed)) pref.speed = p.speed;
+  pref.sound = p.sound === true;
+} catch {}
+const v = {
+  page: 'campaign',
+  loc: state.battle?.id || 'road',
+  unit: null,
+  mode: 'move',
+  plan: null,
+  inspect: null,
+  hint: '',
+  layers: true
+};
+let animation = null,
+  busy = false,
+  dialogKind = '',
+  prepIDs = [],
+  extra = false,
+  forwardLine = true,
+  imported = null,
+  audio = null,
+  toaster = null;
+function clearOrder() {
+  v.plan = null;
+  v.inspect = null;
+  v.hint = '';
+  v.mode = 'move';
+}
+function whichUnit() {
+  const b = state.battle;
+  if (!b) {
+    v.unit = null;
+    return;
+  }
+  if (!friends(b).some(p => p.id === v.unit)) v.unit = (friends(b).find(p => p.ap > 0) || friends(b)[0])?.id;
+}
+function render() {
+  whichUnit();
+  const isBattle = v.page === 'campaign' && state.battle;
+  app.innerHTML = nav(state, v) + '<main class="' + (isBattle ? 'battlepage' : '') + '">' + (notice ? '<div class="notice" role="status">' + esc(notice) + '</div>' : '') + (v.page === 'squad' ? roster(state) : v.page === 'manual' ? manual() : isBattle ? battleView(state, v) : campaign(state, v)) + '</main>';
+  if (isBattle) drawBoard(document.querySelector('#battleboard'), state, {
+    selected: v.unit,
+    mode: v.mode,
+    plan: v.plan,
+    inspect: v.inspect
+  });
+}
+function say(t) {
+  toast.textContent = t;
+  toast.classList.add('show');
+  clearTimeout(toaster);
+  toaster = setTimeout(() => toast.classList.remove('show'), 3800);
+}
+function openModal(kind, title, body) {
+  dialogKind = kind;
+  dialog.innerHTML = '<div class="modalhead"><h2>' + esc(title) + '</h2><button data-action="close" aria-label="Close dialog">' + I('close', 18) + '</button></div><div class="modalbody">' + body + '</div>';
+  dialog.setAttribute('aria-label', title);
+  if (!dialog.open) dialog.showModal();
+}
+function close() {
+  if (dialog.open) dialog.close();
+  dialogKind = '';
+}
+function prefs() {
+  try {
+    storage.setItem('foothold.preferences', JSON.stringify(pref));
+  } catch {}
+}
+function sound(kind) {
+  if (!pref.sound) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().catch(() => {});
+    const o = audio.createOscillator(),
+      g = audio.createGain();
+    o.type = kind === 'shoot' ? 'sawtooth' : 'sine';
+    o.frequency.setValueAtTime(kind === 'shoot' ? 100 : 440, audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(kind === 'shoot' ? 35 : 330, audio.currentTime + .08);
+    g.gain.setValueAtTime(.035, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .09);
+    o.connect(g);
+    g.connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + .1);
+  } catch {}
+}
+async function lock(fn) {
+  return navigator.locks?.request ? navigator.locks.request('foothold.iv.write', fn) : fn();
+}
+function persist(next, basis) {
+  if (damaged || stale) throw Error(notice);
+  if (memoryOnly) return;
+  if (basis !== revision) throw Error('Another tab committed first. Review its latest order and try again.');
+  try {
+    revision = saveGame(storage, next, basis);
+  } catch (e) {
+    if (e.name === 'SecurityError' || e.name === 'QuotaExceededError') {
+      memoryOnly = true;
+      notice = 'This tab cannot save to browser storage. Use Settings to export your current campaign.';
+      return;
+    }
+    stale = true;
+    notice = e.message;
+    throw e;
+  }
+}
+function complete(before) {
+  document.getElementById('playback').hidden = true;
+  animation = null;
+  busy = false;
+  clearOrder();
+  whichUnit();
+  render();
+  if (before?.battle && !state.battle) {
+    v.loc = before.battle.id;
+    render();
+    report();
+  }
+}
+function animate(before, events, enemyPhase = false) {
+  const canvas = document.querySelector('#battleboard');
+  if (!canvas || !before.battle || !events?.length || pref.speed === 'Instant' || document.hidden) {
+    complete(before);
+    return;
+  }
+  app.inert = true;
+  const playback = document.getElementById('playback');
+  playback.hidden = false;
+  playback.querySelector('span').textContent = enemyPhase ? 'Enemy phase' : 'Resolving order';
+  const visual = clone(before),
+    speed = pref.speed === 'Fast' ? 0.4 : 1;
+  const playing = {
+    skip: () => {
+      app.inert = false;
+      complete(before);
+    }
+  };
+  animation = playing;
+  let index = 0,
+    start = null;
+  const frame = now => {
+    if (animation !== playing) return;
+    if (start === null) {
+      start = now;
+      sound(events[index].type);
+    }
+    const e = events[index],
+      time = (e.type === 'move' ? Math.min(630, 180 + e.path.length * 90) : 475) * speed,
+      t = Math.min(1, (now - start) / time);
+    drawBoard(canvas, visual, {
+      selected: v.unit,
+      anim: {
+        event: e,
+        t
+      }
+    });
+    if (t === 1) {
+      if (e.type === 'move') {
+        visual.battle.units.find(p => p.id === e.unit).p = e.path.at(-1);
+      }
+      if (e.type === 'shoot') {
+        const target = unitAt(visual.battle, e.to);
+        if (target) target.hp = Math.max(0, target.hp - e.value);
+      }
+      index++;
+      start = null;
+      if (index === events.length) {
+        app.inert = false;
+        complete(before);
+        return;
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+async function mutate(fn, {
+  combat = false,
+  after = null
+} = {}) {
+  if (busy) return;
+  busy = true;
+  const before = state,
+    next = clone(state),
+    basis = revision;
+  try {
+    const events = fn(next);
+    await lock(() => persist(next, basis));
+    state = next;
+    close();
+    if (combat) {
+      animate(before, events, fn === endTurn);
+      return;
+    }
+    busy = false;
+    clearOrder();
+    whichUnit();
+    render();
+    after?.();
+  } catch (e) {
+    busy = false;
+    app.inert = false;
+    say(e.message);
+    render();
+  }
+}
+function prepare(reset = true) {
+  if (!available(state, v.loc)) return;
+  if (reset) {
+    prepIDs = ready(state).slice(0, 4).map(p => p.id);
+    extra = false;
+    forwardLine = true;
+  }
+  const def = v.loc === 'road' && state.sites.road.held;
+  openModal('prepare', def ? 'Prepare defense' : 'Prepare squad', '<div class="overline">' + esc(PLACES[v.loc].name.toUpperCase()) + '</div><p class="modalcopy">' + (v.loc === 'battery' && state.sites.ridge.held ? 'The ridge grants forward deployment. ' : '') + 'Choose up to four ready soldiers. Basic dispatch is free.</p><div class="selectlist">' + ready(state).map(p => '<label class="selectrow"><input type="checkbox" data-prep="' + p.id + '" ' + (prepIDs.includes(p.id) ? 'checked' : '') + '>' + I(ROLES[p.role].icon, 17) + '<b>' + esc(p.name) + '</b><small>' + ROLES[p.role].label + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP' : '') + '</small></label>').join('') + '</div><label class="checkrow"><input type="checkbox" id="extra" ' + (extra ? 'checked' : '') + ' ' + (state.supply < 1 ? 'disabled' : '') + '>Extra smoke for first soldier · 1 supply</label>' + (v.loc === 'battery' && state.sites.ridge.held ? '<label class="checkrow"><input type="checkbox" id="forwardLine" checked>Use ridge approach · deploy on row 2</label>' : '') + '<p class="mutetext" style="margin-top:12px">Victory recovers downed soldiers. On retreat, a downed soldier needs a standing ally beside them to extract.</p>' + (state.pressure === 1 && !def ? '<p class="modalcopy"><b>Patrol deadline.</b> ' + (v.loc === 'battery' ? 'Win here to stop it. A withdrawal or loss cedes the crossing.' : 'The crossing will fall after this dispatch.') + '</p>' : '') + '<div class="btnrow"><button class="primary" data-action="dispatch" ' + (!prepIDs.length ? 'disabled' : '') + '>' + I('flag', 17) + 'Begin operation</button><button class="smallbtn" data-action="close">Cancel</button></div>');
+}
+function report() {
+  const r = state.report;
+  if (!r) return;
+  openModal('report', r.title, '<div class="overline">' + esc(PLACES[r.id].name.toUpperCase()) + ' · DAY ' + state.day + (r.turn ? ' · TURN ' + r.turn : '') + '</div><ul>' + r.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul><div class="btnrow"><button class="primary" data-action="returnMap">Campaign map</button>' + (state.won ? '<button class="smallbtn" data-action="victory">Campaign record</button>' : '') + '</div>');
+}
+function settings() {
+  openModal('settings', 'Settings', '<button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Export a copy to move it to another device.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
+}
+function victory() {
+  if (!state.won) return;
+  openModal('victory', 'Iron Vale secured', '<div class="overline">CAMPAIGN RECORD</div><p class="modalcopy">Your squad secured Greywatch on day ' + state.day + ' with ' + Object.values(state.sites).filter(x => x.held).length + ' positions held and ' + state.supply + ' supplies in reserve.</p><p class="modalcopy">Your completed valley stays here until you start a new campaign. Export its record before replacing it.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export campaign</button><button class="primary" data-action="newAsk">New campaign</button></div>');
+}
+function exportSave() {
+  const blob = new Blob([pack(state, revision)], {
+      type: 'application/json'
+    }),
+    url = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = 'Foothold-' + state.seed + '-Day-' + state.day + '.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  say('Campaign export prepared.');
+}
+async function replace(next) {
+  if (busy) return;
+  busy = true;
+  try {
+    if (!memoryOnly) await lock(() => {
+      revision = restoreGame(storage, next);
+    });
+    state = next;
+    damaged = stale = false;
+    notice = memoryOnly ? 'Browser storage is unavailable. Export before closing.' : '';
+    v.loc = state.battle?.id || 'road';
+    v.unit = null;
+    v.page = 'campaign';
+    clearOrder();
+    close();
+    render();
+    say('Campaign ready.');
+  } catch (e) {
+    say(e.message);
+  } finally {
+    busy = false;
+  }
+}
+function selectTile(p) {
+  const b = state.battle;
+  if (!b) return;
+  const at = unitAt(b, p),
+    u = b.units.find(x => x.id === v.unit);
+  if (at?.side === 'ally' && v.mode !== 'aid' && v.mode !== 'smoke') {
+    v.unit = at.id;
+    clearOrder();
+    render();
+    return;
+  }
+  const type = v.mode === 'smoke' || v.mode === 'aid' ? v.mode : at?.side === 'enemy' ? 'shoot' : v.mode;
+  v.inspect = at?.side === 'enemy' ? at.id : null;
+  const a = preview(state, v.unit, type, p);
+  v.plan = a.ok ? a : null;
+  const terrain = state.sites[b.id].terrain[p];
+  v.hint = a.ok ? '' : coords(p) + ' · ' + (terrain === 'T' ? 'Solid cover. ' : terrain === '~' ? 'Water. ' : '') + a.why + (at?.side === 'enemy' ? ' Shading shows current firing range.' : '');
+  if (!u) v.hint = 'Select a standing soldier.';
+  render();
+}
+function confirmEnd() {
+  const left = friends(state.battle).reduce((n, u) => n + u.ap, 0);
+  if (!left) {
+    mutate(endTurn, {
+      combat: true
+    });
+    return;
+  }
+  openModal('end', 'End player phase?', '<p class="modalcopy">' + left + ' unused action point' + (left === 1 ? ' remains' : 's remain') + '. Visible defenders will act, then your squad receives fresh orders.</p><div class="btnrow"><button class="primary" data-action="end">End turn</button><button class="smallbtn" data-action="close">Keep planning</button></div>');
+}
+function retreatAsk() {
+  const plan = extractPlan(state);
+  openModal('retreat', 'Withdraw squad?', '<p class="modalcopy">Standing soldiers extract from their current tiles. Downed allies need a standing soldier next to them. Ready survivors keep their remaining health and personal kit. Unextracted stores remain here.</p><ul>' + plan.map(p => '<li>' + esc(p.name) + ' · ' + {
+    ready: 'extracts ready',
+    injured: 'extracts injured',
+    missing: 'will be missing here'
+  }[p.status] + '</li>').join('') + '</ul>' + (state.battle.defend || state.pressure === 1 ? '<p class="modalcopy">The warned patrol will take Alder Crossing.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="retreat">Confirm retreat</button><button class="smallbtn" data-action="close">Stay</button></div>');
+}
+const actions = {
+  close,
+  settings,
+  prepare: () => prepare(),
+  victory,
+  export: exportSave,
+  retreatAsk,
+  endAsk: confirmEnd,
+  returnMap: () => {
+    close();
+    v.page = 'campaign';
+    if (!state.won && state.report?.result === 'win' && v.loc === 'road') v.loc = 'depot';
+    render();
+  },
+  layers: () => {
+    v.layers = !v.layers;
+    render();
+  },
+  log: () => openModal('log', 'Field dispatches', (state.report ? '<h3>' + esc(state.report.title) + '</h3><ul>' + state.report.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '') + '<ul class="journal">' + state.log.map(l => '<li><small>DAY ' + l.day + '</small>' + esc(l.text) + '</li>').join('') + '</ul>'),
+  dispatch: () => mutate(s => dispatch(s, v.loc, extra, prepIDs, forwardLine), {
+    after: () => {
+      v.unit = prepIDs[0];
+      window.scrollTo(0, 0);
+      render();
+    }
+  }),
+  regroupAsk: () => openModal('regroup', 'Regroup at camp?', '<p class="modalcopy">Advance one campaign day. Injured soldiers recover and replacements fill the force to four ready soldiers. Supplies stay at ' + state.supply + '.</p>' + (state.pressure !== null ? '<p class="modalcopy">Patrol clock: ' + state.pressure + ' → ' + (state.pressure === 1 ? 'crossing lost' : state.pressure - 1) + '.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="regroup">Regroup · 1 day</button><button class="smallbtn" data-action="close">Cancel</button></div>'),
+  regroup: () => mutate(regroup, {
+    after: report
+  }),
+  interact: () => {
+    const u = state.battle.units.find(x => x.id === v.unit);
+    v.plan = preview(state, v.unit, 'interact', u.p);
+    v.hint = '';
+    render();
+  },
+  confirm: () => {
+    const a = v.plan;
+    if (a?.ok) mutate(s => order(s, a.unit, a.type, a.target), {
+      combat: true
+    });
+  },
+  cancel: () => {
+    clearOrder();
+    render();
+  },
+  end: () => mutate(endTurn, {
+    combat: true
+  }),
+  retreat: () => mutate(retreat, {
+    after: report
+  }),
+  speed: () => {
+    pref.speed = {
+      Normal: 'Fast',
+      Fast: 'Instant',
+      Instant: 'Normal'
+    }[pref.speed];
+    prefs();
+    settings();
+  },
+  sound: () => {
+    pref.sound = !pref.sound;
+    prefs();
+    sound('move');
+    settings();
+  },
+  import: () => document.querySelector('#importFile').click(),
+  importConfirm: () => {
+    if (imported) {
+      replace(imported);
+      imported = null;
+    }
+  },
+  repairAsk: () => openModal('repair', 'Replace damaged save?', '<p class="modalcopy">This will replace the unreadable campaign with a fresh Iron Vale campaign. You can import a backup instead.</p><div class="btnrow"><button class="primary" data-action="repair">Replace and restart</button><button class="smallbtn" data-action="settings">Cancel</button></div>'),
+  repair: () => {
+    if (damaged) replace(newCampaign());
+  },
+  newAsk: () => {
+    if (!state.won) return;
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    openModal('new', 'Start another campaign?', '<p class="modalcopy">Starting again replaces this completed campaign. The seed determines the layouts and opposition.</p><div class="selectlist"><label class="settingrow">Seed <input type="number" min="0" max="4294967295" id="newseed" value="' + a[0] + '"></label><label class="settingrow">Difficulty <select id="difficulty"><option value="regular">Regular</option><option value="veteran">Veteran · extra patrol</option></select></label></div><div class="btnrow"><button class="primary" data-action="new">Start new campaign</button><button class="smallbtn" data-action="close">Keep this valley</button></div>');
+  },
+  new: () => {
+    if (!state.won) return;
+    const n = document.querySelector('#newseed'),
+      seed = n.valueAsNumber;
+    if (!n.checkValidity() || !Number.isInteger(seed)) {
+      say('Use a whole-number seed from 0 to 4294967295.');
+      return;
+    }
+    replace(newCampaign(seed, document.querySelector('#difficulty').value));
+  }
+};
+document.addEventListener('click', event => {
+  const el = event.target.closest('button');
+  if (!el || el.disabled || busy) return;
+  if (el.dataset.go) {
+    v.page = el.dataset.go;
+    clearOrder();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (el.dataset.loc) {
+    v.loc = el.dataset.loc;
+    render();
+    return;
+  }
+  if (el.dataset.unit) {
+    v.unit = el.dataset.unit;
+    clearOrder();
+    render();
+    return;
+  }
+  if (el.dataset.tile !== undefined) {
+    selectTile(Number(el.dataset.tile));
+    return;
+  }
+  if (el.dataset.mode) {
+    v.mode = el.dataset.mode;
+    v.plan = null;
+    v.inspect = null;
+    v.hint = {
+      move: 'Tap a highlighted destination.',
+      shoot: 'Tap an enemy to inspect sight and damage.',
+      smoke: 'Tap a tile within three steps. Smoke fills a five-tile cross.',
+      aid: 'Tap a wounded standing ally within one tile.'
+    }[v.mode];
+    render();
+    return;
+  }
+  if (el.dataset.treat) {
+    const id = el.dataset.treat,
+      p = state.roster.find(x => x.id === id);
+    openModal('treat', 'Treat ' + p.name + '?', '<p class="modalcopy">Spend two supplies to make this soldier immediately available. No time passes.</p><div class="btnrow"><button class="primary" data-treatconfirm="' + id + '">Treat · 2 supplies</button><button class="smallbtn" data-action="close">Cancel</button></div>');
+    return;
+  }
+  if (el.dataset.treatconfirm) {
+    mutate(s => treat(s, el.dataset.treatconfirm));
+    return;
+  }
+  if (el.dataset.action && Object.hasOwn(actions, el.dataset.action)) actions[el.dataset.action]();
+});
+document.addEventListener('change', async event => {
+  const el = event.target;
+  if (el.dataset.prep) {
+    const id = el.dataset.prep;
+    if (el.checked && prepIDs.length >= 4) {
+      el.checked = false;
+      say('Four soldiers can deploy.');
+      return;
+    }
+    prepIDs = el.checked ? [...prepIDs, id] : prepIDs.filter(x => x !== id);
+    dialog.querySelector('[data-action=dispatch]').disabled = !prepIDs.length;
+  }
+  if (el.id === 'extra') extra = el.checked;
+  if (el.id === 'forwardLine') forwardLine = el.checked;
+  if (el.id === 'importFile' && el.files.length) {
+    try {
+      if (el.files[0].size > 8000000) throw Error('File is too large.');
+      imported = unpack(await el.files[0].text()).state;
+      openModal('importConfirm', 'Load this campaign?', '<p class="modalcopy">Replace the current campaign with seed ' + imported.seed + ', day ' + imported.day + (imported.battle ? ', in battle at ' + PLACES[imported.battle.id].name : ' on the campaign map') + '.</p><div class="btnrow"><button class="primary" data-action="importConfirm">Replace campaign</button><button class="smallbtn" data-action="settings">Cancel</button></div>');
+    } catch (e) {
+      say(e.message);
+      el.value = '';
+    }
+  }
+});
+document.querySelector('#playback button').addEventListener('click', () => animation?.skip());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && animation) animation.skip();
+});
+window.addEventListener('pagehide', () => {
+  if (animation) animation.skip();
+});
+window.addEventListener('storage', e => {
+  if (!e.key?.startsWith('foothold.iv.') || memoryOnly) return;
+  try {
+    const loaded = loadGame(storage);
+    if (loaded.revision > revision) {
+      if (animation) animation.skip();
+      state = loaded.state;
+      revision = loaded.revision;
+      stale = damaged = false;
+      notice = loaded.notice;
+      clearOrder();
+      close();
+      render();
+      say('Loaded the latest order from your other tab.');
+    }
+  } catch {
+    notice = 'Another tab changed the save. Reload or import a verified backup.';
+    stale = true;
+    render();
+  }
+});
+render();
+if (damaged) settings();
+
+return {};
+})();</script></body></html>
