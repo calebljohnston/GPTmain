@@ -1911,6 +1911,8 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
 .cardHand .handCard b,.cardHand .handCard span{position:relative;z-index:1}.handCard.personnel .cardImage{top:12px}
 @media(max-height:640px){.cardHand .cardImage{top:8px}.cardHand .cardImage .miniPortrait,.gearArt{width:34px;height:27px}}
 .handCard.noTarget:not([aria-pressed=true]){filter:saturate(.53) brightness(.89)}
+.handCard .handTag{position:absolute;right:3px;top:1px;background:#425b4b;color:#fff1c6;border-radius:2px;padding:2px 3px;font:700 9px/1.1 var(--mono);text-transform:uppercase}
+.cardDock .arenaActions .keepCard{margin-right:auto;border-color:#b9a574;background:#4c5238;color:#fff1c6;min-width:48px}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -2027,7 +2029,7 @@ const PLACES = {
     type: 'Observation post',
     code: '02',
     art: 'ridge',
-    desc: 'The old signal post overlooks the eastern approach. Send a runner to its radio to mark a forward starting line.',
+    desc: 'The old signal post overlooks the eastern approach. Reach the radio and block the defenders who can see it to mark a forward starting line.',
     benefit: 'Recruit Shaw, a field medic, and unlock forward deployment.',
     intent: 'Reach the radio'
   },
@@ -2107,6 +2109,7 @@ const KITS = {
   rally: {name:'Second wind', icon:'medal', rare:true, text:'Your first knockout each turn returns 1 AP to its soldier.'},
   veil: {name:'Smoke pouch', icon:'smoke', rare:true, text:'The lead soldier carries smoke. Your first smoke each turn costs 0 AP.'}
 };
+const KIT_CARDS = {boots:'rush',shove:'pin',snap:'snapfire',veil:'smoke',guard:'brace',cover:'rush',relay:'spot',tag:'volley',rally:'rally'};
 const STARTERS = ['boots','shove','snap'];
 const CONDITIONS = {
   mist:{name:'Morning mist', text:'A smoke screen covers the approach through enemy phase one.'},
@@ -2114,10 +2117,10 @@ const CONDITIONS = {
   courier:{name:'Late courier', text:'The rare satchel stays on the field through turn four.'}
 };
 
-return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded, KITS, STARTERS, CONDITIONS};
+return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded, KITS, KIT_CARDS, STARTERS, CONDITIONS};
 })();
 const module_engine = (()=>{
-const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, KITS, STARTERS, CONDITIONS, gridId, xy, distance, coords, clone, seeded } = module_content;
+const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, KITS, KIT_CARDS, STARTERS, CONDITIONS, gridId, xy, distance, coords, clone, seeded } = module_content;
 const adjacent = p => [p - 8, p + 8, p - 1, p + 1].filter(q => q >= 0 && q < 64 && distance(p, q) === 1);
 const placed = (row, mirror) => row.map(([role, x, y], i) => ({
   id: role + i,
@@ -2169,6 +2172,7 @@ function chooseFind(s, id, pick) {
   if (s.battle || !award || award.chosen || s.gear?.includes(pick) || !award.choices.includes(pick)) throw Error('That find is unavailable.');
   award.chosen=pick;
   s.gear.push(pick);
+  if(s.run)s.run.nextCard=KIT_CARDS[pick];
   for(const [otherId, other] of Object.entries(s.sites)){
     if(other.award && !other.award.chosen && other.award.choices.includes(pick)){
       const rare=other.award.choices.some(k=>KITS[k].rare);
@@ -2465,11 +2469,30 @@ function exposure(s, u, p) {
     p
   }).ok);
 }
+function radioWatchers(s) {
+  const b = s.battle;
+  if (!b || b.id !== 'ridge' || b.defend) return [];
+  const goal = {p:s.sites.ridge.goal};
+  return enemies(b).filter(e => !e.pinned && shot(s,e,goal).ok);
+}
+function defenseZone(s) {
+  const b=s.battle, site=s.sites[b.id];
+  return Array.from({length:64},(_,p)=>p).filter(p=>distance(p,site.goal)<=1 && !['~','T'].includes(site.terrain[p]));
+}
+function takeSatchel(s, u, events) {
+  if(u.p!==satchel(s))return false;
+  s.battle.recovered=true;
+  events.push({type:'loot',unit:u.id,to:u.p,text:u.name+' secured the satchel · win for a rare draft.'});
+  return true;
+}
 function goalText(s) {
   const b = s.battle;
-  if (b.defend) return 'Hold near the flag through phase ' + R.defenseTurns + ', or clear the attackers.';
+  if (b.defend) return 'Keep a standing soldier inside the gold outline through phase ' + R.defenseTurns + ', or clear the attackers.';
   if (b.id === 'depot') return b.carrier ? 'Bring the cache carrier to row 1, or clear the defenders.' : 'Reach the crate and carry it to row 1, or clear the depot.';
-  if (b.id === 'ridge') return 'Reach the radio flag or clear its defenders.';
+  if (b.id === 'ridge') {
+    const guards=radioWatchers(s);
+    return guards.length?'Reach the radio and break sight from '+guards.map(e=>e.name+' '+coords(e.p)).join(', ')+'. Pin, defeat or screen the watchers.':'The radio is clear. Reach it to transmit immediately.';
+  }
   const blockers = enemies(b).filter(e => distance(e.p, s.sites[b.id].goal) <= 1 && !e.pinned);
   if (b.armed && blockers.length) return 'Flag contested by ' + blockers.map(e=>e.name).join(' and ') + '. Pin or clear adjacent defenders.';
   return b.armed ? 'Flag occupied. Keep its holder standing through this enemy phase.' : 'Occupy the flag through one enemy phase, or clear the defenders.';
@@ -2519,19 +2542,19 @@ function preview(s, id, type, target, card = null) {
     if (!result.ok) return fail(result.why);
     if (type === 'mark') {
       if (at.markedBy) return fail('Already marked this turn.');
-      return {...base, cost:hasKit(s,'relay') && !b.relayUsed?0:1, label:'Mark ' + at.name, detail:'Another soldier’s next Fire deals +1 damage this turn. Bell keeps her remaining AP.'};
+      return {...base, cost:hasKit(s,'relay') && !b.relayUsed?0:1, label:'Mark ' + at.name, detail:'Another soldier’s next Fire deals +1 damage this turn. The marking soldier keeps any remaining AP.'};
     }
     if (type === 'pin') {
       if (card !== 'pin' && (u.pinReady ?? 0) > b.turn) return fail('Pin is ready on turn ' + u.pinReady + '.');
       if (at.pinned) return fail('Already pinned this phase.');
       const push=hasKit(s,'shove') ? pushTile(s,u,at) : null;
-      return {...base, push, label:'Pin ' + at.name, damage:1, ends:true, detail:'1 damage · cancels next order'+(push!==null?' · pushes to '+coords(push):'')+(hasKit(s,'tag')?' · marks target':'')};
+      return {...base, cost:u.ap, push, label:'Pin ' + at.name, damage:1, ends:true, detail:'1 damage · cancels next order'+(push!==null?' · pushes to '+coords(push):'')+(hasKit(s,'tag')?' · marks target':'')};
     }
     const marked = at.markedBy && at.markedBy !== id;
     const chain=card==='volley' && at.pinned;
     const bonus = Number(Boolean(marked)) + Number(card==='volley') + Number(Boolean(chain));
     const snap=(hasKit(s,'snap')&&!b.snapUsed)||card==='snapfire';
-    return {...base, ...result, damage:result.damage + bonus, ends:!snap,
+    return {...base, ...result, cost:snap?1:u.ap, damage:result.damage + bonus, ends:!snap,
       label:'Fire at ' + at.name, detail:(result.damage + bonus) + ' damage · ' +
       (marked ? '+1 from Mark · ' : '') + (card==='volley' ? '+1 from Aimed shot · ' : '') + (chain ? '+1 against pinned · ' : '') + (result.covered ? 'cover absorbs 1' : 'exposed target') + (snap?' · Fast bolt keeps remaining AP':' · ends actions')};
   }
@@ -2585,7 +2608,7 @@ function order(s, id, type, target, card = null) {
     const key={move:'cover',smoke:'veil',mark:'relay'}[type];
     b[key+'Used']=true; effects.push(KITS[key].name+' · free order');
   }
-  if(type==='shoot' && !a.ends){if(card!=='snapfire')b.snapUsed=true;effects.push('Fast bolt');}
+  if(type==='shoot' && !a.ends){if(card!=='snapfire')b.snapUsed=true;effects.push(card==='snapfire'?'Snap shot':'Fast bolt');}
   if (type === 'move') {
     events.push({
       type,
@@ -2593,10 +2616,7 @@ function order(s, id, type, target, card = null) {
       path: a.path
     });
     u.p = target;
-    if (target===satchel(s)) {
-      b.recovered=true; effects.push('Rare satchel secured');
-      events.push({type:'loot',unit:id,to:target,text:'Satchel secured · win to keep the rare find'});
-    }
+    if(takeSatchel(s,u,events))effects.push('Rare satchel secured');
     if (b.armed === id) b.armed = null;
   }
   if (type === 'shoot' || type === 'pin') {
@@ -2681,7 +2701,11 @@ function resolveGround(s, actor, events = []) {
     return;
   }
   const holder = friends(b).find(u => u.p === goal);
-  if (holder && b.id === 'ridge') { finish(s, 'win', holder.name + ' reached the radio.'); return; }
+  if (b.id === 'ridge') {
+    b.armed=null;
+    if(holder && !radioWatchers(s).length)finish(s,'win',holder.name+' transmitted the coordinates from the ridge.');
+    return;
+  }
   b.armed = holder?.id ?? null;
 }
 function baseEnemyOrder(s, e) {
@@ -2785,13 +2809,18 @@ function endTurn(s) {
     finish(s, 'loss');
     return events;
   }
+  if(!b.defend && b.id==='ridge'){
+    resolveGround(s);
+    if(!s.battle)return events;
+  }
   const contested = enemies(b).some(e => distance(e.p, goal) <= 1 && !unableToContest.has(e.id));
   if (b.armed && !contested && friends(b).some(u => u.id === b.armed && u.p === goal)) {
     finish(s, 'win');
     return events;
   }
   if (b.defend && (b.turn >= R.defenseTurns || enemies(b).length === 0)) {
-    finish(s, friends(b).some(u => distance(u.p, goal) <= 1) || !enemies(b).length ? 'win' : 'loss');
+    const held=friends(b).some(u=>defenseZone(s).includes(u.p)) || !enemies(b).length;
+    finish(s,held?'win':'loss',held?'Your squad held the position.':'The attackers took the flag. No standing soldier was inside the gold outline after phase '+b.turn+'.');
     return events;
   }
   arrival(s, events);
@@ -2966,7 +2995,7 @@ function treat(s, id) {
   log(s, p.name + ' treated and ready for the next dispatch.');
 }
 
-return {loadout, conditions, satchel, chooseFind, catchUpFinds, newCampaign, enlist, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, retreat, regroup, treat};
+return {loadout, conditions, satchel, chooseFind, catchUpFinds, newCampaign, enlist, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, radioWatchers, defenseZone, takeSatchel, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, retreat, regroup, treat};
 })();
 const module_expedition = (()=>{
 const { RULES: R, ROLES, PLACES, KITS, STARTERS, seeded, distance } = module_content;
@@ -3054,7 +3083,7 @@ function closeEncounter(s,b) {
     }
     return;
   }
-  s.run.ended=true;s.run.lastBuild=[...(s.gear||[])];
+  s.run.ended=true;delete s.run.nextCard;s.run.lastBuild=[...(s.gear||[])];
   const lost=s.run.lastBuild.map(k=>KITS[k].name).join(', ')||'service issue';
   s.gear=[];s.run.cardFinds=[];delete s.run.offer;
   for(const site of Object.values(s.sites))if(site.award){site.looted=true;delete site.award;}
@@ -3063,15 +3092,15 @@ function closeEncounter(s,b) {
 }
 function draftWave(s,key) {
   if(s.battle||!s.run.offer?.includes(key))throw Error('This draft is unavailable.');
-  s.run.cardFinds.push(key);delete s.run.offer;
+  s.run.cardFinds.push(key);s.run.nextCard=key;delete s.run.offer;
 }
 
 return {commission, company, newOpposition, nextRun, depthInfo, nextWave, closeEncounter, draftWave};
 })();
 const module_cards = (()=>{
-const { RULES: R, ROLES, seeded, coords, distance } = module_content;
+const { RULES: R, ROLES, KIT_CARDS, seeded, coords, distance } = module_content;
 const { commission, closeEncounter, nextWave } = module_expedition;
-const { retreat, dispatch, endTurn, preview, order, ready, friends, unitAt, enlist } = module_engine;
+const { retreat, dispatch, endTurn, preview, order, ready, friends, unitAt, enlist, takeSatchel } = module_engine;
 
 // Three drawn cards and one reusable field order fit above the home indicator.
 const HAND_SIZE = 3;
@@ -3088,7 +3117,7 @@ const FIELD_CARDS = {
   brace:{name:'Dig in',kind:'Order',icon:'shield',verb:'Block 2',text:'Choose a squad member. Absorb 2 damage from their next hit this phase. Costs 1 AP from that soldier.',type:'brace'},
   rally:{name:'Rally',kind:'Order',icon:'medal',verb:'Gain 1 AP',text:'Choose a standing ally below 2 AP. Restore 1 AP. Free to play.',type:'rally'}
 };
-const FIND_CARD = {boots:'rush',shove:'pin',snap:'snapfire',veil:'smoke',guard:'brace',cover:'rush',relay:'spot',tag:'volley',rally:'rally'};
+const FIND_CARD = KIT_CARDS;
 const recruitKey = id => 'person-'+id;
 const isPerson = key => key.startsWith('person-');
 function shuffled(cards, seed) {
@@ -3101,10 +3130,10 @@ function cardInfo(s,key) {
   const soldier=s.battle?.cards?.reserves.find(u=>recruitKey(u.id)===key);
   if(!soldier) return null;
   return {name:soldier.name,kind:'Personnel',icon:ROLES[soldier.role].icon,role:soldier.role,verb:'Deploy · free',type:'deploy',
-    text:'Place '+soldier.name+' on a lit square near your squad in the friendly half. Arrives with '+((s.career?.flags.length||0)>=2?2:1)+' AP. Free to play.'};
+    text:'Place '+soldier.name+' on the back row or near your squad in the friendly half. Arrives with '+((s.career?.flags.length||0)>=2?2:1)+' AP. Free to play.'};
 }
-function refill(cards) {
-  while(cards.hand.length<HAND_SIZE){
+function refill(cards, size=HAND_SIZE) {
+  while(cards.hand.length<size){
     if(!cards.draw.length){
       if(!cards.discard.length)break;
       cards.draw=shuffled(cards.discard,cards.seed + ++cards.cycle * 7919);
@@ -3136,6 +3165,16 @@ function equipDeck(s, reserveSquad=false, extra=false) {
   else draw.unshift(...opener);
   draw.splice(Math.min(3,draw.length),0,...personnel);
   if(extra)draw.splice(guaranteed?1:0,0,'stores');
+  // A draft reserves a place in the next starting hand. Move the actual copy.
+  const packed=reserveSquad && s.run?.nextCard;
+  if(packed){
+    const index=draw.indexOf(packed);
+    if(index>=0){
+      draw.splice(index,1);
+      draw.splice(Number(Boolean(guaranteed))+Number(extra),0,packed);
+    }
+    delete s.run.nextCard;
+  }
   b.cards={seed,cycle:0,hand:[],draw,discard:[],reserves};
   refill(b.cards);
 }
@@ -3150,9 +3189,8 @@ function endCardTurn(s) {
   if(!s.battle)closeEncounter(s,before);
   if(cards){
     for(const u of friends(s.battle))delete u.fieldUsed;
-    cards.discard.push(...cards.hand.filter(k=>!isPerson(k)));
-    cards.hand=cards.hand.filter(isPerson);
-    refill(cards);
+    exchangeHand(cards,HAND_SIZE);
+    delete cards.kept;
   }
   return events;
 }
@@ -3165,7 +3203,7 @@ function cardPreview(s,actor,key,tile) {
   if(!def)return fail('Unknown card.');
   const base={ok:true,card:key,unit:actor,target:tile,cost:0,type:def.type};
   if(def.type==='deploy'){
-    if(friends(b).length>=R.squadCap || at || (tile>>3)<4 || tile===s.sites[b.id].goal || ['T','~'].includes(s.sites[b.id].terrain[tile]) || !friends(b).some(u=>distance(tile,u.p)<=2))return fail('Deploy in the friendly half, within two squares of your squad.');
+    if(friends(b).length>=R.squadCap || at || (tile>>3)<4 || tile===s.sites[b.id].goal || ['T','~'].includes(s.sites[b.id].terrain[tile]) || (tile<56 && !friends(b).some(u=>distance(tile,u.p)<=2)))return fail('Choose an open back-row square, or deploy within two squares of your squad in the friendly half.');
     return {...base,label:'Deploy '+def.name+' at '+coords(tile),detail:'Arrives with '+((s.career?.flags.length||0)>=2?2:1)+' AP.'};
   }
   if(['rally','brace'].includes(def.type)){
@@ -3178,12 +3216,23 @@ function cardPreview(s,actor,key,tile) {
   const type=def.type==='field'?(at?.side==='enemy'?'shoot':'move'):def.type;
   return {...preview(s,actor,type,tile,key==='stores'?'smoke':key),card:key};
 }
+function hasCardTarget(s,actor,key) {
+  const b=s.battle, type=cardInfo(s,key)?.type;
+  if(!b || !type)return false;
+  const unit=b.units.find(u=>u.id===actor);
+  if(type==='smoke')return Boolean(unit && cardPreview(s,actor,key,unit.p).ok);
+  const side=['shoot','pin','mark'].includes(type)?'enemy':['brace','rally','aid'].includes(type)?'ally':null;
+  if(side)return b.units.some(u=>u.hp && u.side===side && cardPreview(s,actor,key,u.p).ok);
+  for(let tile=0;tile<64;tile++)if(cardPreview(s,actor,key,tile).ok)return true;
+  return false;
+}
 function playCard(s,actor,key,tile) {
   const a=cardPreview(s,actor,key,tile);
   if(!a.ok) throw Error(a.why);
   const b=s.battle,d=b.cards;
   if(key!=='field'){
     d.hand.splice(d.hand.indexOf(key),1);
+    if(key===d.kept && !d.hand.includes(key))delete d.kept;
     if(!isPerson(key)&&key!=='stores')d.discard.push(key);
   }
   if(a.type==='deploy'){
@@ -3191,8 +3240,10 @@ function playCard(s,actor,key,tile) {
     if(!s.roster.some(p=>p.id===u.id))enlist(s,u.id);
     u.p=tile;u.ap=(s.career?.flags.length||0)>=2?2:1;b.units.push(u);
     b.last=u.name+' deployed at '+coords(tile)+' with '+u.ap+' AP.';
+    const events=[{type:'join',unit:u.id,to:tile,from:tile,text:b.last}];
+    if(takeSatchel(s,u,events))b.last+=' Rare satchel secured.';
     b.trail.unshift(b.last);b.trail=b.trail.slice(0,18);
-    return [{type:'join',unit:u.id,to:tile,from:tile,text:b.last}];
+    return events;
   }
   if(a.type==='brace' || a.type==='rally'){
     const u=unitAt(b,tile);
@@ -3217,6 +3268,7 @@ function validateDeck(s) {
     people.add(u.id);
   }
   if(![c.hand,c.draw,c.discard].every(p=>Array.isArray(p)&&p.length<=10000)||c.hand.length>HAND_SIZE)return false;
+  if(c.kept!==undefined && (!c.hand.includes(c.kept)||typeof c.kept!=='string'||isPerson(c.kept)))return false;
   const keys=[...c.hand,...c.draw,...c.discard], units=keys.filter(k=>typeof k==='string' && isPerson(k));
   return units.length===people.size && new Set(units).size===people.size && keys.every(k=>typeof k==='string'&&(isPerson(k)?people.has(k.slice(7)):k!=='field'&&Object.hasOwn(FIELD_CARDS,k)));
 }
@@ -3231,16 +3283,39 @@ function dispatchWave(s) {
   if(!ids.length)throw Error('Rest your squad before the next column.');
   dispatch(s,raid.id,false,ids,false,raid);equipDeck(s,true);
 }
-function redraw(s) {
+// Personnel and one explicitly kept card survive the exchange. Prefer unseen cards
+// to the outgoing hand. A short deck can still cycle when no other copies remain.
+function exchangeHand(d,size) {
+  const kept=[];
+  const outgoing=[];
+  let saved=false;
+  for(const key of d.hand){
+    if(isPerson(key))kept.push(key);
+    else if(!saved && key===d.kept){kept.push(key);saved=true;}
+    else outgoing.push(key);
+  }
+  d.hand=kept;
+  refill(d,size);
+  d.discard.push(...outgoing);
+  refill(d,size);
+}
+function keepCard(s,key) {
   const d=s.battle?.cards;
-  if(!d||d.redrawn||!s.career?.flags.length||!d.hand.some(k=>!isPerson(k)))throw Error('Redraw is unavailable.');
-  const outgoing=d.hand.filter(k=>!isPerson(k));
-  d.hand=d.hand.filter(isPerson);
-  refill(d);d.discard.push(...outgoing);refill(d);
-  d.redrawn=true;s.battle.last='Signals desk · new hand.';
+  if(!d || !d.hand.includes(key) || isPerson(key))throw Error('Choose a drawn order or equipment card to keep.');
+  if(d.kept===key)delete d.kept;else d.kept=key;
+}
+function canRedraw(s) {
+  const d=s.battle?.cards;
+  return Boolean(d && !d.redrawn && s.career?.flags.length && d.hand.some((key,i)=>!isPerson(key) && (key!==d.kept || i!==d.hand.indexOf(key))));
+}
+function redraw(s) {
+  if(!canRedraw(s))throw Error('Redraw is unavailable.');
+  const d=s.battle.cards;
+  exchangeHand(d,d.hand.length);
+  d.redrawn=true;s.battle.last='Signals desk · exchanged unplayed cards.';
 }
 
-return {HAND_SIZE, FIELD_CARDS, FIND_CARD, cardInfo, equipDeck, dispatchCards, endCardTurn, cardPreview, playCard, validateDeck, withdrawRun, dispatchWave, redraw};
+return {HAND_SIZE, FIELD_CARDS, FIND_CARD, cardInfo, equipDeck, dispatchCards, endCardTurn, cardPreview, hasCardTarget, playCard, validateDeck, withdrawRun, dispatchWave, keepCard, canRedraw, redraw};
 })();
 const module_storage = (()=>{
 const { PLACES, ROLES, KITS, CONDITIONS, RULES: R } = module_content;
@@ -3267,6 +3342,7 @@ function validate(s) {
   if(s.gear!==undefined && (!Array.isArray(s.gear)||!s.gear.every(validKit)||new Set(s.gear).size!==s.gear.length)) fail();
   if(s.career && (!Array.isArray(s.career.flags)||new Set(s.career.flags).size!==s.career.flags.length||!s.career.flags.every(k=>Object.hasOwn(PLACES,k)&&k!=='hq')||!int(s.career.best)||!int(s.career.bestWave)||!int(s.career.starts)))fail();
   if(s.run && (!s.career||!int(s.run.number,1)||!int(s.run.stage)||!int(s.run.wave)||!int(s.run.seed,0,4294967295)||typeof s.run.ended!=='boolean'||!Array.isArray(s.run.lastBuild)||!s.run.lastBuild.every(validKit)||!Array.isArray(s.run.cardFinds)||!s.run.cardFinds.every(k=>Object.hasOwn(FIELD_CARDS,k))))fail();
+  if(s.run?.nextCard!==undefined && (!Object.hasOwn(FIELD_CARDS,s.run.nextCard)||['field','stores'].includes(s.run.nextCard)))fail();
   if(s.run?.offer && (!Array.isArray(s.run.offer)||s.run.offer.length!==2||!s.run.offer.every(k=>Object.hasOwn(FIELD_CARDS,k))))fail();
   if(s.undo!==undefined) {
     if(!s.undo?.battle || s.undo.undo!==undefined || s.undo.seed!==s.seed || s.undo.day!==s.day)fail();
@@ -3466,9 +3542,9 @@ return {icon};
 })();
 const module_views = (()=>{
 const { depthInfo } = module_expedition;
-const { FIELD_CARDS, FIND_CARD, cardInfo, cardPreview, playCard } = module_cards;
+const { FIELD_CARDS, FIND_CARD, cardInfo, cardPreview, hasCardTarget, canRedraw, playCard } = module_cards;
 const { RULES: R, ROLES, PLACES, LINKS, KITS, STARTERS, CONDITIONS, coords, distance, clone } = module_content;
-const { linked, available, ready, goalText, preview, enemies, unitAt, friends, forecast, order, firstPatrol, satchel, conditions } = module_engine;
+const { linked, available, ready, goalText, radioWatchers, defenseZone, preview, enemies, unitAt, friends, forecast, order, firstPatrol, satchel, conditions } = module_engine;
 const { icon: I } = module_icons;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
@@ -3593,10 +3669,10 @@ function roster(s) {
 function manual(embedded=false) {
   const topics = [
     ['Runs and headquarters', 'A loss or withdrawal ends the run. Smoke into Quick march can buy a free move. Pin into Aimed shot adds damage, and a teammate’s Mark stacks with it. Field kit, drafted cards and temporary combinations are lost. Your roster, recovered supplies, territory and HQ training carry forward. The first named position you secure unlocks one redraw per battle. The second gives new deployments 2 AP. The third adds a Dressing to every new deck. After Greywatch, choose whether to challenge increasingly strong reserve columns. Each victory offers another card.'],
-    ['Playing your hand', 'Each turn deals three cards. Tap a card, then a highlighted square to play it. Personnel cards place a soldier on the field with 1 AP. Equipment and order cards use the selected soldier. Unplayed personnel stay in hand. Other unplayed cards go to the discard pile at End turn. Once the draw pile runs out, the discards are shuffled back in.'],
+    ['Playing your hand', 'Each turn deals three cards. Tap a card, then a highlighted square to play it. Personnel cards place a soldier on the field with 1 AP. Equipment and order cards use the selected soldier. Unplayed personnel stay in hand. Select any drawn order or equipment and tap Keep to reserve one slot in your next hand. Remaining cards cycle out at End turn. Once the draw pile runs out, the discards are shuffled back in.'],
     ['Field order', 'Each soldier gets one standing Field order per turn. Use it to move for 1 AP or fire for their remaining actions. Drawn cards let the soldier spend remaining AP. It is selected between plays. Tap a squad member to switch. Undo takes back your most recent friendly order until you end the turn or take a reward. Inspect orders previews the cost and lets you confirm or cancel.'],
     ['Your first patrol', 'Mercer starts at Alder Crossing with Bell in hand. Play Bell to choose where she enters near Mercer. Her scout card also adds Spotter lens to the encounter deck. You decide when to bring her in.'],
-    ['Drafting', 'First captures at the crossing, ridge and depot offer two seeded card drafts. The gold satchel unlocks a rare third pick if you reach it before its deadline and win. A draft adds the named card to future encounter decks and equips its listed squad bonus. Replacements inherit the deck.'],
+    ['Drafting', 'First captures at the crossing, ridge and depot offer two seeded card drafts. The gold satchel unlocks a rare third pick if you reach it before its deadline and win. Your next encounter opens with the card you drafted. It joins future encounter decks and equips its listed squad bonus. Replacements inherit the deck.'],
     ['Read the enemy', 'Enemy orders show what will happen if you end the turn now. Moving, pinning or changing sight lines can change the forecast. A sentry moves one tile or fires. A patrol moves up to two tiles or fires. A gunner first sights a tile, then fires at that exact square the following phase. Moving out, smoke or Pin can spoil the shot.'],
     ['Ground and cover', 'All units are visible. Movement and range use horizontal and vertical steps. Sandbags absorb 1 damage from the protected side. Woods and houses block movement and sight, including lines grazing their corners. Water is passable at crossings. Switch to Inspect orders before tapping an enemy to inspect its range.'],
     ['Objectives', 'Clearing the last defender immediately secures an operation. Reserve columns can also be repelled by holding near the flag through turn 3. You can also win while defenders remain. At the crossing and battery, occupy the flag through an enemy phase. Adjacent standing enemies contest it unless pinned for that phase. Step onto the ridge radio to secure it. Step onto the depot crate to lift it and carry it to row 1 to extract. To defend the road, finish enemy phase three near the flag or clear the attackers.'],
@@ -3649,7 +3725,7 @@ function pileView(s) {
     for(const key of keys){const name=cardInfo(s,key)?.name||key;counts.set(name,(counts.get(name)||0)+1);}
     return [...counts].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,n])=>'<li>'+esc(name)+' × '+n+'</li>').join('')||'<li>Empty</li>';
   };
-  return '<p>Draw three each turn. Unplayed personnel stay in hand. Other cards cycle through the discard pile.</p><h3>Draw pile · '+d.draw.length+'</h3><ul>'+list(d.draw)+'</ul><h3>Discard · '+d.discard.length+'</h3><ul>'+list(d.discard)+'</ul>';
+  return '<p>Draw three each turn. Unplayed personnel stay in hand. Keep can reserve one more card through the next draw. Redraw exchanges only cards still in hand.</p><h3>Draw pile · '+d.draw.length+'</h3><ul>'+list(d.draw)+'</ul><h3>Discard · '+d.discard.length+'</h3><ul>'+list(d.discard)+'</ul>';
 }
 function battleIntel(s,v) {
   const b=s.battle, current=predicted(s,v.plan);
@@ -3662,7 +3738,7 @@ function battleIntel(s,v) {
     '<div class="btnrow"><button class="smallbtn" data-action="control">'+(v.quick?'Quick orders · change':'Inspect orders · change')+'</button><button class="smallbtn" data-action="settings">Settings</button><button class="smallbtn" data-action="retreatAsk">Retreat</button></div>';
 }
 function handView(s,v,unit,crew) {
-  const deck=s.battle.cards, keys=['field',...deck.hand], active=v.card||'field';
+  const deck=s.battle.cards, keys=['field',...new Set(deck.hand)], active=v.card||'field';
   const hint=v.plan?.ok ? v.plan.label+' · '+v.plan.cost+' AP · '+v.plan.detail : v.hint || (active!=='field'?cardInfo(s,active)?.text:null) ||
     (v.guide && s.battle.opening && s.battle.turn===1 && deck.hand.includes('person-bell')?'Play Bell, then tap a lit square to deploy your scout.':
     unit?.fieldUsed && unit.ap?'Field order spent. Play a drawn card or switch soldiers.':unit?.ap?'Field order moves or fires once per soldier. Or play a card.':'Select a ready soldier, play a free card, or end turn.');
@@ -3671,12 +3747,15 @@ function handView(s,v,unit,crew) {
     const kind=f.kind.toLowerCase();
     const illustrations={field:'map',smoke:'can',stores:'can',rush:'boots',spot:'lens',dressing:'cloth',brace:'helmet',rally:'helmet'};
     const art=f.role?miniature(f.role):illustrations[key]?'<i class="gearArt art-'+illustrations[key]+'"></i>':miniature(key==='pin'?'sapper':'rifle');
-    const possible=key==='field' ? unit?.ap && !unit.fieldUsed : Array.from({length:64},(_,p)=>p).some(p=>cardPreview(s,unit?.id,key,p).ok);
-    const caption=!possible && key!=='field'?'No target':key==='field' && unit?.fieldUsed?'Used this turn':f.role?'Deploy · free':f.verb;
-    return '<button class="handCard '+kind+(possible?'':' noTarget')+'" data-card="'+esc(key)+'" aria-label="'+esc(f.name+' · '+caption)+'" aria-pressed="'+(active===key)+'"><small>'+f.kind+'</small><i class="cardImage">'+art+'</i><b>'+esc(f.name)+'</b><span>'+esc(caption)+'</span></button>';
+    const possible=hasCardTarget(s,unit?.id,key);
+    const alternate=!possible && key!=='field' && friends(s.battle).find(u=>u.id!==unit?.id && hasCardTarget(s,u.id,key));
+    const count=deck.hand.filter(k=>k===key).length;
+    const tag=deck.kept===key?'Kept':count>1?'×'+count:'';
+    const caption=alternate?alternate.name+' can play':!possible && key!=='field'?'No target':key==='field' && unit?.fieldUsed?'Used this turn':f.role?'Deploy · free':f.verb;
+    return '<button class="handCard '+kind+(possible||alternate?'':' noTarget')+'" data-card="'+esc(key)+'" aria-label="'+esc(f.name+' · '+caption+(tag?' · '+tag:''))+'" aria-pressed="'+(active===key)+'"><small>'+f.kind+'</small>'+(tag?'<em class="handTag">'+tag+'</em>':'')+'<i class="cardImage">'+art+'</i><b>'+esc(f.name)+'</b><span>'+esc(caption)+'</span></button>';
   }).join('');
-  const canRedraw=s.career?.flags.length && !deck.redrawn && deck.hand.some(k=>!k.startsWith('person-'));
-  return '<div class="arenaDeck cardDock">'+crew+'<div class="arenaHint" role="status">'+esc(hint)+'</div><div class="cardHand" aria-label="Cards in hand">'+cards+'</div><div class="arenaActions"><button class="deckCount" data-action="deckList" aria-label="Inspect draw and discard piles">'+I('layers',15)+' '+deck.draw.length+' / '+deck.discard.length+'</button>'+(canRedraw?'<button data-action="redraw">Redraw</button>':'')+
+  const keep=deck.hand.includes(active) && !active.startsWith('person-');
+  return '<div class="arenaDeck cardDock">'+crew+'<div class="arenaHint" role="status">'+esc(hint)+'</div><div class="cardHand" aria-label="Cards in hand">'+cards+'</div><div class="arenaActions">'+(keep?'<button class="keepCard" data-action="keep">'+(deck.kept===active?'Release':'Keep')+'</button>':'<button class="deckCount" data-action="deckList" aria-label="Inspect draw and discard piles">'+I('layers',15)+' '+deck.draw.length+' / '+deck.discard.length+'</button>')+(canRedraw(s)?'<button data-action="redraw">Redraw</button>':'')+
     (v.plan?.ok?'<button class="primary" data-action="confirm">Play card</button><button data-action="cancel">Cancel</button>':'<button class="undo" data-action="undo" '+(!s.undo?'disabled':'')+'>↶ Undo</button><button class="endturn" data-action="endAsk">'+I('play',14)+'End turn</button>')+'</div></div>';
 }
 function miniature(role) {
@@ -3685,11 +3764,12 @@ function miniature(role) {
 function battleView(s,v) {
   const b=s.battle,site=s.sites[b.id],u=friends(b).find(p=>p.id===v.unit);
   const squad=b.units.filter(x=>x.side==='ally'), plan=v.plan, loot=satchel(s);
+  const zone=b.defend?defenseZone(s):[],watchers=radioWatchers(s);
   const grid = Array.from({
     length: 64
   }, (_, p) => {
     const at = unitAt(b, p);
-    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name + (b.carrier===at.id?' carrying cache':'') : p===satchel(s) ? 'rare satchel' : b.id==='depot' && p>=56 && b.carrier ? 'extraction' : p === (b.id==='depot'?b.crate:site.goal) && !b.carrier ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
+    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name + (b.carrier===at.id?' carrying cache':'') : p===satchel(s) ? 'rare satchel' : b.id==='depot' && p>=56 && b.carrier ? 'extraction' : p === (b.id==='depot'?b.crate:site.goal) && !b.carrier ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + (zone.includes(p)?' · hold zone':'') + (watchers.some(e=>e.p===p)?' · watching radio':'') + '" data-tile="' + p + '"></button>';
   }).join('');
   const squadBar='<div class="crewbar">'+squad.map(x=>'<button data-unit="'+x.id+'" aria-label="'+esc(x.name)+' '+x.ap+' AP" aria-pressed="'+(x.id===v.unit)+'" '+(!x.hp?'disabled':'')+'>'+miniature(x.role)+'<span><b>'+esc(x.name)+'</b><small>'+(x.hp?'♥ '+x.hp+'　'+x.ap+' AP':'DOWN')+'</small></span></button>').join('')+'</div>';
   const activeMode=['pin','mark','smoke','aid'].includes(v.mode);
@@ -3712,10 +3792,11 @@ function battleView(s,v) {
   const previewLine=plan?.ok?'<div class="arenaHint previewHint"><b>'+esc(info)+'</b><small>'+esc(predicted(s,plan).summary)+'</small></div>':'<div class="arenaHint" role="status">'+esc(hint)+(selectedEnemy?' · '+selectedEnemy.hp+' HP':'')+'</div>';
   const tools=plan?.ok?'<button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button>':
     specials+'<button class="undo" data-action="undo" '+(!s.undo?'disabled':'')+'>↶ Undo</button><button class="endturn" data-action="endAsk">'+I('play',14)+'End turn</button>';
-  const goal=b.defend?'Hold near the flag through turn 3':b.id==='depot'?(b.carrier?'Carry stores to row 1':'Extract the marked crate'):b.id==='ridge'?'Reach the radio':b.armed?(goalText(s).includes('contested')?'Flag contested · Pin or clear its neighbor':'Flag held · survive enemy phase'):'Hold flag for 1 phase or clear the field';
+  const holding=friends(b).some(u=>zone.includes(u.p));
+  const goal=b.defend?(holding?'In hold zone':'Enter gold hold zone')+' · hold through T'+R.defenseTurns:b.id==='depot'?(b.carrier?'Carry stores to row 1':'Extract the marked crate'):b.id==='ridge'?(watchers.length?'Radio watched ×'+watchers.length+' · pin or smoke':'Radio clear · reach '+coords(site.goal)):b.armed?(goalText(s).includes('contested')?'Flag contested · Pin or clear its neighbor':'Flag held · survive enemy phase'):'Hold flag for 1 phase or clear the field';
   const intents=(plan?.ok?predicted(s,plan).orders:forecast(s)).map(a=>{
     const who=b.units.find(x=>x.id===a.unit)?.name||'Enemy';
-    if(a.type==='shoot'||a.type==='burst')return a.value?(a.targetName||coords(a.to))+' −'+a.value:'Miss '+coords(a.to);
+    if(a.type==='shoot'||a.type==='burst')return a.value?(a.targetName||coords(a.to))+' −'+a.value:(a.guarded||a.braced?'Blocked ':'Miss ')+coords(a.to);
     if(a.type==='aim')return 'Aim '+coords(a.to);
     if(a.type==='move')return who+' → '+coords(a.to);
     return who+(a.text.includes('pinned')?' pinned':' holds');
@@ -3731,7 +3812,7 @@ return {esc, status, titleMenu, nav, titleBlock, kitChoices, pendingFind, buildL
 const module_board = (()=>{
 const { xy, seeded, ROLES, RULES: R, distance } = module_content;
 const { cardPreview } = module_cards;
-const { reachable, shot, satchel, preview } = module_engine;
+const { reachable, shot, satchel, preview, defenseZone, radioWatchers } = module_engine;
 const C = 92,
   N = C * 8,
   center = p => xy(p).map(v => (v + .5) * C);
@@ -4105,6 +4186,16 @@ function drawBoard(canvas, s, {
       else if(!b.units.some(a=>a.hp&&a.p===p))ellipse(c,(x+.5)*C,(y+.5)*C,4,4,'#ffe6a5');
     }
   }
+  if(b.defend){
+    const zone=new Set(defenseZone(s));
+    for(const p of zone){
+      const [x,y]=xy(p).map(n=>n*C);
+      for(const [neighbor,a,z] of [[p-8,[x,y],[x+C,y]],[p+8,[x,y+C],[x+C,y+C]],[p-1,[x,y],[x,y+C]],[p+1,[x+C,y],[x+C,y+C]]]){
+        if(!zone.has(neighbor)){stroke(c,[a,z],'#51462f',7);stroke(c,[a,z],'#ffdb7f',4,[11,5]);}
+      }
+    }
+  }
+  const watchers=radioWatchers(s);
   const enemy = b.units.find(v => v.id === inspect && v.side === 'enemy' && v.hp > 0);
   if (enemy && !anim) for (let p = 0; p < 64; p++) if (shot(s, enemy, {
     p
@@ -4131,7 +4222,8 @@ function drawBoard(canvas, s, {
     const [x,y]=center(loot);
     c.save();c.translate(x,y);c.rotate(Math.PI/4);rect(c,-17,-17,34,34,'#7e5530');rect(c,-14,-14,28,28,'#e7be68');c.restore();
     rect(c,x-12,y-7,24,16,'#52432e');rect(c,x-6,y-11,12,5,'#53412b');rect(c,x-2,y-6,4,12,'#f4da95');
-    badge(c,x,y+30,'SATCHEL','#664526');
+    const limit=b.weather==='courier'?4:3;
+    badge(c,x,y+30,b.turn===limit?'LAST TURN':'LOOT · T'+limit,'#664526');
   }
   if (plan?.ok) {
     const [x, y] = xy(plan.target);
@@ -4176,6 +4268,7 @@ function drawBoard(canvas, s, {
       const offer=cardPreview(s,selected,card,u.p);
       if(offer.damage)badge(c,x,y+35,offer.damage>=u.hp?'KO':'−'+offer.damage,'#723f33');
     }
+    if(watchers.some(e=>e.id===u.id) && !u.markedBy)badge(c,x,y-32,'WATCH','#724831');
     if(u.dugIn)badge(c,x,y-31,'DUG IN','#3a594d');
     if (u.hp && (u.pinned || u.markedBy)) badge(c,x,y-33,u.pinned?'PINNED':'MARKED',u.pinned?'#705137':'#39665d');
   }
@@ -4197,8 +4290,8 @@ function drawBoard(canvas, s, {
       c.fillStyle = '#fff0c9';
       c.strokeStyle = '#7a382e';
       c.lineWidth = 4;
-      c.strokeText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
-      c.fillText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
+      c.strokeText((e.value?'−'+e.value:e.braced||e.guarded?'BLOCK':'MISS'), x, y - 28 * t);
+      c.fillText((e.value?'−'+e.value:e.braced||e.guarded?'BLOCK':'MISS'), x, y - 28 * t);
     }
     if (['mark','aim','join','pin','wait','loot','brace','rally'].includes(e.type)) {
       const [x,y]=center(e.to);
@@ -4226,7 +4319,7 @@ return {prepareArtwork, drawBoard};
 })();
 const module_app = (()=>{
 const { commission, newOpposition, nextRun, nextWave, depthInfo, draftWave } = module_expedition;
-const { FIELD_CARDS, FIND_CARD, withdrawRun, redraw, dispatchWave, equipDeck, dispatchCards: dispatch, endCardTurn: endTurn, playCard, cardInfo, cardPreview } = module_cards;
+const { FIELD_CARDS, FIND_CARD, withdrawRun, redraw, dispatchWave, equipDeck, dispatchCards: dispatch, endCardTurn: endTurn, playCard, cardInfo, cardPreview, hasCardTarget, keepCard } = module_cards;
 const { RULES: R, PLACES, ROLES, KITS, STARTERS, coords, clone, distance } = module_content;
 const { newCampaign, ready, regroup, treat, extractPlan, retreat, order, preview, unitAt, friends, available, resolveGround, firstPatrol, loadout, chooseFind, catchUpFinds } = module_engine;
 const { loadGame, saveGame, restoreGame, pack, unpack, PREFIX, oldCampaign } = module_storage;
@@ -4416,8 +4509,28 @@ function complete(before) {
   }
   whichUnit();
   if(before?.battle && state.battle?.turn===before.battle.turn) v.hint=state.battle.last;
+  if(before?.battle && state.battle && state.battle.turn>before.battle.turn){
+    const previous=new Map(before.battle.units.map(u=>[u.id,u]));
+    const changes=[];
+    let advanced=0;
+    for(const unit of state.battle.units){
+      const old=previous.get(unit.id);
+      if(!old)continue;
+      if(unit.side==='ally' && unit.hp<old.hp)changes.push(unit.name+(unit.hp?' −'+(old.hp-unit.hp)+' HP':' down'));
+      if(unit.side==='enemy'){
+        if(unit.p!==old.p)advanced++;
+        if(Number.isInteger(unit.aim))changes.push(unit.name+' sighted '+coords(unit.aim));
+      }
+    }
+    if(advanced)changes.push(advanced+' advanced');
+    v.hint=changes.length?'Last enemy phase · '+changes.join(' · '):(state.battle.phaseSummary?.[0] || 'Enemy phase complete.');
+  }
   const arrival=state.battle?.units.find(u=>u.side==='ally' && !before?.battle?.units.some(x=>x.id===u.id));
-  if(arrival)v.unit=arrival.id;
+  if(arrival){
+    v.unit=arrival.id;
+    if(v.guide && state.battle.opening && state.battle.turn===1 && !state.battle.recovered)
+      v.hint=arrival.name+' is ready. Tap a lit square to move. IF YOU END shows the enemy reply.';
+  }
   render();
   if (before?.battle && !state.battle) {
     v.loc = before.battle.id;
@@ -4486,6 +4599,7 @@ function animate(before, events, enemyPhase = false) {
 async function mutate(fn, {
   combat = false,
   undoUnit = null,
+  preserveUndo = false,
   after = null
 } = {}) {
   if (busy) return;
@@ -4494,8 +4608,7 @@ async function mutate(fn, {
     next = clone(state),
     basis = revision;
   try {
-    delete next.undo;
-    delete next.undoUnit;
+    if(!preserveUndo){delete next.undo;delete next.undoUnit;}
     const snapshot=undoUnit?clone(next):null;
     const events = fn(next);
     if(snapshot){next.undo=snapshot;next.undoUnit=undoUnit;}
@@ -4556,7 +4669,7 @@ function report() {
   const r = state.report;
   if (!r) return;
   const award=r.result==='win' && state.sites[r.id]?.award;
-  const picks=state.run?.offer?waveRewards(state):award && !award.chosen ? '<h3>Draft a command card</h3><p>Keep one card and its squad bonus until this run ends.'+(award.choices.some(k=>KITS[k].rare)?' The satchel unlocked a rare option.':'')+'</p>'+kitChoices(award.choices,r.id):'';
+  const picks=state.run?.offer?waveRewards(state):award && !award.chosen ? '<h3>Draft a command card</h3><p>Pack one card for your next opening hand. Its squad bonus lasts this run.'+(award.choices.some(k=>KITS[k].rare)?' The satchel unlocked a rare option.':'')+'</p>'+kitChoices(award.choices,r.id):'';
   openModal('report',r.title,'<div class="overline">'+esc(PLACES[r.id].name)+' · DAY '+state.day+(r.turn?' · TURN '+r.turn:'')+'</div><ul>'+r.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+picks+(state.run?.ended?'<button class="primary" data-action="nextRunDialog">Prepare next run</button>':'')+'<div class="btnrow"><button class="smallbtn" data-action="returnMap">Campaign map</button>'+(state.undo?'<button class="smallbtn" data-action="undo">↶ Undo last order</button>':'')+(state.won?'<button class="primary" data-action="victory">Campaign record</button>':'')+'</div>');
 }
 function settings() {
@@ -4676,6 +4789,13 @@ const actions = {
   waveDialog,
   waveStart: () => mutate(s=>dispatchWave(s),{after:()=>{v.page='campaign';render();}}),
   restCompany: () => mutate(s=>{const done=s.won;s.won=false;regroup(s);s.won=done;},{after:waveDialog}),
+  keep: () => {
+    const key=v.card, name=cardInfo(state,key).name;
+    mutate(s=>keepCard(s,key),{preserveUndo:true,after:()=>{
+      v.hint=state.battle.cards.kept===key?name+' kept for your next hand.':name+' released.';
+      render();
+    }});
+  },
   redraw: () => mutate(redraw,{undoUnit:v.unit}),
   deckList: () => openModal('piles','Command deck',pileView(state)),
   fieldGuide: () => openModal('manual', 'Field manual', manual(true)),
@@ -4814,8 +4934,13 @@ document.addEventListener('click', event => {
     clearOrder();
     v.card=key;
     const f=cardInfo(state,key);
-    const possible=Array.from({length:64},(_,p)=>p).some(p=>cardPreview(state,v.unit,key,p).ok);
-    v.hint=possible?f.text:'No legal target for '+f.name+' with this soldier. Switch soldiers or choose another card.';
+    let possible=hasCardTarget(state,v.unit,key);
+    let prefix='';
+    if(!possible && key!=='field'){
+      const alternate=friends(state.battle).find(u=>u.id!==v.unit && hasCardTarget(state,u.id,key));
+      if(alternate){v.unit=alternate.id;prefix=alternate.name+' selected. ';possible=true;}
+    }
+    v.hint=possible?prefix+f.text:key==='field'?'Field order unavailable. Switch soldiers or play a drawn card.':f.role?f.text:'No legal target. Keep '+f.name+' for your next hand or choose another card.';
     render();return;
   }
   if(el.dataset.kit){
@@ -4824,7 +4949,7 @@ document.addEventListener('click', event => {
     mutate(s=>{
       if(id)chooseFind(s,id,pick);
       else {loadout(s,pick);catchUpFinds(s);if(start)dispatch(s,'road');}
-    },{after:()=>{if(start){v.page='campaign';v.loc='road';window.scrollTo(0,0);}else if(id==='road')v.loc='depot';render();say(KITS[pick].name+' equipped.');}});
+    },{after:()=>{if(start){v.page='campaign';v.loc='road';window.scrollTo(0,0);}else if(id==='road')v.loc='depot';render();say(id?FIELD_CARDS[FIND_CARD[pick]].name+' packed for your next opening hand.':KITS[pick].name+' equipped.');}});
     return;
   }
   if (el.dataset.go) {
@@ -4840,8 +4965,14 @@ document.addEventListener('click', event => {
     return;
   }
   if (el.dataset.unit) {
-    v.unit = el.dataset.unit;
+    const armed=v.card;
     clearOrder();
+    v.unit=el.dataset.unit;
+    if(state.battle?.cards?.hand.includes(armed)){
+      v.card=armed;
+      const f=cardInfo(state,armed);
+      v.hint=hasCardTarget(state,v.unit,armed)?f.text:'This soldier has no target for '+f.name+'. Switch soldiers or keep the card.';
+    }
     render();
     return;
   }

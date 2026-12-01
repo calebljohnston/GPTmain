@@ -1910,3 +1910,5 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
 .cardHand .handCard b,.cardHand .handCard span{position:relative;z-index:1}.handCard.personnel .cardImage{top:12px}
 @media(max-height:640px){.cardHand .cardImage{top:8px}.cardHand .cardImage .miniPortrait,.gearArt{width:34px;height:27px}}
 .handCard.noTarget:not([aria-pressed=true]){filter:saturate(.53) brightness(.89)}
+.handCard .handTag{position:absolute;right:3px;top:1px;background:#425b4b;color:#fff1c6;border-radius:2px;padding:2px 3px;font:700 9px/1.1 var(--mono);text-transform:uppercase}
+.cardDock .arenaActions .keepCard{margin-right:auto;border-color:#b9a574;background:#4c5238;color:#fff1c6;min-width:48px}
