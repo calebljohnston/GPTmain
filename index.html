@@ -1831,6 +1831,36 @@ dialog::backdrop {
  .intentline{line-height:1.4;}
 }
 .orderpreview .afterorder {color:#e8cb92;font-size:13px;}
+
+.squadkit{margin:12px 0 18px;padding:14px 16px;background:#30392c;border:1px solid #687254;border-left:3px solid #dcbd78}
+.squadkit>small,.arenaTop small{font:700 11px var(--mono);color:#d3b777;letter-spacing:.07em}
+.squadkit h2{font:700 27px var(--head);margin:3px 0}.squadkit p{margin:0 0 10px;color:#d7dac8;font-size:14px}
+.kitchoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}
+.kitpick{border:1px solid #697454;background:linear-gradient(115deg,#414b37,#30382c);color:#eae4d2;text-align:left;display:flex;align-items:center;gap:9px;min-height:53px;padding:8px;border-radius:3px}
+.kitpick>svg{margin-left:auto;flex-shrink:0}.kitpick strong,.kitpick small{display:block}.kitpick strong{font:700 18px var(--head);color:#f5e4bd}.kitpick small{font:14px/1.25 var(--body,system-ui)}.kiticon{color:#d0b679}.kitpick.rare{border-color:#d4a957;background:#50452b}
+.buildline{display:flex;align-items:center;gap:8px;margin:10px 0 16px;font-size:14px;color:#e8d4a2}.buildline svg{flex-shrink:0}
+body:has(.arena){overscroll-behavior:none}.battlepage:has(.arena),.battlepage:has(.arena .orderpreview){max-width:none;width:100%;padding:0;margin:0}
+.arena{--edge:#566049;color:#e8e8d7;background:#222a21;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:900px;height:100vh;height:100dvh;padding:env(safe-area-inset-top) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));box-sizing:border-box;overflow:hidden}
+.arenaTop{display:flex;align-items:center;justify-content:space-between;padding:4px 6px;border-bottom:1px solid var(--edge)}.arenaTop h1{margin:0;font:700 clamp(23px,4vw,32px)/1 var(--head);text-transform:uppercase;letter-spacing:.025em}.arenaTop small{font-size:10px}
+.arena button{min-height:44px;touch-action:manipulation}.arenaTop button,.arenaMeta button{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:4px 7px;color:#e8dab0;font-weight:650}
+.arenaGoal{display:flex;align-items:center;gap:7px;padding:5px 6px;font-size:14px;color:#e6dec2}.arenaGoal span{margin-left:auto;font:11px var(--mono);white-space:nowrap;color:#c5c6b5}
+.arenaBoard{container-type:size;min-height:0;display:grid;place-items:center;background:radial-gradient(ellipse,#3f4836,#1b231c 78%);position:relative}
+.arenaBoard .fieldwrap{margin:0;position:relative;padding:0;width:min(99vw,calc(100dvh - 276px));width:min(100cqw,100cqh);height:auto;max-width:none;aspect-ratio:1;box-shadow:0 0 0 1px #626b50;touch-action:manipulation}
+.arena .tilegrid button{min-height:0;min-width:0;padding:0}.arenaDeck{width:100%;max-width:740px;margin:auto;padding:0 2px;min-width:0}
+.arenaMeta,.arenaMeta span{display:flex;align-items:center;gap:6px;min-width:0}.arenaMeta{justify-content:space-between;color:#e6cb89;font-size:13px}.arenaMeta span{line-height:1.1}.arenaMeta span svg{flex-shrink:0}.arenaMeta button{font-size:12px;flex-shrink:0;text-decoration:underline;text-underline-offset:3px}
+.crewbar,.arenaActions{display:flex;gap:5px;align-items:stretch}.crewbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:#2b3329;border:1px solid #55604c;border-radius:3px;min-width:0;color:#d8dbc9}
+.crewbar button[aria-pressed=true]{border-color:#dfc783;background:#424638;color:#ffe6a7}.crewbar span{display:grid;text-align:left}.crewbar b{font:700 16px/1.1 var(--head)}.crewbar small{font:10px/1.3 var(--mono)}
+.arenaHint{min-height:32px;display:flex;align-items:center;margin:0;padding:3px 4px;color:#e1e3d4;font:14px/1.23 var(--body,system-ui)}.arenaHint.previewHint{display:block;font-size:13px;line-height:1.2}.previewHint small{display:block;color:#dcc288}
+.arenaActions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;border:1px solid #646e55;border-radius:3px;padding:5px 9px;background:#384232;color:#edead8;font:650 14px var(--body,system-ui)}.arenaActions .chosen,.arenaActions .primary{border-color:#d7b471;background:#665a3e}.arenaActions .undo{margin-left:auto}.arenaActions .endturn{margin:0;flex:0 1 auto;background:#d2b779;border-color:#d2b779;color:#23291d}.arenaActions button[disabled]{opacity:.43}
+@media(max-width:740px){.squadkit{padding:10px}.kitchoices{grid-template-columns:1fr}.arenaTop{padding:2px 4px}.arenaGoal{font-size:13px}.arenaActions button{padding:4px 8px}}
+@media(max-width:360px){.arenaActions{gap:3px}.arenaActions button{font-size:12px;padding:4px 6px}.crewbar{gap:3px}.crewbar button{gap:2px}.arenaGoal span{font-size:10px}}
+@media(orientation:landscape) and (max-height:550px){.arena{max-width:960px;grid-template-columns:minmax(0,1fr) minmax(240px,.85fr);grid-template-rows:auto auto minmax(0,1fr)}.arenaTop,.arenaGoal{grid-column:2}.arenaBoard{grid-column:1;grid-row:1/4}.arenaDeck{grid-column:2;grid-row:3;padding:5px}.arenaTop h1{font-size:24px}}
+.arena{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.arenaForecast{display:flex;align-items:center;gap:7px;border-block:1px solid #4b5541;background:#30392d;padding:4px 6px;font-size:12px;line-height:1.2;color:#efe6ca}.arenaForecast b{font:700 9px var(--mono);letter-spacing:.03em;color:#d8ba7b;flex-shrink:0}
+@media(orientation:landscape) and (max-height:550px){.arena{grid-template-rows:auto auto auto minmax(0,1fr)}.arenaForecast{grid-column:2}.arenaBoard{grid-row:1/5}.arenaDeck{grid-row:4}}
+.launchBar{position:sticky;bottom:0;z-index:3;margin:10px 0 0;padding:6px 9px max(6px,env(safe-area-inset-bottom));border:1px solid #667156;background:#293328;display:flex;align-items:center;gap:6px;box-shadow:0 -3px 12px #171e1530}
+.launchBar span{margin-right:auto;min-width:0}.launchBar b,.launchBar small{display:block}.launchBar b{font:700 18px/1.15 var(--head)}.launchBar small{font:11px var(--mono);color:#dbc18a}
+@media(max-width:740px){main:has(.launchBar){padding-bottom:80px}.launchBar{position:fixed;left:max(4px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right));bottom:0;margin:0}}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -2015,10 +2045,29 @@ function seeded(seed) {
   };
 }
 
-return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded};
+// Campaign kit is shared by the deployed squad. Each entry changes a tactical rule.
+const KITS = {
+  boots: {name:'Courier boots', icon:'boot', text:'Move one tile farther on every order.'},
+  shove: {name:'Heavy sling', icon:'shield', text:'Pin pushes its target back one open tile.'},
+  snap: {name:'Fast bolt', icon:'bolt', text:'Your first Fire each battle uses just 1 AP and leaves remaining actions.'},
+  relay: {name:'Signal flags', icon:'radio', text:'Your first Mark each turn costs 0 AP.'},
+  cover: {name:'Fieldcraft', icon:'ridge', text:'Your first move onto sandbags each turn costs 0 AP.'},
+  tag: {name:'Spotter lens', icon:'binoculars', text:'Pin also marks its target for another soldier’s next shot.'},
+  guard: {name:'Helmet liner', icon:'shield', text:'Absorb the first incoming damage point each battle.'},
+  rally: {name:'Second wind', icon:'medal', rare:true, text:'Your first knockout each turn returns 1 AP to its soldier.'},
+  veil: {name:'Smoke pouch', icon:'smoke', rare:true, text:'The lead soldier carries smoke. Your first smoke each turn costs 0 AP.'}
+};
+const STARTERS = ['boots','shove','snap'];
+const CONDITIONS = {
+  mist:{name:'Morning mist', text:'A smoke screen covers the approach through enemy phase one.'},
+  headstart:{name:'Head start', text:'Your squad moves one extra tile per order on turn one.'},
+  courier:{name:'Late courier', text:'The rare satchel stays on the field through turn four.'}
+};
+
+return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded, KITS, STARTERS, CONDITIONS};
 })();
 const module_engine = (()=>{
-const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded } = module_content;
+const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, KITS, STARTERS, CONDITIONS, gridId, xy, distance, coords, clone, seeded } = module_content;
 const adjacent = p => [p - 8, p + 8, p - 1, p + 1].filter(q => q >= 0 && q < 64 && distance(p, q) === 1);
 const placed = (row, mirror) => row.map(([role, x, y], i) => ({
   id: role + i,
@@ -2026,6 +2075,71 @@ const placed = (row, mirror) => row.map(([role, x, y], i) => ({
   home: gridId(mirror ? 7 - x : x, y),
   hp: ROLES[role].hp
 }));
+const kitSites = ['road','depot','ridge'];
+const hasKit = (s,id) => s.gear?.includes(id) === true;
+function loadout(s, id) {
+  if (s.gear?.length || !STARTERS.includes(id) || s.won) throw Error('Choose one starting kit.');
+  s.gear=[id];
+  log(s, 'Squad equipped ' + KITS[id].name + '.');
+}
+function conditions(s,id) {
+  if (!['ridge','depot','battery'].includes(id)) return null;
+  const shift={ridge:0,depot:1,battery:2}[id];
+  const pattern=Math.floor(seeded(s.seed ^ 0x51fb19)()*3);
+  return Object.keys(CONDITIONS)[(pattern+shift)%3];
+}
+function satchelTile(s,id) {
+  const site=s.sites[id], mirrored=site.goal%8!==SCENARIOS[id].goal[0];
+  const candidates={road:[45,38],depot:[26,33],ridge:[29,35]}[id];
+  const offset=Math.floor(seeded(s.seed ^ site.goal*109)()*candidates.length);
+  for(let i=0;i<candidates.length;i++){
+    const v=candidates[(offset+i)%candidates.length], tile=mirrored?(v&56)+7-v%8:v;
+    if (!['T','~'].includes(site.terrain[tile]) && !site.foes.some(f=>f.home===tile)) return tile;
+  }
+  return null;
+}
+function satchel(s) {
+  const b=s.battle;
+  if (!b || !s.gear?.length || b.defend || !kitSites.includes(b.id) || s.sites[b.id].award || b.recovered) return null;
+  if (b.turn > (b.weather==='courier'?4:3)) return null;
+  return satchelTile(s,b.id);
+}
+function grantOffer(s,id,rare) {
+  const site=s.sites[id];
+  if (!kitSites.includes(id) || site.award || !s.gear?.length) return;
+  const rng=seeded(s.seed ^ ((kitSites.indexOf(id)+1)*44357));
+  const ordered=Object.keys(KITS).map(k=>[k,rng()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const pool=ordered.filter(k=>!s.gear.includes(k));
+  const choices=pool.filter(k=>!KITS[k].rare).slice(0,2);
+  if (rare) {const special=pool.find(k=>KITS[k].rare); if(special)choices.push(special);}
+  site.award={choices,chosen:null};
+}
+function chooseFind(s, id, pick) {
+  const award=s.sites[id]?.award;
+  if (s.battle || !award || award.chosen || s.gear?.includes(pick) || !award.choices.includes(pick)) throw Error('That find is unavailable.');
+  award.chosen=pick;
+  s.gear.push(pick);
+  for(const [otherId, other] of Object.entries(s.sites)){
+    if(other.award && !other.award.chosen && other.award.choices.includes(pick)){
+      const rare=other.award.choices.some(k=>KITS[k].rare);
+      delete other.award; grantOffer(s,otherId,rare);
+    }
+  }
+  log(s,KITS[pick].name+' added to the squad kit.');
+}
+// Old campaigns keep their ownership and get their first kit when the player chooses it.
+function catchUpFinds(s) {
+  if(s.won) return;
+  for(const id of kitSites) if(s.sites[id].held && !s.sites[id].award) grantOffer(s,id,false);
+}
+function pushTile(s,u,enemy) {
+  const [x,y]=xy(enemy.p), [ax,ay]=xy(u.p);
+  const dx=x-ax,dy=y-ay,horizontal=Math.abs(dx)>Math.abs(dy);
+  const nx=x+(horizontal?Math.sign(dx):0),ny=y+(horizontal?0:Math.sign(dy));
+  if(nx<0||nx>7||ny<0||ny>7)return null;
+  const q=gridId(nx,ny);
+  return unitAt(s.battle,q)||['T','~'].includes(s.sites[s.battle.id].terrain[q])?null:q;
+}
 function newCampaign(seed = 1944, difficulty = 'regular') {
   const rand = seeded(seed),
     sites = {
@@ -2064,6 +2178,7 @@ function newCampaign(seed = 1944, difficulty = 'regular') {
   }
   return {
     version: 1,
+    gear: [],
     seed: seed >>> 0,
     difficulty,
     day: 1,
@@ -2152,7 +2267,7 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
       hp: p.returnKit?.hp ?? R.soldierHealth,
       ap: R.actionPoints,
       side: 'ally',
-      smoke: (p.returnKit?.smoke ?? (p.role === 'sapper' ? 1 : 0)) + (extra && i === 0 ? 1 : 0),
+      smoke: (p.returnKit?.smoke ?? (p.role === 'sapper' || (hasKit(s,'veil') && i===0) ? 1 : 0)) + (extra && i === 0 ? 1 : 0),
       aid: p.returnKit?.aid ?? (p.role === 'medic' ? 1 : 0)
     };
   });
@@ -2172,6 +2287,7 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
     defend,
     forward,
     opening,
+    weather:s.gear?.length?conditions(s,id):null,
     phaseSummary: [],
     turn: 1,
     units,
@@ -2197,6 +2313,10 @@ function dispatch(s, id, extra = false, ids = ready(s).slice(0, R.squadCap).map(
     u.p = defend || opening ? candidates[0] : sheltered ?? line[0];
     taken.add(u.p);
   }
+  if (s.battle.weather==='mist') {
+    const mid = (site.goal%8)+32;
+    s.battle.smoke.push({p:mid});
+  }
   s.report = null;
   refresh(s);
   log(s, (defend ? 'Defending ' : 'Dispatched to ') + PLACES[id].name + '.');
@@ -2214,7 +2334,8 @@ function reachable(s, u) {
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i],
       path = paths.get(p);
-    if (path.length - 1 >= ROLES[u.role].move) continue;
+    const stride=u.side==='ally' ? Number(hasKit(s,'boots'))+Number(b.weather==='headstart' && b.turn===1) : 0;
+    if (path.length - 1 >= ROLES[u.role].move + stride) continue;
     for (const q of adjacent(p)) {
       if (paths.has(q) || ['T', '~'].includes(terrain[q]) || unitAt(b, q)) continue;
       paths.set(q, [...path, q]);
@@ -2333,6 +2454,7 @@ function preview(s, id, type, target) {
     return {
       ...base,
       path,
+      cost: hasKit(s,'cover') && !b.coverUsed && 'nesw'.includes(site.terrain[target]) ? 0 : 1,
       label: 'Move to ' + coords(target),
       detail: path.length - 1 + ' tile' + (path.length === 2 ? '' : 's') + ' · ' + cover + ' · ' + (threats.length ? threats.length + ' current enemy firing line' + (threats.length === 1 ? '' : 's') : 'Outside current enemy fire')
     };
@@ -2345,23 +2467,26 @@ function preview(s, id, type, target) {
     if (!result.ok) return fail(result.why);
     if (type === 'mark') {
       if (at.markedBy) return fail('Already marked this turn.');
-      return {...base, label:'Mark ' + at.name, detail:'Another soldier’s next Fire deals +1 damage this turn. Bell keeps her remaining AP.'};
+      return {...base, cost:hasKit(s,'relay') && !b.relayUsed?0:1, label:'Mark ' + at.name, detail:'Another soldier’s next Fire deals +1 damage this turn. Bell keeps her remaining AP.'};
     }
     if (type === 'pin') {
       if ((u.pinReady ?? 0) > b.turn) return fail('Pin is ready on turn ' + u.pinReady + '.');
       if (at.pinned) return fail('Already pinned this phase.');
-      return {...base, label:'Pin ' + at.name, damage:1, ends:true, detail:'1 damage · cancels its next order · ends actions. Pin recharges after one turn.'};
+      const push=hasKit(s,'shove') ? pushTile(s,u,at) : null;
+      return {...base, push, label:'Pin ' + at.name, damage:1, ends:true, detail:'1 damage · cancels next order'+(push!==null?' · pushes to '+coords(push):'')+(hasKit(s,'tag')?' · marks target':'')};
     }
     const bonus = at.markedBy && at.markedBy !== id ? 1 : 0;
-    return {...base, ...result, damage:result.damage + bonus, ends:true,
+    const snap=hasKit(s,'snap')&&!b.snapUsed;
+    return {...base, ...result, damage:result.damage + bonus, ends:!snap,
       label:'Fire at ' + at.name, detail:(result.damage + bonus) + ' damage · ' +
-      (bonus ? 'includes +1 from Mark · ' : '') + (result.covered ? 'cover absorbs 1' : 'exposed target') + ' · ends actions'};
+      (bonus ? 'includes +1 from Mark · ' : '') + (result.covered ? 'cover absorbs 1' : 'exposed target') + (snap?' · Fast bolt keeps remaining AP':' · ends actions')};
   }
   if (type === 'smoke') {
     if (!u.smoke) return fail('No smoke remaining.');
     if (distance(u.p, target) > R.smokeRange) return fail('Smoke range is three tiles.');
     return {
       ...base,
+      cost:hasKit(s,'veil')&&!b.veilUsed?0:1,
       label: 'Place smoke at ' + coords(target),
       detail: 'Blocks all fire through the marked area for one enemy phase.'
     };
@@ -2399,7 +2524,13 @@ function order(s, id, type, target) {
   const b = s.battle,
     u = b.units.find(v => v.id === id),
     events = [];
-  u.ap = a.ends ? 0 : u.ap - 1;
+  u.ap = a.ends ? 0 : u.ap - a.cost;
+  const effects=[];
+  if (!a.cost) {
+    const key={move:'cover',smoke:'veil',mark:'relay'}[type];
+    b[key+'Used']=true; effects.push(KITS[key].name+' · free order');
+  }
+  if(type==='shoot' && !a.ends){b.snapUsed=true;effects.push('Fast bolt');}
   if (type === 'move') {
     events.push({
       type,
@@ -2407,6 +2538,10 @@ function order(s, id, type, target) {
       path: a.path
     });
     u.p = target;
+    if (target===satchel(s)) {
+      b.recovered=true; effects.push('Rare satchel secured');
+      events.push({type:'loot',unit:id,to:target,text:'Satchel secured · win to keep the rare find'});
+    }
     if (b.armed === id) b.armed = null;
   }
   if (type === 'shoot' || type === 'pin') {
@@ -2421,6 +2556,14 @@ function order(s, id, type, target) {
       value: a.damage
     });
     hurt(s, v, a.damage);
+    if (v.hp && type==='pin' && hasKit(s,'tag')) v.markedBy=id;
+    if (v.hp && Number.isInteger(a.push)) {
+      events.push({type:'move',unit:v.id,path:[v.p,a.push],text:'Heavy sling · pushed to '+coords(a.push)});
+      effects.push('pushed to '+coords(a.push));v.p=a.push;
+    }
+    if (!v.hp && hasKit(s,'rally') && !b.rallyUsed) {
+      b.rallyUsed=true;u.ap=Math.min(R.actionPoints,u.ap+1);effects.push('Second wind · +1 AP');
+    }
   }
   if (type === 'mark') {
     unitAt(b, target).markedBy = id;
@@ -2447,7 +2590,7 @@ function order(s, id, type, target) {
       to: target
     });
   }
-  message(b, u.name + ' · ' + a.label + (type === 'shoot' ? ' · ' + a.damage + ' damage' : '') + '.');
+  message(b, u.name + ' · ' + a.label + (type === 'shoot' ? ' · ' + a.damage + ' damage' : '') + (effects.length?' · '+effects.join(' · '):'') + '.');
   resolveGround(s, u, events);
   return events;
 }
@@ -2486,7 +2629,7 @@ function resolveGround(s, actor, events = []) {
   if (holder && b.id === 'ridge') { finish(s, 'win', holder.name + ' reached the radio.'); return; }
   b.armed = holder?.id ?? null;
 }
-function enemyOrder(s, e) {
+function baseEnemyOrder(s, e) {
   const b = s.battle, goal = s.sites[b.id].goal;
   const base = {unit:e.id, from:e.p};
   if (e.pinned) return {...base, type:'wait', to:e.p, text:e.name + ' is pinned and loses its order.'};
@@ -2513,8 +2656,18 @@ function enemyOrder(s, e) {
   }
   return {...base, type:'wait', to:e.p, text:e.name + ' holds ' + coords(e.p) + ' · approach blocked.'};
 }
+function enemyOrder(s,e) {
+  const action=baseEnemyOrder(s,e);
+  if (hasKit(s,'guard') && !s.battle.guardUsed && action.value>0) {
+    action.value--;action.guarded=true;
+    const target=unitAt(s.battle,action.to);
+    action.text=e.name+' fires on '+target.name+' · '+action.value+' damage after Helmet liner.';
+  }
+  return action;
+}
 function executeEnemy(s, e, a) {
   const b = s.battle;
+  if(a.guarded)b.guardUsed=true;
   if (a.type === 'shoot' || a.type === 'burst') {
     const target = unitAt(b, a.to);
     if (target?.side === 'ally' && a.value) hurt(s, target, a.value);
@@ -2578,6 +2731,7 @@ function endTurn(s) {
   arrival(s, events);
   b.phaseSummary = events.map(e => e.text);
   b.turn++;
+  for (const key of ['rallyUsed','coverUsed','relayUsed','veilUsed']) delete b[key];
   for (const u of friends(b)) u.ap = R.actionPoints;
   message(b, 'Turn ' + b.turn + ' · orders ready.');
   return events;
@@ -2632,7 +2786,7 @@ function finish(s, result, reason = '') {
       const u = b.units.find(v => v.id === p.id);
       p.returnKit = {
         hp: u.hp,
-        smoke: p.role === 'sapper' ? Math.min(1, u.smoke) : 0,
+        smoke: p.role === 'sapper' || hasKit(s,'veil') ? Math.min(1, u.smoke) : 0,
         aid: u.aid
       };
     }
@@ -2648,6 +2802,7 @@ function finish(s, result, reason = '') {
     }
   } else if (win) {
     site.held = true;
+    grantOffer(s,b.id,b.recovered);
     if (b.id === 'road') {
       lines.unshift('The crossing opens the depot, ridge and battery routes.');
     }
@@ -2740,12 +2895,12 @@ function treat(s, id) {
   log(s, p.name + ' treated and ready for the next dispatch.');
 }
 
-return {newCampaign, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, retreat, regroup, treat};
+return {loadout, conditions, satchel, chooseFind, catchUpFinds, newCampaign, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, retreat, regroup, treat};
 })();
 const module_storage = (()=>{
-const { PLACES, ROLES, RULES: R } = module_content;
+const { PLACES, ROLES, KITS, CONDITIONS, RULES: R } = module_content;
 const { newCampaign } = module_engine;
-const PREFIX = 'foothold.patrol.';
+const PREFIX = 'foothold.fieldkit.';
 const validTile = p => Number.isInteger(p) && p >= 0 && p < 64;
 const int = (v, min = 0, max = 1000000) => Number.isInteger(v) && v >= min && v <= max;
 const cleanText = v => typeof v === 'string' && v.length < 1500;
@@ -2762,6 +2917,12 @@ function validate(s) {
   if (!int(s.seed, 0, 4294967295) || !int(s.day, 1) || !int(s.supply) || !int(s.serial) || !['regular', 'veteran'].includes(s.difficulty) || typeof s.won !== 'boolean' || typeof s.pressureUsed !== 'boolean' || !(s.pressure === null || int(s.pressure, 1, R.pressureWindow))) fail();
   if (s.muster !== undefined && !int(s.muster, 1, R.squadCap)) fail();
   if (!Array.isArray(s.roster) || s.roster.length === 0 || s.roster.length > 10000 || !Array.isArray(s.log) || !s.log.every(v => cleanText(v.text) && int(v.day, 1))) fail();
+  const validKit=k=>typeof k==='string' && Object.hasOwn(KITS,k);
+  if(s.gear!==undefined && (!Array.isArray(s.gear)||!s.gear.every(validKit)||new Set(s.gear).size!==s.gear.length)) fail();
+  if(s.undo!==undefined) {
+    if(!s.undo?.battle || s.undo.undo!==undefined || s.undo.seed!==s.seed || s.undo.day!==s.day)fail();
+    validate(s.undo);
+  }
   const ids = new Set();
   for (const v of s.roster) {
     if (!cleanText(v.id) || !/^[a-z0-9]+$/.test(v.id) || ids.has(v.id) || !cleanText(v.name) || !cleanText(v.first) || !['rifle', 'scout', 'medic', 'sapper'].includes(v.role) || !['ready', 'injured', 'missing'].includes(v.status) || !int(v.service) || !int(v.recoverAt)) fail();
@@ -2772,6 +2933,10 @@ function validate(s) {
   for (const id of Object.keys(PLACES).filter(k => k !== 'hq')) {
     const t = s.sites[id];
     if (!t || typeof t.held !== 'boolean' || !int(t.cache, 0, R.depotSupply) || !int(t.visits) || !validTile(t.goal) || !Array.isArray(t.terrain) || t.terrain.length !== 64 || !t.terrain.every(v => ['.', 'T', '~', '=', 'n', 's', 'e', 'w'].includes(v))) fail();
+    if (t.award) {
+      const {choices,chosen}=t.award;
+      if(!Array.isArray(choices)||choices.length<1||choices.length>3||!choices.every(validKit)||new Set(choices).size!==choices.length || (chosen!==null && (!choices.includes(chosen)||!s.gear?.includes(chosen))))fail();
+    }
     for (const arr of [t.foes, t.counter]) {
       if (!Array.isArray(arr) || !arr.every(f => ['sentry', 'patrol', 'gunner'].includes(f.role) && cleanText(f.id) && validTile(f.home) && int(f.hp, 0, ROLES[f.role].hp))) fail();
     }
@@ -2780,6 +2945,9 @@ function validate(s) {
   if (s.battle) {
     const b = s.battle;
     if (!Object.hasOwn(PLACES, b.id) || b.id === 'hq' || s.won || !int(b.turn, 1) || !Array.isArray(b.units) || !Array.isArray(b.smoke) || !b.smoke.every(v => validTile(v.p)) || !Array.isArray(b.trail) || !b.trail.every(cleanText) || !cleanText(b.last) || !validTile(b.crate)) fail();
+    if(b.weather!=null && !Object.hasOwn(CONDITIONS,b.weather))fail();
+    for(const flag of ['snapUsed','guardUsed','relayUsed','veilUsed','coverUsed','rallyUsed','recovered'])
+      if(b[flag]!==undefined && typeof b[flag]!=='boolean')fail();
     if (!b.units.every(u => validTile(u.p) && cleanText(u.id) && cleanText(u.name) && Object.hasOwn(ROLES, u.role) && int(u.hp, 0, R.soldierHealth) && int(u.ap, 0, R.actionPoints) && (u.side === 'enemy' ? (b.defend ? s.sites[b.id].counter : s.sites[b.id].foes).some(f => f.id === u.source && u.role === f.role) : u.side === 'ally' && ids.has(u.id) && int(u.smoke, 0, 2) && int(u.aid, 0, 1)))) fail();
     for (const u of b.units) {
       if (u.aim !== undefined && !validTile(u.aim)) fail();
@@ -2838,7 +3006,7 @@ function slots(storage, prefix = PREFIX) {
 function oldCampaign(storage) {
   return slots(storage, 'foothold.iv.').entries[0]?.state ?? null;
 }
-function loadGame(storage) {
+function loadGame(storage, initialSeed=1944) {
   const {
     entries,
     errors
@@ -2849,8 +3017,11 @@ function loadGame(storage) {
     notice: errors.length ? 'Recovered the last intact campaign checkpoint.' : ''
   };
   if (errors.length) throw Error(errors[0]);
+  const legacy=slots(storage,'foothold.patrol.');
+  if(legacy.entries.length) return {state:legacy.entries[0].state,revision:0,notice:''};
+  if(legacy.errors.length)throw Error(legacy.errors[0]);
   return {
-    state: newCampaign(),
+    state: newCampaign(initialSeed),
     revision: 0,
     notice: ''
   };
@@ -2940,8 +3111,8 @@ function icon(k, size = 19) {
 return {icon};
 })();
 const module_views = (()=>{
-const { RULES: R, ROLES, PLACES, LINKS, coords, distance, clone } = module_content;
-const { linked, available, ready, goalText, preview, enemies, unitAt, friends, forecast, order, firstPatrol } = module_engine;
+const { RULES: R, ROLES, PLACES, LINKS, KITS, STARTERS, CONDITIONS, coords, distance, clone } = module_content;
+const { linked, available, ready, goalText, preview, enemies, unitAt, friends, forecast, order, firstPatrol, satchel, conditions } = module_engine;
 const { icon: I } = module_icons;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
@@ -3008,21 +3179,51 @@ function mission(s, v) {
   let benefit = defend ? 'Protects the road and exhausts the battery patrol.' : p.benefit;
   if (owned && id === 'depot') benefit = 'Stores recovered. The cache has been emptied.';
   const garrison = id === 'hq' ? [] : (defend ? s.sites[id].counter : s.sites[id].foes).filter(f => f.hp > 0);
+  if (s.gear?.length && !owned && conditions(s,id)) {
+    const weather=CONDITIONS[conditions(s,id)]; benefit+=' '+weather.name+' · '+weather.text;
+  }
   const intel = '<dl class="dossierintel"><div><dt>Control</dt><dd>' + (owned ? 'Allied' + (linked(s, id) ? ' · connected' : ' · isolated') : 'Enemy held') + '</dd></div><div><dt>' + (id === 'hq' ? 'Force' : defend ? 'Incoming' : 'Garrison') + '</dt><dd>' + (id === 'hq' ? ready(s).length + ' ready' : owned && !defend ? 'Secure' : garrison.length + ' defenders') + '</dd></div></dl>';
   return '<aside class="mission"><div class="panelhead"><h2>' + I('file') + 'Mission dossier</h2><span class="mapmeta">' + (id === 'hq' ? 'BASE' : 'OBJ. ' + p.code) + '</span></div><div class="plate"><img src="art/' + imageName[id] + '.webp" alt="' + esc(p.type) + ' field illustration"><span class="platetag">' + I(icon, 13) + ' ' + (defend ? 'COUNTERATTACK' : id === 'hq' ? 'HEADQUARTERS' : 'FIELD OBJECTIVE') + '</span></div><div class="missionbody"><div class="subtype"><span class="shortline"></span>' + esc(p.type) + '</div><h2>' + p.name + '</h2><p>' + desc + '</p><div class="gain"><span>' + I('route', 18) + '</span><div><small>' + (defend ? 'IF DEFENDED' : owned ? 'POSITION BENEFIT' : 'ON CAPTURE') + '</small>' + benefit + '</div></div>' + intel + '<button class="primary dispatch" data-action="' + (id === 'hq' ? 'regroupAsk' : id==='road' && firstPatrol(s) ? 'startPatrol' : 'prepare') + '" ' + (disabled ? 'disabled' : '') + '>' + I(id === 'hq' ? 'tent' : defend ? 'shield' : 'flag', 19) + cta + '</button></div></aside>';
+}
+function launchBar(s,id) {
+  if(!s.gear?.length || !available(s,id) || !ready(s).length || pendingFind(s))return '';
+  const count=Math.min(4,ready(s).length);
+  const risk=s.pressure===1 && id!=='road' && id!=='battery';
+  return '<div class="launchBar"><span><small>'+count+' ready · '+(risk?'road at risk':'basic kit')+'</small><b>'+esc(PLACES[id].name)+'</b></span><button class="smallbtn" data-action="prepare">Plan</button><button class="primary" data-action="quickDispatch">'+(risk?'Review risk':id==='road'&&s.sites.road.held?'Defend':'Deploy')+'</button></div>';
 }
 function dispatchLog(s) {
   return '<section class="dispatchlog"><div class="radioicon">' + I('radio', 26) + '</div><div class="logcopy"><h3>Field dispatch</h3><p>' + esc(s.log[0]?.text) + '</p></div><button data-action="log" class="smallbtn">View log ' + I('chevron', 14) + '</button></section>';
 }
+function kitChoices(keys,site='') {
+  return '<div class="kitchoices">'+keys.map(id=>{
+    const k=KITS[id];
+    return '<button data-kit="'+id+'" data-site="'+site+'" class="kitpick '+(k.rare?'rare':'')+'"><span class="kiticon">'+I(k.icon,22)+'</span><span><strong>'+k.name+'</strong><small>'+(k.rare?'Rare · ':'')+k.text+'</small></span>'+I('chevron',16)+'</button>';
+  }).join('')+'</div>';
+}
+function pendingFind(s) {
+  return ['road','ridge','depot'].find(id=>s.sites[id].award && !s.sites[id].award.chosen);
+}
+function buildLabel(s) {
+  return (s.gear||[]).map(k=>KITS[k].name).join(' + ');
+}
+function kitBanner(s) {
+  if(s.won)return '';
+  if(!s.gear?.length) return '<section class="squadkit"><small>SQUAD KIT</small><h2>Choose your starting kit</h2><p>'+(firstPatrol(s)?'Equip Mercer and start the crossing.':'Equip your current squad.')+' Each capture offers another find to combine with it.</p>'+kitChoices(STARTERS)+'</section>';
+  const pending=pendingFind(s);
+  if(pending) return '<section class="squadkit"><small>'+esc(PLACES[pending].name)+'</small><h2>Choose a field find</h2>'+kitChoices(s.sites[pending].award.choices,pending)+'</section>';
+  return '<div class="buildline">'+I('crate',16)+'<strong>Squad kit</strong> '+esc(buildLabel(s))+'</div>';
+}
 function campaign(s, v) {
-  return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Campaign complete.</b> The valley is yours.</span><button class="smallbtn" data-action="victory">Campaign record</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + (firstPatrol(s) && !s.sites.road.visits ? '<section class="firstpatrol"><div><small>FIRST PATROL</small><strong>Mercer is on the approach.</strong><span>Scout Bell will meet him at Alder Crossing.</span></div><button class="primary" data-action="startPatrol">Start guided patrol</button></section>' : '') + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s);
+  return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Campaign complete.</b> The valley is yours.</span><button class="smallbtn" data-action="victory">Record</button><button class="primary" data-action="newAsk">New run</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + kitBanner(s) + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s) + launchBar(s,v.loc);
 }
 function roster(s) {
   return titleBlock('PERSONNEL', 'Squad roster', 'Soldiers and equipment assigned to Iron Vale.', stats(s)) + '<div class="roster">' + s.roster.map(p => '<article class="rosterrow"><div class="rolebox">' + I(ROLES[p.role].icon, 25) + '</div><div><h3>' + esc(p.first + ' ' + p.name) + '</h3><p>' + ROLES[p.role].label + ' · ' + ROLES[p.role].kit + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP, field kit carried over' : '') + '</p></div><div class="record">' + p.service + ' objective' + (p.service === 1 ? '' : 's') + ' secured</div><b class="condition ' + p.status + '">' + esc(p.status) + '</b>' + (p.status === 'injured' && !s.battle && !s.won ? '<button class="smallbtn" data-treat="' + p.id + '" ' + (s.supply < 2 ? 'disabled' : '') + '>Treat · 2 supply</button>' : '') + '</article>').join('') + '</div>';
 }
 function manual() {
   const topics = [
-    ['Your first patrol', 'Mercer starts alone. Follow the optional battlefield prompts to preview a move, then choose Fire or Pin. Bell joins after the first enemy phase. Recruit Ellis at the depot and Shaw at the ridge.'],
+    ['Squad kit and satchels', 'Choose a starting kit to dispatch. Each first capture at the crossing, ridge and depot lets you take one of two seeded finds. Collect the gold satchel before its deadline and win for a third, rare option. All picks stack for this campaign and apply to replacements. Intel lists your current combination and the encounter conditions.'],
+    ['Phone controls', 'In Quick orders tap a lit tile to move, a ringed enemy to fire, or a named skill. A skill showing a coordinate issues that order directly. Undo takes back your last order until you end the phase or claim a reward. Switch to Inspect orders for a free preview and confirmation. Soldier selection and Intel are always free.'],
+    ['Your first patrol', 'Mercer starts alone. Follow the battlefield prompt to move, then choose Fire or Pin. Bell joins after the first enemy phase. Recruit Ellis at the depot and Shaw at the ridge.'],
     ['Orders and teamwork', 'Each soldier receives 2 AP per turn. Move for 1 AP. Fire ends that soldier’s actions and normally deals 2 damage. A rifleman’s Pin deals 1, cancels one enemy order and prevents that enemy contesting the flag this phase. It is ready again two turns later. Bell’s Mark costs 1 AP. Another soldier’s next ordinary shot on that target gains 1 damage, including through cover. The mark expires after the enemy phase.'],
     ['Read the enemy', 'Enemy orders show what will happen if you end the turn now. Moving, pinning or changing sight lines can change the forecast. A sentry moves one tile or fires. A patrol moves up to two tiles or fires. A gunner first sights a tile, then fires at that exact square the following phase. Moving out, smoke or Pin can spoil the shot.'],
     ['Ground and cover', 'All units are visible. Movement and range use horizontal and vertical steps. Sandbags absorb 1 damage from the protected side. Woods and houses block movement and sight, including lines grazing their corners. Water is passable at crossings. Tap an enemy to check its range.'],
@@ -3051,11 +3252,6 @@ function lesson(s, v) {
   if (b.turn===2 && pick && !marked && troop?.ap) return {title:'Bell has joined you',text:'Bell can move farther or mark a defender. Mark costs one action and gives Mercer an extra point of damage on his next shot.',button:'Preview Mark',unit:bell.id,type:'mark',tile:pick.p};
   return {title:'Take the crossing',text:goalText(s)+' A standing enemy next to the flag contests it. Pin cancels that enemy’s contest for the phase.'};
 }
-function guidePanel(s,v) {
-  const tip=lesson(s,v);
-  if (!tip) return '';
-  return '<section class="coach"><div><small>FIELD LESSON</small><strong>'+esc(tip.title)+'</strong><p>'+esc(tip.text)+'</p></div><div class="coachbuttons">'+(tip.button?'<button class="smallbtn" data-action="tryLesson">'+esc(tip.button)+'</button>':'')+(friends(s.battle).every(u=>!u.ap)?'<button class="primary" data-action="endAsk">Watch enemy phase</button>':'')+'<button data-action="toggleGuide" class="plainbtn">Hide tips</button></div></section>';
-}
 function predicted(s, plan) {
   if (!plan?.ok) return {orders:forecast(s), summary:''};
   const next=clone(s);
@@ -3073,33 +3269,66 @@ function enemyPanel(s, orders, planned) {
     orders.map(a=>'<div class="intentline">'+I(a.type==='shoot'||a.type==='burst'?'target':a.type==='move'?'boot':'radio',15)+'<span>'+esc(a.text)+'</span></div>').join('')+
     (b.phaseSummary?.length?'<details><summary>Last enemy phase</summary><p>'+esc(b.phaseSummary.join(' '))+'</p></details>':'')+'</section>';
 }
-function battleView(s, v) {
-  const b = s.battle,
-    site = s.sites[b.id],
-    loc = PLACES[b.id],
-    u = b.units.find(u => u.id === v.unit && u.hp > 0);
-  const squad = b.units.filter(x => x.side === 'ally');
-  const unitStrip = '<div class="unitstrip" style="grid-template-columns:repeat('+squad.length+',minmax(0,1fr))">' + squad.map(x => '<button data-unit="' + x.id + '" aria-pressed="' + (v.unit === x.id) + '" ' + (!x.hp ? 'disabled' : '') + ' class="' + (x.id === v.unit ? 'picked' : '') + '">' + I(ROLES[x.role].icon, 15) + '<strong>' + esc(x.name) + '</strong><small>' + (!x.hp ? 'DOWN' : x.ap + ' AP') + '</small></button>').join('') + '</div>';
+function battleIntel(s,v) {
+  const b=s.battle, current=predicted(s,v.plan);
+  const w=CONDITIONS[b.weather];
+  return '<p>'+esc(goalText(s))+'</p>'+enemyPanel(s,current.orders,!!v.plan)+
+    (w?'<h3>'+w.name+'</h3><p>'+w.text+'</p>':'')+
+    (satchel(s)!==null?'<p>Reach the gold satchel by the end of turn '+(b.weather==='courier'?4:3)+' and win here to draft a rare find.</p>':'')+
+    '<h3>Squad kit</h3><p>'+(s.gear||[]).map(k=>'<b>'+KITS[k].name+'</b> · '+KITS[k].text).join('<br>')+'</p>'+
+    '<details><summary>Battle log</summary><p>'+esc(b.trail.join(' / ') || b.last)+'</p></details>'+
+    '<div class="btnrow"><button class="smallbtn" data-action="settings">Settings</button><button class="smallbtn" data-action="retreatAsk">Retreat</button></div>';
+}
+function battleView(s,v) {
+  const b=s.battle,site=s.sites[b.id],u=friends(b).find(p=>p.id===v.unit);
+  const squad=b.units.filter(x=>x.side==='ally'), plan=v.plan, loot=satchel(s);
   const grid = Array.from({
     length: 64
   }, (_, p) => {
     const at = unitAt(b, p);
-    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name + (b.carrier===at.id?' carrying cache':'') : b.id==='depot' && p>=56 && b.carrier ? 'extraction' : p === (b.id==='depot'?b.crate:site.goal) && !b.carrier ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
+    return '<button aria-label="' + coords(p) + ' ' + esc(at ? at.name + (b.carrier===at.id?' carrying cache':'') : p===satchel(s) ? 'rare satchel' : b.id==='depot' && p>=56 && b.carrier ? 'extraction' : p === (b.id==='depot'?b.crate:site.goal) && !b.carrier ? 'objective' : site.terrain[p] === 'T' ? 'solid cover' : site.terrain[p] === '~' ? 'water' : 'terrain') + '" data-tile="' + p + '"></button>';
   }).join('');
-  const enemy = b.units.find(x => x.id === v.inspect && x.hp > 0);
-  const types = [['move', 'boot', 'Move'], ['shoot', 'target', 'Fire'], ...(u?.role==='rifle' ? [['pin','shield','Pin']] : []), ...(u?.role==='scout' ? [['mark','binoculars','Mark']] : []), ...(u?.smoke ? [['smoke', 'smoke', 'Smoke']] : []), ...(u?.aid ? [['aid', 'medical', 'Treat']] : [])];
-
-  const details = u ? '<div class="unitdata"><span class="rolebox">' + I(ROLES[u.role].icon, 27) + '</span><div><small>' + ROLES[u.role].label + '</small><h3>' + esc(u.name) + '</h3></div><div class="vitals"><b>' + u.hp + ' / 5 HP</b><small>' + u.ap + ' / 2 AP</small></div></div>' : '';
-  const plan = v.plan, outcome = predicted(s,plan);
-  const context = plan?.ok ? '<div class="orderpreview"><b>' + esc(plan.label) + '</b><p>1 AP · ' + esc(plan.detail) + '</p><p class="afterorder">'+esc(outcome.summary)+'</p><div class="btnrow"><button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button></div></div>' : '<div class="commandhint" role="status">' + esc(v.hint || (u?.ap ? 'Tap a destination or an enemy to preview an order.' : 'Select another soldier or end your turn.')) + '</div>';
-  return titleBlock('TACTICAL OPERATIONS', loc.name, '<span class="frontmark">' + I('flag', 14) + '</span> ' + (b.defend ? 'Defend the crossing' : loc.intent), '<div class="turntag">' + I('clock') + ' Turn ' + pad(b.turn) + '</div>') + '<div class="battlelayout"><section class="battlemap"><div class="panelhead"><h2>' + I('target') + 'Battlefield</h2><span class="mapmeta">' + enemies(b).length + ' HOSTILE</span></div>' + guidePanel(s,v) + '<div class="fieldwrap"><canvas id="battleboard" aria-label="Tactical battlefield"></canvas><div class="tilegrid">' + grid + '</div></div>' + unitStrip + '</section><aside class="command"><div class="panelhead"><h2>' + I('radio') + 'Squad orders</h2><span class="mapmeta">YOUR PHASE</span></div><p class="goal">' + I('flag', 18) + '<span>' + esc(goalText(s)) + '</span></p>' + details + '<div class="actions">' + types.map(([id, ic, n]) => '<button class="actionbtn ' + (v.mode === id ? 'on' : '') + '" data-mode="' + id + '" ' + (!u?.ap || id==='pin' && u.pinReady>b.turn ? 'disabled' : '') + '>' + I(ic, 17) + (id==='pin' && u.pinReady>b.turn ? 'Pin · T'+u.pinReady : n) + '</button>').join('') + '</div>' + context + (enemy ? '<div class="intel">' + I('target', 16) + '<span>' + esc(enemy.name) + ' · ' + enemy.hp + ' HP · Range ' + ROLES[enemy.role].range + ' · ' + ROLES[enemy.role].damage + ' damage</span></div>' : '') + enemyPanel(s, outcome.orders, !!plan) + '<div class="commandbottom"><button class="endturn" data-action="endAsk">' + I('clock', 18) + 'End turn</button><button class="plainbtn" data-action="retreatAsk">' + I('exit', 16) + 'Retreat</button></div><details class="battlelog"><summary>Battle log ' + I('down', 15) + '</summary><p>' + esc(b.trail.slice(0, 8).join(' / ') || b.last) + '</p></details></aside></div>';
+  const squadBar='<div class="crewbar">'+squad.map(x=>'<button data-unit="'+x.id+'" aria-label="'+esc(x.name)+' '+x.ap+' AP" aria-pressed="'+(x.id===v.unit)+'" '+(!x.hp?'disabled':'')+'>'+I(ROLES[x.role].icon,17)+'<span><b>'+esc(x.name)+'</b><small>'+(x.hp?'♥ '+x.hp+'　'+x.ap+' AP':'DOWN')+'</small></span></button>').join('')+'</div>';
+  const activeMode=['pin','mark','smoke','aid'].includes(v.mode);
+  const types=[...(u?.role==='rifle'?[['pin','shield','Pin']]:[]),...(u?.role==='scout'?[['mark','binoculars','Mark']]:[]),...(u?.smoke?[['smoke','smoke','Smoke']]:[]),...(u?.aid?[['aid','medical','Treat']]:[])];
+  const specials=types.map(([id,ic,label])=>{
+    const moves=id==='mark'||id==='pin'?enemies(b).filter(e=>preview(s,u.id,id,e.p).ok):[];
+    const direct=v.quick&&moves.length===1;
+    const cool=id==='pin'&&u.pinReady>b.turn;
+    return '<button class="belttool '+(v.mode===id?'chosen':'')+'" data-mode="'+id+'" '+(direct?'data-direct="'+moves[0].p+'"':'')+' '+(!u.ap||cool?'disabled':'')+'>'+I(ic,16)+'<span>'+label+(direct?' '+coords(moves[0].p):cool?' T'+u.pinReady:'')+'</span></button>';
+  }).join('');
+  const tip=lesson(s,v), selectedEnemy=b.units.find(x=>x.id===v.inspect && x.hp);
+  let hint=v.hint;
+  if(!hint && activeMode)hint='Choose a '+(v.mode==='aid'?'wounded ally':v.mode==='smoke'?'smoke tile':'defender')+' · tap the skill again to cancel.';
+  if(!hint && tip?.button)hint=({move:'Tap '+coords(tip.tile)+' to move into cover.',pin:'Try Pin to cancel the patrol’s next order.',mark:'Bell can Mark the patrol for Mercer.',shoot:'Mercer can finish the marked patrol.'})[tip.type];
+  if(!hint && b.turn===1 && b.weather)hint=CONDITIONS[b.weather].name+' · '+CONDITIONS[b.weather].text;
+  if(!hint)hint=u?.ap?(v.quick?'Tap a lit tile to move or a ringed enemy to fire.':'Preview a tile or enemy, then confirm.'):'All orders spent. End turn to watch the enemy.';
+  if(!u?.ap && friends(b).some(x=>x.ap))hint='Select a soldier with actions remaining.';
+  if(!v.hint && !friends(b).some(x=>x.ap)) hint='Orders spent · end turn to see the enemy response.';
+  const info=plan?.ok?plan.label+' · '+plan.cost+' AP · '+plan.detail:'';
+  const previewLine=plan?.ok?'<div class="arenaHint previewHint"><b>'+esc(info)+'</b><small>'+esc(predicted(s,plan).summary)+'</small></div>':'<div class="arenaHint" role="status">'+esc(hint)+(selectedEnemy?' · '+selectedEnemy.hp+' HP':'')+'</div>';
+  const tools=plan?.ok?'<button class="primary" data-action="confirm">Confirm order</button><button class="smallbtn" data-action="cancel">Cancel</button>':
+    specials+'<button class="undo" data-action="undo" '+(!s.undo?'disabled':'')+'>↶ Undo</button><button class="endturn" data-action="endAsk">'+I('play',14)+'End turn</button>';
+  const goal=b.defend?'Hold near the flag through turn 3':b.id==='depot'?(b.carrier?'Carry stores to row 1':'Extract the marked crate'):b.id==='ridge'?'Reach the radio':b.armed?(goalText(s).includes('contested')?'Flag contested · Pin or clear its neighbor':'Flag held · survive enemy phase'):'Hold flag for 1 phase or clear the field';
+  const intents=(plan?.ok?predicted(s,plan).orders:forecast(s)).map(a=>{
+    const dest=b.units.find(x=>x.p===a.to&&x.side==='ally'&&x.hp);
+    const who=b.units.find(x=>x.id===a.unit)?.name||'Enemy';
+    if(a.type==='shoot'||a.type==='burst')return a.value?dest?.name+' −'+a.value:'Miss '+coords(a.to);
+    if(a.type==='aim')return 'Aim '+coords(a.to);
+    if(a.type==='move')return who+' → '+coords(a.to);
+    return who+(a.text.includes('pinned')?' pinned':' holds');
+  });
+  const upcoming='<div class="arenaForecast"><b>'+(plan?.ok?'AFTER ORDER':'IF YOU END')+'</b><span>'+esc(intents.join(' · ')||'Ground secured')+'</span></div>';
+  const scene='<div class="arenaBoard"><div class="fieldwrap"><canvas id="battleboard" aria-label="Tactical battlefield"></canvas><div class="tilegrid">'+grid+'</div></div></div>';
+  return '<section class="arena"><header class="arenaTop"><div><small>OP. IRON VALE　/　TURN '+pad(b.turn)+'</small><h1>'+esc(PLACES[b.id].name)+'</h1></div><button class="intelButton" data-action="intel">'+I('radio',18)+' Intel</button></header><div class="arenaGoal">'+I('flag',16)+'<strong>'+goal+'</strong><span>'+enemies(b).length+' hostile</span></div>'+upcoming+scene+
+    '<div class="arenaDeck"><div class="arenaMeta"><span>'+I(loot!==null||b.recovered?'crate':'medal',15)+(b.recovered?'Satchel secured':loot!==null?'Rare satchel '+coords(loot)+' · through T'+(b.weather==='courier'?4:3):esc(buildLabel(s)||'Field squad'))+'</span><button data-action="control" aria-label="'+(v.quick?'Switch to inspect orders':'Switch to quick orders')+'">'+(v.quick?'Quick orders':'Inspect orders')+' ⇄</button></div>'+squadBar+previewLine+'<div class="arenaActions">'+tools+'</div></div></section>';
 }
 
-return {esc, status, nav, titleBlock, campaign, roster, manual, lesson, battleView};
+return {esc, status, nav, titleBlock, kitChoices, pendingFind, buildLabel, campaign, roster, manual, lesson, battleIntel, battleView};
 })();
 const module_board = (()=>{
 const { xy, seeded, ROLES, RULES: R, distance } = module_content;
-const { reachable, shot } = module_engine;
+const { reachable, shot, satchel, preview } = module_engine;
 const C = 92,
   N = C * 8,
   center = p => xy(p).map(v => (v + .5) * C);
@@ -3398,7 +3627,7 @@ function drawBoard(canvas, s, {
       ellipse(c, (x + .5) * C, (y + .5) * C, 2.4, 2.4, '#435f5388');
     }
   }
-  if (u && u.ap && ['shoot','mark','pin'].includes(mode) && !anim) for (const v of b.units.filter(v => v.side === 'enemy' && v.hp && shot(s, u, v, mode==='mark'?R.markRange:undefined).ok)) {
+  if (u && u.ap && ['move','shoot','mark','pin'].includes(mode) && !anim) for (const v of b.units.filter(v => v.side === 'enemy' && v.hp && shot(s, u, v, mode==='mark'?R.markRange:undefined).ok)) {
     const [x, y] = center(v.p);
     c.strokeStyle = '#993f2a';
     c.lineWidth = 3;
@@ -3407,6 +3636,11 @@ function drawBoard(canvas, s, {
     c.arc(x, y, 32, 0, Math.PI * 2);
     c.stroke();
     c.setLineDash([]);
+  }
+  if(u?.ap && !anim && ['smoke','aid'].includes(mode)) for(let p=0;p<64;p++) {
+    if(!preview(s,u.id,mode,p).ok)continue;
+    const [x,y]=xy(p);rect(c,x*C+3,y*C+3,C-6,C-6,'#c7e3c338');
+    c.strokeStyle='#496b59';c.lineWidth=2;c.strokeRect(x*C+3,y*C+3,C-6,C-6);
   }
   const enemy = b.units.find(v => v.id === inspect && v.side === 'enemy' && v.hp > 0);
   if (enemy && !anim) for (let p = 0; p < 64; p++) if (shot(s, enemy, {
@@ -3428,6 +3662,13 @@ function drawBoard(canvas, s, {
     c.strokeStyle='#913d2c'; c.lineWidth=5;
     c.strokeRect(x-C*.42,y-C*.42,C*.84,C*.84);
     badge(c,x,y+C*.34,'SIGHTED','#803b30');
+  }
+  const loot=satchel(s);
+  if(loot!==null){
+    const [x,y]=center(loot);
+    c.save();c.translate(x,y);c.rotate(Math.PI/4);rect(c,-17,-17,34,34,'#7e5530');rect(c,-14,-14,28,28,'#e7be68');c.restore();
+    rect(c,x-12,y-7,24,16,'#52432e');rect(c,x-6,y-11,12,5,'#53412b');rect(c,x-2,y-6,4,12,'#f4da95');
+    badge(c,x,y+30,'SATCHEL','#664526');
   }
   if (plan?.ok) {
     const [x, y] = xy(plan.target);
@@ -3463,6 +3704,10 @@ function drawBoard(canvas, s, {
     }
     if (['shoot','pin','burst'].includes(anim?.event.type) && anim.event.to === u.p && anim.t > .35) hit = Math.max(0, 1 - (anim.t - .36) * 2);
     soldier(c, u, x, y, selected === u.id, angle, hit, b.carrier === u.id);
+    if(u.hp && u.side==='enemy' && !anim && mode==='move'){
+      const p=preview(s,selected,'shoot',u.p);
+      if(p.ok)badge(c,x,y+36,(p.damage>=u.hp?'KO':'−'+p.damage),'#723f33');
+    }
     if (u.hp && (u.pinned || u.markedBy)) badge(c,x,y-33,u.pinned?'PINNED':'MARKED',u.pinned?'#705137':'#39665d');
   }
   for (let p = 0; p < 64; p++) if (b.smoke.some(f => distance(p, f.p) <= R.smokeRadius)) puff(c, p, .53);
@@ -3483,11 +3728,11 @@ function drawBoard(canvas, s, {
       c.strokeText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
       c.fillText((e.value?'−'+e.value:'MISS'), x, y - 28 * t);
     }
-    if (['mark','aim','join','pin','wait'].includes(e.type)) {
+    if (['mark','aim','join','pin','wait','loot'].includes(e.type)) {
       const [x,y]=center(e.to);
       c.strokeStyle=e.type==='aim'?'#a04430':'#ffdda0'; c.lineWidth=4;
       c.beginPath(); c.arc(x,y,10+29*t,0,2*Math.PI); c.stroke();
-      badge(c,x,y-32,({mark:'MARK',aim:'SIGHTED',join:'BELL ARRIVES',pin:'PIN',wait:'HOLD'})[e.type], '#504632');
+      badge(c,x,y-32,({loot:'SATCHEL',mark:'MARK',aim:'SIGHTED',join:'BELL ARRIVES',pin:'PIN',wait:'HOLD'})[e.type], '#504632');
     }
     if (e.type === 'smoke') puff(c, e.to, t * .8);
     if (e.type === 'interact' || e.type === 'aid') {
@@ -3504,10 +3749,10 @@ function drawBoard(canvas, s, {
 return {drawBoard};
 })();
 const module_app = (()=>{
-const { RULES: R, PLACES, ROLES, coords, clone, distance } = module_content;
-const { newCampaign, dispatch, ready, regroup, treat, extractPlan, retreat, order, preview, endTurn, unitAt, friends, available, resolveGround, firstPatrol } = module_engine;
+const { RULES: R, PLACES, ROLES, KITS, STARTERS, coords, clone, distance } = module_content;
+const { newCampaign, dispatch, ready, regroup, treat, extractPlan, retreat, order, preview, endTurn, unitAt, friends, available, resolveGround, firstPatrol, loadout, chooseFind, catchUpFinds } = module_engine;
 const { loadGame, saveGame, restoreGame, pack, unpack, PREFIX, oldCampaign } = module_storage;
-const { nav, campaign, roster, manual, battleView, esc, lesson } = module_views;
+const { nav, campaign, roster, manual, battleView, esc, lesson, kitChoices, pendingFind, battleIntel, buildLabel } = module_views;
 const { drawBoard } = module_board;
 const { icon: I } = module_icons;
 const app = document.querySelector('#app'),
@@ -3522,11 +3767,16 @@ let state = newCampaign(),
 let storage;
 try {
   storage = window.localStorage;
+  let initialSeed=storage.getItem(PREFIX+'seed');
+  if(initialSeed===null) {
+    initialSeed=String(crypto.getRandomValues(new Uint32Array(1))[0]);
+    storage.setItem(PREFIX+'seed',initialSeed);
+  }
   ({
     state,
     revision,
     notice
-  } = loadGame(storage));
+  } = loadGame(storage,Number(initialSeed)));
 } catch (e) {
   if (e.name === 'SecurityError' || e.name === 'QuotaExceededError') {
     memoryOnly = true;
@@ -3538,6 +3788,7 @@ try {
 }
 let pref = {
   speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Instant' : 'Normal',
+  quick:true,
   guide: true,
   sound: false
 };
@@ -3546,9 +3797,11 @@ try {
   if (['Normal', 'Fast', 'Instant'].includes(p.speed)) pref.speed = p.speed;
   pref.sound = p.sound === true;
   pref.guide = p.guide !== false;
+  pref.quick = p.quick !== false;
 } catch {}
 const v = {
   guide: pref.guide,
+  quick: pref.quick,
   page: 'campaign',
   loc: state.battle?.id || 'road',
   unit: null,
@@ -3587,7 +3840,7 @@ function whichUnit() {
 function render() {
   whichUnit();
   const isBattle = v.page === 'campaign' && state.battle;
-  app.innerHTML = nav(state, v) + '<main class="' + (isBattle ? 'battlepage' : '') + '">' + (notice ? '<div class="notice" role="status">' + esc(notice) + '</div>' : '') + (v.page === 'squad' ? roster(state) : v.page === 'manual' ? manual() : isBattle ? battleView(state, v) : campaign(state, v)) + '</main>';
+  app.innerHTML = (isBattle?'':nav(state, v)) + '<main class="' + (isBattle ? 'battlepage' : '') + '">' + (notice ? '<div class="notice" role="status">' + esc(notice) + '</div>' : '') + (v.page === 'squad' ? roster(state) : v.page === 'manual' ? manual() : isBattle ? battleView(state, v) : campaign(state, v)) + '</main>';
   if (isBattle) drawBoard(document.querySelector('#battleboard'), state, {
     selected: v.unit,
     mode: v.mode,
@@ -3661,7 +3914,12 @@ function complete(before) {
   busy = false;
   clearOrder();
   if (before?.battle && state.battle?.units.some(u=>u.id==='bell') && !before.battle.units.some(u=>u.id==='bell')) v.unit='bell';
+  if(state.battle && v.quick){
+    const current=friends(state.battle).find(u=>u.id===v.unit);
+    if(!current?.ap)v.unit=friends(state.battle).find(u=>u.ap)?.id || current?.id;
+  }
   whichUnit();
+  if(before?.battle && state.battle?.turn===before.battle.turn) v.hint=state.battle.last;
   render();
   if (before?.battle && !state.battle) {
     v.loc = before.battle.id;
@@ -3676,9 +3934,6 @@ function animate(before, events, enemyPhase = false) {
     return;
   }
   app.inert = true;
-  const bounds=canvas.getBoundingClientRect();
-  if (innerWidth<=740 && (bounds.top < -12 || bounds.bottom > innerHeight))
-    canvas.scrollIntoView({block:'center',behavior:'instant'});
   const playback = document.getElementById('playback');
   playback.hidden = false;
   playback.querySelector('span').textContent = enemyPhase ? 'Enemy phase' : 'Resolving order';
@@ -3732,6 +3987,7 @@ function animate(before, events, enemyPhase = false) {
 }
 async function mutate(fn, {
   combat = false,
+  undoUnit = null,
   after = null
 } = {}) {
   if (busy) return;
@@ -3740,7 +3996,11 @@ async function mutate(fn, {
     next = clone(state),
     basis = revision;
   try {
+    delete next.undo;
+    delete next.undoUnit;
+    const snapshot=undoUnit?clone(next):null;
     const events = fn(next);
+    if(snapshot){next.undo=snapshot;next.undoUnit=undoUnit;}
     await lock(() => persist(next, basis));
     state = next;
     close();
@@ -3761,6 +4021,9 @@ async function mutate(fn, {
   }
 }
 function prepare(reset = true) {
+  if(!state.gear?.length){openModal('kit','Choose your starting kit',kitChoices(STARTERS));return;}
+  const pending=pendingFind(state);
+  if(pending){findDialog(pending);return;}
   if (!available(state, v.loc)) return;
   if (reset) {
     prepIDs = ready(state).slice(0, 4).map(p => p.id);
@@ -3770,17 +4033,22 @@ function prepare(reset = true) {
   const def = v.loc === 'road' && state.sites.road.held;
   openModal('prepare', def ? 'Prepare defense' : 'Prepare squad', '<div class="overline">' + esc(PLACES[v.loc].name.toUpperCase()) + '</div><p class="modalcopy">' + (v.loc === 'battery' && state.sites.ridge.held ? 'The ridge grants forward deployment. ' : '') + 'Choose up to four ready soldiers. Basic dispatch is free.</p><div class="selectlist">' + ready(state).map(p => '<label class="selectrow"><input type="checkbox" data-prep="' + p.id + '" ' + (prepIDs.includes(p.id) ? 'checked' : '') + '>' + I(ROLES[p.role].icon, 17) + '<b>' + esc(p.name) + '</b><small>' + ROLES[p.role].label + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP' : '') + '</small></label>').join('') + '</div><label class="checkrow"><input type="checkbox" id="extra" ' + (extra ? 'checked' : '') + ' ' + (state.supply < 1 ? 'disabled' : '') + '>Extra smoke for first soldier · 1 supply</label>' + (v.loc === 'battery' && state.sites.ridge.held ? '<label class="checkrow"><input type="checkbox" id="forwardLine" checked>Use ridge approach · deploy on row 2</label>' : '') + '<p class="mutetext" style="margin-top:12px">Victory recovers downed soldiers. On retreat, a downed soldier needs a standing ally beside them to extract.</p>' + (state.pressure === 1 && !def ? '<p class="modalcopy"><b>Patrol deadline.</b> ' + (v.loc === 'battery' ? 'Win here to stop it. A withdrawal or loss cedes the crossing.' : 'The crossing will fall after this dispatch.') + '</p>' : '') + '<div class="btnrow"><button class="primary" data-action="dispatch" ' + (!prepIDs.length ? 'disabled' : '') + '>' + I('flag', 17) + 'Begin operation</button><button class="smallbtn" data-action="close">Cancel</button></div>');
 }
+function findDialog(id) {
+  openModal('find','Choose a field find','<p>Keep one for the rest of this campaign. It works alongside '+esc(buildLabel(state))+'.</p>'+kitChoices(state.sites[id].award.choices,id));
+}
 function report() {
   const r = state.report;
   if (!r) return;
-  openModal('report', r.title, '<div class="overline">' + esc(PLACES[r.id].name.toUpperCase()) + ' · DAY ' + state.day + (r.turn ? ' · TURN ' + r.turn : '') + '</div><ul>' + r.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul><div class="btnrow"><button class="primary" data-action="returnMap">Campaign map</button>' + (state.won ? '<button class="smallbtn" data-action="victory">Campaign record</button>' : '') + '</div>');
+  const award=r.result==='win' && state.sites[r.id]?.award;
+  const picks=award && !award.chosen ? '<h3>Choose a field find</h3><p>Keep one for this campaign.'+(award.choices.some(k=>KITS[k].rare)?' The satchel unlocked a rare option.':'')+'</p>'+kitChoices(award.choices,r.id):'';
+  openModal('report',r.title,'<div class="overline">'+esc(PLACES[r.id].name)+' · DAY '+state.day+(r.turn?' · TURN '+r.turn:'')+'</div><ul>'+r.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+picks+'<div class="btnrow"><button class="smallbtn" data-action="returnMap">Campaign map</button>'+(state.undo?'<button class="smallbtn" data-action="undo">↶ Undo last order</button>':'')+(state.won?'<button class="primary" data-action="victory">Campaign record</button>':'')+'</div>');
 }
 function settings() {
   openModal('settings', 'Settings', (previous && !state.battle && revision===0 ? '<div class="settingsgroup"><h3>Earlier campaign</h3><p>Continue your original squad on the revised rules, or start the guided patrol from the map.</p><button class="smallbtn" data-action="previousAsk">Resume earlier campaign</button></div>' : '')+'<button class="settingrow" data-action="toggleGuide">Field lessons<b>'+(v.guide?'On':'Off')+'</b></button><button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Export a copy to move it to another device.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
 }
 function victory() {
   if (!state.won) return;
-  openModal('victory', 'Iron Vale secured', '<div class="overline">CAMPAIGN RECORD</div><p class="modalcopy">Your squad secured Greywatch on day ' + state.day + ' with ' + Object.values(state.sites).filter(x => x.held).length + ' positions held and ' + state.supply + ' supplies in reserve.</p><p class="modalcopy">Your completed valley stays here until you start a new campaign. Export its record before replacing it.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export campaign</button><button class="primary" data-action="newAsk">New campaign</button></div>');
+  openModal('victory', 'Iron Vale secured', '<div class="overline">CAMPAIGN RECORD</div><p class="modalcopy">Your squad secured Greywatch on day ' + state.day + ' with ' + Object.values(state.sites).filter(x => x.held).length + ' positions held and ' + state.supply + ' supplies in reserve.</p><p class="modalcopy">Squad kit · '+esc(buildLabel(state)||'Service issue')+'.</p><p class="modalcopy">Your completed valley stays here until you start a new campaign. Export its record before replacing it.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export campaign</button><button class="primary" data-action="newAsk">New campaign</button></div>');
 }
 function exportSave() {
   const blob = new Blob([pack(state, revision)], {
@@ -3821,7 +4089,7 @@ async function replace(next) {
     busy = false;
   }
 }
-function selectTile(p) {
+function selectTile(p, inspectOnly=false) {
   const b = state.battle;
   if (!b) return;
   const at = unitAt(b, p),
@@ -3835,15 +4103,19 @@ function selectTile(p) {
   const type = ['smoke','aid','pin','mark'].includes(v.mode) ? v.mode : at?.side === 'enemy' ? 'shoot' : v.mode;
   v.inspect = at?.side === 'enemy' ? at.id : null;
   const a = preview(state, v.unit, type, p);
+  if(a.ok && v.quick && !inspectOnly){issue(a);return;}
   v.plan = a.ok ? a : null;
   const terrain = state.sites[b.id].terrain[p];
   v.hint = a.ok ? '' : coords(p) + ' · ' + (terrain === 'T' ? 'Solid cover. ' : terrain === '~' ? 'Water. ' : '') + a.why + (at?.side === 'enemy' ? ' Shading shows current firing range.' : '');
   if (!u) v.hint = 'Select a standing soldier.';
   render();
 }
+function issue(a) {
+  mutate(s=>order(s,a.unit,a.type,a.target),{combat:true,undoUnit:a.unit});
+}
 function confirmEnd() {
   const left = friends(state.battle).reduce((n, u) => n + u.ap, 0);
-  if (!left) {
+  if (v.quick || !left) {
     mutate(endTurn, {
       combat: true
     });
@@ -3862,7 +4134,14 @@ function retreatAsk() {
 const actions = {
   close,
   settings,
+  control: () => { v.quick=pref.quick=!v.quick; prefs(); clearOrder(); render(); },
+  intel: () => openModal('intel','Field intel',battleIntel(state,v)+(!state.gear?.length?kitChoices(STARTERS):'')+'<div class="btnrow"><button class="primary" data-action="close">Back to battle</button></div>'),
+  undo: () => {
+    const snapshot=state.undo, actor=state.undoUnit;
+    if(snapshot)mutate(s=>Object.assign(s,clone(snapshot)),{after:()=>{v.unit=actor;v.hint='Last order undone.';render();}});
+  },
   startPatrol: () => {
+    if(!state.gear?.length){openModal('kit','Choose your starting kit',kitChoices(STARTERS));return;}
     if (!available(state,'road') || !firstPatrol(state)) return;
     v.loc='road';
     mutate(s=>dispatch(s,'road'),{after:()=>{window.scrollTo(0,0);}});
@@ -3871,7 +4150,7 @@ const actions = {
     const tip=lesson(state,v);
     if (!tip?.type) return;
     v.unit=tip.unit; v.mode=tip.type;
-    selectTile(tip.tile);
+    selectTile(tip.tile,true);
   },
   toggleGuide: () => { v.guide=pref.guide=!v.guide; prefs(); render(); if(dialog.open)settings(); },
   previousAsk: () => {
@@ -3879,6 +4158,11 @@ const actions = {
   },
   previous: () => { if(previous && revision===0)replace(clone(previous)); },
 
+  quickDispatch: () => {
+    if(state.pressure===1 && v.loc!=='road' && v.loc!=='battery'){prepare();return;}
+    const id=v.loc;
+    mutate(s=>dispatch(s,id),{after:()=>{window.scrollTo(0,0);}});
+  },
   prepare: () => prepare(),
   victory,
   export: exportSave,
@@ -3914,9 +4198,7 @@ const actions = {
   },
   confirm: () => {
     const a = v.plan;
-    if (a?.ok) mutate(s => order(s, a.unit, a.type, a.target), {
-      combat: true
-    });
+    if (a?.ok)issue(a);
   },
   cancel: () => {
     clearOrder();
@@ -3974,6 +4256,15 @@ const actions = {
 document.addEventListener('click', event => {
   const el = event.target.closest('button');
   if (!el || el.disabled || busy) return;
+  if(el.dataset.kit){
+    const pick=el.dataset.kit,id=el.dataset.site;
+    const start=!id && !state.battle && firstPatrol(state) && ready(state).length;
+    mutate(s=>{
+      if(id)chooseFind(s,id,pick);
+      else {loadout(s,pick);catchUpFinds(s);if(start)dispatch(s,'road');}
+    },{after:()=>{if(start){v.loc='road';window.scrollTo(0,0);}else if(id==='road')v.loc='depot';render();say(KITS[pick].name+' equipped.');}});
+    return;
+  }
   if (el.dataset.go) {
     v.page = el.dataset.go;
     clearOrder();
@@ -3993,11 +4284,17 @@ document.addEventListener('click', event => {
     return;
   }
   if (el.dataset.tile !== undefined) {
+    if(v.quick && event.detail>1)return;
     selectTile(Number(el.dataset.tile));
     return;
   }
   if (el.dataset.mode) {
-    v.mode = el.dataset.mode;
+    if (v.quick && el.dataset.direct!==undefined){
+      const a=preview(state,v.unit,el.dataset.mode,Number(el.dataset.direct));
+      if(a.ok)issue(a);
+      return;
+    }
+    v.mode = v.mode===el.dataset.mode?'move':el.dataset.mode;
     v.plan = null;
     v.inspect = null;
     v.hint = {
@@ -4078,6 +4375,7 @@ window.addEventListener('storage', e => {
 });
 render();
 if (damaged) settings();
+else if(state.battle && !state.gear?.length) openModal('kit','Equip your current squad',kitChoices(STARTERS));
 
 return {};
 })();</script></body></html>
