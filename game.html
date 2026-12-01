@@ -2262,6 +2262,9 @@ body.onDice { background:#1c2b25; color:#f1eddc; }
 .dxSides h2 {display:flex;align-items:center;gap:7px;}
 .dxSides .dxArt,.dxEnemyPawn {width:32px;height:31px;display:inline-block;flex:none;}
 .dxEnemyPawn {background:url(art/miniatures.webp) 50% 100% / 300% 400% no-repeat;}
+
+.dxFind {display:grid;gap:4px;margin:0 11px 12px;padding:9px 10px;text-align:left;border:1px solid #aa8956;border-radius:4px;background:#463b29;color:#f6e9ca;}
+.dxFind b {font-size:14px;color:#ffe5a6;}.dxFind span,.dxFind em {font:13px/1.35 system-ui;}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -6468,6 +6471,8 @@ const PERKS = {
   motor: card('Armored car','Vehicle','truck','Roll one extra die at the start of each battle.'),
   bell: card('Cpl. Tom Bell','Hero','soldier-rifle','Once each roll, a winning single 6 can be used again.'),
   payday: card('Supply convoy','Vehicle','crate','Earn 2 extra supplies each time you take a position.'),
+  stars: card('Twin stars','Legendary tactic','squad','Once per roll, win with two matching dice to keep both.'),
+  compass: card('Lucky compass','Legendary gear','item-lens','Once per roll, a reroll that lands on 6 brings back your highest spent die.'),
   fitter: card('Field workshop','Gear','settings','When your squad or equipment raises or sets a die, add 1 more, up to 6.')
 };
 const SITES = {
@@ -6484,7 +6489,9 @@ const SITES = {
 const JOBS = {
   crate:{name:'Collect the supply drop',art:'crate',need:4,text:'Set aside one die of 4 or higher.',reward:'4 supplies'},
   rescue:{name:'Bring back the stragglers',art:'medical',need:5,text:'Set aside one die of 5 or higher.',reward:'3 troops'},
-  radio:{name:'Repair the relay',art:'radio',need:6,text:'Set aside a 6.',reward:'a permanent company card'}
+  radio:{name:'Repair the relay',art:'radio',need:6,text:'Set aside a 6.',reward:'a permanent company card'},
+  colors:{name:'Recover the colors',art:'flag',perk:'stars',text:'On roll 1, set aside two matching dice.',reward:'Twin stars'},
+  case:{name:'Find the lost dispatch case',art:'item-lens',perk:'compass',text:'On roll 1, set aside a 1 and a 6.',reward:'Lucky compass'}
 };
 const CARDS = {...SQUADS,...KIT,...PERKS};
 
@@ -6523,18 +6530,38 @@ function dailyOffers(s){
   const sites=shuffle(s,free);
   s.sites=s.day===1?['hill','depot']:s.taken.length>=2?['ridge',sites[0]]:sites.slice(0,2);
   s.hand={squads:draw(s,'squads',2),kit:draw(s,'kit',s.perks.includes('truck')?4:3)};
-  s.job=Object.keys(JOBS)[random(s,3)];
+  s.job=['crate','rescue','radio'][random(s,3)];
+  s.find='';
+  if(s.day<LIMIT&&s.taken.length>=2){
+    const finds=['colors','case'].filter(key=>!s.perks.includes(JOBS[key].perk));
+    const hardSite=sites.find(k=>SITES[k].enemies>=4);
+    if(hardSite&&finds.length&&random(s,100)<32){
+      s.find=finds[random(s,finds.length)];s.sites[1]=hardSite;
+    }
+  }
   s.phase='orders';s.plan=null;s.battle=null;s.report=null;
 }
-function newExpedition(seed){
+function newExpedition(seed,returning=false){
   const s={version:1,seed:seed>>>0,rng:seed>>>0,day:1,troops:10,supplies:2,
     decks:{squads:[...starterTroops],kit:[...starterKit]},bags:{squads:[],kit:[]},
     taken:[],perks:[],wins:{single:0,pair:0},losses:0,history:[],ending:''};
   dailyOffers(s);
+  if(returning){
+    const first=shuffle(s,Object.keys(SITES).filter(k=>k!=='ridge'&&SITES[k].enemies===3))[0];
+    const second=shuffle(s,Object.keys(SITES).filter(k=>k!=='ridge'&&SITES[k].enemies===4))[0];
+    s.sites=[first,second];return s;
+  }
   // The first draw always contains one reroll and one direct way to change a die.
   s.hand.squads=['rifle','scout'];s.hand.kit=['glass','riflekit','jeep'];
   for(const key of ['squads','kit'])s.bags[key]=shuffle(s,s.decks[key].filter(k=>!s.hand[key].includes(k)));
   s.job='crate';return s;
+}
+function defenders(s,site){
+  return SITES[site].enemies+(site==='ridge'?Math.max(0,s.day-3):0);
+}
+function jobAt(s,site=s.plan?.site){return s.find&&site!=='ridge'?s.find:s.job;}
+function jobOpen(s){
+  return s.plan.job&&!s.battle.jobDone&&(!JOBS[jobAt(s)].perk||s.battle.round===1);
 }
 function kitSlots(s,n){return 5+(s.perks.includes('truck')?1:0)-n;}
 function transport(n){return n===4?2:0;}
@@ -6567,10 +6594,10 @@ function roll(s){
 }
 function deploy(s){
   requireRule(s.phase==='pack','Choose a position and squad.');
-  const p=s.plan,site=SITES[p.site];
+  const p=s.plan;
   requireRule(p.n<=s.troops&&p.kit.length<=kitSlots(s,p.n)&&s.supplies>=transport(p.n)+Number(p.job),'Check your squad and supplies.');
   s.supplies-=transport(p.n)+Number(p.job);
-  s.battle={live:p.n,left:site.enemies,round:0,usedKit:[],shield:Number(s.perks.includes('ward'))+Number(p.squad==='medic'),
+  s.battle={live:p.n,left:defenders(s,p.site),round:0,usedKit:[],shield:Number(s.perks.includes('ward'))+Number(p.squad==='medic'),
     jobDone:false,roundUses:{},note:'',recent:[]};
   s.phase='battle';roll(s);
 }
@@ -6600,6 +6627,10 @@ function applyWin(s,ids,faces){
   if(kind==='pair'&&s.perks.includes('team')&&!b.roundUses.team){
     const ix=faces[1]<faces[0]?1:0,i=ids[ix];b.mine[i]=faces[ix];b.used[i]=0;b.roundUses.team=true;notes.push('Teamwork returned your '+faces[ix]+'.');
   }
+  if(kind==='pair'&&faces[0]===faces[1]&&s.perks.includes('stars')&&!b.roundUses.stars){
+    for(const i of ids){b.mine[i]=faces[0];b.used[i]=0;}
+    b.roundUses.stars=true;notes.push('Twin stars returned both dice.');
+  }
   if(kind==='single'&&s.perks.includes('steady')&&!b.roundUses.steady){
     b.roundUses.steady=true;
     const values=b.mine.filter(n=>n>0&&n<6);
@@ -6624,9 +6655,11 @@ function finish(s,captured,reason){
     s.taken.push(p.site);s.supplies+=site.pay+(s.perks.includes('payday')?2:0);
     if(site.perk){const gained=addPerk(s,site.perk);if(gained)earn.push(gained);else s.supplies+=2;}
     if(b.jobDone){
-      if(s.job==='crate')s.supplies+=4;
-      if(s.job==='rescue')s.troops+=3;
-      if(s.job==='radio'){const extra=sparePerk(s);if(extra)earn.push(addPerk(s,extra));else s.supplies+=4;}
+      const job=jobAt(s),prize=JOBS[job].perk;
+      if(prize){const gained=addPerk(s,prize);if(gained)earn.push(gained);}
+      if(job==='crate')s.supplies+=4;
+      if(job==='rescue')s.troops+=3;
+      if(job==='radio'){const extra=sparePerk(s);if(extra)earn.push(addPerk(s,extra));else s.supplies+=4;}
     }
   }
   const report={site:p.site,captured,reason,loss:p.n-b.live,paid:s.supplies-before,earn,job:p.job?(b.jobDone&&captured?'paid':'failed'):null};
@@ -6641,7 +6674,17 @@ function attack(s,ids,target){
   const math=d.faces.join(' + ')+(d.bonus?' + 1':'')+' vs '+d.enemy+'. ';
   if(d.win){b.left--;const perks=applyWin(s,ids,d.faces);tell(s,math+'One enemy down. '+perks);}
   else{const hit=hurt(s,1);tell(s,math+(d.total===d.enemy?'Defender won the tie. ':'')+(hit.loss?'One troop lost.':'Your medic prevented the loss.'));}
-  if(!b.left)finish(s,true,b.note);else if(!b.live)finish(s,false,b.note);
+  if(!b.left)finish(s,true,b.note);else if(!b.live)finish(s,false,b.note);else advanceIfFinished(s);
+}
+function advanceIfFinished(s){
+  const b=s.battle;
+  if(b.enemy.some(Boolean)||jobOpen(s))return;
+  // A bag can bank protection and a spare kit can refresh it before camp.
+  const canBank=s.plan.kit.includes('splint')&&(!b.usedKit.includes('splint')||s.plan.kit.includes('restock')&&!b.usedKit.includes('restock'));
+  if(canBank)return;
+  const last=b.note;
+  if(b.round===SITES[s.plan.site].rounds){finish(s,false,last+' The position held through the final roll.');return;}
+  roll(s);tell(s,last+' '+b.left+' '+(b.left===1?'enemy remains.':'enemies remain.')+' New dice rolled.');
 }
 function nextRollCost(s){
   const b=checkBattle(s),unanswered=b.enemy.filter(Boolean).length;
@@ -6690,12 +6733,27 @@ function gear(s,id,ids=[],target=null){
     case 'wait':b.enemy[target]=0;msg='One enemy die set aside until the next roll.';break;
     default:throw Error('Unknown equipment.');
   }
+  const rerolledSix=(id==='regroup'&&b.mine.includes(6))||(['scout','glass'].includes(id)&&b.mine[i]===6);
+  if(rerolledSix&&s.perks.includes('compass')&&!b.roundUses.compass&&b.used.some(Boolean)){
+    const top=Math.max(...b.used.filter(Boolean)),slot=b.used.indexOf(top);
+    b.mine[slot]=top;b.used[slot]=0;b.roundUses.compass=true;msg+=' Lucky compass returned your '+top+'.';
+  }
   const source=SQUADS[id]||KIT[id];tell(s,source.name+' · '+msg);
+  if(id==='wait')advanceIfFinished(s);
+}
+function jobAccepts(s,ids){
+  if(!ownDice(s.battle,ids))return false;
+  const key=jobAt(s),faces=ids.map(i=>s.battle.mine[i]);
+  if(key==='colors')return faces.length===2&&faces[0]===faces[1];
+  if(key==='case')return faces.length===2&&faces.includes(1)&&faces.includes(6);
+  return faces.length===1&&faces[0]>=JOBS[key].need;
 }
 function completeJob(s,ids){
-  const b=checkBattle(s),job=JOBS[s.job];
-  requireRule(s.plan.job&&!b.jobDone&&ids.length===1&&ownDice(b,ids)&&b.mine[ids[0]]>=job.need,'Choose one unused die of '+job.need+' or higher.');
-  spendDie(b,ids[0]);b.jobDone=true;tell(s,job.name+' complete. Take this position to collect '+job.reward+'.');
+  const b=checkBattle(s),job=JOBS[jobAt(s)];
+  requireRule(jobOpen(s)&&jobAccepts(s,ids),job.text);
+  ids.forEach(i=>spendDie(b,i));b.jobDone=true;
+  tell(s,job.name+' complete. Take this position to collect '+job.reward+'.');
+  advanceIfFinished(s);
 }
 function buy(s,offer){
   requireRule(s.phase==='camp'&&!s.shop.bought,'Choose one purchase per night.');
@@ -6713,9 +6771,10 @@ function nextDay(s){
   s.day++;dailyOffers(s);
 }
 
-return {LIMIT, newExpedition, kitSlots, transport, pickSite, pack, deploy, duel, attack, nextRollCost, endRoll, withdraw, gearReason, gear, completeJob, buy, nextDay};
+return {LIMIT, newExpedition, defenders, jobAt, jobOpen, kitSlots, transport, pickSite, pack, deploy, duel, attack, nextRollCost, endRoll, withdraw, gearReason, gear, jobAccepts, completeJob, buy, nextDay};
 })();
 const module_dicesave = (()=>{
+const { defenders } = module_dicegame;
 const { SQUADS, KIT, PERKS, SITES, JOBS } = module_dicecontent;
 
 const PREFIX='foothold.dice.v1.';
@@ -6726,7 +6785,7 @@ const list=(value,obj,max)=>Array.isArray(value)&&value.length<=max&&new Set(val
 const bad=()=>{throw Error('This expedition save is damaged or from a different version.');};
 function valid(s){
   if(!s||s.version!==1||!phases.includes(s.phase)||!int(s.rng,0,4294967295)||!int(s.seed,0,4294967295)||!int(s.day,1,5)||!int(s.troops,0,100)||!int(s.supplies,0,100)||!int(s.losses,0,100))bad();
-  if(!list(s.perks,PERKS,12)||!list(s.taken,SITES,5)||!list(s.sites,SITES,2)||s.sites.length!==2||!known(JOBS,s.job)||!int(s.wins?.single,0,100)||!int(s.wins?.pair,0,100)||!Array.isArray(s.history)||s.history.length>5)bad();
+  if(!list(s.perks,PERKS,12)||!list(s.taken,SITES,5)||!list(s.sites,SITES,2)||s.sites.length!==2||!known(JOBS,s.job)||s.find&&!['colors','case'].includes(s.find)||!int(s.wins?.single,0,100)||!int(s.wins?.pair,0,100)||!Array.isArray(s.history)||s.history.length>5)bad();
   for(const [type,book] of [['squads',SQUADS],['kit',KIT]]){
     if(!list(s.decks?.[type],book,15)||!list(s.hand?.[type],book,4)||!list(s.bags?.[type],book,15))bad();
     if(!s.hand[type].length||[...s.hand[type],...s.bags[type]].some(k=>!s.decks[type].includes(k)))bad();
@@ -6737,7 +6796,7 @@ function valid(s){
   }
   if(['battle','camp','end'].includes(s.phase)){
     const dice=(arr,max)=>Array.isArray(arr)&&arr.length<=max&&arr.every(n=>n===null||int(n,0,6));
-    if(!b||!int(b.live,0,p.n)||!int(b.left,0,SITES[p.site].enemies)||!int(b.round,1,SITES[p.site].rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
+    if(!b||!int(b.live,0,p.n)||!int(b.left,0,defenders(s,p.site))||!int(b.round,1,SITES[p.site].rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
     if(s.phase==='battle'&&(b.live<1||b.left<1||s.troops<b.live))bad();
   }
   for(const h of [...s.history,...(s.report?[s.report]:[])]){
@@ -6786,7 +6845,7 @@ return {readRun, runIds, saveRun, backup, restore, RUN_PREFIX};
 })();
 const module_diceui = (()=>{
 const { SQUADS, KIT, PERKS, SITES, JOBS, CARDS, REUSABLE } = module_dicecontent;
-const { LIMIT,newExpedition,kitSlots,transport,pickSite,pack,deploy,duel,attack,nextRollCost,endRoll,withdraw,gearReason,gear,completeJob,buy,nextDay } = module_dicegame;
+const { LIMIT,newExpedition,defenders,jobAt,jobOpen,jobAccepts,kitSlots,transport,pickSite,pack,deploy,duel,attack,nextRollCost,endRoll,withdraw,gearReason,gear,completeJob,buy,nextDay } = module_dicegame;
 const { readRun,saveRun,runIds,backup,restore,RUN_PREFIX } = module_dicesave;
 const { icon } = module_icons;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6880,21 +6939,23 @@ function mountDice(){
     const t=SITES[id],pay=t.pay+(s.perks.includes('payday')?2:0)+(s.perks.includes(t.perk)?2:0);
     const prize=t.perk&&!s.perks.includes(t.perk)?'<span class="dxPrize">'+art(PERKS[t.perk].art)+'<span><b>Gain '+PERKS[t.perk].name+'</b><em>'+PERKS[t.perk].text+'</em></span></span>':
       '<span class="dxPrize">'+icon('flag',25)+'<span><b>'+(id==='ridge'?'Win the campaign · one attempt':'Gain 2 extra supplies')+'</b></span></span>';
-    return button('site-'+id,'<span class="dxSitePhoto" style="background-image:url(art/'+t.art+'.webp)"><b>'+t.name+'</b></span><span class="dxSiteInfo"><b>'+t.enemies+' enemies</b><span>'+t.rounds+' rolls'+(pay?' · '+pay+' supplies':'')+'</span></span>'+prize,'dxSiteCard');
+    const rare=s.find&&id!=='ridge'?JOBS[s.find]:null;
+    const extra=rare?'<span class="dxFind"><b>Legendary side mission · '+rare.reward+'</b><span>'+rare.text+' Win to keep it.</span><em>'+PERKS[rare.perk].text+'</em></span>':'';
+    return button('site-'+id,'<span class="dxSitePhoto" style="background-image:url(art/'+t.art+'.webp)"><b>'+t.name+'</b></span><span class="dxSiteInfo"><b>'+defenders(s,id)+' enemies</b><span>'+t.rounds+' rolls'+(pay?' · '+pay+' supplies':'')+'</span></span>'+prize+extra,'dxSiteCard');
   }
   function orders(){
     const count=s.taken.length;
-    return '<div class="dxHeading"><h1>Choose a position</h1><p>'+(count>=2?'The road is open. Take Raven Ridge to win'+(s.day<5?', or spend another day building your company.':'. This is your last day.'):'Capture '+(2-count)+' more '+(count===1?'position':'positions')+' to open the road to Raven Ridge.')+'</p></div>'+
-      '<div class="dxMissionCards">'+s.sites.map(objective).join('')+'</div>';
+    return '<div class="dxHeading"><h1>Choose a position</h1><p>'+(count>=2?'Take Raven Ridge to win. '+(s.day<5?'If you take a detour, one more enemy will be there tomorrow.':'This is your last day.'):'Capture '+(2-count)+' more '+(count===1?'position':'positions')+' to open the road to Raven Ridge.')+'</p></div>'+
+      '<div class="dxMissionCards">'+s.sites.filter(id=>s.day<LIMIT||!s.sites.includes('ridge')||id==='ridge').map(objective).join('')+'</div>';
   }
   function packPage(){
-    const p=s.plan,t=SITES[p.site],limit=kitSlots(s,p.n),job=JOBS[s.job];
+    const p=s.plan,t=SITES[p.site],limit=kitSlots(s,p.n),job=JOBS[jobAt(s)];
     const card=(id,kind,chosen)=>button(kind+'-'+id,itemCard(id)+(chosen?'<i class="dxCheck">✓</i>':''),'dxLoadCard '+(chosen?'equipped':''),'aria-pressed="'+chosen+'"');
-    return '<div class="dxHeading">'+quiet('backOrders','‹ Positions')+'<h1>'+t.name+'</h1><p>Beat '+t.enemies+' enemies in '+t.rounds+' rolls. '+(p.site==='ridge'?'This is your only attempt. Enemy dice show 2–6.':'Each troop rolls one die.')+'</p></div>'+
+    return '<div class="dxHeading">'+quiet('backOrders','‹ Positions')+'<h1>'+t.name+'</h1><p>Beat '+defenders(s,p.site)+' enemies in '+t.rounds+' rolls. '+(p.site==='ridge'?'This is your only attempt. Enemy dice show 2–6.':'Each troop rolls one die.')+'</p></div>'+
       '<section class="dxPack"><div class="dxSection"><h2>Troops to send</h2><b>'+p.n+' of '+s.troops+'</b></div><div class="dxSizes">'+Array.from({length:Math.min(4,s.troops)-Math.min(2,s.troops)+1},(_,i)=>{const n=Math.min(2,s.troops)+i;return button('size-'+n,'<b>'+unit(n,'troop','troops')+'</b><small>'+unit(kitSlots(s,n),'gear space','gear spaces')+'</small><small>'+(transport(n)?'2 supplies':'Free')+'</small>',n===p.n?'chosen':'','aria-pressed="'+(n===p.n)+'" '+(s.supplies<transport(n)+Number(p.job)?'disabled':''));}).join('')+'</div>'+
       '<div class="dxSection"><h2>Choose your squad</h2></div><div class="dxLoadGrid">'+s.hand.squads.map(k=>card(k,'squad',k===p.squad)).join('')+'</div>'+
       '<div class="dxSection"><h2>Pack equipment</h2><b>'+p.kit.length+' / '+limit+' spaces</b></div><div class="dxLoadGrid kitGrid">'+s.hand.kit.map(k=>card(k,'kit',p.kit.includes(k))).join('')+'</div>'+
-      button('job',art(job.art)+'<span class="dxJobCheck">'+(p.job?'✓':'+')+'</span><span><small>Optional mission · 1 supply</small><b>'+job.name+'</b><span>'+job.text+' Capture the position for '+job.reward+'.</span></span>','dxJob '+(p.job?'equipped':''),'aria-pressed="'+p.job+'" '+(!p.job&&s.supplies<1+transport(p.n)?'disabled':''))+
+      button('job',art(job.art)+'<span class="dxJobCheck">'+(p.job?'✓':'+')+'</span><span><small>Optional mission · 1 supply</small><b>'+job.name+'</b><span>'+job.text+' Capture the position for '+job.reward+'.'+(job.perk?' '+PERKS[job.perk].text:'')+'</span></span>','dxJob '+(p.job?'equipped':''),'aria-pressed="'+p.job+'" '+(!p.job&&s.supplies<1+transport(p.n)?'disabled':''))+
       '<div class="dxLaunch">'+primary('deploy','Roll '+p.n+' troop dice'+(transport(p.n)+Number(p.job)?' · pay '+unit(transport(p.n)+Number(p.job),'supply','supplies'):''))+'</div></section>';
   }
   function dieButton(n,i,enemy){
@@ -6905,15 +6966,16 @@ function mountDice(){
     return button((enemy?'enemy-':'own-')+i,'<span class="dxDie '+(enemy?'dxRed':'')+'">'+pipFace(n)+'</span>'+(hint?'<small class="'+(target.win?'good':'bad')+'">'+hint+'</small>':''),'dxDieBtn '+(picked?'picked':'')+(animate?' rolled':''),'aria-label="'+label+'" '+(!enemy?'aria-pressed="'+picked+'"':''));
   }
   function battlePage(){
-    const b=s.battle,p=s.plan,t=SITES[p.site],job=JOBS[s.job],cost=nextRollCost(s);
+    const b=s.battle,p=s.plan,t=SITES[p.site],job=JOBS[jobAt(s)],cost=nextRollCost(s);
     const next=cost.last?'Leave position':'Roll again';
     const liveGear=[...(['scout','rifle'].includes(p.squad)?[p.squad]:[]),...p.kit];
     const ownCount=b.mine.filter(Boolean).length,enemyCount=b.enemy.filter(Boolean).length;
     let hint=sel.length?'Tap a red die to fight it. Your total is '+(sel.reduce((n,i)=>n+b.mine[i],0)+(sel.length===2&&p.squad==='engineer'?1:0))+'.':
       !enemyCount?'Their dice are spent. Use spare dice for a mission or roll again.':!ownCount?'Your dice are spent. Use equipment or finish this roll.':'Tap one or two of your dice, then a red die. Higher wins. Ties go to '+(s.perks.includes('heavy')?'your single dice.':p.squad==='veteran'?'your single 4–6.':'the enemy.') ;
+    if(sel.length&&b.left===1&&jobOpen(s))hint+=' Capturing now forfeits the side mission.';
     if(pending==='wait')hint='Diversion ready. Tap the red die to set aside.';
-    const gains=s.perks.filter(k=>['heavy','team','steady','bell','vale','fitter'].includes(k));
-    const availableJob=p.job&&!b.jobDone;
+    const gains=s.perks.filter(k=>['heavy','team','steady','bell','vale','fitter','stars','compass'].includes(k));
+    const availableJob=jobOpen(s);
     return '<div class="dxBattleTitle"><div><small>Roll '+b.round+' of '+t.rounds+'</small><h1>'+t.name+'</h1></div>'+quiet('retreat','Withdraw')+'</div>'+
       '<section class="dxTable"><div class="dxOpp"><div class="dxSides"><h2><i class="dxEnemyPawn" aria-hidden="true"></i>Enemy squad</h2><b>'+b.left+' left'+(b.left>enemyCount?' · '+enemyCount+' dice showing':'')+'</b></div><div class="dxDiceRow">'+b.enemy.map((n,i)=>dieButton(n,i,true)).join('')+'</div></div>'+
       '<div class="dxOwn"><div class="dxSides"><h2>'+art(SQUADS[p.squad].art)+SQUADS[p.squad].name+'</h2><b>'+unit(b.live,'troop','troops')+(b.shield?' · '+b.shield+' protected':'')+'</b></div><div class="dxDiceRow">'+b.mine.map((n,i)=>dieButton(n,i,false)).join('')+'</div></div></section>'+
@@ -6925,7 +6987,7 @@ function mountDice(){
         const labels={glass:'Reroll 1 die',rifle:'Raise by 1',riflekit:'Raise by 2',scout:'Reroll 1 die',regroup:'Reroll all',jeep:'Extra die',turn:'Flip a die',splint:'Protect 1 troop',courier:'Recover a die',restock:'Reuse gear',signal:'Set a die to 5',wait:'Set aside a red die'};
         return button('use-'+k,art(c.art)+'<span><b>'+c.name+'</b><small>'+(spent?(REUSABLE.includes(k)||Object.hasOwn(SQUADS,k)?'Used this roll':'Used this battle'):labels[k])+'</small></span>','dxGear '+(pending===k?'chosen':''),spent?'disabled':'');
       }).join('')+'</div>'+
-      (availableJob?button('cashJob','<b>'+job.name+'</b><span>Spend a '+job.need+'+ die · earn '+job.reward+' on capture</span>','dxSideAction'):p.job?'<p class="dxMiniNote">✓ Side mission complete · capture to collect '+job.reward+'.</p>':'')+
+      (availableJob?button('cashJob','<b>'+job.name+'</b><span>'+job.text+' Earn '+job.reward+' on capture.</span>','dxSideAction'):p.job?'<p class="dxMiniNote">'+(b.jobDone?'✓ Side mission complete · capture to collect '+job.reward+'.':'Side mission expired after roll 1.')+'</p>':'')+
       '<div class="dxRollAction">'+primary('nextRoll',next+(cost.loss?' · lose '+unit(cost.loss,'troop','troops'):''))+'</div>'+
       (gains.length?'<div class="dxPerkLine">'+gains.map(k=>token(k)).join('')+'</div>':'');
   }
@@ -6971,8 +7033,12 @@ function mountDice(){
     if(pending&&pending!=='wait'){
       const card=pending;
       if(card==='job'){
-        if(s.battle.mine[i]<JOBS[s.job].need){warning='Choose a '+JOBS[s.job].need+' or higher.';render();return;}
-        write(t=>completeJob(t,[i]));return;
+        const job=JOBS[jobAt(s)];
+        if(job.perk&&sel.length===0){sel=[i];warning=job.text+' Tap the second die.';render();return;}
+        if(job.perk&&sel[0]===i){sel=[];warning=job.text;render();return;}
+        const ids=job.perk?[sel[0],i]:[i];
+        if(!jobAccepts(s,ids)){warning=job.text;render();return;}
+        write(t=>completeJob(t,ids));return;
       }
       const why=gearReason(s,card,[i]);if(why){warning=why;render();return;}
       write(t=>gear(t,card,[i]),['glass','scout'].includes(card));return;
@@ -6995,7 +7061,7 @@ function mountDice(){
       case 'menu':menu();return;
       case 'guide':guide();return;
       case 'legacy':navigate('company');return;
-      case 'new':close();start(newExpedition(crypto.getRandomValues(new Uint32Array(1))[0]));return;
+      case 'new':close();start(newExpedition(crypto.getRandomValues(new Uint32Array(1))[0],slots().length>0));return;
       case 'home':close();home=true;warning='';sel=[];pending='';render();window.scrollTo(0,0);return;
       case 'runs':runs();return;
       case 'resume':close();try{resume(k?Number(k):id);remember();home=false;warning='';render();window.scrollTo(0,0);}catch(e){warning=e.message;render();}return;
@@ -7026,8 +7092,8 @@ function mountDice(){
       case 'accept':if(dialogKey==='risk'){close();write(t=>attack(t,sel,Number(k)));}return;
       case 'use':chooseGear(k);return;
       case 'cashJob':
-        if(sel.length===1&&s.battle.mine[sel[0]]>=JOBS[s.job].need){write(t=>completeJob(t,sel));return;}
-        pending=pending==='job'?'':'job';sel=[];warning=pending?'Tap one die showing '+JOBS[s.job].need+' or higher to complete the side mission.':'';render();return;
+        if(jobAccepts(s,sel)){write(t=>completeJob(t,sel));return;}
+        pending=pending==='job'?'':'job';sel=[];warning=pending?JOBS[jobAt(s)].text:'';render();return;
       case 'nextRoll':{const c=nextRollCost(s);if(c.loss||c.last){popup('roll',c.last?'Leave this position?':'Leave enemy dice unanswered?','<p>'+unit(c.unanswered,'enemy die is','enemy dice are')+' unanswered. You will lose '+unit(c.loss,'troop','troops')+'. '+(c.last?'Your surviving troops return to camp.':'Your surviving squad rolls again.')+'</p>'+primary('roll','Confirm')+quiet('close','Keep choosing'));}else write(endRoll,true);return;}
       case 'roll':if(dialogKey==='roll'){close();write(endRoll,true);}return;
       case 'retreat':popup('retreat','Withdraw the squad?','<p>'+unit(s.battle.live,'deployed troop returns','deployed troops return')+' safely. '+(s.plan.site==='ridge'?'Leaving the ridge ends the expedition.':'This uses the day and forfeits the position and its rewards.')+'</p>'+primary('leave','Withdraw')+quiet('close','Stay here'));return;

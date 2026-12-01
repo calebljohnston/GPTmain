@@ -1,0 +1,82 @@
+# Foothold
+
+Road to Raven Ridge is a turn-based dice and card game for iPhone. Start with ten troops, take two positions, then capture Raven Ridge by day five. You get one attempt at the ridge.
+
+## Road to Raven Ridge
+
+- Choose a position for its reward. Each troop you send rolls one die and uses one packing space. A fourth troop costs two supplies. Troops at camp stay safe.
+- Tap one or two of your dice, then a red die. Higher wins. Each unanswered red die costs a troop when you roll again. Equipment lets you change the numbers before committing. An optional mission competes for those same dice.
+- Positions grant heroes, vehicles and equipment for the run. Three wins with singles or pairs unlock training. At camp, supplies buy replacements, another card for the draw pool, or a lasting ability.
+- A legendary side mission can appear on a detour after the ridge opens. Its contract costs one supply and needs two specific dice on the opening roll. Take the position to keep the legendary card. Waiting makes the ridge stronger by one defender per day. Repeat expeditions vary the starting positions and draw.
+- The game saves each action. Use the Foothold menu to copy a backup to Notes. Open Saved runs to restore a backup as a separate expedition.
+- Run `node --test tests/*.test.mjs` for rules and saves, and `node tests/dice-balance.mjs` for matched campaigns. Serve the project root on a disposable origin and open `tests/dice-browser.html` to play through the phone interface.
+
+### Overnight playtest record
+
+The first pass removed forced re-roll taps after a cleared wave. On 1,000 matched first-expedition seeds, the three-troop policy went from 708 manual rolls with no enemy dice and no pending side mission to 27. The remaining rolls allow banking protection. The opening tutorial hand stays consistent on a first expedition. Repeat expeditions sampled all 16 opening route pairs and all ten starting equipment combinations.
+
+Run `node tests/dice-replay-audit.mjs 2000` to compare going straight to the ridge with chasing a legendary side mission. Across 2,000 repeat expeditions the hunter earned a legendary in 222 and both in 25. Of the 385 seeds where the hunter took a detour, only the direct route won on 23 and only the detour won on 53. Both won on 298 and both lost on 11. These are scripted play styles. Four campaigns also ran through real browser controls at phone widths, plus an additional legendary mission and a mid-battle save and reload.
+
+## Earlier campaigns · Company Run
+
+From Earlier campaigns on the title screen, open a saved company or choose Iron Vale campaigns.
+
+- Aim for Raven Ridge, four crossings from the start. Break the enemy to mark the next one for a critical, or block the convoy’s required amount before it leaves and recruit its survivors. The enemy attacks after the second card if it survives. Casually blocking after the convoy departs can still protect troops and store counter power.
+- Tap the played first card to change it until an attack or crossing resolves. If one card remains after a crossing, it comes into the next opening hand alongside a drafted card. Every fourth crossing gives run-long training in strike damage or block according to how you crossed.
+- At the field requisition, read the next contact, then choose a card or replacement troops. A drafted card enters your next opening hand. At zero troops the run ends. Three or six cleared sectors unlock alternative starting companies.
+- **Start a new company** creates a separate slot. **Saved companies** reopens previous slots. **Deck → Copy Save** copies the current company and its unlocked record to Notes. The title screen's **Paste Save** opens a backup in its own slot. If the browser cannot write the clipboard, manually copy the selected text. Iron Vale saves use their original menu and format.
+- To reproduce the balance check, run `node tests/crossing-balance.mjs` for matched opening choices and `node tests/company-balance.mjs` for play policies. Run `node --test tests/*.test.mjs` for rules and journal checks. On a disposable test origin serving the project root, open `tests/company-browser.html` for full runs, phone sizes, return to Iron Vale and save continuity.
+- Company rules, catalog and tuning are in `dist/js/company.mjs`. Convoy and milestone tuning are in `companyroute.mjs`. The journal and Notes format are in `companysave.mjs`, and the phone interface is in `companyui.mjs`. Campaign slots use separate namespaces. No server state or real-time clock is required.
+
+
+### Roads to the ridge
+
+After the first clear of each leg, choose a relay station or field hospital. Both routes rejoin at the third crossing. Securing the relay grants one free mark. Securing the hospital grants one call for up to four replacements. Use the call before the first card of any round at either of the next two crossings. The camp forecast, choice, spent support and reversible hand share the company journal.
+
+### Learning a hand
+
+The combat screen shows remaining enemy damage, forecast troop losses, and the first or final card choice. Setup cards name a stronger follow-up from the current hand when one exists. On the final play, each option names its result. **Explain hand** expands individual calculations, applied bonuses and definitions. Between sectors, **Explain choices** describes the actual offers. Resources and crew details remain available in the deck view.
+
+**Practice one round** uses the live card rules on an independent, unsaved company. Play Forward Observer and compare the two finishes. Rifle Section earns a breakthrough with 16 troops and carries Shield Detail. Shield Detail escorts the convoy with 19 troops and carries Rifle Section. Exit at any point to return to the menu or the same live hand. The practice can also be started from in-game help.
+
+The presentation helpers are in `dist/js/companyhand.mjs`. The clarity regression tests compare the final-play text to actual casualty outcomes and check that explaining a hand does not change it.
+
+### Command staff and special ammo
+
+After the first clear, two named leaders compete with calling in replacement troops. Hiring adds a passive and puts that officer's signature card in the next opening hand. Up to two leaders can serve together. Signature cards earn levels at three and six plays. The next equipment issue lets you kit out a leader. **Crew & deck** shows each officer, personal gear and promotion progress. Between sectors, use it to move previously issued items. A new sidearm, satchel, optic or radio changes only the wearer's signature.
+
+Vehicles and the Lantern Carbine work empty. Loaded cards spend the displayed ammo automatically. The company receives one round per sector and carries up to three. The Munitions Runner can refill it during a hand. Staff, promotions, equipment and ammo belong to this company's save. Pre-update hands and requisitions resume with their original contents.
+
+The officer catalog and equipment rules are in `dist/js/companycrew.mjs`. Run `node tests/staff-balance.mjs` for a 48-seed comparison of twelve single-officer loadouts. The normal-run audit is `node tests/company-balance.mjs`.
+
+## Run locally
+
+Serve the static directory with `python3 -m http.server 8090 --directory dist` and open the local server in a browser. There is no build step, account or backend dependency.
+
+## Publishing
+
+Run `python3 package_source.py` and `python3 build_web.py`. The web-release directory contains the two stable Home Screen entries, game.html, the source archive and all local assets. Publish those paths to the existing foothold-iron-vale-v1 branch. The entry resolves the branch on launch and keeps the game on its original save origin. Earlier commit-pinned icons can be replaced once with the branch play.html link. Each campaign has an independent autosave on the same origin. The main menu offers New campaign and Saved campaigns. Campaign 1 reads the previous journal in place. Notes backups can open as separate campaigns through Settings → Paste Save.
+
+## Source
+
+- `dist/js/plays.mjs` composes legal card sequences, previews their consequences and commits them using the same underlying orders.
+- `dist/js/front.mjs` and `frontview.mjs` implement the command-hand rules, intentions, combos and phone hand.
+- `dist/js/content.mjs` defines tuning, authored layouts, enemy roles and equipment.
+- `dist/js/engine.mjs` resolves movement, combat, objectives, casualties and territory.
+- `dist/js/expedition.mjs` handles runs, persistent headquarters and announced columns.
+- `dist/js/cards.mjs` handles reserves, card legality, draws, discards, combo effects and redraws.
+- `dist/js/storage.mjs` validates, checksums, migrates and journals local saves.
+- `dist/js/board.mjs` draws terrain, miniatures, targeting and action playback.
+- `dist/js/views.mjs`, `app.mjs` and `style.css` implement the Iron Vale title screen, campaign, hand and mobile controls. All game artwork and fonts are local to the distribution.
+
+## Verification
+
+Run `node --test tests/*.test.mjs` for rules and storage regressions. Run `node tests/deck-balance.mjs` for the 72-run depot comparison, or `node tests/route-audit.mjs` for the 144-run audit across both routes. Earlier policy scripts exercise the underlying tactical rules independently of the deck.
+
+Run `node tests/play-audit.mjs` for 144 current campaigns and `node tests/upgrade-audit.mjs` for 144 matched paid/free continuations.
+
+Run `node tests/hand-balance.mjs` for the 144-run command-hand audit and `node tests/draft-audit.mjs` to replay each offered doctrine from matched post-crossing saves. Open `/tests/command-browser.html` on a disposable local origin to exercise Iron Vale, Notes backups and five viewports.
+
+For the legacy browser suite, serve the project root with `python3 -m http.server 8091` and open `/tests/browser.html` on a disposable local origin. The suite drives the controls through victory, an escalating front, a full run loss and a restart. It also checks five viewport sizes, card preview and cancellation, undo, interruption and reload. It temporarily isolates the Foothold saves on that origin and restores them at the end.
+
+Export and import are available through Settings. The browser-local deck edition imports the existing Iron Vale journal at its original origin. The previous edition retains its own save. Storage failures prompt an export or recovery. The practical limits of testing and the balance model are in DESIGN.md and the in-game Field notes.

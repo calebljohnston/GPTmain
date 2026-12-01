@@ -2261,3 +2261,6 @@ body.onDice { background:#1c2b25; color:#f1eddc; }
 .dxSides h2 {display:flex;align-items:center;gap:7px;}
 .dxSides .dxArt,.dxEnemyPawn {width:32px;height:31px;display:inline-block;flex:none;}
 .dxEnemyPawn {background:url(art/miniatures.webp) 50% 100% / 300% 400% no-repeat;}
+
+.dxFind {display:grid;gap:4px;margin:0 11px 12px;padding:9px 10px;text-align:left;border:1px solid #aa8956;border-radius:4px;background:#463b29;color:#f6e9ca;}
+.dxFind b {font-size:14px;color:#ffe5a6;}.dxFind span,.dxFind em {font:13px/1.35 system-ui;}
