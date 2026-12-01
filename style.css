@@ -1924,3 +1924,15 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
 @media(max-height:640px){.frontHint{font-size:11px;min-height:24px}.frontHand{min-height:102px;gap:2px}.frontCard{min-height:51px!important}.frontCard b{font-size:16px}.frontCrew{padding-block:0}}
 @media(orientation:landscape) and (max-height:550px){.frontGoal,.frontThreat{grid-column:2}.frontArena .arenaBoard{grid-column:1;grid-row:1/5}.frontArena .arenaDeck{min-height:0}.frontHand{min-height:88px}.frontCard{min-height:44px!important}}
 .frontHint{display:block;align-content:center}.frontHint small{display:block;color:#f0c87d;font:650 10px/1.2 var(--mono)}
+.doctrinePick{border-left:4px solid #dfbd78}.doctrinePick em{display:block;margin-top:.25rem;color:#e4c791;font:600 .78rem/1.25 var(--mono)}
+.frontThreat.armedSalvo{background:#523b2b;color:#fff0d5}.frontThreat.armedSalvo span{color:#fff0bf;white-space:normal;text-align:right;line-height:1.2}
+.frontCrew em{font-style:normal;color:#ffcc9a}.frontHint small{overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:550px){
+  .frontArena{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+  .frontArena .arenaTop{padding-block:0}
+  .frontArena .frontGoal{padding-block:0;font-size:14px;line-height:1.15}
+  .frontArena .frontThreat{line-height:1.2}
+  .frontArena .frontCard{padding:2px 22px 3px 6px}
+  .frontArena .frontCard span{font-size:11px;line-height:1.13}
+  .frontArena .frontArt svg{width:20px;height:20px}
+}
