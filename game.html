@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="roads-to-the-ridge" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="ridge-dice-expedition" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad, roll its dice, and capture Raven Ridge in five days."><title>Foothold · Road to Raven Ridge</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -2114,6 +2114,154 @@ body.onCompany{background:#182520;color:#f5f0df}
  .ccSub .ccCampHelp, .ccMain:has(.roadChoices) .crossCause, .crossReport:has(.roadEarned) .crossCause { display: none; }
  .ccReport .roadEarned { margin: 3px 0; }
 }
+
+/* Dice expedition */
+body.onDice { background:#1c2b25; color:#f1eddc; }
+.dxRoot { min-height:100svh; background:radial-gradient(ellipse at top,#34463a 0,transparent 70%),#192720; }
+.dxRoot,.dxDialog { --paper:#f0e8d2; --brass:#f0c779; --muted:#bdcabc; --rule:#516454; font:16px/1.4 system-ui,-apple-system,sans-serif; }
+.dxRoot *, .dxDialog * { box-sizing:border-box; }
+.dxShell { max-width:820px; margin:auto; padding:0 clamp(12px,3vw,27px) max(26px,env(safe-area-inset-bottom)); }
+.dxRoot h1,.dxRoot h2,.dxRoot h3,.dxDialog h2,.dxDialog h3 { font-family:var(--head); letter-spacing:.005em; color:#f7efdb; text-transform:none; margin:0; }
+.dxRoot h1 { font-size:clamp(36px,7vw,56px); line-height:1.02; }
+.dxRoot h2,.dxDialog h2 { font-size:clamp(23px,4vw,29px); line-height:1.12; }
+.dxRoot h3,.dxDialog h3 { font-size:23px; }
+.dxRoot p,.dxDialog p { margin:8px 0; }
+.dxRoot button,.dxDialog button { font-family:inherit; cursor:pointer; min-height:44px; }
+.dxRoot button:disabled,.dxDialog button:disabled { cursor:default; opacity:.61; }
+.dxRoot button:focus-visible,.dxDialog button:focus-visible { outline:3px solid #fabf55;outline-offset:3px; }
+.dxRoot main { max-width:none; width:100%; padding:0; margin:0; }
+.dxHeader,.dxHeader>div,.dxSection,.dxSides,.dxBattleTitle,.dxDialogTop,.dxHomeLinks { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dxHeader { padding:9px 0; border-bottom:1px solid #74806b; }
+.dxRoot .dxBrand { display:inline-flex;align-items:center;gap:8px; padding:0; border:none; color:#f1d794; background:none; font:700 25px var(--head); letter-spacing:.065em; }
+.dxHdrMode { color:#c6d0bc; padding-left:12px; border-left:1px solid #71806c;font:600 13px var(--mono); }
+.dxQuiet,.dxOutline,.dxText { background:transparent; border:1px solid var(--rule); border-radius:5px; color:#f5ead3; padding:7px 12px; }
+.dxQuiet:hover,.dxOutline:hover,.dxText:hover { background:#354b3c; }
+.dxText { border:none; text-decoration:underline; padding:3px 6px; }
+.dxRoot .dxPrimary,.dxDialog .dxPrimary { background:#edc374; color:#26352a; font:700 18px/1.2 system-ui; border:1px solid #f7d394; width:100%; min-height:49px; border-radius:5px; padding:12px; text-align:center; display:block; }
+.dxRoot .dxPrimary:active,.dxDialog .dxPrimary:active { background:#ffd795; }
+.dxHome { margin-top:clamp(12px,3vw,26px)!important; overflow:hidden; border:1px solid #748370; border-radius:9px; background:#273a2e; }
+.dxHomePhoto,.dxReportHero { background-position:center; background-size:cover; position:relative; isolation:isolate; display:flex; align-items:flex-end; }
+.dxHomePhoto { background-image:url(art/dawn.webp); min-height:clamp(185px,32vh,390px); background-position:center 44%; }
+.dxHomePhoto::before,.dxReportHero::before,.dxSitePhoto::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#14271ff5,#243b2b22 83%); }
+.dxHomeTitle { padding:clamp(16px,4vw,34px); }
+.dxHomeTitle>span,.dxReportHero span { font:700 13px/1.3 var(--mono); color:#f3d09a; letter-spacing:.09em; }
+.dxHomeTitle h1 { font-size:clamp(52px,10vw,92px); line-height:.9; margin-top:6px; }
+.dxHomeBody { padding:clamp(15px,3.8vw,29px); }
+.dxHomeBody>p:first-child { font-size:clamp(19px,3vw,24px); margin:0; line-height:1.3; }
+.dxHomeDice {display:flex; align-items:center; gap:10px; margin:18px 0 8px; }
+.dxHomeDice .dxDie {width:38px; height:38px; padding:6px; border-radius:7px;}
+.dxHomeDice i { font:italic 16px Georgia,serif;color:#ccd6c7; }
+.dxHomeBody .dxExample { color:var(--muted); margin:6px 0 17px; }
+.dxHomeLinks { justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.dxHomeLinks .dxQuiet {border:none; padding:4px 10px; font-size:14px;}
+.dxLedger { display:flex; align-items:center; gap:clamp(15px,5vw,50px); padding:12px 0; border-bottom:1px solid var(--rule); }
+.dxLedger>span {display:grid;}
+.dxLedger small,.dxCardBody small,.dxJob small,.dxBattleTitle small {font:650 12px/1.25 var(--mono);letter-spacing:.04em;}
+.dxLedger small,.dxBattleTitle small {color:var(--muted);}
+.dxLedger b {font:700 29px/1.05 var(--head);color:#f0cf8e;}
+.dxLedger em {font:normal 16px var(--head);color:var(--muted);}
+.dxLedger .dxOutline {margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;}
+.dxHeading {margin:18px 0 14px;}
+.dxHeading p,.dxSub {color:#d0dbca;}
+.dxHeading>.dxQuiet {border:0;padding:1px 0; min-height:44px; color:var(--muted);}
+.dxMissionCards {display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.dxRoot .dxSiteCard {display:flex;flex-direction:column; padding:0; text-align:left; background:var(--paper); color:#28392d; overflow:hidden; border:1px solid #bcb292; border-radius:7px;}
+.dxSitePhoto {align-self:stretch; display:flex; align-items:flex-end; position:relative; isolation:isolate; background-size:cover; background-position:center; min-height:clamp(85px,15vw,165px); padding:10px 13px; }
+.dxSitePhoto b {font:700 clamp(27px,5vw,39px)/1 var(--head); color:#fff2d0; }
+.dxSiteInfo,.dxPrize {display:flex;align-items:center; gap:8px;padding:10px 13px;}
+.dxSiteInfo {justify-content:space-between; flex-wrap:wrap; border-bottom:1px dashed #a3a78c;}
+.dxSiteInfo span,.dxPrize em {font:normal 14px/1.32 system-ui;}
+.dxPrize {flex:1;background:#e1dcc6;align-self:stretch;}
+.dxPrize>span:last-child {display:grid;}
+.dxPrize b {font:700 17px/1.16 system-ui;}
+.dxArt {width:46px;height:43px;display:block;flex:none;}
+.dxActor {background-image:url(art/miniatures.webp);background-size:300% 400%;background-repeat:no-repeat;}
+.dxItem {background-image:url(art/kit.webp);background-size:300% 200%;background-repeat:no-repeat;}
+.dxIcon {display:grid;place-items:center;color:#485d48;}
+.dxIcon svg {width:34px;height:34px;}
+.dxSection {margin:16px 0 8px;}
+.dxSection>b,.dxSides>b {font:600 14px/1.2 system-ui;color:#dace9e;}
+.dxSizes {display:flex;gap:6px;}
+.dxSizes button,.dxGear,.dxSideAction {background:#324737; border:1px solid #70806a;color:#eae9d5;border-radius:5px;}
+.dxSizes button {flex:1;display:grid;gap:2px;text-align:center;padding:8px;}
+.dxSizes small,.dxGear small {font:normal 13px/1.25 system-ui;}
+.dxSizes .chosen,.dxGear.chosen {border-color:#f0c87e;background:#46593c;outline:1px solid #e6bb72;}
+.dxLoadGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.kitGrid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.dxLoadCard,.dxRewardCard,.dxListCard {position:relative; display:flex; align-items:center; gap:8px; min-width:0; text-align:left; padding:10px; background:#dddcc7; color:#28372d; border-radius:5px;border:2px solid transparent;}
+.dxLoadCard.equipped {border-color:#efc478; background:#f5ead0;box-shadow:inset 0 0 0 1px #84663b;}
+.dxCardBody {display:grid;gap:2px;min-width:0;}
+.dxCardBody small,.dxJob small {color:#5e674e;}
+.dxCardBody b {font:700 22px/1.05 var(--head);}
+.dxCardBody>span {font:normal 14px/1.28 system-ui;}
+.dxCheck {position:absolute;top:4px;right:5px;font:700 13px/1 system-ui;color:#426242;}
+.dxJob {display:flex; align-items:center; gap:10px; width:100%; margin:14px 0; text-align:left; border:1px dashed #b3ab80; background:#344335; color:#eae9d4;border-radius:5px;padding:9px 12px;}
+.dxJob>span:last-child,.dxSideAction span {display:grid;gap:2px;}
+.dxJob small {color:#e6c789;}
+.dxJob>span>span {font-size:14px;}
+.dxJobCheck {flex:none;display:grid;place-items:center;border:1px solid #bbb88e;border-radius:4px;width:26px;height:26px;}
+.dxJob.equipped {border-style:solid;background:#40543b;}.dxJob.equipped .dxJobCheck {color:#24382a;background:#eac479;}
+.dxLaunch {position:sticky;bottom:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#203127 22%);z-index:1;}
+.dxBattleTitle {margin:12px 0 10px;}
+.dxBattleTitle h1 {font-size:clamp(32px,6vw,45px);}
+.dxBattleTitle .dxQuiet {border:none;text-decoration:underline;color:#c7d2c1;font-size:14px;}
+.dxTable {border:1px solid #89927c;border-radius:8px;overflow:hidden;box-shadow:0 4px 12px #12201870;}
+.dxOpp,.dxOwn {padding:11px 15px;background:linear-gradient(100deg,#4e3b32,#342e28);}
+.dxOwn {background:linear-gradient(100deg,#3c5742,#2a3e32);border-top:1px dashed #8b9378;}
+.dxSides h2 {font-size:24px;}.dxOpp .dxSides>b {color:#ebcbb4;}
+.dxDiceRow {display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;align-items:flex-start;min-height:50px;}
+.dxDieBtn {display:inline-grid;justify-items:center;align-content:start;gap:3px;padding:2px;min-width:50px;min-height:50px;background:transparent;border:0;color:#f2d5a0;position:relative;}
+.dxDie {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;width:46px;height:46px;padding:7px;border-radius:9px;background:linear-gradient(140deg,#fff8df,#e9d7ac);border:1px solid #c9ba97;box-shadow:inset 0 -3px #b8a882,0 2px 3px #16231c8c; color:#26392e;}
+.dxDie i{display:block;}.dxDie .pip {background:currentColor;border-radius:100%;}
+.dxDie.dxRed {background:linear-gradient(155deg,#bc6553,#934438);color:#ffeece;border-color:#c98670;box-shadow:inset 0 -3px #713e32,0 2px 3px #2228;}
+.dxDieBtn.picked .dxDie {outline:3px solid #f5c96f;outline-offset:2px;transform:translateY(-2px);}
+.dxDieBtn small {font:700 12px/1 system-ui;}.dxDieBtn .good {color:#c7e9b6;}.dxDieBtn .bad {color:#ffbea7;}
+.dxDieSlot {display:grid;place-items:center;margin:2px;width:46px;height:46px;color:#b4bca8;border:1px dashed #6b7b67;border-radius:9px;}
+@keyframes dxTumble {0%{transform:rotate(-18deg) scale(.77)}55%{transform:rotate(8deg) scale(1.05)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){.dxDieBtn.rolled .dxDie {animation:dxTumble .24s ease-out;}}
+.dxRoot .dxHint {font-size:15px;line-height:1.3;padding:8px 10px;background:#3b4c3a;border-left:3px solid #deb673;border-radius:2px;}
+.dxLast {font:500 14px/1.3 system-ui;color:#dce7cd;padding:2px 0;}
+.dxGearRow {display:flex;gap:6px;flex-wrap:wrap;}
+.dxGear {display:flex;align-items:center;padding:5px 8px;gap:4px;text-align:left;background:#e9e0c7;color:#233a2f;border-color:#b9b292;}
+.dxGear .dxArt {width:28px;height:27px;}.dxGear svg {width:24px;height:24px;}.dxGear>span:last-child {display:grid;}
+.dxGear b {font-size:14px;}.dxGear:disabled {background:#91a08c;}
+.dxSideAction {display:grid;width:100%;text-align:left;padding:8px 11px;margin-top:10px;border-style:dashed;}.dxSideAction span,.dxMiniNote {font-size:14px;}
+.dxRollAction {margin:13px 0;}
+.dxPerkLine {display:flex;flex-wrap:wrap;gap:5px;}.dxToken {display:inline-flex;gap:5px;align-items:center;padding:3px 7px;background:#324535;border-radius:3px;color:#dce3cb;font-size:13px;}
+.dxToken .dxArt,.dxToken svg {width:20px;height:20px;color:#c5cdad;}
+.dxReportHero {min-height:135px;margin:16px 0 0;border-radius:6px;overflow:hidden;padding:14px;}
+.dxReport,.dxCampNote {padding:12px 0;border-bottom:1px solid var(--rule);}
+.dxReport p:first-child {margin:0 0 5px;}.dxReport strong {color:#f0cc89;}
+.dxEarn {display:grid;gap:6px;margin-top:9px;}.dxRewardCard {background:#d6e0c6;}
+.dxShop {display:grid;gap:7px;margin:8px 0 13px;}
+.dxShopCard,.dxSaveRow {border:1px solid #aba991;display:flex;align-items:center;gap:10px;text-align:left;background:#e9e3cb;color:#2b3a2d;border-radius:5px;padding:9px;}
+.dxShopCard>span:nth-child(2),.dxShopCard>strong,.dxSaveRow {display:grid;}.dxShopCard em {font:normal 14px/1.3 system-ui;}
+.dxShopCard>strong {margin-left:auto;font:700 25px/1 var(--head);text-align:center;}.dxShopCard strong small {font:normal 12px system-ui;}
+.dxDialog {width:min(520px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid #84947b;border-radius:8px;background:#293c30;color:#eee9d7;padding:16px;}
+.dxDialog::backdrop {background:#101912bd;}.dxDialogTop {border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:10px;}
+.dxDialog ol,.dxDialog ul {padding-left:22px;}.dxDialog li {margin:8px 0;}.dxDialog h3 {margin:14px 0 7px;}
+.dxDialog .dxQuiet {margin:4px 6px 4px 0;}
+.dxDialog .dxLoadCard,.dxDialog .dxSaveRow,.dxDialog .dxListCard {width:100%;margin:5px 0;}
+.dxDialog details {border-block-start:1px solid var(--rule);margin-top:10px;}
+.dxDialog summary {cursor:pointer;min-height:44px;padding:10px 0;}
+.dxDialog textarea {background:#15271f;color:#ede8dc;width:100%;height:140px;font:16px/1.3 var(--mono);}
+.dxWarn {background:#594b30;color:#ffebba;padding:8px;}
+@media(max-width:600px) {
+ .dxMissionCards {grid-template-columns:1fr;}
+ .dxSitePhoto {min-height:77px;}.dxSiteInfo,.dxPrize {padding:7px 10px;}
+ .dxPrize .dxArt {height:34px;width:37px;}.dxPrize {min-height:46px;}
+ .dxLoadCard {display:grid;gap:4px;align-content:start;padding:8px;}
+ .dxLoadCard .dxArt {height:31px;width:35px;}
+ .dxCardBody b {font-size:20px;}.dxCardBody>span {font-size:14px;}
+ .dxLoadGrid.kitGrid:has(>button:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .dxHeader .dxQuiet {font-size:14px;}.dxHdrMode {font-size:12px;padding-left:6px;}
+ .dxHeading {margin:12px 0;}.dxHomePhoto {min-height:190px;}
+ .dxLedger {gap:14px;padding:8px 0;}
+}
+@media(max-width:360px){.dxHdrMode{display:none;}.dxDieBtn {min-width:45px;}.dxDie,.dxDieSlot{width:41px;height:41px;}.dxDiceRow {gap:4px;}.dxLedger {gap:11px;}.dxLedger .dxOutline {padding:5px;}.kitGrid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+.dxSides h2 {display:flex;align-items:center;gap:7px;}
+.dxSides .dxArt,.dxEnemyPawn {width:32px;height:31px;display:inline-block;flex:none;}
+.dxEnemyPawn {background:url(art/miniatures.webp) 50% 100% / 300% 400% no-repeat;}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -6002,7 +6150,7 @@ function mountCompany(){
       '<div class="ccRecord">'+label('SERVICE RECORD')+'<b>'+best()+' '+(best()===1?'sector':'sectors')+' cleared</b></div>'+
       '<div class="ccHomeActions">'+btn(live?'resume':'new',live?'Continue '+slotName(recent.id):'Start a new company','ccPrimary titleLaunch')+
       btn('practice','Practice one round')+(live?btn('new','Start a new company'):'')+btn('saves','Saved companies'+(slots.length?' · '+slots.length:''))+
-      '</div><div class="ccHomeFoot">'+btn('legacy','Iron Vale campaigns')+btn('paste','Paste Save')+'</div></main></div>';
+      '</div><div class="ccHomeFoot">'+btn('dice','Dice campaign')+btn('legacy','Iron Vale campaigns')+btn('paste','Paste Save')+'</div></main></div>';
   }
   function ribbon(state){
     const wallet=state.phase==='draft'?'<span class="ccWallet">'+state.scrip+' credits</span>':'';
@@ -6247,6 +6395,7 @@ function mountCompany(){
     }
     if(k==='practice')return startPractice();if(k==='exitPractice')return exitPractice();
     if(k==='menu'){close();practice=null;page='title';refreshList();render();return;}
+    if(k==='dice'){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;return;}
     if(k==='legacy'){const u=new URL(location.href);u.searchParams.set('mode','iron-vale');location.href=u.href;return;}
     if(k==='guide')return guide();if(k==='deck')return deck();if(k==='saves')return list();if(k==='new')return startChoice();
     if(k==='copy')return copySave();if(k==='paste')return pasteSave();
@@ -6287,6 +6436,615 @@ function mountCompany(){
 
 return {mountCompany};
 })();
+const module_dicecontent = (()=>{
+const card = (name, kind, art, text) => ({name,kind,art,text});
+const SQUADS = {
+  rifle: card('Rifle squad','Troops','soldier-rifle','Once each roll, raise one die by 1.'),
+  scout: card('Scouts','Troops','soldier-scout','Once each roll, reroll one of your dice.'),
+  engineer: card('Engineers','Troops','soldier-sapper','Add 1 whenever you attack with two dice.'),
+  medic: card('Field medics','Troops','soldier-medic','Prevent your first troop loss each battle.'),
+  driver: card('Motor crew','Troops','truck','Start every battle with one extra die.'),
+  veteran: card('Veterans','Troops','soldier-rifle','A single die wins ties when it shows 4 or more.')
+};
+const KIT = {
+  glass: card('Binoculars','Gear','item-lens','Reroll one of your dice.'),
+  riflekit: card('Service rifle','Weapon','rifle','Raise one of your dice by 2, up to 6.'),
+  regroup: card('Regroup','Tactic','item-map','Reroll all your unused dice.'),
+  jeep: card('Scout jeep','Vehicle','truck','Roll one extra die this round.'),
+  turn: card('Change of plan','Tactic','route','Flip a die to its opposite face. A 1 becomes a 6.'),
+  splint: card('Medical bag','Gear','medical','Prevent the next troop loss this battle.'),
+  courier: card('Dispatch rider','Vehicle','truck','Bring back one die you already used this roll.'),
+  restock: card('Spare kit','Gear','crate','Use a different spent equipment card again.'),
+  signal: card('Field radio','Gear','radio','Set one of your dice to 5.'),
+  wait: card('Diversion','Tactic','flag','Set aside one enemy die for this roll. That enemy stays at the position.')
+};
+const PERKS = {
+  vale: card('Sgt. June Vale','Hero','soldier-scout','Every friendly reroll gets +1, up to 6.'),
+  truck: card('Supply truck','Vehicle','truck','Carry one extra equipment card into each battle.'),
+  ward: card('Lt. Nell Ward','Hero','soldier-medic','Prevent the first troop loss in every battle.'),
+  heavy: card('Match rifle','Weapon','rifle','Single dice win ties, even against a 6.'),
+  team: card('Teamwork','Tactic','squad','Your first two-dice win each roll returns the lower die.'),
+  steady: card('Steady hands','Tactic','target','Your first single-die win each roll raises your lowest unused die by 1.'),
+  motor: card('Armored car','Vehicle','truck','Roll one extra die at the start of each battle.'),
+  bell: card('Cpl. Tom Bell','Hero','soldier-rifle','Once each roll, a winning single 6 can be used again.'),
+  payday: card('Supply convoy','Vehicle','crate','Earn 2 extra supplies each time you take a position.'),
+  fitter: card('Field workshop','Gear','settings','When your squad or equipment raises or sets a die, add 1 more, up to 6.')
+};
+const SITES = {
+  hill:{name:'Hill 24',art:'ridge',enemies:3,rounds:3,perk:'vale',pay:2},
+  depot:{name:'Rail depot',art:'depot',enemies:4,rounds:3,perk:'truck',pay:3,red:3},
+  ford:{name:'Alder Ford',art:'crossing',enemies:3,rounds:3,perk:'ward',pay:2},
+  yard:{name:'Motor yard',art:'depot',enemies:4,rounds:3,perk:'motor',pay:3,red:3},
+  post:{name:'Lookout post',art:'ridge',enemies:4,rounds:3,perk:'heavy',pay:3},
+  station:{name:'Bellamy Station',art:'camp',enemies:4,rounds:3,perk:'bell',pay:3},
+  relay:{name:'Mill relay',art:'battery',enemies:3,rounds:3,perk:'fitter',pay:2},
+  road:{name:'East Road',art:'crossing',enemies:3,rounds:3,perk:'payday',pay:2},
+  ridge:{name:'Raven Ridge',art:'battery',enemies:6,rounds:3,red:3,perk:null,pay:0}
+};
+const JOBS = {
+  crate:{name:'Collect the supply drop',art:'crate',need:4,text:'Set aside one die of 4 or higher.',reward:'4 supplies'},
+  rescue:{name:'Bring back the stragglers',art:'medical',need:5,text:'Set aside one die of 5 or higher.',reward:'3 troops'},
+  radio:{name:'Repair the relay',art:'radio',need:6,text:'Set aside a 6.',reward:'a permanent company card'}
+};
+const CARDS = {...SQUADS,...KIT,...PERKS};
+
+const REUSABLE = ['glass','riflekit','turn'];
+
+return {SQUADS, KIT, PERKS, SITES, JOBS, CARDS, REUSABLE};
+})();
+const module_dicegame = (()=>{
+const { SQUADS, KIT, PERKS, SITES, JOBS, REUSABLE } = module_dicecontent;
+
+const LIMIT = 5;
+const starterTroops=['rifle','scout','engineer'];
+const starterKit=['glass','riflekit','regroup','jeep','turn'];
+const salePerks=['ward','heavy','motor','bell','payday','fitter','truck','vale'];
+function requireRule(ok,reason){if(!ok)throw Error(reason);}
+function random(s,n){
+  s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;
+  return Math.floor(s.rng/4294967296*n);
+}
+function shuffle(s,items){
+  const arr=[...items];
+  for(let i=arr.length-1;i>0;i--){const j=random(s,i+1);[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function draw(s,kind,count){
+  const deck=s.decks[kind],bag=s.bags[kind],hand=[];
+  while(hand.length<count&&hand.length<deck.length){
+    if(!bag.length)bag.push(...shuffle(s,deck.filter(k=>!hand.includes(k))));
+    const id=bag.shift();
+    if(!hand.includes(id))hand.push(id);
+  }
+  return hand;
+}
+function dailyOffers(s){
+  const free=Object.keys(SITES).filter(id=>id!=='ridge'&&!s.taken.includes(id));
+  const sites=shuffle(s,free);
+  s.sites=s.day===1?['hill','depot']:s.taken.length>=2?['ridge',sites[0]]:sites.slice(0,2);
+  s.hand={squads:draw(s,'squads',2),kit:draw(s,'kit',s.perks.includes('truck')?4:3)};
+  s.job=Object.keys(JOBS)[random(s,3)];
+  s.phase='orders';s.plan=null;s.battle=null;s.report=null;
+}
+function newExpedition(seed){
+  const s={version:1,seed:seed>>>0,rng:seed>>>0,day:1,troops:10,supplies:2,
+    decks:{squads:[...starterTroops],kit:[...starterKit]},bags:{squads:[],kit:[]},
+    taken:[],perks:[],wins:{single:0,pair:0},losses:0,history:[],ending:''};
+  dailyOffers(s);
+  // The first draw always contains one reroll and one direct way to change a die.
+  s.hand.squads=['rifle','scout'];s.hand.kit=['glass','riflekit','jeep'];
+  for(const key of ['squads','kit'])s.bags[key]=shuffle(s,s.decks[key].filter(k=>!s.hand[key].includes(k)));
+  s.job='crate';return s;
+}
+function kitSlots(s,n){return 5+(s.perks.includes('truck')?1:0)-n;}
+function transport(n){return n===4?2:0;}
+function pickSite(s,id){
+  requireRule(s.phase==='orders'&&s.sites.includes(id),'Choose an available position.');
+  const n=Math.min(3,s.troops);
+  s.phase='pack';s.plan={site:id,n,squad:s.hand.squads[0],kit:s.hand.kit.slice(0,kitSlots(s,n)),job:false};
+}
+function pack(s,key,id){
+  requireRule(s.phase==='pack','Finish the current battle first.');
+  const p=s.plan;
+  if(key==='back'){s.phase='orders';s.plan=null;return;}
+  if(key==='troops'){
+    requireRule(Number.isInteger(id)&&id>=Math.min(2,s.troops)&&id<=Math.min(4,s.troops),'Choose an available squad size.');
+    requireRule(s.supplies>=transport(id)+Number(p.job),'A fourth troop needs 2 supplies for transport.');
+    p.n=id;p.kit=p.kit.slice(0,kitSlots(s,id));return;
+  }
+  if(key==='squad'){requireRule(s.hand.squads.includes(id),'Choose troops from your hand.');p.squad=id;return;}
+  if(key==='job'){requireRule(p.job||s.supplies>=1+transport(p.n),'A side mission costs 1 supply.');p.job=!p.job;return;}
+  requireRule(key==='kit'&&s.hand.kit.includes(id),'Choose equipment from your hand.');
+  if(p.kit.includes(id))p.kit=p.kit.filter(x=>x!==id);
+  else{requireRule(p.kit.length<kitSlots(s,p.n),'Remove an equipped card to make room.');p.kit.push(id);}
+}
+function die(s){return 1+random(s,6);}
+function roll(s){
+  const b=s.battle;b.round++;b.roundUses={};b.usedKit=b.usedKit.filter(k=>!REUSABLE.includes(k));b.mine=[];b.used=[];b.enemy=[];
+  const bonus=b.round===1?Number(s.perks.includes('motor'))+Number(s.plan.squad==='driver'):0;
+  for(let i=0;i<b.live+bonus;i++)b.mine.push(die(s));
+  for(let i=0;i<Math.min(b.left,SITES[s.plan.site].red||2);i++)b.enemy.push(s.plan.site==='ridge'?2+random(s,5):die(s));
+}
+function deploy(s){
+  requireRule(s.phase==='pack','Choose a position and squad.');
+  const p=s.plan,site=SITES[p.site];
+  requireRule(p.n<=s.troops&&p.kit.length<=kitSlots(s,p.n)&&s.supplies>=transport(p.n)+Number(p.job),'Check your squad and supplies.');
+  s.supplies-=transport(p.n)+Number(p.job);
+  s.battle={live:p.n,left:site.enemies,round:0,usedKit:[],shield:Number(s.perks.includes('ward'))+Number(p.squad==='medic'),
+    jobDone:false,roundUses:{},note:'',recent:[]};
+  s.phase='battle';roll(s);
+}
+function tell(s,msg){const b=s.battle;b.note=msg;b.recent=[msg,...b.recent].slice(0,9);}
+function checkBattle(s){requireRule(s.phase==='battle','The battle has ended.');return s.battle;}
+function ownDice(b,ids){return Array.isArray(ids)&&ids.length>0&&ids.length<=2&&new Set(ids).size===ids.length&&ids.every(i=>Number.isInteger(i)&&b.mine[i]>0);}
+function enemyAt(b,i){return Number.isInteger(i)&&b.enemy[i]>0;}
+function duel(s,ids,target){
+  const b=checkBattle(s);
+  requireRule(ownDice(b,ids)&&enemyAt(b,target),'Pick one or two of your dice and one enemy die.');
+  const faces=ids.map(i=>b.mine[i]),bonus=ids.length===2&&s.plan.squad==='engineer'?1:0;
+  const total=faces.reduce((a,n)=>a+n,bonus),enemy=b.enemy[target];
+  const tie=ids.length===1&&(s.perks.includes('heavy')||s.plan.squad==='veteran'&&total>=4);
+  return {faces,total,bonus,enemy,win:total>enemy||(total===enemy&&tie),tie};
+}
+function spendDie(b,i){b.used[i]=b.mine[i];b.mine[i]=0;}
+function addPerk(s,key){if(key&&!s.perks.includes(key)){s.perks.push(key);return PERKS[key].name;}return '';}
+function hurt(s,n){
+  const b=s.battle,prevented=Math.min(b.shield,n);b.shield-=prevented;
+  const loss=Math.min(b.live,n-prevented);b.live-=loss;s.troops-=loss;s.losses+=loss;
+  return {loss,prevented};
+}
+function applyWin(s,ids,faces){
+  const b=s.battle,kind=ids.length===2?'pair':'single',earned=kind==='pair'?'team':'steady';
+  const notes=[];
+  // Newly earned training starts on the next duel.
+  if(kind==='pair'&&s.perks.includes('team')&&!b.roundUses.team){
+    const ix=faces[1]<faces[0]?1:0,i=ids[ix];b.mine[i]=faces[ix];b.used[i]=0;b.roundUses.team=true;notes.push('Teamwork returned your '+faces[ix]+'.');
+  }
+  if(kind==='single'&&s.perks.includes('steady')&&!b.roundUses.steady){
+    b.roundUses.steady=true;
+    const values=b.mine.filter(n=>n>0&&n<6);
+    if(values.length){const i=b.mine.indexOf(Math.min(...values)),old=b.mine[i];b.mine[i]++;notes.push('Steady hands raised '+old+' to '+b.mine[i]+'.');}
+  }
+  if(kind==='single'&&faces[0]===6&&s.perks.includes('bell')&&!b.roundUses.bell){
+    b.mine[ids[0]]=6;b.used[ids[0]]=0;b.roundUses.bell=true;notes.push('Bell returned your 6.');
+  }
+  s.wins[kind]++;
+  if(s.wins[kind]===2)notes.push('One more '+(kind==='pair'?'two-dice':'single-die')+' win earns '+PERKS[earned].name+'.');
+  if(s.wins[kind]===3){addPerk(s,earned);notes.push('Earned '+PERKS[earned].name+'. '+PERKS[earned].text);}
+  return notes.join(' ');
+}
+function nextPoolOffer(s){
+  const keys=[...Object.keys(SQUADS).filter(k=>!s.decks.squads.includes(k)),...Object.keys(KIT).filter(k=>!s.decks.kit.includes(k))];
+  return keys.length?keys[random(s,keys.length)]:null;
+}
+function sparePerk(s){return shuffle(s,salePerks.filter(k=>!s.perks.includes(k)))[0]||null;}
+function finish(s,captured,reason){
+  const b=s.battle,p=s.plan,site=SITES[p.site],earn=[],before=s.supplies;
+  if(captured){
+    s.taken.push(p.site);s.supplies+=site.pay+(s.perks.includes('payday')?2:0);
+    if(site.perk){const gained=addPerk(s,site.perk);if(gained)earn.push(gained);else s.supplies+=2;}
+    if(b.jobDone){
+      if(s.job==='crate')s.supplies+=4;
+      if(s.job==='rescue')s.troops+=3;
+      if(s.job==='radio'){const extra=sparePerk(s);if(extra)earn.push(addPerk(s,extra));else s.supplies+=4;}
+    }
+  }
+  const report={site:p.site,captured,reason,loss:p.n-b.live,paid:s.supplies-before,earn,job:p.job?(b.jobDone&&captured?'paid':'failed'):null};
+  s.history.push({...report,day:s.day});s.report=report;
+  s.ending=captured&&p.site==='ridge'?'victory':s.troops===0?'troops':p.site==='ridge'?'ridge':s.day>=LIMIT?'time':'';
+  s.phase=s.ending?'end':'camp';
+  if(!s.ending)s.shop={pool:nextPoolOffer(s),perk:sparePerk(s),bought:''};
+}
+function attack(s,ids,target){
+  const d=duel(s,ids,target),b=s.battle;
+  ids.forEach(i=>spendDie(b,i));b.enemy[target]=0;
+  const math=d.faces.join(' + ')+(d.bonus?' + 1':'')+' vs '+d.enemy+'. ';
+  if(d.win){b.left--;const perks=applyWin(s,ids,d.faces);tell(s,math+'One enemy down. '+perks);}
+  else{const hit=hurt(s,1);tell(s,math+(d.total===d.enemy?'Defender won the tie. ':'')+(hit.loss?'One troop lost.':'Your medic prevented the loss.'));}
+  if(!b.left)finish(s,true,b.note);else if(!b.live)finish(s,false,b.note);
+}
+function nextRollCost(s){
+  const b=checkBattle(s),unanswered=b.enemy.filter(Boolean).length;
+  return {unanswered,loss:Math.min(b.live,Math.max(0,unanswered-b.shield)),last:b.round>=SITES[s.plan.site].rounds};
+}
+function endRoll(s){
+  const b=checkBattle(s),cost=nextRollCost(s),hit=hurt(s,cost.unanswered);
+  const prefix=cost.unanswered?'Unanswered dice cost '+hit.loss+' '+(hit.loss===1?'troop':'troops')+'. ':'';
+  if(!b.live||cost.last){finish(s,false,prefix+(!b.live?'The deployed squad was lost.':'Time ran out at this position.'));return;}
+  roll(s);tell(s,prefix+'Fresh dice. '+b.left+' enemies remain.');
+}
+function withdraw(s){checkBattle(s);finish(s,false,'You withdrew with your surviving troops.');}
+function gearReason(s,id,ids=[],target=null){
+  const b=s.battle;
+  if(s.phase!=='battle')return 'The battle has ended.';
+  if(id==='scout'||id==='rifle'){
+    if(s.plan.squad!==id)return 'That squad is not deployed.';
+    if(b.roundUses[id])return 'Already used.';
+  }else if(!s.plan.kit.includes(id)||b.usedKit.includes(id))return 'Unavailable this battle.';
+  if(id==='courier')return b.used.some(Boolean)?'':'Use a die first.';
+  if(id==='restock')return b.usedKit.some(k=>k!=='restock')?'':'Use another equipment card first.';
+  if(id==='jeep')return '';
+  if(id==='regroup')return b.mine.some(Boolean)?'':'No unused dice.';
+  if(id==='splint')return '';
+  if(id==='wait')return enemyAt(b,target)?'':'Pick an enemy die.';
+  if(ids.length!==1||!ownDice(b,ids))return 'Pick one of your dice.';
+  if(['rifle','riflekit'].includes(id)&&b.mine[ids[0]]===6)return 'That die is already a 6.';
+  return '';
+}
+function gear(s,id,ids=[],target=null){
+  const reason=gearReason(s,id,ids,target);requireRule(!reason,reason);
+  const b=s.battle,i=ids[0],old=b.mine[i],work=s.perks.includes('fitter')?1:0,vale=s.perks.includes('vale')?1:0;
+  const reroll=()=>Math.min(6,die(s)+vale);
+  let msg='';
+  if(id==='scout'||id==='rifle')b.roundUses[id]=true;else b.usedKit.push(id);
+  switch(id){
+    case 'scout':case 'glass':b.mine[i]=reroll();msg=old+' rerolled to '+b.mine[i]+(vale?' with Vale.':'.');break;
+    case 'rifle':case 'riflekit':case 'signal':
+      b.mine[i]=Math.min(6,(id==='signal'?5:old+(id==='rifle'?1:2))+work);msg=old+' became '+b.mine[i]+(work?' with Field workshop.':'.');break;
+    case 'turn':b.mine[i]=7-old;msg=old+' flipped to '+b.mine[i]+'.';break;
+    case 'regroup':b.mine=b.mine.map(n=>n?reroll():0);msg='Unused dice rerolled'+(vale?' with Vale.':'.');break;
+    case 'jeep':{const n=die(s);b.mine.push(n);msg='Jeep rolled an extra '+n+'.';break;}
+    case 'splint':b.shield++;msg='Medical bag will prevent one loss.';break;
+    case 'courier':{const n=Math.max(...b.used.filter(Boolean)),j=b.used.indexOf(n);b.mine[j]=n;b.used[j]=0;msg='Dispatch rider returned your '+n+'.';break;}
+    case 'restock':{const k=b.usedKit.filter(x=>x!=='restock').at(-1);b.usedKit=b.usedKit.filter(x=>x!==k);msg=KIT[k].name+' is ready again.';break;}
+    case 'wait':b.enemy[target]=0;msg='One enemy die set aside until the next roll.';break;
+    default:throw Error('Unknown equipment.');
+  }
+  const source=SQUADS[id]||KIT[id];tell(s,source.name+' · '+msg);
+}
+function completeJob(s,ids){
+  const b=checkBattle(s),job=JOBS[s.job];
+  requireRule(s.plan.job&&!b.jobDone&&ids.length===1&&ownDice(b,ids)&&b.mine[ids[0]]>=job.need,'Choose one unused die of '+job.need+' or higher.');
+  spendDie(b,ids[0]);b.jobDone=true;tell(s,job.name+' complete. Take this position to collect '+job.reward+'.');
+}
+function buy(s,offer){
+  requireRule(s.phase==='camp'&&!s.shop.bought,'Choose one purchase per night.');
+  const cost={troops:2,pool:2,perk:5}[offer];
+  requireRule(cost&&s.supplies>=cost&&(offer==='troops'||s.shop[offer]),'This purchase is unavailable.');
+  if(offer==='troops')s.troops+=3;
+  if(offer==='perk')addPerk(s,s.shop.perk);
+  if(offer==='pool'){
+    const key=s.shop.pool,kind=Object.hasOwn(SQUADS,key)?'squads':'kit';s.decks[kind].push(key);s.bags[kind].unshift(key);
+  }
+  s.supplies-=cost;s.shop.bought=offer;
+}
+function nextDay(s){
+  requireRule(s.phase==='camp'&&s.day<LIMIT,'The expedition has ended.');
+  s.day++;dailyOffers(s);
+}
+
+return {LIMIT, newExpedition, kitSlots, transport, pickSite, pack, deploy, duel, attack, nextRollCost, endRoll, withdraw, gearReason, gear, completeJob, buy, nextDay};
+})();
+const module_dicesave = (()=>{
+const { SQUADS, KIT, PERKS, SITES, JOBS } = module_dicecontent;
+
+const PREFIX='foothold.dice.v1.';
+const phases=['orders','pack','battle','camp','end'];
+const int=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+const known=(obj,k)=>typeof k==='string'&&Object.hasOwn(obj,k);
+const list=(value,obj,max)=>Array.isArray(value)&&value.length<=max&&new Set(value).size===value.length&&value.every(k=>known(obj,k));
+const bad=()=>{throw Error('This expedition save is damaged or from a different version.');};
+function valid(s){
+  if(!s||s.version!==1||!phases.includes(s.phase)||!int(s.rng,0,4294967295)||!int(s.seed,0,4294967295)||!int(s.day,1,5)||!int(s.troops,0,100)||!int(s.supplies,0,100)||!int(s.losses,0,100))bad();
+  if(!list(s.perks,PERKS,12)||!list(s.taken,SITES,5)||!list(s.sites,SITES,2)||s.sites.length!==2||!known(JOBS,s.job)||!int(s.wins?.single,0,100)||!int(s.wins?.pair,0,100)||!Array.isArray(s.history)||s.history.length>5)bad();
+  for(const [type,book] of [['squads',SQUADS],['kit',KIT]]){
+    if(!list(s.decks?.[type],book,15)||!list(s.hand?.[type],book,4)||!list(s.bags?.[type],book,15))bad();
+    if(!s.hand[type].length||[...s.hand[type],...s.bags[type]].some(k=>!s.decks[type].includes(k)))bad();
+  }
+  const p=s.plan,b=s.battle;
+  if(s.phase!=='orders'){
+    if(!p||!s.sites.includes(p.site)||!int(p.n,1,4)||!s.hand.squads.includes(p.squad)||!list(p.kit,KIT,5)||!p.kit.every(k=>s.hand.kit.includes(k))||typeof p.job!=='boolean')bad();
+  }
+  if(['battle','camp','end'].includes(s.phase)){
+    const dice=(arr,max)=>Array.isArray(arr)&&arr.length<=max&&arr.every(n=>n===null||int(n,0,6));
+    if(!b||!int(b.live,0,p.n)||!int(b.left,0,SITES[p.site].enemies)||!int(b.round,1,SITES[p.site].rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
+    if(s.phase==='battle'&&(b.live<1||b.left<1||s.troops<b.live))bad();
+  }
+  for(const h of [...s.history,...(s.report?[s.report]:[])]){
+    if(!h||!known(SITES,h.site)||typeof h.captured!=='boolean'||typeof h.reason!=='string'||!Array.isArray(h.earn)||h.earn.some(n=>typeof n!=='string')||!int(h.paid,0,30)||!int(h.loss,0,4))bad();
+  }
+  if((s.phase==='camp'||s.phase==='end')&&!s.report)bad();
+  if(s.phase==='end'&&!['victory','troops','time','ridge'].includes(s.ending))bad();
+  if(s.phase==='camp'&&(!s.shop||s.shop.pool&&!known(SQUADS,s.shop.pool)&&!known(KIT,s.shop.pool)||s.shop.perk&&!known(PERKS,s.shop.perk)||!['','troops','perk','pool'].includes(s.shop.bought)))bad();
+  return s;
+}
+function digest(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return (h>>>0).toString(36);}
+function encode(s,rev){const data=JSON.stringify(valid(s));return JSON.stringify({data,rev,hash:digest(rev+'|'+data)});}
+function decode(raw){
+  const o=JSON.parse(raw);if(!int(o.rev,1,1000000)||typeof o.data!=='string'||o.hash!==digest(o.rev+'|'+o.data))bad();
+  return {rev:o.rev,s:valid(JSON.parse(o.data))};
+}
+function readRun(store,id){
+  const entries=[];let corrupt=false;
+  for(const slot of [0,1]){
+    const raw=store.getItem(PREFIX+id+'.'+slot);
+    if(raw)try{entries.push(decode(raw));}catch{corrupt=true;}
+  }
+  if(!entries.length&&corrupt)bad();
+  return entries.sort((a,b)=>b.rev-a.rev)[0]||null;
+}
+function runIds(store){
+  const ids=new Set();
+  for(let i=0;i<store.length;i++){
+    const k=store.key(i);
+    if(k?.startsWith(PREFIX)){const m=/^([1-9]\d*)\.[01]$/.exec(k.slice(PREFIX.length));if(m)ids.add(Number(m[1]));}
+  }
+  return [...ids].sort((a,b)=>b-a);
+}
+function saveRun(store,id,s,rev){
+  if((readRun(store,id)?.rev||0)!==rev)throw Error('This run changed in another tab. The latest turn has been loaded.');
+  const next=rev+1;store.setItem(PREFIX+id+'.'+next%2,encode(s,next));return next;
+}
+function backup(s){return 'FOOTHOLD DICE 1\n'+encode(s,1);}
+function restore(text){
+  if(typeof text!=='string'||text.length>90000||!text.trim().startsWith('FOOTHOLD DICE 1\n'))bad();
+  return decode(text.trim().slice('FOOTHOLD DICE 1\n'.length)).s;
+}
+const RUN_PREFIX=PREFIX;
+
+return {readRun, runIds, saveRun, backup, restore, RUN_PREFIX};
+})();
+const module_diceui = (()=>{
+const { SQUADS, KIT, PERKS, SITES, JOBS, CARDS, REUSABLE } = module_dicecontent;
+const { LIMIT,newExpedition,kitSlots,transport,pickSite,pack,deploy,duel,attack,nextRollCost,endRoll,withdraw,gearReason,gear,completeJob,buy,nextDay } = module_dicegame;
+const { readRun,saveRun,runIds,backup,restore,RUN_PREFIX } = module_dicesave;
+const { icon } = module_icons;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(key,body,cls='',attrs='')=>'<button type="button" data-dx="'+key+'" class="'+cls+'" '+attrs+'>'+body+'</button>';
+const primary=(key,body)=>button(key,body,'dxPrimary');
+const quiet=(key,body)=>button(key,body,'dxQuiet');
+const unit=(n,one,many)=>n+' '+(n===1?one:many);
+const truck='<svg viewBox="0 0 56 36" fill="none" aria-hidden="true"><path fill="currentColor" d="M3 8h30v18H3zm33 3h10l8 10v5H36z"/><path fill="#d5d8bd" d="M39 13h5l5 7H39z"/><path stroke="currentColor" stroke-width="3" d="M2 27h52"/><g fill="#303d33" stroke="#dece9e" stroke-width="2"><circle cx="12" cy="28" r="5"/><circle cx="42" cy="28" r="5"/></g></svg>';
+function art(id){
+  if(id.startsWith('soldier-'))return '<span aria-hidden="true" class="dxArt dxActor mini-'+id.slice(8)+'"></span>';
+  if(id.startsWith('item-'))return '<span aria-hidden="true" class="dxArt dxItem art-'+id.slice(5)+'"></span>';
+  return '<span aria-hidden="true" class="dxArt dxIcon">'+(id==='truck'?truck:icon(id,33))+'</span>';
+}
+const dots={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function pipFace(n){return Array.from({length:9},(_,i)=>'<i class="'+(dots[n]?.includes(i)?'pip':'')+'"></i>').join('');}
+function token(id){const c=CARDS[id];return '<span class="dxToken">'+art(c.art)+esc(c.name)+'</span>';}
+function itemCard(id){
+  const c=CARDS[id];return art(c.art)+'<span class="dxCardBody"><small>'+c.kind+(Object.hasOwn(KIT,id)?(REUSABLE.includes(id)?' · each roll':' · once'):'')+'</small><b>'+c.name+'</b><span>'+c.text+'</span></span>';
+}
+function navigate(mode){
+  const u=new URL(location.href);if(mode)u.searchParams.set('mode',mode);else u.searchParams.delete('mode');location.href=u.href;
+}
+function memoryStore(){
+  const m=new Map();return {get length(){return m.size;},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))};
+}
+function mountDice(){
+  const app=document.querySelector('#app'),modal=document.querySelector('#modal');
+  document.body.classList.add('onDice');app.className='dxRoot';modal.className='dxDialog';document.title='Foothold · Road to Raven Ridge';
+  let store,warning='',saveWarning='',id=0,rev=0,s=null,home=true,busy=false,sel=[],pending='',animate=false,dialogKey='',swapId='';
+  const useMemory=()=>{
+    const fallback=memoryStore();
+    if(store)try{
+      for(let i=0;i<store.length;i++){
+        const key=store.key(i);
+        if(key?.startsWith(RUN_PREFIX))fallback.setItem(key,store.getItem(key));
+      }
+    }catch{}
+    store=fallback;saveWarning='This browser cannot save progress. Choose Copy this run in the menu before leaving.';
+  };
+  try{store=window.localStorage;store.getItem(RUN_PREFIX+'active');}catch{useMemory();}
+  function record(slot,state,version){
+    try{return saveRun(store,slot,state,version);}catch(error){
+      if(!['QuotaExceededError','SecurityError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error.name))throw error;
+      useMemory();
+      return saveRun(store,slot,state,readRun(store,slot)?.rev||0);
+    }
+  }
+  function resume(slot){
+    const row=readRun(store,slot);if(!row)throw Error('This run could not be found.');
+    s=row.s;rev=row.rev;id=slot;sel=[];pending='';
+  }
+  function remember(){try{store.setItem(RUN_PREFIX+'active',String(id));}catch{}}
+  const slots=()=>runIds(store);
+  try{const active=Number(store.getItem(RUN_PREFIX+'active'));for(const i of [...new Set([active,...slots()])]){if(!i)continue;try{resume(i);break;}catch{warning='One saved run could not be read. Open Saved runs for the other slots.';}}}catch(e){warning=e.message;}
+  function close(){if(modal.open)modal.close();dialogKey='';}
+  function popup(key,title,body){
+    dialogKey=key;modal.innerHTML='<div class="dxDialogTop"><h2>'+esc(title)+'</h2>'+quiet('close','Close')+'</div>'+body;
+    if(!modal.open)modal.showModal();modal.scrollTop=0;
+  }
+  async function locked(fn){
+    if(busy)return;busy=true;
+    try{if(navigator.locks?.request)await navigator.locks.request('foothold.dice.journal',fn);else fn();}
+    catch(e){warning=e.message;if(id)try{resume(id);}catch{}}
+    finally{busy=false;render();}
+  }
+  function write(fn,rollAnim=false){
+    const prev=s.phase;
+    return locked(()=>{
+      const next=JSON.parse(JSON.stringify(s));fn(next);const nextRev=record(id,next,rev);rev=nextRev;s=next;sel=[];pending='';warning='';animate=rollAnim;
+      if(prev!==s.phase)window.scrollTo(0,0);
+    });
+  }
+  function start(state){
+    return locked(()=>{const n=(slots()[0]||0)+1,version=record(n,state,0);s=state;id=n;rev=version;remember();home=false;sel=[];pending='';warning='';window.scrollTo(0,0);});
+  }
+  function header(){
+    return '<header class="dxHeader"><div>'+button('menu',icon('crest',24)+' FOOTHOLD','dxBrand','aria-label="Foothold menu"')+'<span class="dxHdrMode">Dice campaign</span></div>'+quiet('guide','How to play')+'</header>';
+  }
+  function homePage(){
+    const live=s&&s.phase!=='end';
+    return '<main class="dxHome"><div class="dxHomePhoto"><div class="dxHomeTitle"><span>WESTERN FRONT · 1944</span><h1>Road to<br>Raven Ridge</h1></div></div><div class="dxHomeBody"><p>Take two positions to open the road to Raven Ridge. Capture the ridge by day five.</p>'+
+      '<div class="dxHomeDice" aria-hidden="true"><span class="dxDie">'+pipFace(3)+'</span><span class="dxDie">'+pipFace(4)+'</span><i>vs</i><span class="dxDie dxRed">'+pipFace(6)+'</span></div>'+
+      '<p class="dxExample">A 3 and a 4 together beat a 6. Use both there and you have fewer dice for the next enemy.</p>'+
+      button(live?'resume':'new',live?'Continue day '+s.day:'Start with 10 troops','dxPrimary titleLaunch')+
+      '<div class="dxHomeLinks">'+(s?quiet('new','New run'):'')+quiet('runs','Saved runs')+quiet('legacy','Earlier campaigns')+'</div></div></main>';
+  }
+  function ledger(){
+    return '<div class="dxLedger"><span><small>Day</small><b>'+s.day+' <em>/ '+LIMIT+'</em></b></span><span><small>Troops</small><b>'+s.troops+'</b></span><span><small>Supplies</small><b>'+s.supplies+'</b></span>'+button('company',icon('squad',16)+' Company'+(s.perks.length?' · '+s.perks.length:''),'dxOutline')+'</div>';
+  }
+  function objective(id){
+    const t=SITES[id],pay=t.pay+(s.perks.includes('payday')?2:0)+(s.perks.includes(t.perk)?2:0);
+    const prize=t.perk&&!s.perks.includes(t.perk)?'<span class="dxPrize">'+art(PERKS[t.perk].art)+'<span><b>Gain '+PERKS[t.perk].name+'</b><em>'+PERKS[t.perk].text+'</em></span></span>':
+      '<span class="dxPrize">'+icon('flag',25)+'<span><b>'+(id==='ridge'?'Win the campaign · one attempt':'Gain 2 extra supplies')+'</b></span></span>';
+    return button('site-'+id,'<span class="dxSitePhoto" style="background-image:url(art/'+t.art+'.webp)"><b>'+t.name+'</b></span><span class="dxSiteInfo"><b>'+t.enemies+' enemies</b><span>'+t.rounds+' rolls'+(pay?' · '+pay+' supplies':'')+'</span></span>'+prize,'dxSiteCard');
+  }
+  function orders(){
+    const count=s.taken.length;
+    return '<div class="dxHeading"><h1>Choose a position</h1><p>'+(count>=2?'The road is open. Take Raven Ridge to win'+(s.day<5?', or spend another day building your company.':'. This is your last day.'):'Capture '+(2-count)+' more '+(count===1?'position':'positions')+' to open the road to Raven Ridge.')+'</p></div>'+
+      '<div class="dxMissionCards">'+s.sites.map(objective).join('')+'</div>';
+  }
+  function packPage(){
+    const p=s.plan,t=SITES[p.site],limit=kitSlots(s,p.n),job=JOBS[s.job];
+    const card=(id,kind,chosen)=>button(kind+'-'+id,itemCard(id)+(chosen?'<i class="dxCheck">✓</i>':''),'dxLoadCard '+(chosen?'equipped':''),'aria-pressed="'+chosen+'"');
+    return '<div class="dxHeading">'+quiet('backOrders','‹ Positions')+'<h1>'+t.name+'</h1><p>Beat '+t.enemies+' enemies in '+t.rounds+' rolls. '+(p.site==='ridge'?'This is your only attempt. Enemy dice show 2–6.':'Each troop rolls one die.')+'</p></div>'+
+      '<section class="dxPack"><div class="dxSection"><h2>Troops to send</h2><b>'+p.n+' of '+s.troops+'</b></div><div class="dxSizes">'+Array.from({length:Math.min(4,s.troops)-Math.min(2,s.troops)+1},(_,i)=>{const n=Math.min(2,s.troops)+i;return button('size-'+n,'<b>'+unit(n,'troop','troops')+'</b><small>'+unit(kitSlots(s,n),'gear space','gear spaces')+'</small><small>'+(transport(n)?'2 supplies':'Free')+'</small>',n===p.n?'chosen':'','aria-pressed="'+(n===p.n)+'" '+(s.supplies<transport(n)+Number(p.job)?'disabled':''));}).join('')+'</div>'+
+      '<div class="dxSection"><h2>Choose your squad</h2></div><div class="dxLoadGrid">'+s.hand.squads.map(k=>card(k,'squad',k===p.squad)).join('')+'</div>'+
+      '<div class="dxSection"><h2>Pack equipment</h2><b>'+p.kit.length+' / '+limit+' spaces</b></div><div class="dxLoadGrid kitGrid">'+s.hand.kit.map(k=>card(k,'kit',p.kit.includes(k))).join('')+'</div>'+
+      button('job',art(job.art)+'<span class="dxJobCheck">'+(p.job?'✓':'+')+'</span><span><small>Optional mission · 1 supply</small><b>'+job.name+'</b><span>'+job.text+' Capture the position for '+job.reward+'.</span></span>','dxJob '+(p.job?'equipped':''),'aria-pressed="'+p.job+'" '+(!p.job&&s.supplies<1+transport(p.n)?'disabled':''))+
+      '<div class="dxLaunch">'+primary('deploy','Roll '+p.n+' troop dice'+(transport(p.n)+Number(p.job)?' · pay '+unit(transport(p.n)+Number(p.job),'supply','supplies'):''))+'</div></section>';
+  }
+  function dieButton(n,i,enemy){
+    if(!n)return '<span class="dxDieSlot" aria-label="Used die">—</span>';
+    const picked=!enemy&&sel.includes(i),target=enemy&&sel.length?duel(s,sel,i):null;
+    const hint=target?(target.win?'Win':'Lose'):'';
+    const label=(enemy?'Enemy':'Your')+' die '+n+(hint?' · '+hint:'');
+    return button((enemy?'enemy-':'own-')+i,'<span class="dxDie '+(enemy?'dxRed':'')+'">'+pipFace(n)+'</span>'+(hint?'<small class="'+(target.win?'good':'bad')+'">'+hint+'</small>':''),'dxDieBtn '+(picked?'picked':'')+(animate?' rolled':''),'aria-label="'+label+'" '+(!enemy?'aria-pressed="'+picked+'"':''));
+  }
+  function battlePage(){
+    const b=s.battle,p=s.plan,t=SITES[p.site],job=JOBS[s.job],cost=nextRollCost(s);
+    const next=cost.last?'Leave position':'Roll again';
+    const liveGear=[...(['scout','rifle'].includes(p.squad)?[p.squad]:[]),...p.kit];
+    const ownCount=b.mine.filter(Boolean).length,enemyCount=b.enemy.filter(Boolean).length;
+    let hint=sel.length?'Tap a red die to fight it. Your total is '+(sel.reduce((n,i)=>n+b.mine[i],0)+(sel.length===2&&p.squad==='engineer'?1:0))+'.':
+      !enemyCount?'Their dice are spent. Use spare dice for a mission or roll again.':!ownCount?'Your dice are spent. Use equipment or finish this roll.':'Tap one or two of your dice, then a red die. Higher wins. Ties go to '+(s.perks.includes('heavy')?'your single dice.':p.squad==='veteran'?'your single 4–6.':'the enemy.') ;
+    if(pending==='wait')hint='Diversion ready. Tap the red die to set aside.';
+    const gains=s.perks.filter(k=>['heavy','team','steady','bell','vale','fitter'].includes(k));
+    const availableJob=p.job&&!b.jobDone;
+    return '<div class="dxBattleTitle"><div><small>Roll '+b.round+' of '+t.rounds+'</small><h1>'+t.name+'</h1></div>'+quiet('retreat','Withdraw')+'</div>'+
+      '<section class="dxTable"><div class="dxOpp"><div class="dxSides"><h2><i class="dxEnemyPawn" aria-hidden="true"></i>Enemy squad</h2><b>'+b.left+' left'+(b.left>enemyCount?' · '+enemyCount+' dice showing':'')+'</b></div><div class="dxDiceRow">'+b.enemy.map((n,i)=>dieButton(n,i,true)).join('')+'</div></div>'+
+      '<div class="dxOwn"><div class="dxSides"><h2>'+art(SQUADS[p.squad].art)+SQUADS[p.squad].name+'</h2><b>'+unit(b.live,'troop','troops')+(b.shield?' · '+b.shield+' protected':'')+'</b></div><div class="dxDiceRow">'+b.mine.map((n,i)=>dieButton(n,i,false)).join('')+'</div></div></section>'+
+      '<p class="dxHint" role="status">'+esc(warning||hint)+'</p>'+
+      (b.note?'<div class="dxLast">'+esc(b.note)+'</div>':'')+
+      '<div class="dxSection"><h2>Squad &amp; equipment</h2>'+button('battleHelp','Card details','dxText')+'</div>'+
+      '<div class="dxGearRow">'+liveGear.map(k=>{
+        const c=CARDS[k],spent=b.usedKit.includes(k)||k==='rifle'&&b.roundUses.rifle||k==='scout'&&b.roundUses.scout;
+        const labels={glass:'Reroll 1 die',rifle:'Raise by 1',riflekit:'Raise by 2',scout:'Reroll 1 die',regroup:'Reroll all',jeep:'Extra die',turn:'Flip a die',splint:'Protect 1 troop',courier:'Recover a die',restock:'Reuse gear',signal:'Set a die to 5',wait:'Set aside a red die'};
+        return button('use-'+k,art(c.art)+'<span><b>'+c.name+'</b><small>'+(spent?(REUSABLE.includes(k)||Object.hasOwn(SQUADS,k)?'Used this roll':'Used this battle'):labels[k])+'</small></span>','dxGear '+(pending===k?'chosen':''),spent?'disabled':'');
+      }).join('')+'</div>'+
+      (availableJob?button('cashJob','<b>'+job.name+'</b><span>Spend a '+job.need+'+ die · earn '+job.reward+' on capture</span>','dxSideAction'):p.job?'<p class="dxMiniNote">✓ Side mission complete · capture to collect '+job.reward+'.</p>':'')+
+      '<div class="dxRollAction">'+primary('nextRoll',next+(cost.loss?' · lose '+unit(cost.loss,'troop','troops'):''))+'</div>'+
+      (gains.length?'<div class="dxPerkLine">'+gains.map(k=>token(k)).join('')+'</div>':'');
+  }
+  function reportPage(){
+    const r=s.report,t=SITES[r.site],won=s.ending==='victory',ended=s.phase==='end';
+    return '<div class="dxReportHero" style="background-image:url(art/'+t.art+'.webp)"><div><span>'+esc(t.name)+'</span><h1>'+(won?'Raven Ridge is yours':ended?(s.ending==='time'?'Out of days':s.ending==='ridge'?'The ridge held':'Company lost'):r.captured?'Position taken':'Squad returned')+'</h1></div></div>'+
+      '<div class="dxReport"><p>'+esc(r.reason)+'</p><strong>'+unit(r.loss,'troop','troops')+' lost'+(r.paid?' · +'+unit(r.paid,'supply','supplies'):'')+'</strong>'+
+      (r.earn.length?'<div class="dxEarn">'+r.earn.map(name=>{const k=Object.keys(PERKS).find(id=>PERKS[id].name===name);return k?'<div class="dxRewardCard">'+itemCard(k)+'</div>':'';}).join('')+'</div>':'')+
+      (r.job?'<p>Side mission '+(r.job==='paid'?'paid out.':'ended without a payout.')+'</p>':'')+'</div>'+
+      (ended?'<div class="dxHeading"><p>'+s.taken.length+' positions captured in '+s.day+' days · '+s.troops+' troops survived.</p></div>'+primary('new','Start another expedition')+quiet('menu','Main menu'):campShop());
+  }
+  function campShop(){
+    const sh=s.shop;
+    const offer=(key,title,text,cost,visual)=>button('buy-'+key,art(visual)+'<span><b>'+title+'</b><em>'+text+'</em></span><strong>'+cost+'<small>supplies</small></strong>','dxShopCard',s.supplies<cost?'disabled':'');
+    const c=CARDS[sh.pool],p=PERKS[sh.perk];
+    const purchase=sh.bought==='troops'?'3 replacements joined.':sh.bought==='pool'?c.name+' added to your pool and tomorrow’s hand.':sh.bought==='perk'?p.name+' joined for the rest of the run.':'';
+    return '<div class="dxSection"><h2>Night camp</h2><b>'+s.supplies+' supplies</b></div>'+
+      (purchase?'<p class="dxCampNote">'+esc(purchase)+'</p>':'<p class="dxSub">Make one purchase, or save your supplies.</p><div class="dxShop">'+offer('troops','3 replacement troops','Join your reserve now.',2,'soldier-rifle')+(c?offer('pool',c.name,'Add to your draw pool. '+c.text,2,c.art):'')+(p?offer('perk',p.name,'For this run. '+p.text,5,p.art):'')+'</div>')+
+      primary('day','Continue to day '+(s.day+1));
+  }
+  function render(){
+    app.innerHTML='<div class="dxShell">'+header()+(saveWarning?'<p class="dxWarn">'+esc(saveWarning)+'</p>':'')+((warning&&(home||s?.phase!=='battle'))?'<p class="dxWarn" role="status">'+esc(warning)+'</p>':'')+
+      (home||!s?homePage():'<main class="dxMain">'+ledger()+(s.phase==='orders'?orders():s.phase==='pack'?packPage():s.phase==='battle'?battlePage():reportPage())+'</main>')+'</div>';animate=false;
+  }
+  function company(){
+    const k=s.perks,history=s.history.map(r=>'<li>Day '+r.day+' · '+esc(SITES[r.site].name)+' · '+(r.captured?'captured':'withdrew')+'</li>').join('');
+    const training=(kind,perk)=>s.perks.includes(perk)?'':('<p>'+Math.min(3,s.wins[kind])+' / 3 wins using '+(kind==='pair'?'two dice':'one die')+' · earn <b>'+PERKS[perk].name+'</b>. '+PERKS[perk].text+'</p>');
+    popup('company','Your company','<h3>For this run</h3>'+(k.length?k.map(id=>'<div class="dxListCard">'+itemCard(id)+'</div>').join(''):'<p>Capture a position or win three fights the same way to earn your first card.</p>')+training('single','steady')+training('pair','team')+
+      '<details><summary>Cards in your draw pool · '+(s.decks.squads.length+s.decks.kit.length)+'</summary>'+[...s.decks.squads,...s.decks.kit].map(id=>'<div class="dxListCard">'+itemCard(id)+'</div>').join('')+'</details>'+(history?'<details><summary>Positions visited</summary><ul>'+history+'</ul></details>':'')+quiet('copy','Copy save'));
+  }
+  function menu(){
+    popup('menu','Foothold',(!home?primary('home','Return to title'):'')+(s?quiet('copy','Copy this run'):'')+quiet('runs','Saved runs')+quiet('legacy','Earlier campaigns'));
+  }
+  function guide(){
+    popup('guide','How to play','<ol><li><b>Choose ground.</b> Capture two positions, then Raven Ridge by day five. Each mission takes a day. You get one attempt at the ridge.</li><li><b>Pack a squad.</b> Each troop takes one space and gives one die. Smaller squads can carry more equipment. Troops left at camp are safe.</li><li><b>Play the roll.</b> Tap one or two ivory dice, then a red die. Beat its number to remove one enemy. Losing a comparison costs a troop. Defenders win ties unless a card says otherwise.</li><li><b>Roll again.</b> Each unanswered red die costs one troop. When the roll limit runs out, surviving troops return to camp.</li><li><b>Build your company.</b> A position grants its pictured card for the run. Three wins with singles or pairs earn training. Supplies buy troops, cards, or an optional side mission.</li></ol>');
+  }
+  function runs(){
+    const list=slots().map(n=>{try{const v=readRun(store,n).s;return button('resume-'+n,'<b>Expedition '+n+'</b><span>Day '+v.day+' · '+v.troops+' troops · '+(v.ending||v.taken.length+' positions')+'</span>','dxSaveRow');}catch{return '<p>Expedition '+n+' needs its backup.</p>';}}).join('');
+    popup('runs','Saved runs',(list||'<p>Your first expedition will appear here.</p>')+quiet('paste','Paste a backup')+quiet('legacy','Earlier campaigns'));
+  }
+  function selectDie(i){
+    if(!s.battle.mine[i])return;
+    if(pending&&pending!=='wait'){
+      const card=pending;
+      if(card==='job'){
+        if(s.battle.mine[i]<JOBS[s.job].need){warning='Choose a '+JOBS[s.job].need+' or higher.';render();return;}
+        write(t=>completeJob(t,[i]));return;
+      }
+      const why=gearReason(s,card,[i]);if(why){warning=why;render();return;}
+      write(t=>gear(t,card,[i]),['glass','scout'].includes(card));return;
+    }
+    pending='';warning='';
+    sel=sel.includes(i)?sel.filter(x=>x!==i):sel.length===2?[i]:[...sel,i];render();
+  }
+  function chooseGear(k){
+    if(pending===k){pending='';warning='';render();return;}
+    const needs=['rifle','riflekit','glass','scout','turn','signal'].includes(k);
+    if(needs&&sel.length!==1||k==='wait'){sel=[];pending=k;warning=k==='wait'?'Tap an enemy die to set it aside.':'Tap one of your dice for '+CARDS[k].name+'.';render();return;}
+    const why=gearReason(s,k,sel);if(why){warning=why;render();return;}
+    write(t=>gear(t,k,sel),['glass','scout','jeep','regroup'].includes(k));
+  }
+  function cmd(key){
+    if(busy)return;
+    const [a,k]=key.split('-');
+    switch(a){
+      case 'close':close();return;
+      case 'menu':menu();return;
+      case 'guide':guide();return;
+      case 'legacy':navigate('company');return;
+      case 'new':close();start(newExpedition(crypto.getRandomValues(new Uint32Array(1))[0]));return;
+      case 'home':close();home=true;warning='';sel=[];pending='';render();window.scrollTo(0,0);return;
+      case 'runs':runs();return;
+      case 'resume':close();try{resume(k?Number(k):id);remember();home=false;warning='';render();window.scrollTo(0,0);}catch(e){warning=e.message;render();}return;
+      case 'company':company();return;
+      case 'copy':popup('copy','Copy save','<p>Keep this text in Notes to restore the run on another browser.</p><textarea readonly aria-label="Expedition backup"></textarea>');{const t=modal.querySelector('textarea');t.value=backup(s);t.select();navigator.clipboard?.writeText(t.value).catch(()=>{});}return;
+      case 'paste':popup('paste','Restore a run','<textarea aria-label="Expedition backup"></textarea><p role="status"></p>'+primary('import','Open as a separate run'));return;
+      case 'import':try{const value=restore(modal.querySelector('textarea').value);close();start(value);}catch(e){modal.querySelector('[role=status]').textContent=e.message;}return;
+      case 'site':write(t=>pickSite(t,k));return;
+      case 'backOrders':write(t=>pack(t,'back'));return;
+      case 'size':write(t=>pack(t,'troops',Number(k)));return;
+      case 'squad':case 'job':write(t=>pack(t,a,k));return;
+      case 'kit':
+        if(!s.plan.kit.includes(k)&&s.plan.kit.length>=kitSlots(s,s.plan.n)){
+          swapId=k;popup('swap','Pack '+KIT[k].name,'<p>Choose a card to leave at camp.</p>'+s.plan.kit.map(v=>button('swap-'+v,itemCard(v),'dxLoadCard')).join(''));return;
+        }
+        write(t=>pack(t,'kit',k));return;
+      case 'swap':if(dialogKey==='swap'){close();write(t=>{pack(t,'kit',k);pack(t,'kit',swapId);});}return;
+      case 'deploy':write(deploy,true);return;
+      case 'own':selectDie(Number(k));return;
+      case 'enemy':{
+        const target=Number(k);
+        if(pending==='wait'){write(t=>gear(t,'wait',[],target));return;}
+        if(!sel.length||pending){warning='First tap one or two of your ivory dice.';render();return;}
+        const d=duel(s,sel,target);
+        if(!d.win){popup('risk','Take this loss?','<p>'+d.total+' against '+d.enemy+'. '+(s.battle.shield?'Protection absorbs the loss.':'One of your deployed troops will be lost.')+' The enemy stays at this position.</p>'+primary('accept-'+target,'Resolve this fight')+quiet('close','Keep choosing'));return;}
+        write(t=>attack(t,sel,target));return;
+      }
+      case 'accept':if(dialogKey==='risk'){close();write(t=>attack(t,sel,Number(k)));}return;
+      case 'use':chooseGear(k);return;
+      case 'cashJob':
+        if(sel.length===1&&s.battle.mine[sel[0]]>=JOBS[s.job].need){write(t=>completeJob(t,sel));return;}
+        pending=pending==='job'?'':'job';sel=[];warning=pending?'Tap one die showing '+JOBS[s.job].need+' or higher to complete the side mission.':'';render();return;
+      case 'nextRoll':{const c=nextRollCost(s);if(c.loss||c.last){popup('roll',c.last?'Leave this position?':'Leave enemy dice unanswered?','<p>'+unit(c.unanswered,'enemy die is','enemy dice are')+' unanswered. You will lose '+unit(c.loss,'troop','troops')+'. '+(c.last?'Your surviving troops return to camp.':'Your surviving squad rolls again.')+'</p>'+primary('roll','Confirm')+quiet('close','Keep choosing'));}else write(endRoll,true);return;}
+      case 'roll':if(dialogKey==='roll'){close();write(endRoll,true);}return;
+      case 'retreat':popup('retreat','Withdraw the squad?','<p>'+unit(s.battle.live,'deployed troop returns','deployed troops return')+' safely. '+(s.plan.site==='ridge'?'Leaving the ridge ends the expedition.':'This uses the day and forfeits the position and its rewards.')+'</p>'+primary('leave','Withdraw')+quiet('close','Stay here'));return;
+      case 'leave':if(dialogKey==='retreat'){close();write(withdraw);}return;
+      case 'battleHelp':popup('hand','Your squad cards','<p>Binoculars, Service rifle and Change of plan refresh each roll. Other equipment can be used once per battle.</p>'+[s.plan.squad,...s.plan.kit].map(id=>'<div class="dxListCard">'+itemCard(id)+'</div>').join('')+'<h3>Recent actions</h3><ul>'+s.battle.recent.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>');return;
+      case 'buy':write(t=>buy(t,k));return;
+      case 'day':write(nextDay);return;
+    }
+  }
+  function clicked(e){const b=e.target.closest('button[data-dx]');if(b&&!b.disabled)cmd(b.dataset.dx);}
+  app.addEventListener('click',clicked);modal.addEventListener('click',clicked);
+  window.addEventListener('storage',e=>{if(!e.key?.startsWith(RUN_PREFIX)||!id||e.key.endsWith('active'))return;try{const row=readRun(store,id);if(row&&row.rev>rev){close();resume(id);render();}}catch(err){warning=err.message;render();}});
+  render();
+}
+
+return {mountDice};
+})();
 const module_app = (()=>{
 const { startFront, endFront, PLAY_TEXT } = module_front;
 const { playChoice } = module_plays;
@@ -6300,8 +7058,12 @@ const { titleMenu, pileView, nav, campaign, roster, manual, battleView, esc, les
 const { drawBoard, prepareArtwork } = module_board;
 const { icon: I } = module_icons;
 const { mountCompany } = module_companyui;
-if(new URLSearchParams(location.search).get('mode')!=='iron-vale'){
+const { mountDice } = module_diceui;
+const gameMode=new URLSearchParams(location.search).get('mode');
+if(gameMode==='company'){
   mountCompany();
+}else if(gameMode!=='iron-vale'){
+  mountDice();
 }else{
 document.title='Foothold · Operation Iron Vale';
 const app = document.querySelector('#app'),
@@ -6817,7 +7579,7 @@ function retreatAsk() {
   }[p.status] + '</li>').join('') + '</ul>' + (state.battle.raid ? '<p class="modalcopy">The column takes '+esc(PLACES[state.battle.id].name)+'.</p>' : state.battle.defend || state.pressure === 1 ? '<p class="modalcopy">The warned patrol will take Alder Crossing.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="retreat">Confirm retreat</button><button class="smallbtn" data-action="close">Stay</button></div>');
 }
 const actions = {
-  companyMenu(){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;},
+  companyMenu(){const u=new URL(location.href);u.searchParams.set('mode','company');location.href=u.href;},
   close,
   resumeGrid:()=>{v.page='campaign';clearOrder();render();},
   frontEnd:()=>mutate(endFront,{combat:true}),
