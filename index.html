@@ -2101,7 +2101,7 @@ function satchelTile(s,id) {
 function satchel(s) {
   const b=s.battle;
   if (!b || !s.gear?.length || b.defend || !kitSites.includes(b.id) || s.sites[b.id].award || b.recovered) return null;
-  if (b.turn > (b.weather==='courier'?4:3)) return null;
+  if (b.turn > (b.weather==='courier'?4:3) || !Object.keys(KITS).some(k=>KITS[k].rare && !s.gear.includes(k))) return null;
   return satchelTile(s,b.id);
 }
 function grantOffer(s,id,rare) {
