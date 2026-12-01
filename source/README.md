@@ -17,6 +17,8 @@ The first pass removed forced re-roll taps after a cleared wave. On 1,000 matche
 
 Run `node tests/dice-replay-audit.mjs 2000` to compare going straight to the ridge with chasing a legendary side mission. Across 2,000 repeat expeditions the hunter earned a legendary in 222 and both in 25. Of the 385 seeds where the hunter took a detour, only the direct route won on 23 and only the detour won on 53. Both won on 298 and both lost on 11. These are scripted play styles. Four campaigns also ran through real browser controls at phone widths, plus an additional legendary mission and a mid-battle save and reload.
 
+A later pass compared squad sizes on 2,500 repeat-expedition seeds (31 + 2,389 × index). Two-troop companies previously won 406 campaigns. Allowing a fourth roll alone won 537, and limiting enemies to two dice per roll alone won 436. Combining those rules won 1,305 and reduced troop losses from 7,161 to 4,934. The three-troop comparison won 2,095 before and after. The deployment cards now show each squad size’s roll limit and enemy dice. A squad keeps the rules for the size it departed with. Existing battles and saves remain readable.
+
 ## Earlier campaigns · Company Run
 
 From Earlier campaigns on the title screen, open a saved company or choose Iron Vale campaigns.

@@ -56,13 +56,13 @@ async function exercise(){
   click('cashJob');click('own-0');await changed(()=>click('own-1'));assert(row().s.battle.jobDone,'Pair side mission not accepted');
   click('own-2');await changed(()=>click('enemy-0'));assert(row().s.perks.includes('stars'),'Legendary reward missing');layout();log('Legendary detour, pair selection, reward and 320px layout passed.');
   const endings=new Set();let total=0;
-  for(const [seed,style] of [[3,'standard'],[7922,'standard'],[15841,'rush'],[23760,'standard']]){
+  for(const [seed,style] of [[3,'standard'],[7922,'standard'],[15841,'rush'],[23760,'standard'],[88112,'compact']]){
    click('menu');click('runs');click('paste');q('textarea').value=backup(newExpedition(seed));const count=runIds(localStorage).length;click('import');await until(()=>runIds(localStorage).length===count+1,'New save slot missing');
    for(let step=0;step<400;step++){
     const s=row().s;
     if(s.phase==='end'){endings.add(s.ending);log('Seed '+seed+' · '+s.ending+' · '+s.taken.length+' grounds · '+s.perks.length+' permanent cards');break;}
     if(s.phase==='orders'){const k=s.sites.includes('ridge')?'ridge':s.sites.reduce((a,b)=>SITES[a].enemies<=SITES[b].enemies?a:b);await changed(()=>click('site-'+k));}
-    else if(s.phase==='pack'){if(style==='standard'&&s.supplies>0)await changed(()=>click('job'));await changed(()=>click('deploy'));}
+    else if(s.phase==='pack'){if(style==='compact')await changed(()=>click('size-'+Math.min(2,s.troops)));if(style==='standard'&&s.supplies>0)await changed(()=>click('job'));await changed(()=>click('deploy'));}
     else if(s.phase==='battle'){await duelAction(s,style);total++;}
     else{if(!s.shop.bought&&s.supplies>=2)await changed(()=>click(s.troops<6?'buy-troops':s.supplies>=5&&s.shop.perk?'buy-perk':'buy-pool'));await changed(()=>click('day'));}
     if(step%6===0){await size(step%12?390:320,step%12?760:568);layout();}

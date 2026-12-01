@@ -1,4 +1,4 @@
-import { defenders } from './dicegame.mjs';
+import { defenders,battleLimits } from './dicegame.mjs';
 import { SQUADS, KIT, PERKS, SITES, JOBS } from './dicecontent.mjs';
 
 const PREFIX='foothold.dice.v1.';
@@ -20,7 +20,7 @@ function valid(s){
   }
   if(['battle','camp','end'].includes(s.phase)){
     const dice=(arr,max)=>Array.isArray(arr)&&arr.length<=max&&arr.every(n=>n===null||int(n,0,6));
-    if(!b||!int(b.live,0,p.n)||!int(b.left,0,defenders(s,p.site))||!int(b.round,1,SITES[p.site].rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
+    if(!b||!int(b.live,0,p.n)||!int(b.left,0,defenders(s,p.site))||!int(b.round,1,battleLimits(p.site,p.n).rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
     if(s.phase==='battle'&&(b.live<1||b.left<1||s.troops<b.live))bad();
   }
   for(const h of [...s.history,...(s.report?[s.report]:[])]){

@@ -86,3 +86,11 @@ test('a winning reroll can recover a spent die once with Lucky compass and stack
  gear(s,'scout',[0]);assert.deepEqual(s.battle.mine,[6,0,5]);assert.ok(s.battle.roundUses.compass);
  s.rng=1234;gear(s,'glass',[0]);assert.deepEqual(s.battle.mine,[6,0,5]);
 });
+test('a two-troop patrol meets two defenders at a time and can save and finish its fourth roll',()=>{
+ const s=newExpedition(71);pickSite(s,'depot');pack(s,'troops',2);deploy(s);
+ assert.equal(s.battle.enemy.length,2);s.battle.round=3;s.battle.enemy=[1];s.battle.mine=[2,2];s.battle.left=2;
+ attack(s,[0],0);assert.equal(s.phase,'battle');assert.equal(s.battle.round,4);assert.equal(nextRollCost(s).last,true);
+ const restored=restore(backup(s));restored.battle.enemy=[2];restored.battle.mine=[4,1];attack(restored,[0],0);assert.ok(restored.report.captured);
+ const large=newExpedition(71);pickSite(large,'depot');deploy(large);large.battle.live=2;large.battle.round=3;
+ assert.equal(large.battle.enemy.length,3);assert.equal(nextRollCost(large).last,true);
+});

@@ -62,6 +62,10 @@ export function jobOpen(s){
   return s.plan.job&&!s.battle.jobDone&&(!JOBS[jobAt(s)].perk||s.battle.round===1);
 }
 export function kitSlots(s,n){return 5+(s.perks.includes('truck')?1:0)-n;}
+export function battleLimits(site,troops){
+  const position=SITES[site];
+  return troops<=2?{rounds:position.rounds+1,red:2}:{rounds:position.rounds,red:position.red||2};
+}
 export function transport(n){return n===4?2:0;}
 export function pickSite(s,id){
   requireRule(s.phase==='orders'&&s.sites.includes(id),'Choose an available position.');
@@ -88,7 +92,7 @@ function roll(s){
   const b=s.battle;b.round++;b.roundUses={};b.usedKit=b.usedKit.filter(k=>!REUSABLE.includes(k));b.mine=[];b.used=[];b.enemy=[];
   const bonus=b.round===1?Number(s.perks.includes('motor'))+Number(s.plan.squad==='driver'):0;
   for(let i=0;i<b.live+bonus;i++)b.mine.push(die(s));
-  for(let i=0;i<Math.min(b.left,SITES[s.plan.site].red||2);i++)b.enemy.push(s.plan.site==='ridge'?2+random(s,5):die(s));
+  for(let i=0;i<Math.min(b.left,battleLimits(s.plan.site,s.plan.n).red);i++)b.enemy.push(s.plan.site==='ridge'?2+random(s,5):die(s));
 }
 export function deploy(s){
   requireRule(s.phase==='pack','Choose a position and squad.');
@@ -181,12 +185,12 @@ function advanceIfFinished(s){
   const canBank=s.plan.kit.includes('splint')&&(!b.usedKit.includes('splint')||s.plan.kit.includes('restock')&&!b.usedKit.includes('restock'));
   if(canBank)return;
   const last=b.note;
-  if(b.round===SITES[s.plan.site].rounds){finish(s,false,last+' The position held through the final roll.');return;}
+  if(b.round===battleLimits(s.plan.site,s.plan.n).rounds){finish(s,false,last+' The position held through the final roll.');return;}
   roll(s);tell(s,last+' '+b.left+' '+(b.left===1?'enemy remains.':'enemies remain.')+' New dice rolled.');
 }
 export function nextRollCost(s){
   const b=checkBattle(s),unanswered=b.enemy.filter(Boolean).length;
-  return {unanswered,loss:Math.min(b.live,Math.max(0,unanswered-b.shield)),last:b.round>=SITES[s.plan.site].rounds};
+  return {unanswered,loss:Math.min(b.live,Math.max(0,unanswered-b.shield)),last:b.round>=battleLimits(s.plan.site,s.plan.n).rounds};
 }
 export function endRoll(s){
   const b=checkBattle(s),cost=nextRollCost(s),hit=hurt(s,cost.unanswered);
