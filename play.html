@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="apple-mobile-web-app-title" content="Foothold"><title>Foothold · Operation Iron Vale</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#20291e;color:#eee6cc;font:15px system-ui}iframe{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#20291e}#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px}#boot b{font:700 36px Georgia;letter-spacing:.08em}#boot p{color:#d2bf91}#retry{position:fixed;right:6px;top:max(5px,env(safe-area-inset-top));min-height:44px;border-radius:4px;border:1px solid #a89978;background:#333e30;color:#fff2cd;padding:6px 10px}button[hidden],[hidden]{display:none!important}
+</style></head><body><div id="boot" role="status"><b>FOOTHOLD</b><p id="message">Opening your campaign…</p></div><iframe title="Foothold game" id="game" allow="clipboard-write; clipboard-read" hidden></iframe><button id="retry" hidden>Check for update</button><noscript>Enable JavaScript to play Foothold.</noscript><script>
+'use strict';
+const branch='foothold-iron-vale-v1',repo='calebljohnston/GPTmain';
+const game=document.getElementById('game'),boot=document.getElementById('boot'),retry=document.getElementById('retry');
+const headUrl='https://api.github.com/repos/'+repo+'/git/ref/heads/'+branch;
+const root='/'+repo+'/',key='foothold.launcher.lastRelease';
+let active='',pending='',lastChecked=0,checking=false,attempt=0,watchdog;
+function remembered(){try{return localStorage.getItem(key)||'';}catch{return '';}}
+function valid(s){return /^[0-9a-f]{40}$/.test(s);}
+function show(ref){
+  pending=ref;attempt++;
+  game.src=root+ref+'/game.html'+(ref===branch?'?check='+Date.now():'');
+  clearTimeout(watchdog);watchdog=setTimeout(()=>{if(pending)failed();},11000);
+}
+function failed(){
+  clearTimeout(watchdog);
+  if(pending!==branch && attempt<3){show(branch);return;}
+  const cached=remembered();if(valid(cached)&&cached!==pending&&attempt<3){show(cached);return;}
+  pending='';document.getElementById('message').textContent='The game could not load. Reconnect and try again.';retry.hidden=false;
+}
+game.addEventListener('load',()=>{
+  if(!pending)return;
+  let ok=false;try{ok=!!game.contentDocument.querySelector('[data-foothold-build]') && !!game.contentDocument.querySelector('.titleLaunch, .arena, .warroom');}catch{}
+  if(!ok){failed();return;}
+  clearTimeout(watchdog);active=pending;pending='';game.hidden=false;boot.hidden=true;retry.hidden=true;
+  if(valid(active))try{localStorage.setItem(key,active);}catch{}
+});
+async function check(){
+  if(checking||pending)return;checking=true;lastChecked=Date.now();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  try{
+    const response=await fetch(headUrl+'?at='+Math.floor(Date.now()/1000),{cache:'no-store',credentials:'omit',signal:controller.signal});
+    if(!response.ok)throw Error('Ref unavailable');
+    const ref=(await response.json()).object.sha;if(!valid(ref))throw Error('Invalid ref');
+    if(active!==ref){attempt=0;show(ref);}
+  }catch{
+    if(!active){attempt=0;show(branch);}
+    else retry.hidden=false;
+  }finally{clearTimeout(timer);checking=false;}
+}
+retry.onclick=()=>{retry.hidden=true;check();};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastChecked>10000)check();});
+window.addEventListener('pageshow',e=>{if(e.persisted)check();});
+check();
+</script></body></html>
