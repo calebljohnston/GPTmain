@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="run-doctrines" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="combo-hands" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -1937,6 +1937,43 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
   .frontArena .frontCard span{font-size:11px;line-height:1.13}
   .frontArena .frontArt svg{width:20px;height:20px}
 }
+/* Battle controls occupy a single row of plays so the board keeps the phone width. */
+.playArena{padding-inline:0;grid-template-rows:44px auto minmax(0,1fr) auto;max-width:900px}
+.playArena .arenaTop{padding:0 8px 0 12px;line-height:1;min-height:0}
+.playArena .arenaTop small{font:600 10px/1.1 var(--mono);letter-spacing:.04em;color:#c1c5af}
+.playArena .arenaTop h1{font-size:22px;line-height:1;letter-spacing:.01em}
+.playArena .arenaTop h1 b{color:#f0ca82;font:700 17px/1 var(--mono);white-space:nowrap}
+.playArena .frontThreat{min-height:24px;padding:2px 8px;font:600 12px/1.18 var(--body,system-ui);gap:6px}
+.playArena .frontThreat span{font:600 11px/1.14 var(--body,system-ui)}
+.playArena .fieldwrap{width:min(100cqw,100cqh)}
+.playArena .frontDeck{padding:0 4px 2px}
+.playArena .frontCrew{min-height:44px;padding:0 2px;gap:1px}
+.playArena .frontCrew button{padding:1px 4px;line-height:1.1}
+.playArena .frontCrew b{padding-right:4px}
+.playArena .playHand{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));align-content:stretch;min-height:0;gap:4px}
+.playCard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0;padding:6px;border-radius:4px;border:1px solid #c8bc95;background:#d6d3bc;color:#20281e}
+.playCard.paired{background:#efddb1;border-color:#dbc181}.playCard.winning{background:#c0dfbb;border-color:#98be91}
+.playCard small{font:700 10px/1.1 var(--mono);text-transform:uppercase;color:#4b4d39}
+.playCard strong{font:700 clamp(16px,4.3vw,22px)/1.02 var(--head)}
+.playCard span{font:650 12px/1.16 var(--body,system-ui);overflow-wrap:anywhere}
+.playCard i{font:500 10px/1.12 var(--body,system-ui);font-style:normal;color:#4d503c;margin-top:auto}
+.playArena .arenaActions{min-height:44px;align-items:center;gap:6px;margin:2px 0 0}
+.playArena .arenaActions .endturn{margin-left:auto}.playHint{font:600 11px/1.15 var(--body,system-ui);color:#dad6be;max-width:26ch}
+@media(max-width:370px){
+ .playCard{padding:5px 4px;gap:2px}.playCard span{font-size:11.5px}.playArena .frontCrew button{font-size:12px}.playArena .playHand{gap:2px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .playArena{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);grid-template-rows:44px auto minmax(0,1fr)}
+ .playArena .arenaBoard{grid-column:1;grid-row:1/4}
+ .playArena .arenaDeck{grid-column:2;grid-row:3;align-self:center}
+ .playArena .frontThreat{grid-column:2}
+}
+
+.playArena .playCard{justify-content:flex-start;line-height:1.12}
+.playArena .arenaActions button{line-height:1.1;white-space:nowrap}
+.playArena .frontCrew b{font-size:12px}
+.legendaryPick{border-color:#e9b760;background:#4b4130}
+.playArena .arenaActions button,.playArena .arenaTop button,.playArena .frontCrew button{min-width:44px}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -2126,6 +2163,9 @@ const KITS = {
   counterpunch:{name:'Counterpunch',icon:'shield',doctrine:true,text:'Bank blocked damage, up to 3. Your next shot spends it as bonus damage.'},
   signalchain:{name:'Signal Chain',icon:'radio',doctrine:true,text:'Once per hand, a marked knockout marks another enemy and draws a card.'},
   flyingcolumn:{name:'Flying Column',icon:'boot',doctrine:true,text:'Once per hand, a screened advance of 3+ Ground refunds its order and draws a card.'},
+  ironclad:{name:'Ironclad',icon:'shield',evolves:'counterpunch',price:2,text:'Start each battle with 2 Armor. A fully banked Counterpunch doubles your shot.'},
+  redline:{name:'Redline',icon:'bolt',evolves:'signalchain',price:2,text:'All shots gain +1 damage. At 2 HP or lower the shooter deals double damage.'},
+  doubletime:{name:'Double Time',icon:'boot',evolves:'flyingcolumn',price:2,text:'Your first Flying Column each battle grants a whole extra hand before the enemy can reply.'},
   boots: {name:'Courier boots', icon:'boot', text:'Move one tile farther on every order.'},
   shove: {name:'Heavy sling', icon:'shield', text:'Pin pushes its target back one open tile.'},
   snap: {name:'Fast bolt', icon:'bolt', text:'Your first Fire each battle uses just 1 AP and leaves remaining actions.'},
@@ -2136,7 +2176,15 @@ const KITS = {
   rally: {name:'Second wind', icon:'medal', rare:true, text:'Your first knockout each turn returns 1 AP to its soldier.'},
   veil: {name:'Smoke pouch', icon:'smoke', rare:true, text:'The lead soldier carries smoke. Your first smoke each turn costs 0 AP.'}
 };
-const KIT_CARDS = {counterpunch:'brace',signalchain:'volley',flyingcolumn:'rush',boots:'rush',shove:'pin',snap:'snapfire',veil:'smoke',guard:'brace',cover:'rush',relay:'spot',tag:'volley',rally:'rally'};
+const KIT_CARDS = {ironclad:'brace',redline:'volley',doubletime:'rush',counterpunch:'brace',signalchain:'volley',flyingcolumn:'rush',boots:'rush',shove:'pin',snap:'snapfire',veil:'smoke',guard:'brace',cover:'rush',relay:'spot',tag:'volley',rally:'rally'};
+function nextLegend(s){
+  return Object.keys(KITS).find(k=>KITS[k].evolves&&s.gear.includes(KITS[k].evolves)&&!s.gear.includes(k));
+}
+function buyLegend(s,k){
+  if(!KITS[k]?.evolves)return;
+  if(k!==nextLegend(s)||s.supply<KITS[k].price)throw Error('This upgrade needs its doctrine and '+KITS[k].price+' supplies.');
+  s.supply-=KITS[k].price;
+}
 function doctrineChoices(s,rare=false){
   const rng=seeded(s.run.seed^0x79ad19);
   const picks=Object.keys(KITS).filter(k=>KITS[k].doctrine).map(k=>({key:k,n:rng()}));
@@ -2149,10 +2197,10 @@ const CONDITIONS = {
   courier:{name:'Late courier', text:'The rare satchel stays on the field through turn four.'}
 };
 
-return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded, KITS, KIT_CARDS, doctrineChoices, STARTERS, CONDITIONS};
+return {RULES, ROLES, INITIAL, PLACES, LINKS, PATTERNS, SCENARIOS, COUNTER, gridId, xy, distance, coords, clone, seeded, KITS, KIT_CARDS, nextLegend, buyLegend, doctrineChoices, STARTERS, CONDITIONS};
 })();
 const module_engine = (()=>{
-const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, KITS, KIT_CARDS, doctrineChoices, STARTERS, CONDITIONS, gridId, xy, distance, coords, clone, seeded } = module_content;
+const { RULES: R, ROLES, INITIAL, PLACES, PATTERNS, SCENARIOS, COUNTER, KITS, KIT_CARDS, buyLegend, nextLegend, doctrineChoices, STARTERS, CONDITIONS, gridId, xy, distance, coords, clone, seeded } = module_content;
 const adjacent = p => [p - 8, p + 8, p - 1, p + 1].filter(q => q >= 0 && q < 64 && distance(p, q) === 1);
 const placed = (row, mirror) => row.map(([role, x, y], i) => ({
   id: role + i,
@@ -2196,15 +2244,18 @@ function grantOffer(s,id,rare) {
   if(s.battle?.front && s.run && !s.gear.some(k=>KITS[k].doctrine) && !Object.values(s.sites).some(t=>t.award?.choices.some(k=>KITS[k].doctrine))){
     site.award={choices:doctrineChoices(s,rare),chosen:null};return;
   }
-  const ordered=Object.keys(KITS).filter(k=>!KITS[k].doctrine).map(k=>[k,rng()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const ordered=Object.keys(KITS).filter(k=>!KITS[k].doctrine&&!KITS[k].evolves).map(k=>[k,rng()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const pool=ordered.filter(k=>!s.gear.includes(k));
   const choices=pool.filter(k=>!KITS[k].rare).slice(0,2);
   if (rare) {const special=pool.find(k=>KITS[k].rare); if(special)choices.push(special);}
+  const upgrade=s.battle?.front&&nextLegend(s);
+  if(upgrade)choices.splice(1,1,upgrade);
   site.award={choices,chosen:null};
 }
 function chooseFind(s, id, pick) {
   const award=s.sites[id]?.award;
   if (s.battle || !award || award.chosen || s.gear?.includes(pick) || !award.choices.includes(pick)) throw Error('That find is unavailable.');
+  buyLegend(s,pick);
   award.chosen=pick;
   s.gear.push(pick);
   if(s.run)s.run.nextCard=KIT_CARDS[pick];
@@ -3033,7 +3084,7 @@ function treat(s, id) {
 return {loadout, conditions, satchel, chooseFind, catchUpFinds, newCampaign, enlist, firstPatrol, ready, linked, available, dispatch, friends, enemies, unitAt, reachable, line, shot, exposure, radioWatchers, defenseZone, takeSatchel, goalText, preview, order, resolveGround, enemyOrder, forecast, endTurn, extractPlan, finish, retreat, regroup, treat};
 })();
 const module_expedition = (()=>{
-const { RULES: R, ROLES, PLACES, KITS, KIT_CARDS, doctrineChoices, STARTERS, seeded, distance } = module_content;
+const { RULES: R, ROLES, PLACES, KITS, KIT_CARDS, buyLegend, nextLegend, doctrineChoices, STARTERS, seeded, distance } = module_content;
 const { regroup, loadout, ready } = module_engine;
 
 const sites=['road','depot','ridge','battery'];
@@ -3117,7 +3168,7 @@ function closeEncounter(s,b) {
       const rng=seeded(s.run.seed^Math.imul(s.run.wave,8933));
       const pool=['rally','snapfire','volley','spot','rush','dressing','pin','smoke','brace'];
       const first=pool.splice(Math.floor(rng()*pool.length),1)[0],second=pool[Math.floor(rng()*pool.length)];
-      s.run.offer=[first,second];r.lines.push('Draft another card for this run.');
+      s.run.offer=[first,(b.front&&nextLegend(s))||second];r.lines.push('Draft another card for this run.');
     }
     return;
   }
@@ -3130,7 +3181,8 @@ function closeEncounter(s,b) {
 }
 function draftWave(s,key) {
   if(s.battle||!s.run.offer?.includes(key))throw Error('This draft is unavailable.');
-  if(KITS[key]?.doctrine){s.gear.push(key);s.run.nextCard=KIT_CARDS[key];}
+  buyLegend(s,key);
+  if(KITS[key]?.doctrine||KITS[key]?.evolves){s.gear.push(key);s.run.nextCard=KIT_CARDS[key];}
   else{s.run.cardFinds.push(key);s.run.nextCard=key;}
   delete s.run.offer;
 }
@@ -3387,10 +3439,11 @@ function validate(s) {
   const validKit=k=>typeof k==='string' && Object.hasOwn(KITS,k);
   if(s.gear!==undefined && (!Array.isArray(s.gear)||!s.gear.every(validKit)||new Set(s.gear).size!==s.gear.length)) fail();
   if(s.career && (!Array.isArray(s.career.flags)||new Set(s.career.flags).size!==s.career.flags.length||!s.career.flags.every(k=>Object.hasOwn(PLACES,k)&&k!=='hq')||!int(s.career.best)||!int(s.career.bestWave)||!int(s.career.starts)))fail();
+  if(s.gear?.some(k=>KITS[k].evolves&&!s.gear.includes(KITS[k].evolves)))fail();
   if(s.gear?.filter(k=>KITS[k].doctrine).length>1)fail();
   if(s.run && (!s.career||!int(s.run.number,1)||!int(s.run.stage)||!int(s.run.wave)||!int(s.run.seed,0,4294967295)||typeof s.run.ended!=='boolean'||!Array.isArray(s.run.lastBuild)||!s.run.lastBuild.every(validKit)||!Array.isArray(s.run.cardFinds)||!s.run.cardFinds.every(k=>Object.hasOwn(FIELD_CARDS,k))))fail();
   if(s.run?.nextCard!==undefined && (!Object.hasOwn(FIELD_CARDS,s.run.nextCard)||['field','stores'].includes(s.run.nextCard)))fail();
-  if(s.run?.offer && (!Array.isArray(s.run.offer)||s.run.offer.length!==2||!(s.run.offer.every(k=>Object.hasOwn(FIELD_CARDS,k))||s.run.offer.every(k=>KITS[k]?.doctrine)&&!s.gear?.some(k=>KITS[k].doctrine))))fail();
+  if(s.run?.offer && (!Array.isArray(s.run.offer)||s.run.offer.length!==2||!(s.run.offer.every(k=>Object.hasOwn(FIELD_CARDS,k)||KITS[k]?.evolves&&s.gear.includes(KITS[k].evolves))||s.run.offer.every(k=>KITS[k]?.doctrine)&&!s.gear?.some(k=>KITS[k].doctrine))))fail();
   if(s.undo!==undefined) {
     if(!s.undo?.battle || s.undo.undo!==undefined || s.undo.seed!==s.seed || s.undo.day!==s.day)fail();
     validate(s.undo);
@@ -3405,6 +3458,7 @@ function validate(s) {
   for (const id of Object.keys(PLACES).filter(k => k !== 'hq')) {
     const t = s.sites[id];
     if (!t || typeof t.held !== 'boolean' || !int(t.cache, 0, R.depotSupply) || !int(t.visits) || !validTile(t.goal) || !Array.isArray(t.terrain) || t.terrain.length !== 64 || !t.terrain.every(v => ['.', 'T', '~', '=', 'n', 's', 'e', 'w'].includes(v))) fail();
+    if(t.radioArmor!==undefined&&(!int(t.radioArmor,0,9)||id!=='battery'||!cleanText(t.radioCrew)))fail();
     if (t.award) {
       const {choices,chosen}=t.award;
       if(!Array.isArray(choices)||choices.length<1||choices.length>3||!choices.every(validKit)||new Set(choices).size!==choices.length || (chosen!==null && (!choices.includes(chosen)||!s.gear?.includes(chosen))))fail();
@@ -3420,9 +3474,10 @@ function validate(s) {
     if(!validateDeck(s))fail();
     if(b.front){
       const f=b.front;
+      if(f.plates!==undefined&&!int(f.plates,0,2))fail();
       if(f.counter!==undefined&&!int(f.counter,0,3))fail();
       if(f.caller!==undefined&&(!cleanText(f.caller)||!b.units?.some(u=>u.id===f.caller&&u.side==='enemy')))fail();
-      for(const flag of ['linked','refunded','jammed'])if(f[flag]!==undefined&&typeof f[flag]!=='boolean')fail();
+      for(const flag of ['linked','refunded','jammed','triaged','plated','encore','encoreSpent'])if(f[flag]!==undefined&&typeof f[flag]!=='boolean')fail();
       if(!b.cards||!int(f.goal,1,1000000)||!int(f.ground,0,f.goal)||!int(f.orders,0,6)||!int(f.guard,0,1000)||typeof f.screen!=='boolean'||typeof f.pressed!=='boolean')fail();
     }
     if (!Object.hasOwn(PLACES, b.id) || b.id === 'hq' || s.won || !int(b.turn, 1) || !Array.isArray(b.units) || !Array.isArray(b.smoke) || !b.smoke.every(v => validTile(v.p)) || !Array.isArray(b.trail) || !b.trail.every(cleanText) || !cleanText(b.last) || !validTile(b.crate)) fail();
@@ -3623,10 +3678,21 @@ const { friends, enemies, finish, enlist, unitAt } = module_engine;
 const { cardInfo, refill, exchangeHand } = module_cards;
 const { closeEncounter } = module_expedition;
 
-const FRONT_RULES={counterCap:3,salvoDamage:4,orders:3,road:9,ridge:11,depot:11,battery:14,defense:11};
+const FRONT_RULES={counterCap:3,salvoDamage:4,orders:3,road:9,ridge:11,depot:11,battery:18,defense:11};
+const PLAY_TEXT={
+  volley:'3 damage. A Mark and a Pin add 2 each. Smoke can double a marked shot.',
+  snapfire:'2 damage. A Mark adds 2 and a smoke critical doubles the total.',
+  rush:'Gain Ground and mark a target, or spend a Mark or Screen for 2 extra Ground.',
+  smoke:'Gain Guard and a smoke screen. Spend the screen on an advance or a marked shot.',
+  pin:'Deal 1 and stop an enemy order. Aimed shot gains 2 against the pinned target.',
+  brace:'Gain 3 protection. Once per hand, 1 of it becomes lasting Armor if there is room.',
+  spot:'Mark and draw a card. A second signal spends an existing Mark for 2 damage.',
+  rally:'Gain an order and draw a card. Free once per hand.',
+  dressing:'Heal a wounded ally and gain Guard. At full health, gain 2 Guard and draw.'
+};
 const FRONT_KITS={
   boots:'Quick march earns +1 Ground.',shove:'Pin also earns 1 Ground.',snap:'First Snap shot each battle is free.',
-  relay:'First Spot each hand is free.',cover:'First Press on each hand is free.',tag:'Pin also marks the target.',
+  relay:'First Spot each hand is free.',cover:'The first advance each hand is free.',tag:'Pin also marks the target.',
   guard:'Start each encounter with 2 Guard.',rally:'First knockout each hand restores 1 order.',veil:'First Smoke pot each hand is free.'
 };
 const trained=(s,id)=>s.gear?.includes(id)===true;
@@ -3636,9 +3702,14 @@ function startFront(s,converting=false){
   b.front={ground:b.armed||b.carrier?3:b.forward||b.weather==='headstart'?1:0,
     goal:b.raid?11+b.raid.number:b.defend?FRONT_RULES.defense:FRONT_RULES[b.id],orders:remaining,
     guard:(trained(s,'guard')?2:0)+(b.smoke.length?1:0),screen:!!b.smoke.length,pressed:false};
+  if(trained(s,'ironclad'))b.front.plates=2;
   if(!converting && !b.defend && b.id==='battery'){
-    const caller=[...enemies(b)].sort((a,c)=>c.hp-a.hp||a.p-c.p)[0];
-    if(caller)b.front.caller=caller.id;
+    const site=s.sites[b.id],foes=enemies(b);
+    const caller=site.radioCrew?foes.find(e=>e.source===site.radioCrew):[...foes].sort((a,c)=>c.hp-a.hp||a.p-c.p)[0];
+    if(caller){
+      b.front.caller=caller.id;
+      if(site.visits===1 && site.radioArmor===undefined){site.radioArmor=9;site.radioCrew=caller.source;}
+    }
   }
   if(b.opening&&!converting&&b.cards.hand.includes('person-bell')){
     const index=b.cards.draw.indexOf('volley');
@@ -3659,7 +3730,7 @@ function gunSignal(s){
   if(!f.caller)return null;
   const caller=b.units.find(u=>u.id===f.caller);
   if(!caller?.hp)return {caller,status:'silenced'};
-  const status=b.turn%2===0?'reloading':f.jammed||caller.pinned?'disrupted':'armed';
+  const status=f.encore?'delayed':b.turn%2===0?'reloading':f.jammed||caller.pinned?'disrupted':'armed';
   return {caller,status};
 }
 function frontActors(s,actorId,targetId){
@@ -3681,7 +3752,11 @@ function frontCard(s,key,actorId,targetId){
   }else if(key==='field'||key==='rush'){
     p.ground=(key==='rush'?2+Number(trained(s,'boots')):1)+Number(key==='rush'&&actor.role==='scout')+(f.screen?2:0);
     if(f.screen)p.tags.push('Use screen');
-    if(key==='field'&&trained(s,'cover'))p.cost=0;
+    if(key==='rush' && !f.screen){
+      if(marked){p.ground+=2;p.tags.push('Use mark');}
+      else p.tags.push('Mark');
+    }
+    if(trained(s,'cover')&&!b.coverUsed)p.cost=0;
     if(key==='field'&&f.pressed)p.blocked='Used this hand';
   }else if(key==='smoke'||key==='stores'){
     p.guard=2+Number(actor.role==='sapper');p.tags.push('Screen');
@@ -3694,17 +3769,26 @@ function frontCard(s,key,actorId,targetId){
     p.tags.push('Mark');p.draw=1;
     if(b.id==='ridge')p.ground=1;
     if(trained(s,'relay')&&!b.relayUsed)p.cost=0;
-    if(marked)p.blocked='Already marked';
+    if(marked){p.damage=2;p.tags=p.tags.filter(t=>t!=='Mark');p.tags.push('Use mark');}
   }else if(key==='volley'||key==='snapfire'){
     p.damage=(key==='volley'?3:2)+(marked?2:0)+(key==='volley'&&target.pinned?2:0);
     if(marked)p.tags.push('Use mark');
     if(key==='snapfire'&&trained(s,'snap')&&!b.snapUsed)p.cost=0;
-  }else if(key==='brace'){p.guard=3;p.ground=Number(b.defend);}
+  }else if(key==='brace'){
+    p.plate=Number(!f.plated&&(f.plates||0)<2);p.guard=3-p.plate;p.ground=Number(b.defend);
+  }
   else if(key==='rally'){p.cost=0;p.orders=1;p.draw=1;if(f.rallied)p.blocked='Used this hand';}
   else if(key==='dressing'){
     p.patient=[...friends(b)].sort((a,c)=>a.hp-c.hp)[0].id;
     p.heal=Math.min(R.soldierHealth-b.units.find(u=>u.id===p.patient).hp,actor.role==='medic'?3:2);
     p.guard=1;
+    if(!p.heal){p.guard=2;p.draw=1;}
+  }
+  const medic=p.role==='medic'||key==='dressing'&&actor.role==='medic';
+  if(medic){
+    const patient=[...friends(b)].sort((a,c)=>a.hp-c.hp)[0];p.patient=patient.id;
+    p.heal=Math.min(p.heal||0,R.soldierHealth-patient.hp);
+    if(p.heal>0&&!f.triaged)p.triage=1;
   }
   if(p.ground && !p.role && !f.screen && !f.checked && enemies(b).some(u=>u.role==='sentry'&&!u.pinned)){
     p.ground=Math.max(0,p.ground-1);
@@ -3715,9 +3799,33 @@ function frontCard(s,key,actorId,targetId){
   if(shot && trained(s,'counterpunch') && f.counter){
     p.damage+=f.counter;p.counter=f.counter;
   }
-  if(shot && target.id===f.caller && !target.pinned && !marked){
+  if(shot){
+    const base=key==='volley'?3:2,bonuses=[];
+    if(marked)bonuses.push(2);
+    if(key==='volley'&&target.pinned)bonuses.push(2);
+    if(p.counter)bonuses.push(p.counter);
+    if(trained(s,'redline')){p.damage++;bonuses.push(1);}
+    const crits=[];
+    if(f.screen&&marked){crits.push('Sneak');p.tags.push('Use screen');}
+    if(trained(s,'redline')&&actor.hp<=2)crits.push('Redline');
+    if(trained(s,'ironclad')&&p.counter===FRONT_RULES.counterCap)crits.push('Ironclad');
+    p.multiplier=2**crits.length;p.damage*=p.multiplier;
+    if(crits.length||bonuses.length)p.math=[base,...bonuses].join('+');
+    if(crits.length){p.math='('+p.math+') ×'+p.multiplier;p.critical=crits.join(' + ');}
+  }
+  const finiteArmor=s.sites[b.id].radioArmor;
+  if(target.id===f.caller && finiteArmor!==undefined && p.damage>0 && finiteArmor>0){
+    p.abrade=Math.min(finiteArmor,p.damage);p.damage-=p.abrade;
+    p.tags.push('Strip '+p.abrade+' Armor');
+    if(shot&&!p.damage&&!marked)p.tags.push('Mark');
+  }else if(shot && target.id===f.caller && finiteArmor===undefined && !target.pinned && !marked){
     p.armor=Math.min(2,p.damage);p.damage-=p.armor;
+    if(p.math)p.math+=' −'+p.armor;
     p.tags.push('Armor −'+p.armor);
+    if(!p.damage)p.tags.push('Mark');
+  }
+  if(p.critical&&p.damage>target.hp){
+    p.breach=Math.min(2,p.damage-target.hp);p.ground+=p.breach;
   }
   if(trained(s,'signalchain') && !f.linked && marked && p.damage>=target.hp){
     const other=enemies(b).filter(e=>e.id!==target.id).sort((a,c)=>Number(!!a.markedBy)-Number(!!c.markedBy)||frontIntent(s,c).value-frontIntent(s,a).value||a.hp-c.hp||a.p-c.p)[0];
@@ -3726,16 +3834,22 @@ function frontCard(s,key,actorId,targetId){
   if(trained(s,'flyingcolumn') && !f.refunded && p.tags.includes('Use screen') && p.ground>=3){
     p.refund=p.cost;p.draw=Number(key!=='field'||b.cards.hand.length<3);p.tags.push('Flying Column');
     if(!p.draw)p.tags.push('Hand full');
+    if(trained(s,'doubletime')&&!f.encoreSpent)p.encore=true;
   }
   const signal=gunSignal(s);
-  p.jams=signal?.status==='armed' && (p.tags.includes('Use screen') || target.id===signal.caller.id&&(p.tags.includes('Pin')||p.damage>=target.hp));
+  p.jams=signal?.status==='armed' && ((key==='field'||key==='rush')&&p.tags.includes('Use screen') || target.id===signal.caller.id&&(p.tags.includes('Pin')||p.damage>=target.hp));
   if(p.jams)p.tags.push('Stop salvo');
+  if(p.math)p.math+=' = '+(p.damage+(p.abrade||0));
   if(p.cost>f.orders)p.blocked='Orders spent';
   const effects=[];
   if(p.damage)effects.push(p.damage+' damage'+(p.damage>=target.hp?' · KO':''));
   if(p.ground)effects.push('+'+p.ground+' Ground');
   if(p.guard)effects.push('+'+p.guard+' Guard');
   if(p.heal)effects.push('Heal '+p.heal);
+  if(p.plate)effects.push('+1 Armor');
+  if(p.encore)effects.push('Bonus hand');
+  if(p.critical)effects.push(p.critical+' ×'+p.multiplier);
+  if(p.triage)effects.push('Triage +1 order');
   if(p.orders||p.refund)effects.push('+1 order');
   effects.push(...p.tags.filter(k=>!k.startsWith('Use')));
   if(p.draw)effects.push(p.role==='scout' && b.opening && b.cards.draw[0]==='volley'?'Draw Aimed shot':'Draw 1');
@@ -3768,6 +3882,9 @@ function playFront(s,key,actorId,targetId){
   if(!p||p.blocked)throw Error(p?.blocked||'Card unavailable.');
   const a=b.units.find(u=>u.id===p.actor),e=b.units.find(u=>u.id===p.target),events=[];
   f.orders-=p.cost;
+  if(p.plate){f.plates=(f.plates||0)+1;f.plated=true;}
+  if(p.triage){f.triaged=true;f.orders=Math.min(6,f.orders+1);}
+  if(p.encore){f.encore=true;f.encoreSpent=true;}
   if(p.checked)f.checked=true;
   if(p.counter)delete f.counter;
   if(p.jams)f.jammed=true;
@@ -3786,9 +3903,10 @@ function playFront(s,key,actorId,targetId){
     if(!s.roster.some(r=>r.id===u.id))enlist(s,u.id);
     b.units.push(u);events.push({type:'join',unit:u.id,to:u.p,from:u.p,text:u.name+' joins the field.'});
   }
-  if(p.damage||p.armor){
+  if(p.abrade)s.sites[b.id].radioArmor-=p.abrade;
+  if(p.damage||p.armor||p.abrade){
     e.hp=Math.max(0,e.hp-p.damage);
-    events.push({type:key==='pin'?'pin':'shoot',unit:a.id,from:a.p,to:e.p,value:p.damage,guarded:!!p.armor,text:p.name+' · '+e.name+' −'+p.damage+(e.hp?'':' · knockout')});
+    events.push({type:key==='pin'?'pin':'shoot',unit:a.id,from:a.p,to:e.p,value:p.damage,guarded:!!(p.armor||p.abrade),text:(p.critical?p.critical+' crit · '+p.math:p.name)+' · '+e.name+' −'+p.damage+(p.abrade?' · Armor −'+p.abrade:'')+(e.hp?'':' · knockout')});
     if(!e.hp&&trained(s,'rally')&&!b.rallyUsed){b.rallyUsed=true;f.orders++;}
   }
   if(p.tags.includes('Use mark'))delete e.markedBy;
@@ -3813,6 +3931,7 @@ function playFront(s,key,actorId,targetId){
     }
     if(p.ground>=3&&!b.defend&&['road','ridge','depot'].includes(b.id)&&!s.sites[b.id].award&&!s.sites[b.id].looted&&b.turn<=(b.weather==='courier'?4:3))b.recovered=true;
   }
+  if((key==='field'||key==='rush')&&trained(s,'cover'))b.coverUsed=true;
   if(key==='snapfire')b.snapUsed=true;
   if(key==='spot')b.relayUsed=true;
   if(key==='smoke'||key==='stores')b.veilUsed=true;
@@ -3827,17 +3946,19 @@ function playFront(s,key,actorId,targetId){
 // after a casualty and Guard already spent on an earlier attack.
 function enemyReply(s){
   const b=s.battle,f=b.front,events=[],team=friends(b).map(u=>({...u})),signal=gunSignal(s);
-  let guard=f.guard,ground=f.ground;
+  if(f.encore)return events;
+  let guard=f.guard,plates=f.plates||0,ground=f.ground;
   function action(e,type,power,label,salvo=false,designated=null){
     const target=designated||team.filter(u=>u.hp).sort((x,y)=>distance(e.p,x.p)-distance(e.p,y.p)||x.hp-y.hp)[0];
     if(!target)return;
-    const hit=type==='shoot'||type==='burst', blocked=hit?Math.min(guard,power):0, value=hit?power-blocked:0;
+    const hit=type==='shoot'||type==='burst', blocked=hit?Math.min(guard,power):0, plate=Number(hit&&plates>0&&power>blocked),value=hit?power-blocked-plate:0;
+    plates-=plate;
     guard-=blocked;target.hp=Math.max(0,target.hp-value);
     const stolen=hit&&!salvo&&value&&e.role==='patrol'&&ground?1:0;
     ground-=stolen;
     const source=salvo?'Battery salvo':e.name;
-    const text=hit?source+' → '+target.name+' · '+value+' damage'+(blocked?' · '+blocked+' blocked':'')+(stolen?' · lost 1 Ground':''):source+' · '+label;
-    events.push({type,unit:e.id,target:target.id,from:e.p,to:hit||type==='aim'?target.p:e.p,value,blocked,guarded:!!blocked,stolen,text,salvo});
+    const text=hit?source+' → '+target.name+' · '+value+' damage'+(blocked?' · '+blocked+' blocked':'')+(plate?' · Armor −1':'')+(stolen?' · lost 1 Ground':''):source+' · '+label;
+    events.push({type,unit:e.id,target:target.id,from:e.p,to:hit||type==='aim'?target.p:e.p,value,blocked,plate,guarded:!!(blocked||plate),stolen,text,salvo});
   }
   if(signal?.status==='armed'){
     const exposed=[...team].sort((a,c)=>distance(signal.caller.p,a.p)-distance(signal.caller.p,c.p)||a.hp-c.hp);
@@ -3852,68 +3973,209 @@ function endFront(s){
     const target=b.units.find(u=>u.id===ev.target);
     target.hp=Math.max(0,target.hp-ev.value);if(!target.hp)target.ap=0;
     f.ground-=ev.stolen;
-    if(ev.blocked&&trained(s,'counterpunch'))f.counter=Math.min(FRONT_RULES.counterCap,(f.counter||0)+ev.blocked);
+    if(ev.plate)f.plates--;
+    if((ev.blocked||ev.plate)&&trained(s,'counterpunch'))f.counter=Math.min(FRONT_RULES.counterCap,(f.counter||0)+ev.blocked+ev.plate);
   }
-  for(const e of enemies(b))delete e.pinned;
+  if(!f.encore)for(const e of enemies(b))delete e.pinned;
   resolve(s,b,events);if(!s.battle)return events;
-  b.phaseSummary=events.map(x=>x.text);b.turn++;b.smoke=[];f.guard=0;f.screen=false;f.pressed=false;f.orders=FRONT_RULES.orders;
-  for(const k of ['checked','rallied','linked','refunded','jammed'])delete f[k];
-  for(const k of ['veilUsed','relayUsed','rallyUsed'])delete b[k];
+  b.phaseSummary=events.map(x=>x.text);b.turn++;
+  f.guard=Math.min(2,Math.max(0,f.guard-events.reduce((n,e)=>n+e.blocked,0)));
+  f.pressed=false;f.orders=FRONT_RULES.orders+Number(f.orders>0);
+  for(const k of ['checked','rallied','linked','refunded','jammed','plated','triaged','encore'])delete f[k];
+  for(const k of ['veilUsed','relayUsed','rallyUsed','coverUsed'])delete b[k];
   exchangeHand(b.cards,3);delete b.cards.kept;
   note(b,events.map(ev=>ev.text).join(' · '));
   return events;
 }
 
-return {FRONT_RULES, FRONT_KITS, startFront, frontIntent, gunSignal, frontActors, frontCard, playFront, enemyReply, endFront};
+return {FRONT_RULES, PLAY_TEXT, FRONT_KITS, startFront, frontIntent, gunSignal, frontActors, frontCard, playFront, enemyReply, endFront};
+})();
+const module_plays = (()=>{
+// Each offer spends actual cards. Run the same steps for the displayed outcome,
+// the committed order, and Undo. Undealt cards never choose a hidden combination.
+const { clone } = module_content;
+const { friends } = module_engine;
+const { cardInfo } = module_cards;
+const { frontActors, frontCard, playFront, enemyReply } = module_front;
+
+function followUp(s,key,actor,target){
+  const b=s.battle,hand=b.cards.hand;
+  const shot=['volley','snapfire'].find(c=>hand.includes(c));
+  if(key==='smoke'||key==='stores'){
+    if(target.markedBy&&shot)return shot;
+    if(hand.includes('rush'))return 'rush';
+    if(s.battle.front.caller||s.battle.front.goal-s.battle.front.ground<=3)return 'field';
+  }
+  if(key==='person-bell'||key==='spot'&&!target.markedBy){
+    if(key==='person-bell'&&b.opening&&b.cards.draw[0]==='volley')return 'volley';
+    if(shot)return shot;
+  }
+  // A single shot already gets the knockout, so keep Pin for another threat.
+  if(key==='volley'&&hand.includes('pin')&&!target.pinned&&frontCard(s,key,actor.id,target.id).damage<target.hp)return 'pin-first';
+  return null;
+}
+const playNames={smoke:'Smoke screen',stores:'Smoke screen',pin:'Pin down',volley:'Aimed shot',snapfire:'Snap shot',brace:'Dig in',spot:'Spotter lens',rally:'Rally'};
+function nameFor(key,steps,first,target,win){
+  if(steps.length===2){
+    if(key==='smoke'||key==='stores')return 'Smoke run';
+    if(key==='volley')return 'Pin & strike';
+    return key==='person-bell'?'Ambush':'Called shot';
+  }
+  if(key==='field')return win?'Take position':'Break through';
+  if(key==='rush')return first.tags.includes('Use screen')?'Break through':target.markedBy?'Exploit mark':'Outflank';
+  if(key==='dressing')return first.heal?'First aid':'Resupply';
+  if(key==='spot'&&target.markedBy)return 'Signal strike';
+  return playNames[key]||'Deploy '+first.name;
+}
+function forecast(s){
+  if(!s.battle)return {harm:0,carry:0};
+  const reply=enemyReply(s);
+  const harm=friends(s.battle).reduce((n,u)=>n+Math.min(u.hp,reply.filter(e=>e.target===u.id).reduce((v,e)=>v+e.value,0)),0);
+  const used=reply.reduce((n,e)=>n+e.blocked,0);
+  return {harm,carry:Math.min(2,s.battle.front.guard-used)};
+}
+function resolveChoice(s,key,actorId,targetId){
+  const b=s.battle,f=b.front,{actor,target}=frontActors(s,actorId,targetId);
+  if(!actor||!target)return null;
+  const initial=frontCard(s,key,actor.id,target.id);
+  if(!initial||initial.blocked)return null;
+  // The standing advance is offered only when it spends a screen or wins.
+  if(key==='field' && ((!f.screen && initial.ground+f.ground<f.goal)||b.cards.hand.includes('rush')&&f.screen&&!initial.jams&&initial.ground+f.ground<f.goal))return null;
+  const beforeGround=f.ground,before=forecast(s),priorScreen=f.screen,wasMarked=!!target.markedBy;
+  if((key==='smoke'||key==='stores')&&priorScreen&&before.harm===0&&before.carry===2)return null;
+  const oldHealth=new Map(friends(b).map(u=>[u.id,u.hp]));
+  const follow=followUp(s,key,actor,target);
+  let keys=[key];
+  if(follow==='pin-first'){
+    const pin=frontCard(s,'pin',actor.id,target.id);
+    if(pin&&!pin.blocked && pin.cost+initial.cost<=f.orders && pin.damage<target.hp)keys=['pin','volley'];
+  }else if(follow)keys.push(follow);
+  const events=[],steps=[],played=[];let lead=actor.id,cost=0;
+  for(const k of keys){
+    if(!s.battle)break;
+    const p=frontCard(s,k,lead,target.id);
+    if(!p||p.blocked)break;
+    if(k==='field'&&steps.length && p.ground<3)break;
+    events.push(...playFront(s,k,lead,target.id));steps.push(k);played.push(p);
+    cost+=p.cost-(p.refund||0);
+    if(p.role)lead=k.slice(7);
+  }
+  const after=forecast(s),finish=!s.battle,ground=f.ground-beforeGround,blocked=Math.max(0,before.harm-after.harm);
+  const damage=events.filter(e=>e.type==='shoot'||e.type==='pin').reduce((n,e)=>n+e.value,0);
+  const ko=!target.hp,mark=!ko&&played.some(p=>p.tags.includes('Mark'))&&!!target.markedBy;
+  const pin=!ko&&played.some(p=>p.tags.includes('Pin'));
+  
+  const draws=played.filter(p=>p.draw).length;
+  const heal=friends(b).reduce((n,u)=>n+Math.max(0,u.hp-(oldHealth.get(u.id)??u.hp)),0);
+  const cover=played.reduce((n,p)=>n+p.guard,0),screen=f.screen&&!priorScreen;
+  const bankGuard=after.carry-before.carry;
+  const deploy=played.some(p=>p.role),orders=played.reduce((n,p)=>n+(p.orders||0),0);
+  const plate=played.some(p=>p.plate),triage=played.some(p=>p.triage),encore=played.some(p=>p.encore),attack=played.find(p=>p.math);
+  const reserve=cover>0 && bankGuard>0;
+  if(!finish&&!ground&&!damage&&!mark&&!pin&&!blocked&&!heal&&!screen&&!deploy&&!orders&&!draws&&!reserve&&!plate&&!encore&&!played.some(p=>p.abrade))return null;
+  const foe=target.name;
+  const results=[];
+  const stripped=played.reduce((n,p)=>n+(p.abrade||0),0);
+  if(stripped)results.push('Strip '+stripped+' Armor');
+  if(finish)results.push('Win this fight');
+  if(attack?.critical)results.push(attack.critical+' ×'+attack.multiplier);
+  if(ko)results.push('KO '+foe);
+  else if(damage)results.push('Hit '+foe+' for '+damage);
+  if(ground)results.push('+'+ground+' Ground');
+  if(played.some(p=>p.jams))results.push('Stop salvo');
+  if(mark)results.push('Mark '+foe);
+  if(pin&&!blocked)results.push('Pin '+foe);
+  if(heal)results.push('Heal '+heal);
+  if(triage)results.push('+1 order');
+  if(encore)results.push('Bonus hand');
+  if(plate)results.push('+1 Armor');
+  if(blocked&&!finish)results.push('Save '+blocked+' HP');
+  if(after.harm>before.harm&&!finish)results.push('Risk +'+(after.harm-before.harm)+' HP');
+  if(played.some(p=>p.jump))results.push('Pass Mark');
+  if(screen)results.push('Screen next advance');
+  if(!blocked&&reserve)results.push('Bank '+bankGuard+' Guard');
+  if(orders)results.push('+1 order');
+  if(!results.length&&cover)results.push('+'+cover+' Guard');
+  if(played.some(p=>p.refund!==undefined))results.push(draws?'Refund + draw':'Order refunded');
+  else if(draws&&steps.length===1&&!ko)results.push('Draw 1');
+  if(!results.length&&deploy)results.push('Add '+initial.name);
+  const names=steps.map(k=>k==='field'?'Advance':cardInfo(s,k)?.name||k);
+  // Personnel lookup normally uses reserves, which have been deployed by now.
+  if(initial.role)names[0]=initial.name;
+  return {key,math:attack?.math||'',name:attack?.critical?.includes('Sneak')?'Sneak strike':nameFor(key,steps,initial,{markedBy:wasMarked},finish),steps,ingredients:names.join(' + '),cost,refund:played.reduce((total,p)=>total+(p.refund||0),0),results,ground,damage,ko,prevented:blocked,heal,draws,orders,mark,pin,deploy,finish,events,actor:lead};
+}
+
+function trial(s){return clone({...s,undo:undefined});}
+function choices(s,actor,target){
+  if(!s.battle?.front)return [];
+  const result=[];
+  for(const key of new Set([...s.battle.cards.hand,'field'])){
+    const offer=resolveChoice(trial(s),key,actor,target);
+    if(!offer)continue;
+    if(key==='field' && result.some(p=>p.finish || p.steps.includes('rush') && p.cost<=offer.cost && p.ground>=offer.ground && p.prevented>=offer.prevented))continue;
+    result.push(offer);
+  }
+  return result;
+}
+function playChoice(s,key,actor,target){
+  const offer=resolveChoice(trial(s),key,actor,target);
+  if(!offer)throw Error('This play is no longer available.');
+  const selected=frontActors(s,actor,target);
+  let lead=selected.actor.id;
+  const events=[];
+  for(const step of offer.steps){
+    events.push(...playFront(s,step,lead,selected.target.id));
+    if(step.startsWith('person-'))lead=step.slice(7);
+  }
+  if(s.battle)s.battle.last=offer.name+' · '+offer.results.join(' · ');
+  return events;
+}
+
+return {choices, playChoice};
 })();
 const module_frontview = (()=>{
 const { coords, PLACES, KITS } = module_content;
-const { friends, enemies, unitAt } = module_engine;
-const { frontCard, frontActors, frontIntent, enemyReply, gunSignal, FRONT_RULES, FRONT_KITS } = module_front;
-const { icon: I } = module_icons;
+const { friends, unitAt } = module_engine;
+const { frontActors, frontIntent, enemyReply, gunSignal, FRONT_RULES, FRONT_KITS } = module_front;
+const { choices } = module_plays;
+const { cardInfo } = module_cards;
 const escape=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 function frontView(s,v){
   const b=s.battle,f=b.front,{actor,target}=frontActors(s,v.unit,v.inspect);
-  const foes=enemies(b),keyset=['field',...new Set(b.cards.hand)];
+  const offers=choices(s,actor.id,target.id);
   const reply=enemyReply(s),signal=gunSignal(s);
-  const incoming=reply.reduce((n,e)=>n+e.value+e.blocked,0);
-  const objectiveText=signal?.status==='armed'?'Salvo '+FRONT_RULES.salvoDamage+' × '+reply.filter(e=>e.salvo).length+' · Pin '+coords(signal.caller.p)+' or advance in smoke':signal?.status==='reloading'?'Battery reloading':signal?.status==='disrupted'?'Salvo interrupted':signal?.status==='silenced'?'Battery silenced':null;
-  const doctrine=(s.gear||[]).find(k=>KITS[k].doctrine);
-  const stateText=doctrine==='counterpunch'?(f.counter?'Counterpunch +'+f.counter+' ready':'Counterpunch · block to charge'):doctrine==='signalchain'?'Signal Chain · '+(f.linked?'spent':'ready'):doctrine==='flyingcolumn'?'Flying Column · '+(f.refunded?'spent':'ready'):'';
-  const goal= b.defend?'Repel the attack':({road:'Take the crossing',depot:'Recover the stores',ridge:'Transmit from the ridge',battery:'Break the battery'})[b.id];
-  const active=[];
-  if(target.markedBy)active.push('Mark → shot +2');
-  if(target.pinned)active.push('Pin → aimed shot +2');
-  if(f.screen)active.push('Screen → advance +2');
-  const combo=[stateText,...active].filter(Boolean).join(' · ');
-  const cards=keyset.map(key=>{
-    const p=frontCard(s,key,actor.id,target.id),count=b.cards.hand.filter(k=>k===key).length;
-    const held=b.cards.kept===key,canKeep=!p.role&&key!=='field';
-    const off=v.keeping?!canKeep:!!p.blocked;
-    const cost=p.cost?p.cost+' order':'Free';
-    const art={field:'route',rush:'boot',smoke:'smoke',stores:'smoke',pin:'shield',volley:'target',snapfire:'bolt',dressing:'medical',brace:'shield',spot:'binoculars',rally:'medal'}[key]||'star';
-    const modifier=p.counter?'Counter +'+p.counter:p.jump?'Signal Chain':p.refund!==undefined?'Flying Column':p.tags.includes('Use mark')?'Marked hit':p.tags.includes('Use screen')?'Screened advance':p.damage&&target.pinned&&key==='volley'?'Pinned hit':null;
-    const effect=p.blocked&&!v.keeping?p.blocked:p.effect;
-    return '<button class="frontCard '+p.kind.toLowerCase()+(modifier?' comboCard':'')+'" data-front="'+key+'" '+(off?'disabled':'')+' aria-label="'+escape(p.name+' · '+effect+' · '+cost)+'"><small>'+escape(cost+(held?' · Kept':modifier?' · '+modifier:''))+(count>1?' ×'+count:'')+'</small><i class="frontArt">'+(p.role?'<i class="miniPortrait mini-'+p.role+'"></i>':I(art,28))+'</i><b>'+escape(p.name)+'</b><span>'+escape(effect)+'</span></button>';
-  }).join('');
+  const harm=friends(b).reduce((n,u)=>n+Math.min(u.hp,reply.filter(e=>e.target===u.id).reduce((v,e)=>v+e.value,0)),0);
+  const warning=signal?.status==='armed'?'Salvo armed':signal?.status==='disrupted'?'Salvo stopped':'';
+  const title=PLACES[b.id].name;
+  const purpose=b.defend?'Hold':b.id==='depot'?'Recover stores':b.id==='ridge'?'Reach radio':b.id==='battery'?'Take battery':'Take crossing';
+  const chief=signal?.caller;
+  const status=f.counter?'Return shot +'+f.counter:f.encore?'Bonus hand ready':f.screen?'Screen ready':target.markedBy?'Mark · shot or march +2':'';
   const field=Array.from({length:64},(_,p)=>{
     const u=unitAt(b,p);
     return '<button data-tile="'+p+'" '+(!u?'disabled tabindex="-1"':'')+' aria-label="'+escape(coords(p)+' '+(u?u.name+' '+u.hp+' HP'+(u.side==='enemy'?' · '+frontIntent(s,u).label:''):'ground'))+'"></button>';
   }).join('');
   const squad=friends(b).map(u=>{
     const loss=reply.filter(ev=>ev.target===u.id).reduce((n,ev)=>n+ev.value,0);
-    const predicted=loss>=u.hp?' · down':loss?' → '+(u.hp-loss):'';
-    return '<button data-unit="'+u.id+'" aria-pressed="'+(u.id===actor.id)+'">'+escape(u.name)+' ♥'+u.hp+(loss?'<em>'+predicted+'</em>':'')+'</button>';}).join('');
-  const hint=v.keeping?'Choose one drawn card to keep through your next hand.':v.hint|| (b.turn===1 && !f.pressed && !b.cards.discard.length && b.opening?'Bell draws a shot that spends her Mark. Smoke gives your next advance +2 Ground.':b.last);
-  return '<section class="arena frontArena"><header class="arenaTop"><div><small>RUN '+s.run.number+'　/　HAND '+b.turn+'</small><h1>'+PLACES[b.id].name+'</h1></div><button data-action="intel">'+I('radio',17)+' Intel</button></header><div class="frontGoal"><div><b>'+goal+'</b><span>Ground '+f.ground+' / '+f.goal+'</span></div><progress aria-label="Objective ground" value="'+f.ground+'" max="'+f.goal+'"></progress></div><div class="frontThreat'+(signal?.status==='armed'?' armedSalvo':'')+'"><div><b>Incoming '+incoming+'</b> · Guard '+f.guard+'</div><span>'+escape(objectiveText||'Target '+target.name+' '+coords(target.p))+'</span></div><div class="arenaBoard"><div class="fieldwrap"><canvas id="battleboard" aria-label="Battlefield with enemy intentions"></canvas><div class="tilegrid">'+field+'</div></div></div><div class="arenaDeck frontDeck"><div class="frontCrew">'+squad+'<b>'+f.orders+' order'+(f.orders===1?'':'s')+'</b></div><div class="frontHint" role="status">'+escape(hint)+(combo&&!v.keeping?'<small>'+escape(combo)+'</small>':'')+'</div><div class="frontHand" aria-label="Command hand">'+cards+'</div><div class="arenaActions"><button data-action="frontKeep">'+(v.keeping?'Cancel':'Keep card')+'</button><button data-action="undo" '+(!s.undo?'disabled':'')+'>↶ Undo</button><button class="endturn" data-action="frontEnd">'+(f.orders?'End hand':'Deal next hand')+'　›</button></div></div></section>';
+    const forecast=loss?' → '+(loss>=u.hp?'down':u.hp-loss):'';
+    return '<button data-unit="'+u.id+'" aria-pressed="'+(u.id===actor.id)+'">'+escape(u.name)+' ♥'+u.hp+'<em>'+forecast+'</em></button>';
+  }).join('');
+  const cards=offers.map(p=>{
+    const price=p.refund?(p.cost+p.refund)+' spent · '+p.refund+' back':p.cost===0?'Free':p.cost+' order'+(p.cost===1?'':'s');
+    const summary=p.results.join(' · ');
+    return '<button class="playCard '+(p.steps.length>1?'paired ':'')+(p.finish?'winning':'')+'" data-front="'+p.key+'" aria-label="'+escape(p.name+' · '+p.ingredients+' · '+summary+(p.math?' · '+p.math:'')+' · '+price)+'"><small>'+escape(price)+'</small><strong>'+escape(p.name)+'</strong><span>'+escape(summary)+'</span><i>'+escape(p.ingredients)+(p.math?' · '+escape(p.math):'')+'</i></button>';
+  }).join('');
+  const keep=v.keeping?[...new Set(b.cards.hand)].filter(k=>!k.startsWith('person-')).map(k=>'<button class="playCard" data-front="'+k+'"><strong>'+escape(cardInfo(s,k).name)+'</strong><span>'+(b.cards.kept===k?'Release kept card':'Keep until next hand')+'</span></button>').join(''):'';
+  const message=v.keeping?'Choose a card to keep.':!offers.length?'Ready for the enemy reply.':b.opening&&b.turn===1&&!b.cards.discard.length?'Tap a play. Its cards resolve together.':v.hint===b.last?b.last.split(' · ').slice(0,2).join(' · '):'';
+  const footer=v.keeping?'<button data-action="frontKeep">Cancel</button>':'<button data-action="undo" '+(!s.undo?'disabled':'')+'>Undo</button>';
+  return '<section class="arena frontArena playArena"><header class="arenaTop"><div><small>HAND '+b.turn+' · '+escape(title)+'</small><h1>'+purpose+' <b>Ground '+f.ground+'/'+f.goal+'</b></h1></div><button data-action="intel">Intel</button></header><div class="frontThreat'+(warning==='Salvo armed'?' armedSalvo':'')+'"><b>If you end · '+harm+' HP lost</b><span>'+escape([warning,chief?.hp&&s.sites[b.id].radioArmor?'Radio Armor '+s.sites[b.id].radioArmor:'',f.plates?'Armor '+f.plates:'Guard '+f.guard,status].filter(Boolean).join(' · '))+'</span></div><div class="arenaBoard"><div class="fieldwrap"><canvas id="battleboard" aria-label="Battlefield with enemy intentions"></canvas><div class="tilegrid">'+field+'</div></div></div><div class="arenaDeck frontDeck"><div class="frontCrew">'+squad+'<b>'+f.orders+(f.orders===1?' order':' orders')+'</b></div><div class="frontHand playHand '+(offers.length>3?'fourPlays':'')+'" aria-label="Available plays">'+(v.keeping?keep:cards)+'</div><div class="arenaActions">'+footer+'<span class="playHint" role="status">'+escape(message)+'</span><button class="endturn" data-action="frontEnd">'+ (f.encore?'Take bonus hand':'End hand')+(f.orders&&!v.keeping?' · keep 1 order':'')+'</button></div></div></section>';
 }
 function frontIntel(s){
   const b=s.battle,deadline=b.weather==='courier'?4:3;
   const signal=gunSignal(s);
   const incoming=enemyReply(s).map(e=>escape(e.text)).join('<br>');
-  return (signal?'<p><b>Greywatch gun signal</b> · The radio operator calls a salvo on odd hands. It deals '+FRONT_RULES.salvoDamage+' to each of up to two nearest soldiers before the regular attacks. Pin or defeat the operator, or spend Screen on an advance to interrupt it. The operator’s armor absorbs 2 damage from ordinary shots. Mark or Pin lets your shot bypass it.</p>':'')+'<p>Secure the position by filling Ground or defeating all defenders. Tap a card to play its printed effect. Tap a figure to change your actor or target. When you end a hand, enemies act in the order below.</p><p>'+incoming+'</p><p>A sentry blunts the first unscreened advance by 1 Ground. A basic Press on draws it out and grants 1 Guard instead. Pin the sentry or use a screen to bypass it. A patrol steals 1 Ground if its raid gets through Guard. A gunner charges before a heavy hit. Guard absorbs incoming damage this hand. Screen adds 2 Ground to Press on or Quick march. A Mark lasts until a shot spends it. Pin cancels the enemy’s order and adds 2 damage to Aimed shot.</p>'+
+  return (signal?'<p><b>Greywatch gun signal</b> · The radio operator calls a salvo on odd hands. It deals '+FRONT_RULES.salvoDamage+' to each of up to two nearest soldiers before the regular attacks. Pin or defeat the operator, or spend Screen on an advance to interrupt it. '+(s.sites[b.id].radioArmor!==undefined?'The operator has '+s.sites[b.id].radioArmor+' Armor left. Hits strip it before HP. It stays worn down after retreat.':'This veteran operator’s armor absorbs 2 damage from ordinary shots. Mark or Pin bypasses it.')+'</p>':'')+'<p>Secure the position by filling Ground or defeating all defenders. Tap any play to spend the cards and orders printed on it. The result is calculated for the selected enemy. Tap a figure to change your actor or target. When you end a hand, enemies act in the order below.</p><p>'+incoming+'</p><p>A sentry blunts the first unscreened advance by 1 Ground. Outflank marks its target. An unscreened march can spend a Mark for 2 extra Ground. Pin the sentry or use a screen to bypass it. A patrol steals 1 Ground if its raid gets through Guard. A gunner charges before a heavy hit. Up to 2 unused Guard carry into the next hand. Unused Screen lasts until an advance spends it. End with any orders left to start the next hand with 4 instead of 3. Screen adds 2 Ground to Press on or Quick march. A Mark lasts until a shot spends it. Pin cancels the enemy’s order and adds 2 damage to Aimed shot.</p>'+
   (!b.defend && ['road','ridge','depot'].includes(b.id)?'<p>'+(b.recovered?'Rare draft secured on victory.':'Earn 3 Ground in one play by hand '+deadline+' to secure a rare draft on victory.')+'</p>':'')+
-  '<p>'+(s.gear||[]).map(k=>escape(FRONT_KITS[k]||KITS[k].text)).join('<br>')+'</p><div class="btnrow"><button class="smallbtn" data-action="deckList">Deck</button><button class="smallbtn" data-action="settings">Settings</button><button class="smallbtn" data-action="retreatAsk">Retreat</button></div>';
+  '<p>A screened shot against a marked enemy spends both effects for a ×2 Sneak critical. Flat bonuses add before multiplication. Up to 2 points of critical damage beyond a knockout become Ground. Dig in earns up to 1 Armor plate per hand. A plate absorbs 1 damage that gets through Guard and lasts until used. Wounded allies healed by Shaw restore 1 order once per hand.</p><p>Last action · '+escape(b.last)+'</p><p>'+(s.gear||[]).map(k=>escape(FRONT_KITS[k]||KITS[k].text)).join('<br>')+'</p><div class="btnrow"><button class="smallbtn" data-action="frontKeep">Keep a card</button><button class="smallbtn" data-action="deckList">Deck</button><button class="smallbtn" data-action="settings">Settings</button><button class="smallbtn" data-action="retreatAsk">Retreat</button></div>';
 }
 
 return {frontView, frontIntel};
@@ -4020,10 +4282,11 @@ function launchBar(s,id) {
 function dispatchLog(s) {
   return '<section class="dispatchlog"><div class="radioicon">' + I('radio', 26) + '</div><div class="logcopy"><h3>Field dispatch</h3><p>' + esc(s.log[0]?.text) + '</p></div><button data-action="log" class="smallbtn">View log ' + I('chevron', 14) + '</button></section>';
 }
-function kitChoices(keys,site='') {
+function kitChoices(keys,site='',supply=0) {
   return '<div class="kitchoices">'+keys.map(id=>{
     const k=KITS[id], card=FIELD_CARDS[FIND_CARD[id]];
-    if(k.doctrine)return '<button data-kit="'+id+'" data-site="'+site+'" class="kitpick doctrinePick"><span class="kiticon">'+I(k.icon,22)+'</span><span><strong>'+k.name+'</strong><small>'+k.text+'</small><em>'+((id==='flyingcolumn')?'Opening hand · Smoke pot + Quick march':'Opening card · '+card.name)+'</em></span></button>';
+    if(k.evolves)return '<button data-kit="'+id+'" data-site="'+site+'" class="kitpick doctrinePick legendaryPick" '+(supply<k.price?'disabled':'')+'><span class="kiticon">'+I(k.icon,22)+'</span><span><strong>'+k.name+'</strong><small>Legendary · '+KITS[k.evolves].name+' II · '+k.text+'</small><em>'+k.price+' supplies · You have '+supply+' · lasts this run</em></span></button>';
+    if(k.doctrine)return '<button data-kit="'+id+'" data-site="'+site+'" class="kitpick doctrinePick"><span class="kiticon">'+I(k.icon,22)+'</span><span><strong>'+k.name+'</strong><small>Unique · '+k.text+'</small><em>'+((id==='flyingcolumn')?'Opening hand · Smoke pot + Quick march':'Opening card · '+card.name)+'</em></span></button>';
     return '<button data-kit="'+id+'" data-site="'+site+'" class="kitpick '+(k.rare?'rare':'')+'"><span class="kiticon">'+I(k.icon,22)+'</span><span><strong>'+card.name+'</strong><small>'+(k.rare?'Rare · ':'')+k.name+' · '+FRONT_KITS[id]+'</small></span>'+I('chevron',16)+'</button>';
   }).join('')+'</div>';
 }
@@ -4038,8 +4301,8 @@ function kitBanner(s) {
   if(s.won)return '';
   if(!s.gear?.length) return '<section class="squadkit"><small>SQUAD KIT</small><h2>Choose your starting kit</h2><p>'+(firstPatrol(s)?'Equip Mercer and start the crossing.':'Equip your current squad.')+' Each capture offers another find to combine with it.</p>'+kitChoices(STARTERS)+'</section>';
   const pending=pendingFind(s);
-  if(pending) return '<section class="squadkit"><small>'+esc(PLACES[pending].name)+'</small><h2>'+(KITS[s.sites[pending].award.choices[0]].doctrine?'Choose your doctrine':'Draft a command card')+'</h2>'+kitChoices(s.sites[pending].award.choices,pending)+'</section>';
-  return '<div class="buildline">'+I('crate',16)+'<strong>Run '+(s.run?.number||1)+'</strong> '+esc(buildLabel(s))+' · HQ: '+esc(depthInfo(s))+'</div>';
+  if(pending) return '<section class="squadkit"><small>'+esc(PLACES[pending].name)+'</small><h2>'+(KITS[s.sites[pending].award.choices[0]].doctrine?'Choose your doctrine':'Draft a command card')+'</h2>'+kitChoices(s.sites[pending].award.choices,pending,s.supply)+'</section>';
+  return '<div class="buildline">'+I('crate',16)+'<strong>Run '+(s.run?.number||1)+'</strong> '+esc(buildLabel(s))+' · HQ level '+(s.career?.flags.length||0)+' · '+esc(depthInfo(s))+'</div>';
 }
 function campaign(s, v) {
   return titleBlock('CAMPAIGN COMMAND', 'Operation Iron Vale', '<span class="frontmark">' + I('star', 13) + '</span> Western Front <i></i> September 1944', stats(s)) + (s.won ? '<div class="pressure success">' + I('medal') + '<span><b>Greywatch secured.</b> Face the next reserve column when ready.</span><button class="smallbtn" data-action="victory">Record</button><button class="primary" data-action="waveDialog">'+(s.run?.offer?'Draft card':'Next column')+'</button></div>' : s.pressure !== null ? '<div class="pressure">' + I('radio') + '<span><b>Patrol approaching Alder Crossing.</b> ' + s.pressure + ' operation' + (s.pressure === 1 ? '' : 's') + ' remaining. Defend the road or take Greywatch.</span></div>' : '') + kitBanner(s) + '<div class="warroom">' + map(s, v) + mission(s, v) + '</div>' + dispatchLog(s) + launchBar(s,v.loc);
@@ -4049,12 +4312,12 @@ function roster(s) {
 }
 function manual(embedded=false) {
   const topics = [
-    ['Playing a command hand','Tap a card once to play its printed effect. You have three shared orders per hand. A personnel card costs one order, deploys a soldier and draws a card. Drilled reserves deploy free after two HQ milestones. Tap a friendly miniature to choose who acts, or an enemy to choose the target. End hand lets the enemy act and deals three cards.'],
-    ['Combinations','Bell marks an enemy when she enters. A shot spends Mark for +2 damage. Pin cancels one enemy order and adds another +2 to Aimed shot. Smoke grants Guard and adds 2 Ground to your next advance. Fill the Ground track or clear the field to win immediately. Earn 3 Ground in one card before the satchel deadline for a rare draft.'],
-    ['Greywatch','The radio operator calls a salvo on odd hands. Pin or defeat that enemy, or spend a Screen on an advance to interrupt it. The squad health preview shows who would fall if you ended the hand now. Marked or pinned operators lose the benefit of armor.'],
-    ['Run doctrines','The first new capture draft of a command run offers two doctrines. Earn the extra draft choice to see all three. A doctrine changes how cards work together until the run ends. Its companion card joins the next opening hand.'],
-    ['Enemies and Guard','Incoming totals the damage currently threatened. A sentry blunts the first unscreened advance. Pin it, draw it out with Press on, or screen your advance. A patrol takes 1 Ground when its raid deals damage. Gunners alternate between charging and firing. Guard absorbs damage and expires when the next hand is dealt.'],
-    ['Keep and redraw','Played cards cycle through the discard pile. Unplayed personnel stay in hand. Keep card reserves one other card through the next deal. Your first named capture unlocks a redraw in Intel that exchanges unplayed, unkept orders and equipment once per battle.'],
+    ['Playing a command hand','Tap a play once. The names underneath are the actual cards it spends. Two-card plays resolve in sequence for their displayed cost. You have three shared orders per hand. A personnel card costs one order, deploys a soldier and draws a card. Drilled reserves deploy free after two HQ milestones. Tap a friendly miniature to choose who acts, or an enemy to choose the target. End hand lets the enemy act and deals three cards. Keeping an unused order starts your next hand with four orders.'],
+    ['Combinations','Bell marks an enemy when she enters. A shot spends Mark for +2 damage. Pin cancels one enemy order and adds another +2 to Aimed shot. A shot into a marked target from Screen doubles the total and spends the Screen. Outflank marks a target or spends its existing Mark for +2 Ground. Smoke grants Guard and adds 2 Ground to your next advance. Fill the Ground track or clear the field to win immediately. Earn 3 Ground in one card before the satchel deadline for a rare draft.'],
+    ['Greywatch','The radio operator calls a salvo on odd hands. Pin or defeat that enemy, or spend a Screen on an advance to interrupt it. The squad health preview shows who would fall if you ended the hand now. An armored radio operator loses Armor before HP. The armor total persists after withdrawal.'],
+    ['Run doctrines','The first new capture draft of a command run offers two doctrines. Earn the extra draft choice to see all three. A Unique doctrine changes how cards work together until the run ends. At your next new capture or column draft, 2 supplies can buy a Legendary level II. Standard and rare finds are free. Its companion card joins the next opening hand.'],
+    ['Enemies and Guard','Incoming totals the damage currently threatened. A sentry blunts the first unscreened advance. Pin it or screen your advance. A patrol takes 1 Ground when its raid deals damage. Gunners alternate between charging and firing. Up to 2 unspent Guard and unused Screen carry over. Dig in adds a lasting Armor plate. Each plate stops one point that gets past Guard. Shaw’s healing restores one order once per hand.'],
+    ['Keep and redraw','Played cards cycle through the discard pile. Unplayed personnel stay in hand. Intel → Keep a card reserves one other card through the next deal. Your first named capture unlocks a redraw in Intel that exchanges unplayed, unkept orders and equipment once per battle.'],
     ['The map and your deck','The crossing opens the valley. The depot holds finite supplies and recruits Ellis. The ridge recruits Shaw and gives a forward start against the battery. The card you draft appears in the next opening hand with its squad bonus active. Secure Greywatch to win the valley, then choose whether to challenge increasingly strong reserve columns.'],
     ['Losing a run','Defeat or withdrawal ends the run and discards its drafted cards and equipment bonuses. Named positions, remaining supplies, roster, headquarters training and best push carry forward. A warned patrol or a lost defense can cost a position. Start the next run at camp with a fresh kit. Two distinct captures train free reserves with +1 Guard. Three add a Dressing to future decks.'],
     ['Backing up','Each committed play saves before its animation. In Settings, Copy Save creates a text backup for Notes. Paste Save checks the backup and shows its seed, day and current battle before you choose Restore campaign.'],
@@ -4105,7 +4368,7 @@ function pileView(s) {
     for(const key of keys){const name=cardInfo(s,key)?.name||key;counts.set(name,(counts.get(name)||0)+1);}
     return [...counts].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,n])=>'<li>'+esc(name)+' × '+n+'</li>').join('')||'<li>Empty</li>';
   };
-  return '<p>Draw three each turn. Unplayed personnel stay in hand. Keep can reserve one more card through the next draw. Redraw exchanges only cards still in hand.</p><h3>Draw pile · '+d.draw.length+'</h3><ul>'+list(d.draw)+'</ul><h3>Discard · '+d.discard.length+'</h3><ul>'+list(d.discard)+'</ul>';
+  return '<p>Draw three each turn. Unplayed personnel stay in hand. Keep can reserve one more card through the next draw. Redraw exchanges only cards still in hand.</p><h3>In hand · '+d.hand.length+'</h3><ul>'+list(d.hand)+'</ul><h3>Draw pile · '+d.draw.length+'</h3><ul>'+list(d.draw)+'</ul><h3>Discard · '+d.discard.length+'</h3><ul>'+list(d.discard)+'</ul>';
 }
 function battleIntel(s,v) {
   const b=s.battle, current=predicted(s,v.plan);
@@ -4706,7 +4969,8 @@ function drawBoard(canvas, s, {
 return {prepareArtwork, drawBoard};
 })();
 const module_app = (()=>{
-const { startFront, playFront, endFront } = module_front;
+const { startFront, endFront, PLAY_TEXT } = module_front;
+const { playChoice } = module_plays;
 const { frontView, frontIntel } = module_frontview;
 const { commission, newOpposition, nextRun, nextWave, depthInfo, draftWave } = module_expedition;
 const { FIELD_CARDS, FIND_CARD, withdrawRun, redraw, dispatchWave, equipDeck, dispatchCards, endCardTurn: endTurn, playCard, cardInfo, cardPreview, hasCardTarget, keepCard } = module_cards;
@@ -4976,6 +5240,10 @@ function animate(before, events, enemyPhase = false) {
       }
     });
     if (t === 1) {
+      if(e.type==='join'){
+        const reserve=visual.battle.cards?.reserves.find(u=>u.id===e.unit);
+        if(reserve&&!visual.battle.units.some(u=>u.id===e.unit))visual.battle.units.push({...reserve,p:e.to});
+      }
       if (e.type === 'move') {
         visual.battle.units.find(p => p.id === e.unit).p = e.path.at(-1);
       }
@@ -5015,7 +5283,7 @@ async function mutate(fn, {
     state = next;
     close();
     if (combat) {
-      animate(before, events, fn === endTurn);
+      animate(before, events, fn === endTurn || fn === endFront);
       return;
     }
     busy = false;
@@ -5045,7 +5313,7 @@ function prepare(reset = true) {
   openModal('prepare', def ? 'Prepare defense' : 'Prepare squad', '<div class="overline">' + esc(PLACES[v.loc].name.toUpperCase()) + '</div><p class="modalcopy">' + (v.loc === 'battery' && state.sites.ridge.held ? 'The ridge grants a forward start. ' : '') + 'Choose up to four ready soldiers. Basic dispatch is free.</p><div class="selectlist">' + ready(state).map(p => '<label class="selectrow"><input type="checkbox" data-prep="' + p.id + '" ' + (prepIDs.includes(p.id) ? 'checked' : '') + '>' + I(ROLES[p.role].icon, 17) + '<b>' + esc(p.name) + '</b><small>' + ROLES[p.role].label + (p.returnKit ? ' · ' + p.returnKit.hp + ' HP' : '') + '</small></label>').join('') + '</div><label class="checkrow"><input type="checkbox" id="extra" ' + (extra ? 'checked' : '') + ' ' + (state.supply < 1 ? 'disabled' : '') + '>Spare smoke card in opening hand · 1 supply</label>' + (v.loc === 'battery' && state.sites.ridge.held ? '<label class="checkrow"><input type="checkbox" id="forwardLine" checked>Use ridge approach · deploy on row 2</label>' : '') + '<p class="mutetext" style="margin-top:12px">Victory recovers downed soldiers. On retreat, a downed soldier needs a standing ally beside them to extract.</p>' + (state.pressure === 1 && !def ? '<p class="modalcopy"><b>Patrol deadline.</b> ' + (v.loc === 'battery' ? 'Win here to stop it. A withdrawal or loss cedes the crossing.' : 'The crossing will fall after this dispatch.') + '</p>' : '') + '<div class="btnrow"><button class="primary" data-action="dispatch" ' + (!prepIDs.length ? 'disabled' : '') + '>' + I('flag', 17) + 'Begin operation</button><button class="smallbtn" data-action="close">Cancel</button></div>');
 }
 function findDialog(id) {
-  openModal('find',KITS[state.sites[id].award.choices[0]].doctrine?'Choose your doctrine':'Draft a command card','<p>Pack a card and a rule for this run. It works alongside '+esc(buildLabel(state))+'.</p>'+kitChoices(state.sites[id].award.choices,id));
+  openModal('find',KITS[state.sites[id].award.choices[0]].doctrine?'Choose your doctrine':'Draft a command card','<p>Pack a card and a rule for this run. It works alongside '+esc(buildLabel(state))+'.</p>'+kitChoices(state.sites[id].award.choices,id,state.supply));
 }
 function nextRunDialog() {
   if(!state.run?.ended)return;
@@ -5063,14 +5331,14 @@ function waveDialog() {
 }
 function waveRewards(s) {
   if(KITS[s.run?.offer?.[0]]?.doctrine)return '<h3>Choose your doctrine</h3>'+kitChoices(s.run.offer).replaceAll('data-kit=','data-wavepick=');
-  return '<div class="kitchoices">'+(s.run.offer||[]).map(k=>'<button class="kitpick" data-wavepick="'+k+'">'+I(FIELD_CARDS[k].icon,24)+'<span><strong>'+FIELD_CARDS[k].name+'</strong><small>'+FIELD_CARDS[k].text+'</small></span></button>').join('')+'</div>';
+  return '<div class="kitchoices">'+(s.run.offer||[]).map(k=>KITS[k]?.evolves?kitChoices([k],'',s.supply).replaceAll('data-kit=','data-wavepick='):'<button class="kitpick" data-wavepick="'+k+'">'+I(FIELD_CARDS[k].icon,24)+'<span><strong>'+FIELD_CARDS[k].name+'</strong><small>'+(pref.grid?FIELD_CARDS[k].text:PLAY_TEXT[k])+'</small></span></button>').join('')+'</div>';
 }
 function report() {
   const r = state.report;
   if (!r) return;
   const award=r.result==='win'?state.sites[r.id]?.award:null;
   const doctrineDraft=KITS[award?.choices[0]]?.doctrine;
-  const picks=state.run?.offer?waveRewards(state):award && !award.chosen ? '<h3>'+(doctrineDraft?'Choose your doctrine':'Draft a command card')+'</h3><p>'+(doctrineDraft?'Choose one rule for this run. Its companion card is packed for your next fight.':'Pack one card for your next opening hand. Its squad bonus lasts this run.')+(award.choices.some(k=>KITS[k].rare)?' You secured a rare option.':'')+'</p>'+kitChoices(award.choices,r.id):'';
+  const picks=state.run?.offer?waveRewards(state):award && !award.chosen ? '<h3>'+(doctrineDraft?'Choose your doctrine':'Draft a command card')+'</h3><p>'+(doctrineDraft?'Choose one rule for this run. Its companion card is packed for your next fight.':'Pack one card for your next opening hand. Its squad bonus lasts this run.')+(award.choices.some(k=>KITS[k].rare)?' You secured a rare option.':'')+'</p>'+kitChoices(award.choices,r.id,state.supply):'';
   openModal('report',r.title,'<div class="overline">'+esc(PLACES[r.id].name)+' · DAY '+state.day+(r.turn?' · TURN '+r.turn:'')+'</div><ul>'+r.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>'+picks+(state.run?.ended?'<button class="primary" data-action="nextRunDialog">Prepare next run</button>':'')+'<div class="btnrow"><button class="smallbtn" data-action="returnMap">Campaign map</button>'+(state.undo?'<button class="smallbtn" data-action="undo">↶ Undo last order</button>':'')+(state.won?'<button class="primary" data-action="victory">Campaign record</button>':'')+'</div>');
 }
 function previewImport(next) {
@@ -5193,7 +5461,7 @@ const actions = {
   close,
   resumeGrid:()=>{v.page='campaign';clearOrder();render();},
   frontEnd:()=>mutate(endFront,{combat:true}),
-  frontKeep:()=>{v.keeping=!v.keeping;render();},
+  frontKeep:()=>{close();v.keeping=!v.keeping;render();},
   startGame: () => {
     if (damaged) { settings(); return; }
     if(state.run?.ended){nextRunDialog();return;}
@@ -5359,7 +5627,7 @@ document.addEventListener('click', event => {
     const key=el.dataset.front;
     if(v.keeping){mutate(s=>keepCard(s,key),{preserveUndo:true,after:()=>{v.hint=state.battle.cards.kept===key?'Card kept for the next hand.':'Card released.';render();}});return;}
     const actor=v.unit,target=v.inspect;
-    mutate(s=>playFront(s,key,actor,target),{combat:true,undoUnit:actor});return;
+    mutate(s=>playChoice(s,key,actor,target),{combat:true,undoUnit:actor});return;
   }
   if(el.dataset.restart){
     mutate(s=>nextRun(s,el.dataset.restart),{after:()=>{v.page='campaign';v.loc=state.sites.road.held?'battery':'road';render();}});return;

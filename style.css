@@ -1936,3 +1936,40 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
   .frontArena .frontCard span{font-size:11px;line-height:1.13}
   .frontArena .frontArt svg{width:20px;height:20px}
 }
+/* Battle controls occupy a single row of plays so the board keeps the phone width. */
+.playArena{padding-inline:0;grid-template-rows:44px auto minmax(0,1fr) auto;max-width:900px}
+.playArena .arenaTop{padding:0 8px 0 12px;line-height:1;min-height:0}
+.playArena .arenaTop small{font:600 10px/1.1 var(--mono);letter-spacing:.04em;color:#c1c5af}
+.playArena .arenaTop h1{font-size:22px;line-height:1;letter-spacing:.01em}
+.playArena .arenaTop h1 b{color:#f0ca82;font:700 17px/1 var(--mono);white-space:nowrap}
+.playArena .frontThreat{min-height:24px;padding:2px 8px;font:600 12px/1.18 var(--body,system-ui);gap:6px}
+.playArena .frontThreat span{font:600 11px/1.14 var(--body,system-ui)}
+.playArena .fieldwrap{width:min(100cqw,100cqh)}
+.playArena .frontDeck{padding:0 4px 2px}
+.playArena .frontCrew{min-height:44px;padding:0 2px;gap:1px}
+.playArena .frontCrew button{padding:1px 4px;line-height:1.1}
+.playArena .frontCrew b{padding-right:4px}
+.playArena .playHand{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));align-content:stretch;min-height:0;gap:4px}
+.playCard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0;padding:6px;border-radius:4px;border:1px solid #c8bc95;background:#d6d3bc;color:#20281e}
+.playCard.paired{background:#efddb1;border-color:#dbc181}.playCard.winning{background:#c0dfbb;border-color:#98be91}
+.playCard small{font:700 10px/1.1 var(--mono);text-transform:uppercase;color:#4b4d39}
+.playCard strong{font:700 clamp(16px,4.3vw,22px)/1.02 var(--head)}
+.playCard span{font:650 12px/1.16 var(--body,system-ui);overflow-wrap:anywhere}
+.playCard i{font:500 10px/1.12 var(--body,system-ui);font-style:normal;color:#4d503c;margin-top:auto}
+.playArena .arenaActions{min-height:44px;align-items:center;gap:6px;margin:2px 0 0}
+.playArena .arenaActions .endturn{margin-left:auto}.playHint{font:600 11px/1.15 var(--body,system-ui);color:#dad6be;max-width:26ch}
+@media(max-width:370px){
+ .playCard{padding:5px 4px;gap:2px}.playCard span{font-size:11.5px}.playArena .frontCrew button{font-size:12px}.playArena .playHand{gap:2px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .playArena{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);grid-template-rows:44px auto minmax(0,1fr)}
+ .playArena .arenaBoard{grid-column:1;grid-row:1/4}
+ .playArena .arenaDeck{grid-column:2;grid-row:3;align-self:center}
+ .playArena .frontThreat{grid-column:2}
+}
+
+.playArena .playCard{justify-content:flex-start;line-height:1.12}
+.playArena .arenaActions button{line-height:1.1;white-space:nowrap}
+.playArena .frontCrew b{font-size:12px}
+.legendaryPick{border-color:#e9b760;background:#4b4130}
+.playArena .arenaActions button,.playArena .arenaTop button,.playArena .frontCrew button{min-width:44px}
