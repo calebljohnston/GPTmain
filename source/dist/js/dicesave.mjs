@@ -18,13 +18,20 @@ function valid(s){
   if(s.phase!=='orders'){
     if(!p||!s.sites.includes(p.site)||!int(p.n,1,4)||!s.hand.squads.includes(p.squad)||!list(p.kit,KIT,5)||!p.kit.every(k=>s.hand.kit.includes(k))||typeof p.job!=='boolean')bad();
   }
+  if(s.ridgeGuard!==undefined&&typeof s.ridgeGuard!=='boolean')bad();
+  if(b?.training!==undefined&&(!Array.isArray(b.training)||b.training.length>2||b.training.some(k=>!['team','steady'].includes(k))))bad();
+  if(p?.trainPairs!==undefined&&typeof p.trainPairs!=='boolean')bad();
   if(['battle','camp','end'].includes(s.phase)){
     const dice=(arr,max)=>Array.isArray(arr)&&arr.length<=max&&arr.every(n=>n===null||int(n,0,6));
-    if(!b||!int(b.live,0,p.n)||!int(b.left,0,defenders(s,p.site))||!int(b.round,1,battleLimits(p.site,p.n).rounds)||!dice(b.mine,8)||!dice(b.used,8)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
+    if(!b||!int(b.live,0,p.n)||!int(b.left,0,defenders(s,p.site))||!int(b.round,1,battleLimits(p.site,p.n).rounds)||!dice(b.mine,10)||!dice(b.used,10)||!dice(b.enemy,3)||!b.roundUses||!list(b.usedKit,KIT,6)||!int(b.shield,0,5)||typeof b.note!=='string'||!Array.isArray(b.recent)||b.recent.some(t=>typeof t!=='string'))bad();
+    if(b.orderResult!==undefined&&(typeof b.orderResult!=='string'||b.orderResult.length>700))bad();
+    if(b.cacheOrder!==undefined&&!['stay','escort'].includes(b.cacheOrder))bad();
+    if(b.reserveLoss!==undefined&&!int(b.reserveLoss,0,1))bad();
+    for(const k of ['supportUsed','firedStars','firedCompass'])if(b[k]!==undefined&&typeof b[k]!=='boolean')bad();
     if(s.phase==='battle'&&(b.live<1||b.left<1||s.troops<b.live))bad();
   }
   for(const h of [...s.history,...(s.report?[s.report]:[])]){
-    if(!h||!known(SITES,h.site)||typeof h.captured!=='boolean'||typeof h.reason!=='string'||!Array.isArray(h.earn)||h.earn.some(n=>typeof n!=='string')||!int(h.paid,0,30)||!int(h.loss,0,4))bad();
+    if(!h||!known(SITES,h.site)||typeof h.captured!=='boolean'||typeof h.reason!=='string'||!Array.isArray(h.earn)||h.earn.some(n=>typeof n!=='string')||!int(h.paid,0,30)||!int(h.loss,0,5))bad();
   }
   if((s.phase==='camp'||s.phase==='end')&&!s.report)bad();
   if(s.phase==='end'&&!['victory','troops','time','ridge'].includes(s.ending))bad();

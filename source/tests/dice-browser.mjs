@@ -1,7 +1,8 @@
-import {newExpedition} from '../dist/js/dicegame.mjs';
+import {newExpedition,pickSite,pack,deploy} from '../dist/js/dicegame.mjs';
 import {SITES} from '../dist/js/dicecontent.mjs';
 import {RUN_PREFIX,runIds,readRun,backup,restore} from '../dist/js/dicesave.mjs';
-import {battleAction} from './dice-policy.mjs';
+import {commandOptions} from '../dist/js/diceorders.mjs';
+import {chooseOrder} from './dice-policy.mjs';
 const frame=document.querySelector('iframe'),result=document.querySelector('#result'),page=frame.getAttribute('src');
 const doc=()=>frame.contentDocument,q=sel=>doc().querySelector(sel),find=k=>q('[data-dx="'+k+'"]');
 const sleep=()=>new Promise(r=>setTimeout(r,10));
@@ -25,15 +26,9 @@ function layout(){
  }
 }
 async function duelAction(s,style){
- const [a,arg,ids,j]=battleAction(s,style);
- if(a==='attack'){
-   arg.forEach(i=>click('own-'+i));
-   await changed(()=>{click('enemy-'+ids);if(q('dialog[open] [data-dx^=accept]'))click('accept-'+ids);});
- }else if(a==='gear'){
-   if(ids.length&&['rifle','scout','glass','riflekit','turn','signal'].includes(arg))click('own-'+ids[0]);
-   await changed(()=>{click('use-'+arg);if(arg==='wait')click('enemy-'+j);});
- }else if(a==='job'){arg.forEach(i=>click('own-'+i));await changed(()=>click('cashJob'));}
- else await changed(()=>{click('nextRoll');if(q('dialog[open] [data-dx=roll]'))click('roll');});
+ const opts=commandOptions(s),k=chooseOrder(opts,style);
+ assert(!q('[data-dx^=own-],[data-dx^=enemy-]'),'Manual dice targets survived');
+ await changed(()=>click('order-'+k));
 }
 async function exercise(){
  const prev=Object.fromEntries(keys().map(k=>[k,localStorage.getItem(k)]));result.textContent='Playing…';
@@ -44,17 +39,19 @@ async function exercise(){
   await changed(()=>click('size-4'));assert(row().s.plan.kit.length===1,'Fourth troop must displace gear');
   click('kit-jeep');assert(q('dialog[open]'),'Full pack has no swap');await changed(()=>click('swap-glass'));
   await changed(()=>click('size-3'));await changed(()=>click('job'));await changed(()=>click('deploy'));layout();
-  const saved=JSON.stringify(row().s);await show();click('resume');assert(JSON.stringify(row().s)===saved,'Dice changed on reload');
+  const saved=JSON.stringify(row().s);await show();click('resume');await until(()=>find('company'),'Resume did not return to the expedition');assert(JSON.stringify(row().s)===saved,'Dice changed on reload');
   click('company');click('copy');assert(restore(q('textarea').value).rng===row().s.rng,'Copy save failed');click('close');
-  click('retreat');click('close');assert(JSON.stringify(row().s)===saved,'Cancel advanced the day');log('Packing, gear swaps, side mission, reload, copy and cancel passed.');
+  click('menu');click('close');assert(JSON.stringify(row().s)===saved,'Menu advanced the day');log('Packing, gear swaps, side mission, reload, copy and cancel passed.');
   const rare=newExpedition(17);rare.day=3;rare.taken=['hill','depot'];rare.sites=['ridge','station'];rare.find='colors';
   click('menu');click('runs');click('paste');q('textarea').value=backup(rare);click('import');await until(()=>find('site-station'),'Detour card missing');
   await size(320,568);layout();assert(find('site-station').innerText.includes('Twin stars'),'Reward hidden on route');
   await changed(()=>click('site-station'));await changed(()=>click('job'));await changed(()=>click('deploy'));
-  const fixture=row().s;fixture.battle.mine=[3,3,6];fixture.battle.enemy=[3];fixture.battle.left=1;
+  const fixture=newExpedition(17);fixture.day=3;fixture.taken=['hill','depot'];fixture.sites=['ridge','station'];fixture.find='colors';
+  pickSite(fixture,'station');pack(fixture,'job');deploy(fixture);fixture.battle.mine=[3,3];fixture.battle.enemy=[5];fixture.battle.left=2;
+  fixture.battle.usedKit=['glass','riflekit'];fixture.battle.roundUses.rifle=true;
   click('menu');click('runs');click('paste');q('textarea').value=backup(fixture);const prevSlot=runIds(localStorage).length;click('import');await until(()=>runIds(localStorage).length>prevSlot,'Legend fixture import');
-  click('cashJob');click('own-0');await changed(()=>click('own-1'));assert(row().s.battle.jobDone,'Pair side mission not accepted');
-  click('own-2');await changed(()=>click('enemy-0'));assert(row().s.perks.includes('stars'),'Legendary reward missing');layout();log('Legendary detour, pair selection, reward and 320px layout passed.');
+  assert(find('order-mission')&&find('order-fight'),'Missing fight vs mission choice');
+  await changed(()=>click('order-mission'));assert(row().s.battle.jobDone,'Side mission not recorded');layout();log('Legendary detour, reward trade-off and 320px layout passed.');
   const endings=new Set();let total=0;
   for(const [seed,style] of [[3,'standard'],[7922,'standard'],[15841,'rush'],[23760,'standard'],[88112,'compact']]){
    click('menu');click('runs');click('paste');q('textarea').value=backup(newExpedition(seed));const count=runIds(localStorage).length;click('import');await until(()=>runIds(localStorage).length===count+1,'New save slot missing');
@@ -62,7 +59,7 @@ async function exercise(){
     const s=row().s;
     if(s.phase==='end'){endings.add(s.ending);log('Seed '+seed+' · '+s.ending+' · '+s.taken.length+' grounds · '+s.perks.length+' permanent cards');break;}
     if(s.phase==='orders'){const k=s.sites.includes('ridge')?'ridge':s.sites.reduce((a,b)=>SITES[a].enemies<=SITES[b].enemies?a:b);await changed(()=>click('site-'+k));}
-    else if(s.phase==='pack'){if(style==='compact')await changed(()=>click('size-'+Math.min(2,s.troops)));if(style==='standard'&&s.supplies>0)await changed(()=>click('job'));await changed(()=>click('deploy'));}
+    else if(s.phase==='pack'){if(style==='compact'&&s.plan.n!==Math.min(2,s.troops))await changed(()=>click('size-'+Math.min(2,s.troops)));if(style==='standard'&&s.supplies>0&&s.plan.site!=='ridge')await changed(()=>click('job'));await changed(()=>click('deploy'));}
     else if(s.phase==='battle'){await duelAction(s,style);total++;}
     else{if(!s.shop.bought&&s.supplies>=2)await changed(()=>click(s.troops<6?'buy-troops':s.supplies>=5&&s.shop.perk?'buy-perk':'buy-pool'));await changed(()=>click('day'));}
     if(step%6===0){await size(step%12?390:320,step%12?760:568);layout();}

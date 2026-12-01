@@ -33,14 +33,14 @@ function dailyOffers(s){
   if(s.day<LIMIT&&s.taken.length>=2){
     const finds=['colors','case'].filter(key=>!s.perks.includes(JOBS[key].perk));
     const hardSite=sites.find(k=>SITES[k].enemies>=4);
-    if(hardSite&&finds.length&&random(s,100)<32){
+    if(hardSite&&finds.length&&random(s,100)<(s.ridgeGuard&&finds.length===1?12:32)){
       s.find=finds[random(s,finds.length)];s.sites[1]=hardSite;
     }
   }
   s.phase='orders';s.plan=null;s.battle=null;s.report=null;
 }
 export function newExpedition(seed,returning=false){
-  const s={version:1,seed:seed>>>0,rng:seed>>>0,day:1,troops:10,supplies:2,
+  const s={version:1,ridgeGuard:true,seed:seed>>>0,rng:seed>>>0,day:1,troops:10,supplies:2,
     decks:{squads:[...starterTroops],kit:[...starterKit]},bags:{squads:[],kit:[]},
     taken:[],perks:[],wins:{single:0,pair:0},losses:0,history:[],ending:''};
   dailyOffers(s);
@@ -55,7 +55,7 @@ export function newExpedition(seed,returning=false){
   s.job='crate';return s;
 }
 export function defenders(s,site){
-  return SITES[site].enemies+(site==='ridge'?Math.max(0,s.day-3):0);
+  return SITES[site].enemies+Number(!!s.find&&site!=='ridge'&&s.ridgeGuard)+(site==='ridge'?Math.max(0,s.day-3):0);
 }
 export function jobAt(s,site=s.plan?.site){return s.find&&site!=='ridge'?s.find:s.job;}
 export function jobOpen(s){
@@ -81,8 +81,9 @@ export function pack(s,key,id){
     requireRule(s.supplies>=transport(id)+Number(p.job),'A fourth troop needs 2 supplies for transport.');
     p.n=id;p.kit=p.kit.slice(0,kitSlots(s,id));return;
   }
+  if(key==='pairs'){p.trainPairs=!p.trainPairs;return;}
   if(key==='squad'){requireRule(s.hand.squads.includes(id),'Choose troops from your hand.');p.squad=id;return;}
-  if(key==='job'){requireRule(p.job||s.supplies>=1+transport(p.n),'A side mission costs 1 supply.');p.job=!p.job;return;}
+  if(key==='job'){requireRule(p.job||p.site!=='ridge'||!s.ridgeGuard,'The ridge is your final objective.');requireRule(p.job||s.supplies>=1+transport(p.n),'A side mission costs 1 supply.');p.job=!p.job;return;}
   requireRule(key==='kit'&&s.hand.kit.includes(id),'Choose equipment from your hand.');
   if(p.kit.includes(id))p.kit=p.kit.filter(x=>x!==id);
   else{requireRule(p.kit.length<kitSlots(s,p.n),'Remove an equipped card to make room.');p.kit.push(id);}
@@ -92,7 +93,7 @@ function roll(s){
   const b=s.battle;b.round++;b.roundUses={};b.usedKit=b.usedKit.filter(k=>!REUSABLE.includes(k));b.mine=[];b.used=[];b.enemy=[];
   const bonus=b.round===1?Number(s.perks.includes('motor'))+Number(s.plan.squad==='driver'):0;
   for(let i=0;i<b.live+bonus;i++)b.mine.push(die(s));
-  for(let i=0;i<Math.min(b.left,battleLimits(s.plan.site,s.plan.n).red);i++)b.enemy.push(s.plan.site==='ridge'?2+random(s,5):die(s));
+  for(let i=0;i<Math.min(b.left,battleLimits(s.plan.site,s.plan.n).red);i++)b.enemy.push(s.ridgeGuard&&i===0&&(s.plan.site==='ridge'||s.find)?6:s.plan.site==='ridge'?2+random(s,5):die(s));
 }
 export function deploy(s){
   requireRule(s.phase==='pack','Choose a position and squad.');
@@ -101,9 +102,9 @@ export function deploy(s){
   s.supplies-=transport(p.n)+Number(p.job);
   s.battle={live:p.n,left:defenders(s,p.site),round:0,usedKit:[],shield:Number(s.perks.includes('ward'))+Number(p.squad==='medic'),
     jobDone:false,roundUses:{},note:'',recent:[]};
-  s.phase='battle';roll(s);
+  s.phase='battle';roll(s);tell(s,'Rolled '+s.battle.mine.join(', ')+' against '+s.battle.enemy.join(', ')+'.');
 }
-function tell(s,msg){const b=s.battle;b.note=msg;b.recent=[msg,...b.recent].slice(0,9);}
+function tell(s,msg){const b=s.battle;b.note=msg;b.recent=[msg,...b.recent].slice(0,24);}
 function checkBattle(s){requireRule(s.phase==='battle','The battle has ended.');return s.battle;}
 function ownDice(b,ids){return Array.isArray(ids)&&ids.length>0&&ids.length<=2&&new Set(ids).size===ids.length&&ids.every(i=>Number.isInteger(i)&&b.mine[i]>0);}
 function enemyAt(b,i){return Number.isInteger(i)&&b.enemy[i]>0;}
@@ -131,7 +132,7 @@ function applyWin(s,ids,faces){
   }
   if(kind==='pair'&&faces[0]===faces[1]&&s.perks.includes('stars')&&!b.roundUses.stars){
     for(const i of ids){b.mine[i]=faces[0];b.used[i]=0;}
-    b.roundUses.stars=true;notes.push('Twin stars returned both dice.');
+    b.roundUses.stars=true;b.firedStars=true;notes.push('Twin stars returned both dice.');
   }
   if(kind==='single'&&s.perks.includes('steady')&&!b.roundUses.steady){
     b.roundUses.steady=true;
@@ -143,7 +144,7 @@ function applyWin(s,ids,faces){
   }
   s.wins[kind]++;
   if(s.wins[kind]===2)notes.push('One more '+(kind==='pair'?'two-dice':'single-die')+' win earns '+PERKS[earned].name+'.');
-  if(s.wins[kind]===3){addPerk(s,earned);notes.push('Earned '+PERKS[earned].name+'. '+PERKS[earned].text);}
+  if(s.wins[kind]===3){addPerk(s,earned);b.training=[...(b.training||[]),earned];notes.push('Earned '+PERKS[earned].name+'. '+PERKS[earned].text);}
   return notes.join(' ');
 }
 function nextPoolOffer(s){
@@ -164,19 +165,19 @@ function finish(s,captured,reason){
       if(job==='radio'){const extra=sparePerk(s);if(extra)earn.push(addPerk(s,extra));else s.supplies+=4;}
     }
   }
-  const report={site:p.site,captured,reason,loss:p.n-b.live,paid:s.supplies-before,earn,job:p.job?(b.jobDone&&captured?'paid':'failed'):null};
+  const report={site:p.site,captured,reason,loss:p.n-b.live+(b.reserveLoss||0)-Number(b.cacheOrder==='escort'),paid:s.supplies-before,earn,job:p.job?(b.jobDone&&captured?'paid':'failed'):null};
   s.history.push({...report,day:s.day});s.report=report;
   s.ending=captured&&p.site==='ridge'?'victory':s.troops===0?'troops':p.site==='ridge'?'ridge':s.day>=LIMIT?'time':'';
   s.phase=s.ending?'end':'camp';
   if(!s.ending)s.shop={pool:nextPoolOffer(s),perk:sparePerk(s),bought:''};
 }
-export function attack(s,ids,target){
+export function attack(s,ids,target,hold=false){
   const d=duel(s,ids,target),b=s.battle;
   ids.forEach(i=>spendDie(b,i));b.enemy[target]=0;
   const math=d.faces.join(' + ')+(d.bonus?' + 1':'')+' vs '+d.enemy+'. ';
   if(d.win){b.left--;const perks=applyWin(s,ids,d.faces);tell(s,math+'One enemy down. '+perks);}
   else{const hit=hurt(s,1);tell(s,math+(d.total===d.enemy?'Defender won the tie. ':'')+(hit.loss?'One troop lost.':'Your medic prevented the loss.'));}
-  if(!b.left)finish(s,true,b.note);else if(!b.live)finish(s,false,b.note);else advanceIfFinished(s);
+  if(!b.left)finish(s,true,b.note);else if(!b.live)finish(s,false,b.note);else if(!hold)advanceIfFinished(s);
 }
 function advanceIfFinished(s){
   const b=s.battle;
@@ -196,9 +197,9 @@ export function endRoll(s){
   const b=checkBattle(s),cost=nextRollCost(s),hit=hurt(s,cost.unanswered);
   const prefix=cost.unanswered?'Unanswered dice cost '+hit.loss+' '+(hit.loss===1?'troop':'troops')+'. ':'';
   if(!b.live||cost.last){finish(s,false,prefix+(!b.live?'The deployed squad was lost.':'Time ran out at this position.'));return;}
-  roll(s);tell(s,prefix+'Fresh dice. '+b.left+' enemies remain.');
+  roll(s);tell(s,prefix+'Rolled again. '+b.left+(b.left===1?' enemy remains.':' enemies remain.'));
 }
-export function withdraw(s){checkBattle(s);finish(s,false,'You withdrew with your surviving troops.');}
+export function withdraw(s,reason='You withdrew with your surviving troops.'){checkBattle(s);finish(s,false,reason);}
 export function gearReason(s,id,ids=[],target=null){
   const b=s.battle;
   if(s.phase!=='battle')return 'The battle has ended.';
@@ -238,7 +239,7 @@ export function gear(s,id,ids=[],target=null){
   const rerolledSix=(id==='regroup'&&b.mine.includes(6))||(['scout','glass'].includes(id)&&b.mine[i]===6);
   if(rerolledSix&&s.perks.includes('compass')&&!b.roundUses.compass&&b.used.some(Boolean)){
     const top=Math.max(...b.used.filter(Boolean)),slot=b.used.indexOf(top);
-    b.mine[slot]=top;b.used[slot]=0;b.roundUses.compass=true;msg+=' Lucky compass returned your '+top+'.';
+    b.mine[slot]=top;b.used[slot]=0;b.roundUses.compass=true;b.firedCompass=true;msg+=' Lucky compass returned your '+top+'.';
   }
   const source=SQUADS[id]||KIT[id];tell(s,source.name+' · '+msg);
   if(id==='wait')advanceIfFinished(s);
@@ -250,12 +251,12 @@ export function jobAccepts(s,ids){
   if(key==='case')return faces.length===2&&faces.includes(1)&&faces.includes(6);
   return faces.length===1&&faces[0]>=JOBS[key].need;
 }
-export function completeJob(s,ids){
+export function completeJob(s,ids,hold=false){
   const b=checkBattle(s),job=JOBS[jobAt(s)];
   requireRule(jobOpen(s)&&jobAccepts(s,ids),job.text);
   ids.forEach(i=>spendDie(b,i));b.jobDone=true;
   tell(s,job.name+' complete. Take this position to collect '+job.reward+'.');
-  advanceIfFinished(s);
+  if(!hold)advanceIfFinished(s);
 }
 export function buy(s,offer){
   requireRule(s.phase==='camp'&&!s.shop.bought,'Choose one purchase per night.');

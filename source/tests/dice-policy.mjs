@@ -44,3 +44,12 @@ export function battleAction(s,style){
   }
   return ['end'];
 }
+
+export function chooseOrder(offers,style){
+  const keys=offers.map(o=>o.key);
+  const preference=style==='rush'?['fight','stay','roll','leave']:
+    style==='compact'?['mission','stay','kit-signal','kit-jeep','kit-courier','kit-regroup','kit-restock','kit-wait','kit-splint','supply','reserve','roll','leave']:
+    style==='hunter'?['mission','escort','kit-signal','kit-jeep','kit-courier','kit-regroup','kit-restock','kit-wait','kit-splint','supply','reserve','roll','leave']:
+    ['fight','stay','kit-signal','kit-jeep','kit-courier','kit-regroup','kit-restock','kit-wait','kit-splint','reserve','supply','roll','leave'];
+  return preference.find(k=>keys.includes(k))||keys[0];
+}

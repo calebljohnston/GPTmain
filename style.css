@@ -2234,7 +2234,7 @@ body.onDice { background:#1c2b25; color:#f1eddc; }
 .dxEarn {display:grid;gap:6px;margin-top:9px;}.dxRewardCard {background:#d6e0c6;}
 .dxShop {display:grid;gap:7px;margin:8px 0 13px;}
 .dxShopCard,.dxSaveRow {border:1px solid #aba991;display:flex;align-items:center;gap:10px;text-align:left;background:#e9e3cb;color:#2b3a2d;border-radius:5px;padding:9px;}
-.dxShopCard>span:nth-child(2),.dxShopCard>strong,.dxSaveRow {display:grid;}.dxShopCard em {font:normal 14px/1.3 system-ui;}
+.dxShopCard>span:only-child,.dxShopCard>span:nth-child(2),.dxShopCard>strong,.dxSaveRow {display:grid;}.dxShopCard em {font:normal 14px/1.3 system-ui;}
 .dxShopCard>strong {margin-left:auto;font:700 25px/1 var(--head);text-align:center;}.dxShopCard strong small {font:normal 12px system-ui;}
 .dxDialog {width:min(520px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid #84947b;border-radius:8px;background:#293c30;color:#eee9d7;padding:16px;}
 .dxDialog::backdrop {background:#101912bd;}.dxDialogTop {border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:10px;}

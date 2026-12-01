@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 src = root / 'dist'
 out = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root / 'web-release'
 out.mkdir(parents=True, exist_ok=True)
-names = ['content','engine','expedition','cards','storage','icons','front','plays','frontview','views','board','companycrew','companyroute','company','companysave','companyhand','crossingview','companyui','dicecontent','dicegame','dicesave','diceui','app']
+names = ['content','engine','expedition','cards','storage','icons','front','plays','frontview','views','board','companycrew','companyroute','company','companysave','companyhand','crossingview','companyui','dicecontent','dicegame','dicesave','diceorders','diceui','app']
 modules = ['"use strict";']
 for name in names:
     code = (src/'js'/f'{name}.mjs').read_text()
