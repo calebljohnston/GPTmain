@@ -2068,3 +2068,48 @@ body.onCompany{background:#182520;color:#f5f0df}
   .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody b{font-size:17px}
   .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody>span{font-size:12px;text-align:right}
 }
+
+.roadChoices { display: grid; gap: 10px; margin-top: 12px; }
+.roadChoice { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px; border: 1px solid #c3ad81; border-left: 5px solid #947349; background: #ede5ce; color: #253428; border-radius: 4px; }
+.roadChoice.hospital { background: #dce9d6; border-color: #9fb79c; border-left-color: #4d755b; }
+.roadChoice:focus-visible, .roadCall:focus-visible { outline: 3px solid #f6c774; outline-offset: 2px; }
+.roadStamp { display: grid; place-items: center; width: 41px; height: 41px; flex: none; border: 1px solid currentColor; border-radius: 50%; color: #6e5938; }
+.hospital .roadStamp { color: #48674e; }
+.roadCopy { display: grid; gap: 4px; }
+.roadCopy b { font: 700 26px/1 var(--head); }
+.roadCopy strong { font: 600 16px/1.24 system-ui; }
+.roadCopy small { font: 14px/1.25 system-ui; color: #435045; }
+.ccHeader .roadCall { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 5px 9px; color: #f2dc9e; border-color: #a3956b; }
+
+.ccHandHead .roadChange { min-height: 44px; padding: 0 7px; text-decoration: underline; background: none; border: none; }
+.ccReport .roadEarned { color: #c3e2bf; }
+@media(max-height:650px) and (orientation:portrait) {
+ .roadChoices { gap: 7px; margin-top: 6px; }
+ .roadChoice { padding: 8px; gap: 8px; }
+ .roadCopy { gap: 2px; }
+
+}
+@media(max-height:650px) and (orientation:portrait) {
+ .ccMain:has(.roadChoices) .ccLedger { padding: 3px 0; }
+ .ccMain:has(.roadChoices) .ccReport { padding: 5px 0; }
+ .ccMain:has(.roadChoices) .ccHandHead { margin-top: 6px; }
+ .ccMain:has(.roadChoices) .ccSub { margin: 4px 0; }
+}
+@media(orientation:landscape) and (min-width:660px) and (max-height:510px) {
+ .ccMain:has(.roadChoices) { display:grid; grid-template-columns: minmax(200px,.85fr) minmax(300px,1.15fr); gap: 3px 18px; align-items: start; }
+ .ccMain:has(.roadChoices) .ccLedger { grid-area: 1/1; }
+ .ccMain:has(.roadChoices) .ccReport { grid-area: 2/1/4/2; }
+ .ccMain:has(.roadChoices) .ccHandHead { grid-area: 1/2; margin: 5px 0 0; }
+ .ccMain:has(.roadChoices) .ccSub { grid-area: 2/2; margin: 0; }
+ .ccMain:has(.roadChoices) .roadChoices { grid-area: 3/2; margin: 0; }
+}
+
+@media(max-width:380px) {
+ .ccHeader:has(.roadCall) { gap: 3px; }
+ .ccHeader:has(.roadCall) .ccBrand svg { display:none; }
+ .ccHeader .roadCall { padding: 3px 7px; }
+}
+@media(max-height:620px) and (orientation:portrait) {
+ .ccSub .ccCampHelp, .ccMain:has(.roadChoices) .crossCause, .crossReport:has(.roadEarned) .crossCause { display: none; }
+ .ccReport .roadEarned { margin: 3px 0; }
+}
