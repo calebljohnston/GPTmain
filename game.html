@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="combo-hands" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="saved-campaigns" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -1974,6 +1974,14 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
 .playArena .frontCrew b{font-size:12px}
 .legendaryPick{border-color:#e9b760;background:#4b4130}
 .playArena .arenaActions button,.playArena .arenaTop button,.playArena .frontCrew button{min-width:44px}
+.campaignMenu{display:flex;gap:7px;margin-top:7px}
+.campaignMenu button{flex:1;min-height:44px;background:#263d32;color:#f5ecd2;border:1px solid #87907a;border-radius:4px;font:650 15px/1.2 system-ui}
+.campaignList{display:grid;gap:8px;margin-block:8px 14px}
+.campaignSlot{display:grid;width:100%;min-width:0;gap:2px;text-align:left;background:#2a382c;border:1px solid #74816b;border-radius:4px;padding:10px 12px;color:#f1ecd6;overflow-wrap:anywhere}
+.campaignSlot strong{font:700 22px/1.1 var(--head)}.campaignSlot span{font:600 15px/1.3 system-ui}.campaignSlot small{font:12px/1.4 var(--mono);color:#d7c79f}
+.slotLabel{display:grid;gap:5px;font:650 15px/1.3 system-ui;margin:10px 0}.slotLabel input,.slotLabel select{width:100%;padding:8px;min-height:44px;font-size:16px}
+.campaignOptions{margin:8px 0}.campaignOptions summary{display:flex;align-items:center;min-height:44px;text-decoration:underline;cursor:pointer}
+.titleLaunch small{overflow-wrap:anywhere}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -3439,6 +3447,7 @@ function validate(s) {
   const validKit=k=>typeof k==='string' && Object.hasOwn(KITS,k);
   if(s.gear!==undefined && (!Array.isArray(s.gear)||!s.gear.every(validKit)||new Set(s.gear).size!==s.gear.length)) fail();
   if(s.career && (!Array.isArray(s.career.flags)||new Set(s.career.flags).size!==s.career.flags.length||!s.career.flags.every(k=>Object.hasOwn(PLACES,k)&&k!=='hq')||!int(s.career.best)||!int(s.career.bestWave)||!int(s.career.starts)))fail();
+  if(s.campaignName!==undefined&&(typeof s.campaignName!=='string'||s.campaignName.length>48))fail();
   if(s.gear?.some(k=>KITS[k].evolves&&!s.gear.includes(KITS[k].evolves)))fail();
   if(s.gear?.filter(k=>KITS[k].doctrine).length>1)fail();
   if(s.run && (!s.career||!int(s.run.number,1)||!int(s.run.stage)||!int(s.run.wave)||!int(s.run.seed,0,4294967295)||typeof s.run.ended!=='boolean'||!Array.isArray(s.run.lastBuild)||!s.run.lastBuild.every(validKit)||!Array.isArray(s.run.cardFinds)||!s.run.cardFinds.every(k=>Object.hasOwn(FIELD_CARDS,k))))fail();
@@ -3539,20 +3548,69 @@ function slots(storage, prefix = PREFIX) {
     errors
   };
 }
+// Campaign 1 reads the original journal in place. Every additional campaign has
+// its own alternating checkpoints. Only opening a campaign changes the launcher.
+const ORIGINAL='original';
+const ACTIVE=PREFIX+'active-campaign';
+const folder=PREFIX+'campaign.';
+const validId=id=>id===ORIGINAL||/^[1-9]\d{0,8}-[a-f0-9]{24}$/.test(id);
+function campaignPrefix(id){
+  if(!validId(id))throw Error('Unknown saved campaign.');
+  return id===ORIGINAL?PREFIX:folder+id+'.';
+}
+function activeCampaign(storage){
+  const id=storage.getItem(ACTIVE);
+  return id&&validId(id)?id:ORIGINAL;
+}
+function campaignNumber(id){return id===ORIGINAL?1:Number(id.split('-')[0]);}
+function campaignLabel(id,s){return s?.campaignName||'Campaign '+campaignNumber(id);}
+function savedIds(storage){
+  const ids=new Set();
+  for(let i=0;i<storage.length;i++){
+    const key=storage.key(i)||'';
+    if([PREFIX,'foothold.patrol.','foothold.fieldkit.'].some(p=>key===p+'0'||key===p+'1'))ids.add(ORIGINAL);
+    if(!key.startsWith(folder)||!/[.][01]$/.test(key))continue;
+    const id=key.slice(folder.length,-2);
+    if(validId(id)&&id!==ORIGINAL)ids.add(id);
+  }
+  return [...ids].sort((a,b)=>campaignNumber(b)-campaignNumber(a)||a.localeCompare(b));
+}
+function savedCampaigns(storage){
+  return savedIds(storage).map(id=>{
+    try{return {id,...loadGame(storage,1944,id)};}
+    catch(e){return {id,error:e.message};}
+  });
+}
+function openCampaign(storage,id){
+  const loaded=loadGame(storage,1944,id);
+  storage.setItem(ACTIVE,id);
+  return {id,...loaded};
+}
+function addCampaign(storage,state){
+  const number=Math.max(1,...savedIds(storage).map(campaignNumber))+1;
+  const token=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
+  const id=number+'-'+token;
+  const revision=saveGame(storage,state,0,id);
+  // If the tab closes here, the complete new save is still discoverable.
+  try{storage.setItem(ACTIVE,id);}
+  catch(e){storage.removeItem(campaignPrefix(id)+revision%2);throw e;}
+  return {id,state,revision,notice:''};
+}
 function oldCampaign(storage) {
   return slots(storage, 'foothold.iv.').entries[0]?.state ?? null;
 }
-function loadGame(storage, initialSeed=1944) {
+function loadGame(storage, initialSeed=1944,id=activeCampaign(storage)) {
   const {
     entries,
     errors
-  } = slots(storage);
+  } = slots(storage,campaignPrefix(id));
   if (errors.some(e => e.includes('unsupported save version'))) throw Error(errors.find(e => e.includes('unsupported save version')));
   if (entries.length) return {
     ...entries[0],
     notice: errors.length ? 'Recovered the last intact campaign checkpoint.' : ''
   };
   if (errors.length) throw Error(errors[0]);
+  if(id!==ORIGINAL)throw Error('This campaign has no readable checkpoint.');
   const kit=slots(storage,'foothold.fieldkit.');
   if(kit.entries.length)return {state:kit.entries[0].state,revision:0,notice:''};
   if(kit.errors.length)throw Error(kit.errors[0]);
@@ -3565,26 +3623,26 @@ function loadGame(storage, initialSeed=1944) {
     notice: ''
   };
 }
-function saveGame(storage, state, expected) {
+function saveGame(storage, state, expected,id=activeCampaign(storage)) {
   const {
     entries,
     errors
-  } = slots(storage);
+  } = slots(storage,campaignPrefix(id));
   if (errors.some(e => e.includes('unsupported save version'))) throw Error('A newer save version is present. Reload before making another move.');
   if (errors.length && !entries.length) throw Error('The stored campaign needs recovery. Export your current game before replacing it.');
   if ((entries[0]?.revision || 0) !== expected) throw Error('Another tab saved a newer campaign. Reload to continue that save.');
   const revision = expected + 1;
-  storage.setItem(PREFIX + revision % 2, pack(state, revision));
+  storage.setItem(campaignPrefix(id) + revision % 2, pack(state, revision));
   return revision;
 }
-function restoreGame(storage, state) {
+function restoreGame(storage, state,id=activeCampaign(storage)) {
   // First write a verified replacement. An interrupted restore always leaves a usable slot.
   const {
     entries
-  } = slots(storage);
+  } = slots(storage,campaignPrefix(id));
   const revision = (entries[0]?.revision || 0) + 1;
-  storage.setItem(PREFIX + revision % 2, pack(state, revision));
-  const other = PREFIX + (revision + 1) % 2,
+  storage.setItem(campaignPrefix(id) + revision % 2, pack(state, revision));
+  const other = campaignPrefix(id) + (revision + 1) % 2,
     raw = storage.getItem(other);
   if (raw !== null) {
     try {
@@ -3617,7 +3675,7 @@ function readNotesBackup(text) {
   return unpack(raw).state;
 }
 
-return {PREFIX, validate, pack, unpack, oldCampaign, loadGame, saveGame, restoreGame, notesBackup, readNotesBackup};
+return {PREFIX, validate, pack, unpack, ORIGINAL, campaignPrefix, activeCampaign, campaignNumber, campaignLabel, savedCampaigns, openCampaign, addCampaign, oldCampaign, loadGame, saveGame, restoreGame, notesBackup, readNotesBackup};
 })();
 const module_icons = (()=>{
 const paths = {
@@ -4207,19 +4265,19 @@ function status(s, id) {
   if (s.sites[id].held) return linked(s, id) ? 'Allied' : 'Isolated';
   return available(s, id) ? 'Open objective' : 'Enemy held';
 }
-function titleMenu(s, started,grid=false) {
+function titleMenu(s, started,grid=false,name='Campaign 1',hasSave=false) {
   const held = Object.values(s.sites).filter(site => site.held).length;
   const location = s.battle ? PLACES[s.battle.id].name + ' · Turn ' + s.battle.turn
     : 'Day ' + s.day + ' · ' + held + (held === 1 ? ' position held' : ' positions held');
   const convert=!!s.battle&&!s.battle.front&&!grid;
-  const label = convert?'Continue with card combat':s.run?.ended?'Begin next run':s.won ? 'View completed campaign' : started ? 'Continue campaign' : 'Start game';
+  const label = convert?'Continue with card combat':s.run?.ended?'Begin next run':s.won ? 'View completed campaign' : started ? 'Continue campaign' : hasSave?'Begin campaign':'New campaign';
   const detail = s.run?.ended?'Run '+s.run.number+' ended · HQ retained':started ? (s.won ? 'Iron Vale secured' : location) : 'Alder Crossing · First patrol';
   return '<section class="titleScene" aria-label="Main menu"><div class="titleArt" aria-hidden="true"></div><div class="titleGrain" aria-hidden="true"></div>' +
     '<div class="titleStamp" aria-label="Operation Iron Vale">' + I('crest',29) + '<span>OPERATION<br>IRON VALE</span></div>' +
     '<div class="titlePanel"><div class="titlePlace"><i></i> WESTERN FRONT　/　SEPT. 1944</div><h1>Foothold</h1>' +
     '<p class="titlePremise">Play your hand. Mark a target, spend the mark, or turn a smoke screen into a breakthrough.</p>' +
-    '<div class="titleButtons"><button class="titleLaunch" data-action="startGame"><span><b>' + label + '</b><small>' + esc(detail) +
-    '</small></span>' + I('chevron',24) + '</button>'+(convert?'<button class="smallbtn" data-action="resumeGrid">Finish saved grid battle</button>':'')+'<div class="titleLinks"><button data-action="fieldGuide">' + I('book',17) +
+    '<div class="titleButtons"><button class="titleLaunch" data-action="startGame"><span><b>' + label + '</b><small>' + esc(started?name+' · '+detail:detail) +
+    '</small></span>' + I('chevron',24) + '</button>'+(convert?'<button class="smallbtn" data-action="resumeGrid">Finish saved grid battle</button>':'')+'<div class="campaignMenu">'+(started||hasSave?'<button data-action="newAsk">New campaign</button>':'')+'<button data-action="campaignSaves">Saved campaigns</button></div>'+'<div class="titleLinks"><button data-action="fieldGuide">' + I('book',17) +
     ' Field manual</button><button data-action="settings">' + I('settings',17) + ' Settings</button></div></div></div></section>';
 }
 function nav(s, v) {
@@ -4320,7 +4378,7 @@ function manual(embedded=false) {
     ['Keep and redraw','Played cards cycle through the discard pile. Unplayed personnel stay in hand. Intel → Keep a card reserves one other card through the next deal. Your first named capture unlocks a redraw in Intel that exchanges unplayed, unkept orders and equipment once per battle.'],
     ['The map and your deck','The crossing opens the valley. The depot holds finite supplies and recruits Ellis. The ridge recruits Shaw and gives a forward start against the battery. The card you draft appears in the next opening hand with its squad bonus active. Secure Greywatch to win the valley, then choose whether to challenge increasingly strong reserve columns.'],
     ['Losing a run','Defeat or withdrawal ends the run and discards its drafted cards and equipment bonuses. Named positions, remaining supplies, roster, headquarters training and best push carry forward. A warned patrol or a lost defense can cost a position. Start the next run at camp with a fresh kit. Two distinct captures train free reserves with +1 Guard. Three add a Dressing to future decks.'],
-    ['Backing up','Each committed play saves before its animation. In Settings, Copy Save creates a text backup for Notes. Paste Save checks the backup and shows its seed, day and current battle before you choose Restore campaign.'],
+    ['Backing up','New campaign starts a separate day-one valley. Saved campaigns on the main menu opens any earlier game at its saved hand or map. From a battle, use Intel to save and exit to the menu. Each committed play saves before its animation. In Settings, Copy Save creates a text backup for Notes. Paste Save checks the backup and shows its seed, day and current battle before you choose Restore campaign.'],
     ['Earlier grid battles','An unfinished grid battle can still be completed from the title screen. Tap an order and a tile, or use Inspect orders to preview before committing. Continue with card combat carries the active hand, surviving enemies, injuries, turn and earned territory into the new encounter rules.']
   ];
   return (embedded?'':titleBlock('FIELD REFERENCE', 'Field manual', 'Rules of engagement for Operation Iron Vale.')) + '<div class="manual">' + topics.map(([h, p], i) => '<details ' + (i === 0 ? 'open' : '') + '><summary>' + h + I('down', 17) + '</summary><p>' + p + '</p></details>').join('') + '</div>';
@@ -4976,7 +5034,7 @@ const { commission, newOpposition, nextRun, nextWave, depthInfo, draftWave } = m
 const { FIELD_CARDS, FIND_CARD, withdrawRun, redraw, dispatchWave, equipDeck, dispatchCards, endCardTurn: endTurn, playCard, cardInfo, cardPreview, hasCardTarget, keepCard } = module_cards;
 const { RULES: R, PLACES, ROLES, KITS, STARTERS, coords, clone, distance } = module_content;
 const { newCampaign, ready, regroup, treat, extractPlan, retreat, order, preview, unitAt, friends, available, resolveGround, firstPatrol, loadout, chooseFind, catchUpFinds } = module_engine;
-const { loadGame, saveGame, restoreGame, pack, unpack, notesBackup, readNotesBackup, PREFIX, oldCampaign } = module_storage;
+const { loadGame, saveGame, restoreGame, pack, unpack, notesBackup, readNotesBackup, PREFIX, ORIGINAL, activeCampaign, campaignPrefix, campaignNumber, campaignLabel, savedCampaigns, addCampaign, openCampaign, oldCampaign } = module_storage;
 const { titleMenu, pileView, nav, campaign, roster, manual, battleView, esc, lesson, kitChoices, pendingFind, battleIntel, buildLabel } = module_views;
 const { drawBoard, prepareArtwork } = module_board;
 const { icon: I } = module_icons;
@@ -4989,9 +5047,10 @@ let state = newCampaign(),
   damaged = false,
   memoryOnly = false,
   stale = false;
-let storage;
+let storage, campaignId=ORIGINAL;
 try {
   storage = window.localStorage;
+  campaignId=activeCampaign(storage);
   let initialSeed=storage.getItem(PREFIX+'seed');
   if(initialSeed===null) {
     initialSeed=String(crypto.getRandomValues(new Uint32Array(1))[0]);
@@ -5001,7 +5060,7 @@ try {
     state,
     revision,
     notice
-  } = loadGame(storage,Number(initialSeed)));
+  } = loadGame(storage,Number(initialSeed),campaignId));
 } catch (e) {
   if (e.name === 'SecurityError' || e.name === 'QuotaExceededError') {
     memoryOnly = true;
@@ -5078,12 +5137,46 @@ function whichUnit() {
   }
   if (!friends(b).some(p => p.id === v.unit)) v.unit = (friends(b).find(p => p.ap > 0) || friends(b)[0])?.id;
 }
+function beginCampaign(s){
+  commission(s);
+  newOpposition(s);
+  loadout(s,STARTERS[s.seed%STARTERS.length]);
+  dispatch(s,'road');
+}
+function showSavedCampaigns(){
+  if(memoryOnly){say('This tab cannot save locally. Use Copy Save in Settings to keep this campaign.');return;}
+  try{
+    const rows=savedCampaigns(storage).sort((a,b)=>Number(b.id===campaignId)-Number(a.id===campaignId));
+    const list=rows.map(({id,state:s,error})=>{
+      const name=campaignLabel(id,s);
+      if(error)return '<div class="campaignSlot"><b>'+esc(name)+'</b><small>'+esc(error)+'</small></div>';
+      const location=s.battle?PLACES[s.battle.id].name+' · '+(s.battle.front?'Hand ':'Turn ')+s.battle.turn:s.won?'Greywatch secured':s.run?.ended?'Back at camp':'Campaign map';
+      return '<button class="campaignSlot" data-open-campaign="'+esc(id)+'"><strong>'+esc(name)+'</strong><span>'+esc(location)+'</span><small>'+(s.campaignName?'Save '+campaignNumber(id)+' · ':'')+'Day '+s.day+' · Run '+(s.run?.number||1)+' · Seed '+s.seed+(id===campaignId?' · Current':'')+'</small></button>';
+    }).join('');
+    openModal('campaigns','Saved campaigns',(list?'<div class="campaignList">'+list+'</div>':'<p>Your first campaign will appear here when you start playing.</p>')+'<div class="btnrow"><button class="smallbtn" data-action="newAsk">New campaign</button><button class="smallbtn" data-action="close">Back</button></div>');
+  }catch(e){say(e.message);}
+}
+async function changeCampaign(select){
+  if(busy)return;
+  if(memoryOnly){say('This tab cannot store another campaign. Copy your save in Settings first.');return;}
+  busy=true;
+  try{
+    const chosen=await lock(()=>select());
+    campaignId=chosen.id;state=chosen.state;revision=chosen.revision;notice=chosen.notice;
+    hydrate(state);
+    stale=damaged=false;imported=null;
+    v.unit=null;v.loc=state.battle?.id||'road';v.page=campaignStarted()?'campaign':'title';
+    clearOrder();close();render();
+    window.scrollTo(0,0);
+  }catch(e){say(e.message);}
+  finally{busy=false;}
+}
 function campaignStarted() {
   return Boolean(state.battle || state.gear?.length || state.serial || state.day > 1 || state.won || state.sites.road.visits);
 }
 function render() {
   if (v.page === 'title') {
-    app.innerHTML = '<main class="titlePage">' + titleMenu(state, campaignStarted(),pref.grid) + (notice ? '<p class="titleNotice" role="status">' + esc(notice) + '</p>' : '') + '</main>';
+    app.innerHTML = '<main class="titlePage">' + titleMenu(state,campaignStarted(),pref.grid,campaignLabel(campaignId,state),campaignId!==ORIGINAL||revision>0||damaged) + (notice ? '<p class="titleNotice" role="status">' + esc(notice) + '</p>' : '') + '</main>';
     return;
   }
   whichUnit();
@@ -5145,7 +5238,7 @@ function persist(next, basis) {
   if (memoryOnly) return;
   if (basis !== revision) throw Error('Another tab committed first. Review its latest order and try again.');
   try {
-    revision = saveGame(storage, next, basis);
+    revision = saveGame(storage, next, basis,campaignId);
   } catch (e) {
     if (e.name === 'SecurityError' || e.name === 'QuotaExceededError') {
       memoryOnly = true;
@@ -5344,7 +5437,7 @@ function report() {
 function previewImport(next) {
   imported=next;
   const where=next.battle?PLACES[next.battle.id].name+' · turn '+next.battle.turn:'Campaign map';
-  openModal('importConfirm','Restore this campaign?','<p>Run '+(next.run?.number||1)+' · Day '+next.day+' · Seed '+next.seed+'</p><p>'+esc(where)+'</p><p>Restoring replaces the campaign currently on this device.</p><div class="btnrow"><button class="primary" data-action="importConfirm">Restore campaign</button><button class="smallbtn" data-action="settings">Cancel</button></div>');
+  openModal('importConfirm','Restore this campaign?','<p>Run '+(next.run?.number||1)+' · Day '+next.day+' · Seed '+next.seed+'</p><p>'+esc(where)+'</p><p>Choose where to restore this backup.</p><div class="btnrow">'+(!memoryOnly?'<button class="primary" data-action="importSeparate">Save as separate campaign</button>':'')+'<button class="smallbtn" data-action="importConfirm">Replace '+esc(campaignLabel(campaignId,state))+'</button><button class="smallbtn" data-action="settings">Cancel</button></div>');
 }
 async function copyBackup() {
   if(damaged){say('Recover the damaged campaign from a backup first.');return;}
@@ -5361,11 +5454,11 @@ function pasteBackup() {
   document.getElementById('saveText').focus();
 }
 function settings() {
-  openModal('settings', 'Settings', (previous && !state.battle && revision===0 ? '<div class="settingsgroup"><h3>Earlier campaign</h3><p>Continue your original squad on the revised rules, or start the guided patrol from the map.</p><button class="smallbtn" data-action="previousAsk">Resume earlier campaign</button></div>' : '')+'<button class="settingrow" data-action="toggleGuide">Field lessons<b>'+(v.guide?'On':'Off')+'</b></button><button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Copy a backup to Apple Notes or paste one here to restore it.</p><div class="btnrow"><button class="primary" data-action="copySave">Copy Save</button><button class="smallbtn" data-action="pasteSave">Paste Save</button></div><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
+  openModal('settings', 'Settings', (previous && !state.battle && revision===0 ? '<div class="settingsgroup"><h3>Earlier campaign</h3><p>Continue your original squad on the revised rules, or start the guided patrol from the map.</p><button class="smallbtn" data-action="previousAsk">Resume earlier campaign</button></div>' : '')+'<button class="settingrow" data-action="campaignSaves">Saved campaigns</button><button class="settingrow" data-action="toggleGuide">Field lessons<b>'+(v.guide?'On':'Off')+'</b></button><button class="settingrow" data-action="speed"><span>Animation speed</span><b>' + pref.speed + '</b></button><button class="settingrow" data-action="sound"><span>Audio</span><b>' + (pref.sound ? 'On' : 'Muted') + '</b></button><div class="settingsgroup"><h3>Campaign save</h3><p>Day ' + state.day + ' · Seed ' + state.seed + ' · ' + esc(state.difficulty) + '. Progress saves in this browser after each order. Copy a backup to Apple Notes or paste one here to restore it.</p><div class="btnrow"><button class="primary" data-action="copySave">Copy Save</button><button class="smallbtn" data-action="pasteSave">Paste Save</button></div><div class="btnrow"><button class="smallbtn" data-action="export">Export save</button><button class="smallbtn" data-action="import">Import save</button></div><input id="importFile" type="file" accept=".json,application/json" hidden></div>' + (damaged ? '<div class="btnrow"><button class="smallbtn" data-action="repairAsk">Replace damaged save</button></div>' : '') + '<div class="settingsgroup"><a href="foothold-source.zip" download>Download source and tests</a><br><a href="field-notes.html">Design and balance notes</a></div>');
 }
 function victory() {
   if (!state.won) return;
-  openModal('victory', 'Iron Vale secured', '<div class="overline">CAMPAIGN RECORD</div><p class="modalcopy">Your squad secured Greywatch on day ' + state.day + ' with ' + Object.values(state.sites).filter(x => x.held).length + ' positions held and ' + state.supply + ' supplies in reserve.</p><p class="modalcopy">Squad kit · '+esc(buildLabel(state)||'Service issue')+'.</p><p class="modalcopy">Your completed valley stays here until you start a new campaign. Export its record before replacing it.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export campaign</button><button class="primary" data-action="newAsk">New campaign</button></div>');
+  openModal('victory', 'Iron Vale secured', '<div class="overline">CAMPAIGN RECORD</div><p class="modalcopy">Your squad secured Greywatch on day ' + state.day + ' with ' + Object.values(state.sites).filter(x => x.held).length + ' positions held and ' + state.supply + ' supplies in reserve.</p><p class="modalcopy">Squad kit · '+esc(buildLabel(state)||'Service issue')+'.</p><p class="modalcopy">Your completed valley is saved. You can start another campaign and return to this one from Saved campaigns.</p><div class="btnrow"><button class="smallbtn" data-action="export">Export campaign</button><button class="primary" data-action="newAsk">New campaign</button></div>');
 }
 function exportSave() {
   const blob = new Blob([pack(state, revision)], {
@@ -5389,7 +5482,7 @@ async function replace(next) {
   busy = true;
   try {
     if (!memoryOnly) await lock(() => {
-      revision = restoreGame(storage, next);
+      revision = restoreGame(storage, next,campaignId);
     });
     state = next;
     damaged = stale = false;
@@ -5462,6 +5555,7 @@ const actions = {
   resumeGrid:()=>{v.page='campaign';clearOrder();render();},
   frontEnd:()=>mutate(endFront,{combat:true}),
   frontKeep:()=>{close();v.keeping=!v.keeping;render();},
+  campaignSaves:showSavedCampaigns,
   startGame: () => {
     if (damaged) { settings(); return; }
     if(state.run?.ended){nextRunDialog();return;}
@@ -5469,7 +5563,7 @@ const actions = {
       mutate(s=>startFront(s,true),{undoUnit:friends(state.battle)[0].id,after:()=>{v.page='campaign';render();}});return;
     }
     if (!campaignStarted()) {
-      mutate(s=>{commission(s);newOpposition(s);loadout(s,STARTERS[s.seed%STARTERS.length]);dispatch(s,'road');},
+      mutate(beginCampaign,
         {after:()=>{v.page='campaign';v.loc='road';render();}});
       return;
     }
@@ -5496,7 +5590,7 @@ const actions = {
 
   settings,
   control: () => { v.quick=pref.quick=!v.quick; prefs(); close(); clearOrder(); render(); },
-  intel: () => openModal('intel','Field intel',(state.battle.front?frontIntel(state)+(state.career.flags.length&&!state.battle.cards.redrawn?'<button class="smallbtn" data-action="redraw">Redraw hand</button>':''):battleIntel(state,v))+(!state.gear?.length?kitChoices(STARTERS):'')+'<div class="btnrow"><button class="primary" data-action="close">Back to battle</button><button class="smallbtn" data-action="mainMenu">Main menu</button></div>'),
+  intel: () => openModal('intel','Field intel',(state.battle.front?frontIntel(state)+(state.career.flags.length&&!state.battle.cards.redrawn?'<button class="smallbtn" data-action="redraw">Redraw hand</button>':''):battleIntel(state,v))+(!state.gear?.length?kitChoices(STARTERS):'')+'<div class="btnrow"><button class="primary" data-action="close">Back to battle</button><button class="smallbtn" data-action="mainMenu">Save &amp; exit to menu</button></div>'),
   undo: () => {
     const snapshot=state.undo, actor=state.undoUnit;
     if(snapshot)mutate(s=>Object.assign(s,clone(snapshot)),{after:()=>{v.unit=actor;v.hint='Last order undone.';render();}});
@@ -5591,6 +5685,7 @@ const actions = {
   pasteSave:pasteBackup,
   selectSave:()=>{const box=document.getElementById('saveText');box.focus();box.select();},
   reviewSave:()=>{try{previewImport(readNotesBackup(document.getElementById('saveText').value));}catch(e){document.getElementById('pasteError').textContent=e.message;}},
+  importSeparate:()=>{if(imported)changeCampaign(()=>addCampaign(storage,imported));},
   import: () => document.querySelector('#importFile').click(),
   importConfirm: () => {
     if (imported) {
@@ -5603,26 +5698,26 @@ const actions = {
     if (damaged) replace(newCampaign());
   },
   newAsk: () => {
-    if (!state.won) return;
-    const a = new Uint32Array(1);
-    crypto.getRandomValues(a);
-    openModal('new', 'Start another campaign?', '<p class="modalcopy">Start a fresh valley with your permanent HQ unlocks. It replaces the current map and field deck. Export the completed campaign to keep a playable copy.</p><div class="selectlist"><label class="settingrow">Seed <input type="number" min="0" max="4294967295" id="newseed" value="' + a[0] + '"></label><label class="settingrow">Difficulty <select id="difficulty"><option value="regular">Regular</option><option value="veteran">Veteran · extra patrol</option></select></label></div><div class="btnrow"><button class="primary" data-action="new">Start new campaign</button><button class="smallbtn" data-action="close">Keep this valley</button></div>');
+    if(memoryOnly){say('This tab cannot store a second campaign. Copy your save in Settings first.');return;}
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    const next=Math.max(1,...savedCampaigns(storage).map(entry=>campaignNumber(entry.id)))+1;
+    openModal('new','New campaign','<p>Start on day one at Alder Crossing with Mercer. Your current campaign stays in Saved campaigns.</p><label class="slotLabel" for="campaignName">Campaign name <input id="campaignName" type="text" maxlength="48" placeholder="Campaign '+next+'" autocomplete="off"></label><details class="campaignOptions"><summary>Campaign options</summary><label class="slotLabel">Seed <input type="number" min="0" max="4294967295" id="newseed" value="'+seed+'"></label><label class="slotLabel">Difficulty <select id="difficulty"><option value="regular">Regular</option><option value="veteran">Veteran · extra patrol</option></select></label>'+(state.won?'<label><input type="checkbox" id="carryTraining"> Carry over completed HQ training</label>':'')+'</details><div class="btnrow"><button class="primary" data-action="new">Start campaign</button><button class="smallbtn" data-action="close">Cancel</button></div>');
   },
   new: () => {
-    if (!state.won) return;
-    const n = document.querySelector('#newseed'),
-      seed = n.valueAsNumber;
-    if (!n.checkValidity() || !Number.isInteger(seed)) {
-      say('Use a whole-number seed from 0 to 4294967295.');
-      return;
-    }
-    const fresh=newCampaign(seed, document.querySelector('#difficulty').value);
-    fresh.career=clone(state.career);commission(fresh);replace(fresh);
+    const n=document.querySelector('#newseed'),seed=n.valueAsNumber;
+    if(!n.checkValidity()||!Number.isInteger(seed)){say('Use a whole-number seed from 0 to 4294967295.');return;}
+    const fresh=newCampaign(seed,document.querySelector('#difficulty').value);
+    const name=document.querySelector('#campaignName').value.trim();
+    if(name)fresh.campaignName=name;
+    if(state.won&&document.querySelector('#carryTraining')?.checked)fresh.career=clone(state.career);
+    beginCampaign(fresh);
+    changeCampaign(()=>addCampaign(storage,fresh));
   }
 };
 document.addEventListener('click', event => {
   const el = event.target.closest('button');
   if (!el || el.disabled || busy) return;
+  if(el.dataset.openCampaign){changeCampaign(()=>openCampaign(storage,el.dataset.openCampaign));return;}
   if(el.dataset.front){
     const key=el.dataset.front;
     if(v.keeping){mutate(s=>keepCard(s,key),{preserveUndo:true,after:()=>{v.hint=state.battle.cards.kept===key?'Card kept for the next hand.':'Card released.';render();}});return;}
@@ -5756,9 +5851,14 @@ window.addEventListener('pagehide', () => {
   if (animation) animation.skip();
 });
 window.addEventListener('storage', e => {
-  if (!e.key?.startsWith(PREFIX) || memoryOnly) return;
+  if(memoryOnly)return;
+  const prefix=campaignPrefix(campaignId);
+  if(e.key!==prefix+'0' && e.key!==prefix+'1'){
+    if(e.key?.startsWith(PREFIX)&&dialogKind==='campaigns')showSavedCampaigns();
+    return;
+  }
   try {
-    const loaded = loadGame(storage);
+    const loaded = loadGame(storage,1944,campaignId);
     if (loaded.revision > revision) {
       if (animation) animation.skip();
       state = loaded.state;
