@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="company-leaders" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="clear-rounds" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -2034,6 +2034,17 @@ body.onCompany{background:#182520;color:#f5f0df}
   .ccCard{grid-template-columns:minmax(0,1fr);min-height:62px;padding:5px 10px}
   .ccCard .ccSuit{display:none}.ccCard .ccCardFoot{grid-column:1}
 }
+
+/* Read live decisions in order: company, enemy, choice. */
+.ccSimpleLedger{min-height:53px;gap:12px}.ccLedger .ccTroopsLeft{font-size:35px;color:#f1cc89;display:flex;align-items:baseline;gap:6px}.ccTroopsLeft span{font:650 16px/1.1 system-ui;color:#eeeedd}.ccWallet{font:600 14px system-ui;color:#d8d9bd}
+.ccEnemyTop .ccLabel{font-size:12px;text-transform:none;letter-spacing:.04em}.ccEnemy h2{font-size:29px;margin-top:3px}.ccEnemy .ccThreat{font:500 15px/1.3 system-ui;color:#f6d4bc;margin:6px 0 0}
+.ccHandHead h2{font-size:24px}.ccPips{color:#d9be82;letter-spacing:.1em;font-size:15px}.ccHandMeta{font:14px/1.3 system-ui;color:#d7dfd1;letter-spacing:0}
+.ccCardBody b{font-size:24px}.ccCardBody>span{font-size:16px}.ccCardFoot{font-size:14px;line-height:1.26}.ccCardFoot.win,.ccCardFoot.safe{color:#285740;font-weight:650}.ccCardFoot.loss{color:#783d25;font-weight:650}
+.ccPlayedCheck{align-self:center;grid-row:1/3;text-align:center;color:#c6d5bc}.ccCard.ccUsed{opacity:.84}.ccCard.ccUsed .ccCardBody>span{font-size:14px;font-weight:400}
+.ccExplain{border-bottom:1px solid #61705c}.ccExplain summary{font-size:16px;cursor:pointer;min-height:44px;padding:11px 2px}.ccExplain p{padding:0 4px 8px}.ccHow{padding-left:22px}.ccHow li{margin:10px 0;line-height:1.4}.ccTerms{padding:0 4px}.ccTerms dt{font-weight:bold;margin-top:12px}.ccTerms dd{margin:3px 0 8px;line-height:1.45}.ccDialog .ccExplain:last-of-type{margin-bottom:12px}
+.ccPracticeEnd{padding:18px 0}.ccPracticeEnd h1{font:700 37px/1.1 var(--head);text-transform:none}.ccPracticeEnd p{font-size:16px;line-height:1.5;margin:10px 0 18px}.ccPracticeEnd button{margin-bottom:8px}
+@media(max-width:360px){.ccHeader{gap:4px}.ccBrand{font-size:20px}.ccHeader>span{font-size:11px}.ccLedger .ccTroopsLeft{font-size:30px}.ccTroopsLeft span{font-size:15px}}
+@media(max-height:615px) and (orientation:portrait){.ccEnemy h2{font-size:24px}.ccEnemy .ccThreat{font-size:14px}.ccHandHead h2{font-size:22px}.ccCardBody b{font-size:22px}.ccCard.ccUsed .ccPlayedCheck{display:none}.ccSimpleLedger{min-height:46px}.ccCardFoot{font-size:13px}}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -5082,15 +5093,15 @@ const module_companycrew = (()=>{
 // Command staff supports the line troops. All three passives work on ordinary cards.
 const STAFF_RULES=Object.freeze({slots:2,ammoCap:3,ammoIssue:1,triage:2,promotion:3});
 const LEADERS={
-  vale:{name:'Sgt. Elsie Vale',short:'Vale',role:'Scout',signature:'ghost',ability:'Marked strikes gain +1 damage before the critical.',pitch:'+1 before each critical. Ghost Signal hits for 2, marks and banks 1 cover.'},
-  ward:{name:'Lt. Nell Ward',short:'Ward',role:'Medic',signature:'stretchers',ability:'Saves up to 2 troops from the first unblocked loss each sector.',pitch:'Saves up to 2 losses once per sector. Litter Team hits for 2 and protects 3.'},
-  pike:{name:'Cpl. Leo Pike',short:'Pike',role:'Driver',signature:'carrier',ability:'Issue 1 extra ammo each sector. Every vehicle gives +1 cover.',pitch:'+1 ammo each sector and +1 vehicle cover. Scout Carrier hits for 3, or 5 loaded.'}
+  vale:{name:'Sgt. Elsie Vale',short:'Vale',role:'Scout',signature:'ghost',ability:'Marked strikes gain +1 damage before the critical.',pitch:'Your critical strikes hit harder for the rest of this run.'},
+  ward:{name:'Lt. Nell Ward',short:'Ward',role:'Medic',signature:'stretchers',ability:'Saves up to 2 troops from the first unblocked loss each sector.',pitch:'Automatically saves up to 2 troops once per fight.'},
+  pike:{name:'Cpl. Leo Pike',short:'Pike',role:'Driver',signature:'carrier',ability:'Issue 1 extra ammo each sector. Every vehicle gives +1 cover.',pitch:'Brings extra ammo each fight and helps vehicles block damage.'}
 };
 const PERSONAL_GEAR={
-  lucky:{name:'Lucky Six',kind:'Unique sidearm',rule:'The signature spends 1 available ammo for +3 base damage.'},
-  satchel:{name:'Red Cross Satchel',kind:'Medic’s kit',rule:'The signature gives 2 extra cover and banks 1 for the next hand.'},
-  lens:{name:'Observer’s Glass',kind:'Scout optics',rule:'Marks after hitting. Against a mark, the signature crits and Ghost Signal gains +2 base.'},
-  dial:{name:'Echo Set',kind:'Unique radio',rule:'The first signature each sector repeats your next non-relay card.'}
+  lucky:{pitch:'Spend a spare round of ammo to make this leader’s card hit harder.',name:'Lucky Six',kind:'Unique sidearm',rule:'The signature spends 1 available ammo for +3 base damage.'},
+  satchel:{pitch:'This leader’s card blocks 2 extra damage now and 1 next round.',name:'Red Cross Satchel',kind:'Medic’s kit',rule:'The signature gives 2 extra cover and banks 1 for the next hand.'},
+  lens:{pitch:'Their card marks enemies and hits harder against an existing mark.',name:'Observer’s Glass',kind:'Scout optics',rule:'Marks after hitting. Against a mark, the signature crits and Ghost Signal gains +2 base.'},
+  dial:{pitch:'Once per fight, their card makes your next eligible card play twice.',name:'Echo Set',kind:'Unique radio',rule:'The first signature each sector repeats your next non-relay card.'}
 };
 const MOTOR_POOL=['runner','halftrack','carbine'];
 function newStaff(){return {roster:[],gear:[],ammo:0,triage:false,radioUsed:false};}
@@ -5321,7 +5332,7 @@ function reward(s){
 }
 function playCompanyCard(s,id){
   const f=companyPreview(s,id),name=COMPANY_CARDS[id].name;
-  s.used={id,index:s.hand.indexOf(id)};s.hand.splice(s.used.index,1);s.discard.push(id);s.orders--;s.cardsPlayed++;
+  s.used={id,index:s.hand.indexOf(id),damage:f.damage,block:f.guard};s.hand.splice(s.used.index,1);s.discard.push(id);s.orders--;s.cardsPlayed++;
   const officer=leaderFor(s,id);
   let promotion='';
   if(s.staff){
@@ -5424,6 +5435,7 @@ function validate(s){
   if(seen.length!==s.deck.length||new Set(seen).size!==seen.length||new Set(s.deck).size!==s.deck.length||!s.deck.every(k=>seen.includes(k)&&integer(s.levels[k],1,3))||Object.keys(s.levels).length!==s.deck.length)fail();
   if(s.phase==='fight'&&(s.orders<1||s.hand.length!==s.orders+1))fail();
   if(s.used!==null&&(!s.used||!validKey(s.used.id)||!integer(s.used.index,0,2)||!s.discard.includes(s.used.id)))fail();
+  if(s.used&&(s.used.damage!==undefined&&!integer(s.used.damage)||s.used.block!==undefined&&!integer(s.used.block)))fail();
   if(s.held!==null&&!validKey(s.held))fail();
   const staff=s.staff;
   if(staff!==undefined){
@@ -5508,7 +5520,94 @@ function companyImport(text){
 
 return {COMPANY_PREFIX, readCompany, companySlots, writeCompany, addCompany, companyBackup, companyImport};
 })();
+const module_companyhand = (()=>{
+// Translate the resolved play into the choice facing the player. Inspection only.
+const { COMPANY_CARDS, companyPreview, companyCopy, playCompanyCard, attackIntent } = module_company;
+const { casualtyForecast } = module_companycrew;
+
+function troopCount(n){return n+' '+(n===1?'troop':'troops');}
+function lossForecast(s){return casualtyForecast(s,attackIntent(s),s.guard);}
+function enemyWarning(s){
+  const {loss}=lossForecast(s);
+  if(!loss)return 'Your troops are safe from this round’s attack.';
+  if(loss===s.troops)return loss===1?'Your last troop is at risk after card two.':'All '+troopCount(loss)+' are at risk after card two.';
+  return 'Block or defeat it to avoid losing '+troopCount(loss)+' after card two.';
+}
+function followup(s,id,f){
+  if(s.orders!==2||f.victory||!(f.mark||f.echo||f.grit||f.guard||f.ammoGain))return '';
+  const after=companyCopy(s);playCompanyCard(after,id);
+  let best=null;
+  for(const next of after.hand){
+    const before=companyPreview(s,next),preview=companyPreview(after,next);
+    const gain=preview.damage-before.damage;
+    if(gain>0&&(!best||gain>best.gain))best={id:next,gain,damage:preview.damage};
+  }
+  return best?'Follow with '+COMPANY_CARDS[best.id].name+' for '+best.damage+' damage.':'';
+}
+function benefit(f){
+  if(f.echo)return 'Your next eligible card plays twice.';
+  if(f.mark)return 'Mark the enemy for a stronger strike.';
+  if(f.carry)return 'Block '+f.carry+' more next round.';
+  if(f.grit)return 'Add '+f.grit+' counter power.';
+  if(f.ammoGain)return 'Gain '+f.ammoGain+' ammo.';
+  if(f.spent)return 'Spends '+f.spent+' counter power.';
+  
+  return '';
+}
+function playExplanation(s,id){
+  const f=companyPreview(s,id);
+  let action='';
+  if(f.damage||f.raw)action=(f.critical?'Hit for ':'Deal ')+f.damage+' damage';
+  if(f.guard){
+    const remaining=Math.max(0,attackIntent(s)-s.guard);
+    const amount=Math.min(f.guard,remaining);
+    action+=amount?(action?' and block ':'Block ')+amount+(action?'':' incoming damage'):(action?' and add ':'Add ')+f.guard+' block';
+  }
+  if(!action)action=f.mark?'Mark the enemy':'Prepare the next card';
+  action+='.';
+  if(s.orders===1&&!f.victory){
+    if(f.echo||f.mark||f.carry||f.grit||f.ammoGain)action+=' '+benefit(f);
+  }
+  let note='',tone='';
+  if(f.victory){note='Win now. All '+troopCount(s.troops)+' survive.';tone='win';}
+  else if(s.orders===1){
+    if(!f.loss){note='End round with no losses.';tone='safe';}
+    else if(f.loss===s.troops){note=(s.troops===1?'Lose your last troop.':'Lose all '+troopCount(s.troops)+'.')+' Run ends.';tone='loss';}
+    else{note='Enemy survives. Lose '+troopCount(f.loss)+'.';tone='loss';}
+  }else{
+    note=followup(s,id,f)||benefit(f);
+    if(!note&&f.guard){
+      const prevented=lossForecast(s).loss-f.loss;
+      if(prevented>0)note=f.loss?'Prevents '+prevented+' '+(prevented===1?'loss':'losses')+' this round.':'Keeps your troops safe this round.';
+    }
+  }
+  return {f,action,note,tone,cost:f.ammoSpent?'Uses '+f.ammoSpent+' ammo ('+(s.staff.ammo-f.ammoSpent)+' left)':''};
+}
+function explainEffects(s,id){
+  const f=companyPreview(s,id),parts=[];
+  if(f.damage||f.raw){
+    let hit=' starts at '+f.base+' damage';
+    if(f.critical)hit+=', multiplied by '+f.mult+' for a critical';
+    if(f.armor)hit+=', minus '+f.armor+' armor per hit';
+    if(f.repeat)hit+=', then hits twice';
+    parts.push('This card'+hit+'. Total damage: '+f.damage+'.');
+  }
+  if(f.guard)parts.push('Blocks up to '+f.guard+' damage from this round’s enemy attack.');
+  if(f.mark)parts.push('Marks the enemy. The next strike deals double damage, or triple with Night Raiders.');
+  if(f.echo)parts.push('The next card other than Signal Relay or The Pathfinder plays twice this sector.');
+  if(f.carry)parts.push('Carries '+f.carry+' block into the next round in this sector.');
+  if(f.grit)parts.push('Adds '+f.grit+' counter power, up to 8 total.');
+  if(f.spent)parts.push('Spends '+f.spent+' stored counter power on this hit.');
+  if(f.ammoSpent)parts.push('Uses '+f.ammoSpent+' of your '+s.staff.ammo+' ammo.');
+  if(id==='runner'&&!f.ammoGain)parts.push('Your ammo supply is already full.');
+  if(f.ammoGain)parts.push('Adds '+f.ammoGain+' ammo to your supply.');
+  return parts.join(' ');
+}
+
+return {troopCount, lossForecast, enemyWarning, playExplanation, explainEffects};
+})();
 const module_companyui = (()=>{
+const { troopCount, lossForecast, enemyWarning, playExplanation, explainEffects } = module_companyhand;
 const { LEADERS, PERSONAL_GEAR, STAFF_RULES, leaderFor, casualtyForecast, gearToLeader } = module_companycrew;
 const { COMPANY_RULES: R, COMPANY_CARDS: C, COMPANY_STARTS, newCompany, companyEnemy, companyUpcoming, attackIntent, companyPreview, previewEquipment, playCompanyCard, companyReward, companyCopy, companyCardText } = module_company;
 const { COMPANY_PREFIX, readCompany, writeCompany, companySlots, addCompany, companyBackup, companyImport } = module_companysave;
@@ -5526,7 +5625,7 @@ function mountCompany(){
   const app=document.querySelector('#app'),dialog=document.querySelector('#modal');
   app.className='companyRoot';dialog.classList.add('ccDialog');document.body.classList.add('onCompany');
   document.title='Foothold · Company Run';
-  let lastTouch=null;
+  let lastTouch=null,practice=null,practiceReturn='title';
   let store,notice='',slots=[],id=0,revision=0,s=null,page='title',busy=false,kind='',temporary=false;
   try{store=window.localStorage;slots=companySlots(store);}catch{store=memoryStore();temporary=true;notice='Browser saving is unavailable. Use Copy Save before closing.';}
   const best=()=>slots.reduce((v,x)=>Math.max(v,x.s?.cleared||0,x.s?.record||0),0);
@@ -5581,19 +5680,24 @@ function mountCompany(){
     return state.phase==='lost'?'Lost in sector '+state.sector:state.troops+' troops · '+(state.phase==='draft'?'sector '+state.cleared+' cleared':'sector '+state.sector+', hand '+state.round);
   }
   function header(t){
-    return '<header class="ccHeader"><button class="ccBrand" data-command="menu">'+icon('crest',23)+' FOOTHOLD</button><span>'+t+'</span>'+btn('guide','Rules')+'</header>';
+    const help=page==='run'&&s?.phase==='fight'||page==='practice'&&practice?.phase==='fight'&&practice.round===1?'Explain hand':page==='run'&&s?.phase==='draft'?'Explain choices':'How to play';
+    return '<header class="ccHeader"><button class="ccBrand" data-command="menu">'+icon('crest',23)+' FOOTHOLD</button><span>'+t+'</span>'+btn('guide',help)+'</header>';
   }
   function title(){
     const recent=rec(),live=recent?.s.phase!=='lost'&&!!recent;
-    return '<div class="ccShell ccHome">'+header('Company Run')+'<main class="ccHomeMain"><div class="ccKicker">WESTERN FRONT &nbsp; / &nbsp; 1944</div><h1>Company Run</h1><p class="ccLead">Lead sixteen troops as far as you can.<br>Recruit leaders and choose their equipment.</p>'+
+    return '<div class="ccShell ccHome">'+header('Company Run')+'<main class="ccHomeMain"><div class="ccKicker">WESTERN FRONT &nbsp; / &nbsp; 1944</div><h1>Company Run</h1><p class="ccLead">Clear as many sectors as you can with 16 troops. At zero troops, your run ends.</p>'+
       '<div class="ccRecord">'+label('SERVICE RECORD')+'<b>'+best()+' '+(best()===1?'sector':'sectors')+' cleared</b></div>'+
       '<div class="ccHomeActions">'+btn(live?'resume':'new',live?'Continue '+slotName(recent.id):'Start a new company','ccPrimary titleLaunch')+
-      (live?btn('new','Start a new company'):'')+btn('saves','Saved companies'+(slots.length?' · '+slots.length:''))+
+      btn('practice','Practice one round')+(live?btn('new','Start a new company'):'')+btn('saves','Saved companies'+(slots.length?' · '+slots.length:''))+
       '</div><div class="ccHomeFoot">'+btn('legacy','Iron Vale campaigns')+btn('paste','Paste Save')+'</div></main></div>';
   }
-  function ribbon(){
-    return '<div class="ccLedger"><div class="ccTroop">'+label('TROOPS')+'<strong>'+s.troops+'</strong></div><div class="ccSector">'+label('SECTOR')+'<strong>'+pad(s.sector)+'</strong></div><div class="ccFunds">'+label('SCRIP')+'<strong>'+s.scrip+'</strong></div>'+(s.staff?'<div class="ccAmmo">'+label('AMMO')+'<strong>'+s.staff.ammo+'</strong></div>':'')+btn('deck',s.staff?.roster.length?'Crew &amp; deck':'Deck · '+s.deck.length)+'</div>';
+  function ribbon(state){
+    const wallet=state.phase==='draft'?'<span class="ccWallet">'+state.scrip+' credits</span>':'';
+    const button=page==='practice'?btn('exitPractice','Exit practice'):btn('deck',state.staff?.roster.length?'Crew &amp; deck':'Deck');
+    return '<div class="ccLedger ccSimpleLedger"><strong class="ccTroopsLeft">'+state.troops+' <span>troops left</span></strong>'+wallet+button+'</div>';
   }
+  function terms(t){return String(t).replace(/\bGrit\b/g,'counter power').replace(/\bscrip\b/g,'credits').replace(/\bcover\b/gi,'block');}
+  function cardRule(id,lv){return terms(companyCardText(id,lv)).replace(/Protect (\d+)/gi,'Block $1 damage').replace(/Deal (\d+)\./g,'Deal $1 damage.');}
   function effect(f,id){
     const bits=[];
     if(f.damage||f.raw){
@@ -5609,50 +5713,58 @@ function mountCompany(){
     if(f.echo)bits.push('Repeat next');
     if(f.ammoSpent)bits.push('−'+f.ammoSpent+' ammo');
     if(f.ammoGain)bits.push('+'+f.ammoGain+' ammo');
-    return bits.join(' · ');
+    return terms(bits.join(' · '));
   }
-  function hint(id){
-    return {ghost:'Mark now. Bank cover for the next hand.',stretchers:'Litter Team protects and strikes.',carrier:'Loaded shots add 2 damage.',runner:'Stores up to 3 ammo.',halftrack:'A loaded carrier also gives extra cover.',carbine:'A loaded shot ignores armor.',scout:'Your next strike hits ×2.',rifles:'Strength scales with troop count.',guard:'Each blocked loss earns 1 Grit.',counter:'Spend all Grit as bonus damage.',feint:'Your next strike hits ×2.',rush:'Hits harder at 8 troops or fewer.',
-      corps:'Banked cover protects the next hand.',ambush:'Hits ×3 against a marked enemy.',corporal:'Grit stays with this company.',repeat:'The next non-relay card resolves twice.',repris:'Add current cover and spend all Grit.',vanguard:'Cover and strike with one play.',wire:'Banked cover protects the next hand.',ace:'Set up a repeated critical strike.'}[id];
+  function handCard(state,id,used=false){
+    const c=C[id];
+    if(used){
+      const result=[state.used.damage?'Dealt '+state.used.damage+' damage':'',state.used.block?'Added '+state.used.block+' block':''].filter(Boolean).join(' · ');
+      return '<button type="button" disabled class="ccCard ccUsed"><span class="ccPlayedCheck" aria-hidden="true">✓</span><span class="ccCardBody"><b>'+c.name+'</b><span>'+esc(result||'Played this round')+'</span></span></button>';
+    }
+    const read=playExplanation(state,id);
+    const detail=[read.cost,read.note].filter(Boolean).join(' · ');
+    return '<button type="button" data-card="'+id+'" class="ccCard '+tag(id)+'"><span class="ccSuit" aria-hidden="true">'+c.symbol+'</span><span class="ccCardBody"><b>'+c.name+'</b><span>'+read.action+'</span></span>'+(detail?'<span class="ccCardFoot '+read.tone+'">'+detail+'</span>':'')+'</button>';
   }
-  function handCard(id,used){
-    const c=C[id],f=used?null:companyPreview(s,id);
-    const owner=leaderFor(s,id),who=owner?LEADERS[owner.id].short:null;
-    const category=owner?who+' · '+(PERSONAL_GEAR[owner.gear]?.name||'Signature'):(c.rarity==='Issue'?c.family:c.rarity+' '+c.family);
-    const meta=used?'PLAYED':category+(s.levels[id]>1?' '+['','I','II','III'][s.levels[id]]:'')+(s.held===id?' · KEPT':'');
-    const foot=used?'Order committed':f.victory?'Clears sector · no return fire':s.orders===1?(f.loss===0?'No troops lost':f.loss+' '+(f.loss===1?'troop':'troops')+' lost')+' after this play':f.bonuses.length?f.bonuses.join(' · '):hint(id);
-    return '<button type="button" '+(used?'disabled':'data-card="'+id+'"')+' class="ccCard '+tag(id)+(used?' ccUsed':'')+'"><span class="ccSuit" aria-hidden="true">'+c.symbol+'</span><span class="ccCardBody"><small>'+meta+'</small><b>'+c.name+'</b><span>'+(used?esc(s.last.split(' · ').slice(1).join(' · ')):effect(f,id))+'</span></span><span class="ccCardFoot">'+foot+'</span></button>';
+  function roundRecap(state){
+    if(!state.lastHand||state.round<2)return '';
+    const previous=state.lastHand.match(/^Hand (\d+) · (All troops safe|\d+ lost)/);
+    if(!previous)return '';
+    const lost=Number.parseInt(previous[2],10)||0;
+    return lost?'Last round cost '+troopCount(lost)+'.':'All troops survived last round.';
   }
-  function fight(){
-    const enemy=companyEnemy(s),incoming=attackIntent(s),forecast=casualtyForecast(s,incoming,s.guard),loss=forecast.loss;
-    const cards=s.hand.map(k=>handCard(k,false));if(s.used)cards.splice(s.used.index,0,handCard(s.used.id,true));
-    const statuses=[s.mark?'Marked':null,s.echo?'Repeat ready':null,s.grit?s.grit+' Grit':null,s.guard?s.guard+' cover':null,s.staff?.triage?'Ward on call':null].filter(Boolean);
-    const teaching=s.tutorial&&s.sector===1&&s.round===1;
-    let feedback=teaching?(s.orders===2?'Try Forward Observer, then Rifle Section for a critical.':s.mark?'Rifle Section now doubles its damage.':'The next play ends this hand.'):s.lastHand||s.last||'Play two cards. Keep the third.';
-    if(!teaching&&s.orders===1)feedback=s.last;
-    return '<section class="ccEnemy"><div class="ccEnemyTop">'+label((s.sector%4===0?'ELITE CONTACT':'ENEMY CONTACT')+(enemy.armor?' · ARMOR '+enemy.armor:''))+'<span><b>'+s.enemy.hp+'</b> / '+s.enemy.max+' resolve</span></div><h2>'+enemy.name+'</h2><div class="ccMeter"><i style="width:'+100*s.enemy.hp/s.enemy.max+'%"></i></div>'+
-      '<div class="ccForecast"><b>'+Math.min(s.troops,loss)+' troops at risk</b><span>'+incoming+' incoming'+(s.guard?' − '+s.guard+' cover':'')+(forecast.saved?' − '+forecast.saved+' triage':'')+' after play 2</span></div></section>'+
-      '<div class="ccHandHead"><h2>Your hand</h2><b>'+s.orders+' '+(s.orders===1?'play':'plays')+' left</b></div><div class="ccHandMeta">'+(statuses.length?statuses.join(' · '):'Play two. Keep the third.')+'</div>'+
-      '<div class="ccHand">'+cards.join('')+'</div><p class="ccFeedback" role="status">'+esc(feedback)+'</p>';
+  function fight(state){
+    const enemy=companyEnemy(state),cards=state.hand.map(k=>handCard(state,k));
+    if(state.used)cards.splice(state.used.index,0,handCard(state,state.used.id,true));
+    const first=state.orders===2;
+    const shared=[];
+    if(state.mark)shared.push('Your next strike hits harder.');
+    if(state.echo)shared.push(state.hand.some(k=>k==='repeat'||k==='ace')?'Your next non-relay card plays twice.':'Your next card plays twice.');
+    const roundCopy=shared.length?shared.join(' '):first?(roundRecap(state)||'Play two cards. The enemy stays hurt between rounds.'):'Your other card stays if the fight continues.';
+    const goal='Deal '+state.enemy.hp+' more damage to win';
+    return '<section class="ccEnemy"><div class="ccEnemyTop">'+label(enemy.name)+'</div><h2>'+goal+'</h2><div class="ccMeter" aria-hidden="true"><i style="width:'+100*state.enemy.hp/state.enemy.max+'%"></i></div>'+
+      '<p class="ccThreat" role="status">'+enemyWarning(state)+'</p></section>'+
+      '<div class="ccHandHead"><h2>'+(first?'Play your first card':'Play your last card')+'</h2><span class="ccPips" aria-label="'+state.orders+(state.orders===1?' play':' plays')+' left">'+(first?'● ●':'○ ●')+'</span></div><p class="ccHandMeta" role="status">'+roundCopy+'</p>'+
+      '<div class="ccHand">'+cards.join('')+'</div>';
   }
   function draft(){
     const n=Math.min(R.recruits,R.capacity-s.troops),next=companyUpcoming(s);
     const isPosting=s.offers.some(o=>Object.hasOwn(LEADERS,o.id)),isGear=s.offers.some(o=>Object.hasOwn(PERSONAL_GEAR,o.id));
-    const heading=isPosting?'Recruit a leader':isGear?'Issue personal gear':'Choose one requisition';
-    const instructions=isPosting?'The new leader’s signature opens next sector.':isGear?'Gear changes its owner’s signature card.':'Drafted cards start in your next hand.';
+    const heading=isPosting?'Leader or more troops?':isGear?'Gear or more troops?':'Card or more troops?';
+    const instructions=isPosting?'A leader adds a special card to your next hand.':isGear?'Equipment improves one leader’s special card.':'Your chosen card starts in the next hand.';
     const milestone=COMPANY_STARTS.find(k=>k.at===s.cleared&&k.at>(s.record||0));
-    return '<section class="ccReport">'+label('AFTER ACTION')+'<h1>Sector '+pad(s.cleared)+' cleared</h1><p>'+s.troops+' troops through · '+s.lossHere+' lost · +'+(s.lossHere===0?2:1)+' scrip</p><p class="ccFinisher">'+(milestone?milestone.name+' starter unlocked':esc(s.last))+'</p></section>'+
-      '<div class="ccHandHead"><h2>'+heading+'</h2></div><p class="ccSub"><b>Next up · '+next.name+'</b> · '+next.attack+' incoming'+(next.armor?' · 1 armor':'')+'<br>'+instructions+'</p><div class="ccHand">'+s.offers.map(o=>{
-        if(o.id==='recruits')return '<button class="ccChoice ccRecruit" data-reward="recruits">'+label('REPLACEMENTS')+'<b>'+(n?'Call in '+n+' troops':'Bank the allowance')+'</b><span>+1 scrip · Keep your current deck</span></button>';
+    return '<section class="ccReport"><h1>Sector '+s.cleared+' cleared</h1><p>'+(s.lossHere?troopCount(s.lossHere)+' lost in this fight.':'Every troop made it through.')+(milestone?' '+milestone.name+' unlocked.':'')+'</p></section>'+
+      '<div class="ccHandHead"><h2>'+heading+'</h2></div><p class="ccSub">'+instructions+'<br>Next enemy: '+next.name+' (attacks for '+next.attack+').</p><div class="ccHand">'+s.offers.map(o=>{
+        if(o.id==='recruits')return '<button class="ccChoice ccRecruit" data-reward="recruits"><b>'+(n?'Call in '+n+' troops':'Bank the allowance')+'</b><span>Also gain 1 credit.</span></button>';
         if(Object.hasOwn(LEADERS,o.id)){
           const l=LEADERS[o.id];return '<button class="ccChoice ccOfficer" data-reward="'+o.id+'">'+label('Leader · '+l.role)+'<b>'+l.name+'</b><span>'+l.pitch+'</span></button>';
         }
         if(Object.hasOwn(PERSONAL_GEAR,o.id)){
           const g=PERSONAL_GEAR[o.id],solo=s.staff.roster.length===1?LEADERS[s.staff.roster[0].id].short:'Choose wearer';
-          return '<button class="ccChoice ccGear" data-reward="'+o.id+'">'+label(g.kind+' · '+solo)+'<b>'+g.name+'</b><span>'+g.rule+'</span></button>';
+          
+          return '<button class="ccChoice ccGear" data-reward="'+o.id+'">'+label(g.kind+' · '+solo)+'<b>'+g.name+'</b><span>'+g.pitch+'</span></button>';
         }
         const c=C[o.id],lv=(s.levels[o.id]||0)+1,extra=Math.min(2,R.capacity-s.troops);
-        return '<button class="ccChoice '+tag(o.id)+'" data-reward="'+o.id+'" '+(s.scrip<o.cost?'disabled':'')+'>'+label(c.rarity+' · '+(o.cost?o.cost+' scrip':'Free issue')+(lv>1?' · Level '+lv:''))+'<b>'+c.name+(o.cost&&extra?' <em>+'+extra+' troops</em>':'')+'</b><span>'+companyCardText(o.id,lv)+'</span></button>';
+        return '<button class="ccChoice '+tag(o.id)+'" data-reward="'+o.id+'" '+(s.scrip<o.cost?'disabled':'')+'>'+label(c.rarity+' · '+(o.cost?o.cost+' credits':'Free')+(lv>1?' · Level '+lv:''))+'<b>'+c.name+(o.cost&&extra?' <em>+'+extra+' troops</em>':'')+'</b><span>'+cardRule(o.id,lv)+'</span></button>';
       }).join('')+'</div>';
   }
   function lost(){
@@ -5661,32 +5773,87 @@ function mountCompany(){
       '<div class="ccEndStats"><div>'+label('CLEARED')+'<b>'+s.cleared+' sectors</b></div><div>'+label('SERVICE RECORD')+'<b>'+best()+' sectors</b></div><div>'+label('CRITICALS')+'<b>'+s.criticalHits+'</b></div><div>'+label('LOSSES BLOCKED')+'<b>'+s.blocked+'</b></div></div><p class="ccSub">'+(next?'Clear '+next.at+' sectors to unlock '+next.name+'.':'All three starting companies unlocked.')+'</p>'+btn('new','Enlist a new company','ccPrimary')+btn('saves','Saved companies');
   }
   function render(){
-    app.innerHTML=page==='title'||!s?title():'<div class="ccShell">'+header(slotName(id))+'<main class="ccMain">'+ribbon()+(s.phase==='fight'?fight():s.phase==='draft'?draft():lost())+'</main></div>';
+    if(page==='practice'){
+      const ended=practice.phase!=='fight'||practice.round>1;
+      app.innerHTML='<div class="ccShell">'+header('Practice round')+'<main class="ccMain">'+ribbon(practice)+(ended?practiceResult():fight(practice))+'</main></div>';
+    }else{
+      const section=s?'Sector '+s.sector+(s.phase==='fight'?' · Round '+s.round:''):'';
+      app.innerHTML=page==='title'||!s?title():'<div class="ccShell">'+header(section)+'<main class="ccMain">'+ribbon(s)+(s.phase==='fight'?fight(s):s.phase==='draft'?draft():lost())+'</main></div>';
+    }
     if(notice){const p=document.createElement('p');p.className='ccNotice';p.setAttribute('role','status');p.textContent=notice;app.prepend(p);}
   }
   function list(){
     refreshList();
     popup('saves','Saved companies',(slots.length?slots.map(v=>v.s?btn('slot-'+v.id,'<b>'+slotName(v.id)+'</b><small>'+stakes(v.s)+' · '+v.s.cleared+' cleared</small>','ccRow'):'<p>'+slotName(v.id)+' · Backup needed</p>').join(''):'<p>Your first company appears here after enlistment.</p>')+'<div class="ccDialogActions">'+(s?btn('copy','Copy Save · '+slotName(id)):'')+btn('paste','Paste Save')+'</div>');
   }
+  function disclosure(title,body){
+    return '<details class="ccExplain"><summary>'+title+'</summary>'+body+'</details>';
+  }
   function guide(){
-    popup('guide','Field guide','<p>Take 16 troops as far as you can. At zero troops the company is lost.</p><h3>Read the hand</h3><p>Tap any two cards in order. Reduce enemy resolve to zero to clear the sector immediately. Otherwise the enemy strikes after play two. The unplayed card stays in hand.</p><h3>Stack your cards</h3><p>Mark doubles the next Strike. Armor removes one damage per hit after multiplication. Cover prevents losses this hand. Each blocked loss earns one Grit, up to eight. Grit carries between sectors until Counterstroke or Reprisal spends it. Repeat doubles the next non-relay card this sector, including its bonuses.</p><h3>Rebuild at each stop</h3><p>Earn one scrip per clear, two for a clean sector. Take replacements or draft a card into the next opening hand. Paid cards bring two troops up to the company limit of 24. Duplicates improve that card to level II or III. Every fourth sector has an elite enemy.</p><h3>Leaders and personal gear</h3><p>Recruit up to two leaders for this run. Each adds a standing ability and a signature card. Three and six signature plays promote that card. A repeated order counts once. Gear affects its wearer’s signature. At a requisition, open Crew &amp; deck to move an issued item. Hiring or issuing gear puts that signature in the next opening hand.</p><h3>Special ammo</h3><p>Carry up to three rounds. Each sector issues one, plus one with Pike. Loaded weapon and vehicle cards automatically spend their displayed ammo. Empty cards still work. A repeat pays the ammo cost once. A vehicle loads first when its leader also carries Lucky Six.</p><h3>Company record</h3><p>Three clears unlock Signal Company. Six unlock Medical Company. Starting a new company keeps earlier saves and records. Field cards, officer promotions, ammo and gear last for one company. Your sector record and unlocked starters carry forward.</p>');
+    const state=page==='practice'?practice:page==='run'?s:null;
+    const inFight=state?.phase==='fight'&&!(page==='practice'&&state.round>1);
+    const basic='<p>Clear as many sectors as you can. You lose the run when your last troop falls.</p><ol class="ccHow"><li><b>Play two cards.</b> Each hit reduces the enemy’s health. At zero health you win immediately.</li><li><b>Block to save troops.</b> A surviving enemy attacks after your second card. Each unblocked damage costs one troop, unless your medic saves them.</li><li><b>Keep going.</b> Keep the card you didn’t play and draw two. After a win, choose an upgrade or more troops.</li></ol>';
+    let here='';
+    if(inFight){
+      const forecast=lossForecast(state);
+      const breakdown='The enemy attacks for '+attackIntent(state)+'. Your cards block '+forecast.blocked+'.'+(forecast.saved?' Ward saves '+troopCount(forecast.saved)+'.':'')+' You would lose '+troopCount(forecast.loss)+'.';
+      here='<p>Deal <b>'+state.enemy.hp+' damage</b> to defeat '+companyEnemy(state).name+'. You have '+state.orders+' '+(state.orders===1?'play':'plays')+' left this round.</p>'+
+        disclosure('What happens if the enemy survives?','<p>'+breakdown+'</p>')+state.hand.map(k=>{
+        const f=companyPreview(state,k),owner=leaderFor(state,k),worn=PERSONAL_GEAR[owner?.gear];
+        const bonus=f.bonuses.length?'<p>'+esc(terms(f.bonuses.join(' · ')))+'</p>':'';
+        const ownerText=owner?'<p>'+LEADERS[owner.id].name+(worn?' carries '+worn.name: ' leads this card')+'.</p>':'';
+        return disclosure(C[k].name+' · '+C[k].family,'<p>'+explainEffects(state,k)+'</p>'+ownerText+bonus);
+      }).join('');
+    }
+    const isCamp=state?.phase==='draft'&&page==='run';
+    if(isCamp){
+      const next=companyUpcoming(state);
+      here='<p>Choose one reward before fighting '+next.name+'. You have '+troopCount(state.troops)+' and '+state.scrip+' credits.</p>'+state.offers.map(o=>{
+        const id=o.id;
+        if(id==='recruits')return disclosure('Replacement troops','<p>Gain '+troopCount(Math.min(R.recruits,R.capacity-state.troops))+' and one credit. Your company can hold '+R.capacity+' troops.</p>');
+        if(Object.hasOwn(LEADERS,id)){
+          const l=LEADERS[id];return disclosure(l.name,'<p>'+terms(l.ability)+'</p><p>Starts next fight with '+C[l.signature].name+'. '+cardRule(l.signature,1)+'</p>');
+        }
+        if(Object.hasOwn(PERSONAL_GEAR,id)){
+          const g=PERSONAL_GEAR[id];return disclosure(g.name,'<p>'+terms(g.rule)+'</p><p>The wearer’s special card starts in your next hand.</p>');
+        }
+        const c=C[id];return disclosure(c.name,'<p>'+cardRule(id,(state.levels[id]||0)+1)+'</p><p>'+(o.cost?'Costs '+o.cost+' credits and brings up to two troops.':'Free.')+'</p>');
+      }).join('');
+    }
+    const glossary=disclosure('Card terms','<dl class="ccTerms"><dt>Strike and mark</dt><dd>A strike is a card that can score a critical. A mark doubles its damage, or triples Night Raiders. The card already shows the boosted total.</dd><dt>Block</dt><dd>Each point stops one enemy damage this round. Banked block applies next round in the same fight.</dd><dt>Counter power (Grit)</dt><dd>Blocking enemy damage stores up to eight bonus damage. Counterstroke or Reprisal spends it all.</dd><dt>Repeat</dt><dd>The next card plays twice, unless it is Signal Relay or The Pathfinder. You spend one play and pay its ammo cost once.</dd><dt>Armor</dt><dd>Reduces damage from each hit. The number on your card includes armor.</dd></dl>');
+    const camp=disclosure('Upgrades and resources','<p>Credits pay for cards at camp. Clear a sector for one credit, or two if no troops fell. Replacements add up to four troops and one credit.</p><p>Ammo powers bonus effects on certain cards. Carry up to three rounds and receive one per sector, plus one with Pike. Empty weapons still work.</p><p>A leader adds a company ability and a special card. Play that card three or six times to improve it. Personal gear improves only its wearer’s card. You can reassign gear at camp through Crew &amp; deck.</p>');
+    const record=disclosure('What carries over?','<p>Your best sector count unlocks new starters at three and six clears. Troops, crew and gear belong to that particular company. Saved companies and Notes backups let you resume it.</p>');
+    popup('guide',inFight?'Explain this hand':isCamp?'Explain these choices':'How to play', (inFight||isCamp?here+disclosure('How a round works',basic):basic)+glossary+camp+record+(page==='practice'?'':btn('practice','Practice one round','ccRow')));
+  }
+  function startPractice(){
+    if(page!=='practice')practiceReturn=page;
+    close();practice=newCompany(1,'line',true);page='practice';render();
+  }
+  function exitPractice(){close();page=practiceReturn;practice=null;render();}
+  function practiceResult(){
+    const won=practice.phase==='draft',fallen=R.start-practice.troops;
+    const result=won?'You cleared the sector':fallen?'The enemy hit back':'You blocked the attack';
+    const message=won?'You dealt all 10 damage before the enemy could attack. All 16 troops survived.':
+      (fallen?'You lost '+troopCount(fallen)+'. ':'All 16 troops survived. ')+'The enemy has '+practice.enemy.hp+' health left. In a run, you would keep '+C[practice.held].name+' and draw two cards.';
+    const back=practiceReturn==='run'?'Return to my company':rec()?.s&&rec().s.phase!=='lost'?'Continue my company':'Start a company';
+    return '<section class="ccPracticeEnd"><h1>'+result+'</h1><p>'+message+'</p>'+btn('finishPractice',back,'ccPrimary')+btn('practice','Try another pair')+'</section>';
   }
   function staffView(){
     if(!s.staff?.roster.length)return '';
     const team=s.staff.roster.map(p=>{
       const l=LEADERS[p.id],lv=s.levels[l.signature],next=lv<3?' · '+(lv*STAFF_RULES.promotion-p.uses)+' plays to promote':' · fully promoted';
       const worn=PERSONAL_GEAR[p.gear];
-      return '<div class="ccEntry ccOfficerEntry">'+label(l.role+' · '+(worn?worn.name:'No personal gear'))+'<b>'+l.name+'</b><small>'+l.ability+'</small><small>'+C[l.signature].name+' '+['','I','II','III'][lv]+next+'</small>'+(worn?'<small>'+worn.rule+'</small>':'')+'</div>';
+      return '<div class="ccEntry ccOfficerEntry">'+label(l.role+' · '+(worn?worn.name:'No personal gear'))+'<b>'+l.name+'</b><small>'+terms(l.ability)+'</small><small>'+C[l.signature].name+' '+['','I','II','III'][lv]+next+'</small>'+(worn?'<small>'+terms(worn.rule)+'</small>':'')+'</div>';
     }).join('');
     const issue=s.phase==='draft'&&s.staff.gear.length?'<h3>Personal equipment</h3>'+s.staff.gear.map(g=>{
       const wearer=s.staff.roster.find(p=>p.gear===g);
       return btn('assign-'+g,'<b>'+PERSONAL_GEAR[g].name+'</b><small>'+(wearer?'With '+LEADERS[wearer.id].short:'In company stores')+' · Choose wearer</small>','ccRow');
     }).join(''):'';
-    return '<h3>Command staff</h3>'+team+issue;
+    return '<h3>Your leaders</h3>'+team+issue;
   }
   function assign(gear,isReward){
     const g=PERSONAL_GEAR[gear];
-    popup('assign','Issue '+g.name,'<p>'+g.rule+'</p><p>Choose a wearer. Each preview uses the next enemy and ammo issue.</p>'+s.staff.roster.map(p=>{
+    popup('assign','Issue '+g.name,'<p>'+terms(g.rule)+'</p><p>Choose a wearer. Each preview uses the next enemy and ammo issue.</p>'+s.staff.roster.map(p=>{
       const l=LEADERS[p.id],old=PERSONAL_GEAR[p.gear];
       const preview=previewEquipment(s,gear,p.id);
       const subtitle=C[l.signature].name+' · '+(preview.marked?'vs. mark · ':'')+effect(preview.fx,l.signature);
@@ -5695,7 +5862,7 @@ function mountCompany(){
     }).join(''));
   }
   function deck(){
-    popup('deck','Company deck',staffView()+'<h3>Field cards</h3><p>Draw '+s.draw.length+' · Discard '+s.discard.length+' · Grit '+s.grit+'/'+R.gritCap+'</p>'+s.deck.map(k=>'<div class="ccEntry"><b>'+C[k].name+(s.levels[k]>1?' · Level '+s.levels[k]:'')+'</b><small>'+companyCardText(k,s.levels[k])+'</small></div>').join('')+'<div class="ccDialogActions">'+btn('copy','Copy Save')+btn('menu','Main menu')+'</div>');
+    popup('deck','Company deck',staffView()+'<h3>Field cards</h3><p>Draw '+s.draw.length+' · Discard '+s.discard.length+' · Counter power '+s.grit+'/'+R.gritCap+(s.staff?' · Ammo '+s.staff.ammo+'/3':'')+' · Credits '+s.scrip+'</p>'+s.deck.map(k=>'<div class="ccEntry"><b>'+C[k].name+(s.levels[k]>1?' · Level '+s.levels[k]:'')+'</b><small>'+cardRule(k,s.levels[k])+'</small></div>').join('')+'<div class="ccDialogActions">'+btn('copy','Copy Save')+btn('menu','Main menu')+'</div>');
   }
   function copySave(){
     if(!s)return;
@@ -5709,7 +5876,13 @@ function mountCompany(){
   }
   function command(k){
     if(k==='close'){close();return;}
-    if(k==='menu'){close();page='title';refreshList();render();return;}
+    if(k==='finishPractice'){
+      if(practiceReturn==='run')return exitPractice();
+      exitPractice();
+      return rec()?.s&&rec().s.phase!=='lost'?command('resume'):startChoice();
+    }
+    if(k==='practice')return startPractice();if(k==='exitPractice')return exitPractice();
+    if(k==='menu'){close();practice=null;page='title';refreshList();render();return;}
     if(k==='legacy'){const u=new URL(location.href);u.searchParams.set('mode','iron-vale');location.href=u.href;return;}
     if(k==='guide')return guide();if(k==='deck')return deck();if(k==='saves')return list();if(k==='new')return startChoice();
     if(k==='copy')return copySave();if(k==='paste')return pasteSave();
@@ -5733,7 +5906,7 @@ function mountCompany(){
       lastTouch={at:now,x:ev.clientX,y:ev.clientY};
     }
     if(b.dataset.command)command(b.dataset.command);
-    else if(b.dataset.card)advance(t=>playCompanyCard(t,b.dataset.card));
+    else if(b.dataset.card){if(page==='practice'){playCompanyCard(practice,b.dataset.card);render();}else advance(t=>playCompanyCard(t,b.dataset.card));}
     else if(b.dataset.reward){
       const id=b.dataset.reward;
       if(Object.hasOwn(PERSONAL_GEAR,id)&&s.staff.roster.length>1)assign(id,true);

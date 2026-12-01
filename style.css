@@ -2033,3 +2033,14 @@ body.onCompany{background:#182520;color:#f5f0df}
   .ccCard{grid-template-columns:minmax(0,1fr);min-height:62px;padding:5px 10px}
   .ccCard .ccSuit{display:none}.ccCard .ccCardFoot{grid-column:1}
 }
+
+/* Read live decisions in order: company, enemy, choice. */
+.ccSimpleLedger{min-height:53px;gap:12px}.ccLedger .ccTroopsLeft{font-size:35px;color:#f1cc89;display:flex;align-items:baseline;gap:6px}.ccTroopsLeft span{font:650 16px/1.1 system-ui;color:#eeeedd}.ccWallet{font:600 14px system-ui;color:#d8d9bd}
+.ccEnemyTop .ccLabel{font-size:12px;text-transform:none;letter-spacing:.04em}.ccEnemy h2{font-size:29px;margin-top:3px}.ccEnemy .ccThreat{font:500 15px/1.3 system-ui;color:#f6d4bc;margin:6px 0 0}
+.ccHandHead h2{font-size:24px}.ccPips{color:#d9be82;letter-spacing:.1em;font-size:15px}.ccHandMeta{font:14px/1.3 system-ui;color:#d7dfd1;letter-spacing:0}
+.ccCardBody b{font-size:24px}.ccCardBody>span{font-size:16px}.ccCardFoot{font-size:14px;line-height:1.26}.ccCardFoot.win,.ccCardFoot.safe{color:#285740;font-weight:650}.ccCardFoot.loss{color:#783d25;font-weight:650}
+.ccPlayedCheck{align-self:center;grid-row:1/3;text-align:center;color:#c6d5bc}.ccCard.ccUsed{opacity:.84}.ccCard.ccUsed .ccCardBody>span{font-size:14px;font-weight:400}
+.ccExplain{border-bottom:1px solid #61705c}.ccExplain summary{font-size:16px;cursor:pointer;min-height:44px;padding:11px 2px}.ccExplain p{padding:0 4px 8px}.ccHow{padding-left:22px}.ccHow li{margin:10px 0;line-height:1.4}.ccTerms{padding:0 4px}.ccTerms dt{font-weight:bold;margin-top:12px}.ccTerms dd{margin:3px 0 8px;line-height:1.45}.ccDialog .ccExplain:last-of-type{margin-bottom:12px}
+.ccPracticeEnd{padding:18px 0}.ccPracticeEnd h1{font:700 37px/1.1 var(--head);text-transform:none}.ccPracticeEnd p{font-size:16px;line-height:1.5;margin:10px 0 18px}.ccPracticeEnd button{margin-bottom:8px}
+@media(max-width:360px){.ccHeader{gap:4px}.ccBrand{font-size:20px}.ccHeader>span{font-size:11px}.ccLedger .ccTroopsLeft{font-size:30px}.ccTroopsLeft span{font-size:15px}}
+@media(max-height:615px) and (orientation:portrait){.ccEnemy h2{font-size:24px}.ccEnemy .ccThreat{font-size:14px}.ccHandHead h2{font-size:22px}.ccCardBody b{font-size:22px}.ccCard.ccUsed .ccPlayedCheck{display:none}.ccSimpleLedger{min-height:46px}.ccCardFoot{font-size:13px}}
