@@ -2658,6 +2658,7 @@ function baseEnemyOrder(s, e) {
 }
 function enemyOrder(s,e) {
   const action=baseEnemyOrder(s,e);
+  if(action.value>0)action.targetName=unitAt(s.battle,action.to)?.name;
   if (hasKit(s,'guard') && !s.battle.guardUsed && action.value>0) {
     action.value--;action.guarded=true;
     const target=unitAt(s.battle,action.to);
@@ -3311,9 +3312,8 @@ function battleView(s,v) {
     specials+'<button class="undo" data-action="undo" '+(!s.undo?'disabled':'')+'>↶ Undo</button><button class="endturn" data-action="endAsk">'+I('play',14)+'End turn</button>';
   const goal=b.defend?'Hold near the flag through turn 3':b.id==='depot'?(b.carrier?'Carry stores to row 1':'Extract the marked crate'):b.id==='ridge'?'Reach the radio':b.armed?(goalText(s).includes('contested')?'Flag contested · Pin or clear its neighbor':'Flag held · survive enemy phase'):'Hold flag for 1 phase or clear the field';
   const intents=(plan?.ok?predicted(s,plan).orders:forecast(s)).map(a=>{
-    const dest=b.units.find(x=>x.p===a.to&&x.side==='ally'&&x.hp);
     const who=b.units.find(x=>x.id===a.unit)?.name||'Enemy';
-    if(a.type==='shoot'||a.type==='burst')return a.value?dest?.name+' −'+a.value:'Miss '+coords(a.to);
+    if(a.type==='shoot'||a.type==='burst')return a.value?(a.targetName||coords(a.to))+' −'+a.value:'Miss '+coords(a.to);
     if(a.type==='aim')return 'Aim '+coords(a.to);
     if(a.type==='move')return who+' → '+coords(a.to);
     return who+(a.text.includes('pinned')?' pinned':' holds');
