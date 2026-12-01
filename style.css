@@ -2022,3 +2022,14 @@ body.onCompany{background:#182520;color:#f5f0df}
   .ccMain:has(.ccChoice) .ccHandHead{margin-top:6px}.ccMain:has(.ccChoice) .ccSub{margin:2px 0 5px;font-size:12px}
   .ccChoice{padding:6px 9px;gap:2px}.ccChoice>b{font-size:21px}.ccChoice span:last-child{font-size:12px}
 }
+.ccLedger .ccAmmo strong{color:#c2d5bd}.ccChoice.ccOfficer{--accent:#74512b;background:#efe5cc}.ccChoice.ccGear{--accent:#5a4c70;background:#e9e4e8}
+.ccOfficerEntry{display:grid;gap:3px}.ccOfficerEntry .ccLabel{color:#e0c190}
+@media(max-width:420px){.ccLedger{gap:clamp(9px,3vw,14px)}.ccLedger .ccBtn{padding:5px 8px}.ccLedger .ccLabel{letter-spacing:.7px}}
+@media(max-height:615px) and (orientation:portrait){
+  .ccMain:has(.ccEnemy) .ccLedger{padding:3px 0}
+  .ccMain:has(.ccEnemy) .ccHandHead{margin-top:6px}
+  .ccMain:has(.ccEnemy) .ccHandMeta{margin-bottom:4px}
+  .ccEnemy{padding:6px 9px}.ccMeter{margin:4px 0}
+  .ccCard{grid-template-columns:minmax(0,1fr);min-height:62px;padding:5px 10px}
+  .ccCard .ccSuit{display:none}.ccCard .ccCardFoot{grid-column:1}
+}
