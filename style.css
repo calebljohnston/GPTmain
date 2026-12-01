@@ -1860,3 +1860,53 @@ body:has(.arena){overscroll-behavior:none}.battlepage:has(.arena),.battlepage:ha
 .launchBar{position:sticky;bottom:0;z-index:3;margin:10px 0 0;padding:6px 9px max(6px,env(safe-area-inset-bottom));border:1px solid #667156;background:#293328;display:flex;align-items:center;gap:6px;box-shadow:0 -3px 12px #171e1530}
 .launchBar span{margin-right:auto;min-width:0}.launchBar b,.launchBar small{display:block}.launchBar b{font:700 18px/1.15 var(--head)}.launchBar small{font:11px var(--mono);color:#dbc18a}
 @media(max-width:740px){main:has(.launchBar){padding-bottom:80px}.launchBar{position:fixed;left:max(4px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right));bottom:0;margin:0}}
+
+/* Title art sits above the fold on phones, beside the command panel on wide screens. */
+body:has(.titlePage){padding:0;background:#182520}
+main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
+.titleScene{position:relative;isolation:isolate;overflow:hidden;min-height:510px;height:100vh;height:100dvh;max-height:1600px;background:#162720;color:#faf0d0}
+.titleArt,.titleGrain{position:absolute;inset:0;pointer-events:none;z-index:-2}
+.titleArt{background:#b4ac85 url(art/dawn.webp) no-repeat center 43%/cover}
+.titleGrain{z-index:-1;background:linear-gradient(90deg,rgba(16,32,28,.99) 0%,rgba(19,35,30,.95) 24%,rgba(12,28,23,.52) 48%,transparent 71%),linear-gradient(0deg,#14231d65,transparent 55%)}
+.titleStamp{position:absolute;top:max(28px,env(safe-area-inset-top));left:max(7vw,env(safe-area-inset-left));display:flex;align-items:center;gap:9px;color:#efe2bb}
+.titleStamp svg{background:#e8c47e;padding:4px;width:39px;height:39px;border-radius:1px;color:#25372d}
+.titleStamp span{font:700 11px/1.15 var(--mono);letter-spacing:.16em;text-shadow:0 1px 4px #1d2920}
+.titlePanel{position:absolute;left:max(7vw,env(safe-area-inset-left));top:50%;transform:translateY(-42%);width:min(43vw,560px)}
+.titlePlace{display:flex;align-items:center;gap:10px;font:700 clamp(10px,1vw,13px) var(--mono);letter-spacing:.08em;color:#e6c681}
+.titlePlace i{display:block;width:29px;height:3px;background:currentColor}
+.titlePanel h1{margin:6px 0 13px;font:700 clamp(76px,9.7vw,156px)/.89 var(--head);letter-spacing:-.032em;color:#fff1d0;text-shadow:0 3px #1e3229}
+.titlePremise{color:#e4e5ce;font:400 clamp(15px,1.5vw,19px)/1.43 Georgia,serif;max-width:340px}
+.titleButtons{width:min(100%,326px);margin-top:clamp(20px,5vh,42px)}
+.titleLaunch{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px 12px 19px;min-height:64px;text-align:left;color:#202c24;background:linear-gradient(110deg,#f7d493,#dfb56c);border:1px solid #f3da9e;box-shadow:inset 4px 0 0 #a3793f,0 4px 13px #101b1450;border-radius:2px}
+.titleLaunch b,.titleLaunch small{display:block}.titleLaunch b{font:700 25px/1.07 var(--head)}.titleLaunch small{margin-top:3px;font:500 12px/1.25 var(--mono);color:#384336}
+.titleLinks{display:flex;align-items:center;justify-content:space-between;margin-top:5px}
+.titleLinks button{font:600 14px/1.2 system-ui;color:#eee5cc;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 3px}
+.titleNotice{position:absolute;top:80px;left:6%;right:6%;padding:8px 12px;background:#463c28;color:#fff2ca;z-index:1}
+@media(min-aspect-ratio:1/1){.titleArt{left:29%;background-position:center 47%}}
+@media(max-aspect-ratio:1/1){.titleScene{min-height:410px}.titleArt{background-position:center 26%}.titleGrain{background:linear-gradient(0deg,#11251f 1%,#132820f5 17%,#11251eb8 32%,#0f211c48 49%,transparent 63%),linear-gradient(180deg,#14261e45,transparent 17%)}.titleStamp{left:max(6vw,env(safe-area-inset-left));top:max(22px,env(safe-area-inset-top))}.titlePanel{left:max(6vw,env(safe-area-inset-left));right:max(6vw,env(safe-area-inset-right));width:auto;top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:none}.titlePanel h1{font-size:clamp(68px,16vw,126px);margin:5px 0 8px}.titlePlace{font-size:10px}.titlePremise{font-size:clamp(14px,3.9vw,18px);max-width:380px;text-shadow:0 1px 4px #101c16}.titleButtons{width:min(100%,430px);margin-top:15px}.titleLaunch{min-height:59px}.titleLinks{margin-top:1px}.titlePanel h1,.titlePlace{text-shadow:0 2px 6px #162a20}}
+@media(orientation:landscape) and (max-height:540px){.titleScene{min-height:315px}.titleStamp{top:12px;left:5vw}.titlePanel{left:5vw;top:auto;bottom:max(4px,env(safe-area-inset-bottom));transform:none;width:45vw}.titlePanel h1{font-size:clamp(44px,15vh,74px);margin:4px 0 6px}.titlePremise{font-size:14px}.titleButtons{margin-top:8px}.titleLaunch{min-height:48px;padding:6px 14px}.titleLaunch b{font-size:21px}.titleLinks{margin-top:0}}
+.miniPortrait{width:37px;height:37px;display:block;flex:none;background-image:url(art/miniatures.webp);background-size:300% 400%;background-repeat:no-repeat}.mini-rifle{background-position:0 66.6667%}.mini-scout{background-position:50% 66.6667%}.mini-medic{background-position:100% 66.6667%}.mini-sapper{background-position:0 100%}
+.arenaBoard{background:linear-gradient(#15231fdf,#202e26d9),url(art/campaign.webp) center/cover}
+.arenaBoard .fieldwrap{box-shadow:0 0 0 1px #c0b88a85,0 4px 18px #121c1777}
+@media(max-width:460px){.crewbar:has(button:nth-child(3)) .miniPortrait{width:25px;height:29px}.crewbar:has(button:nth-child(4)) button{gap:2px;padding:0 2px}}
+@media(max-width:355px){.crewbar:has(button:nth-child(4)) .miniPortrait{display:none}}
+
+.cardDock{display:grid;gap:3px;padding:4px 1px 0}.cardDock .crewbar button{min-height:44px}
+.cardHand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-height:79px}
+.handCard{position:relative;min-width:0;min-height:79px;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:5px 5px 6px 7px;border:1px solid #c3b28a;border-top:3px solid #846a41;border-radius:4px;box-shadow:inset 0 0 0 2px #e5d5ac,0 1px 2px #101b15;background:linear-gradient(150deg,#eee0bd,#cbb98f);color:#262e27;text-align:left}
+.handCard small{position:absolute;top:4px;left:6px;text-transform:uppercase;font:700 clamp(8px,1vw,10px)/1 var(--mono);letter-spacing:.035em;color:#4d503f}
+.handCard .cardImage{position:absolute;z-index:-1;right:5px;top:13px;opacity:.75;color:#655b39;transform:rotate(-6deg)}
+.handCard .miniPortrait{width:39px;height:39px;transform:rotate(6deg)}.handCard.personnel .cardImage{opacity:1;top:6px;right:0}
+.handCard b{font:700 clamp(15px,2.9vw,22px)/1.05 var(--head);white-space:nowrap;margin:0;text-shadow:0 0 5px #ecddb6}.handCard span{font:600 clamp(9px,1.8vw,12px)/1.24 system-ui;color:#434b40;white-space:nowrap}
+.handCard.standing{background:linear-gradient(130deg,#b9c8ac,#91aa94);box-shadow:inset 0 0 0 2px #bac9ae;border-color:#879d88}.handCard.personnel{background:linear-gradient(130deg,#ead5a3,#c8b184);border-top-color:#6c5431}.handCard.equipment{background:linear-gradient(130deg,#d3d9cf,#adc0b7);box-shadow:inset 0 0 0 2px #d4dfd2;border-top-color:#547878}
+.handCard[aria-pressed=true]{outline:2px solid #ffdc84;outline-offset:-2px;box-shadow:inset 0 0 0 4px #605c40}
+.cardDock .arenaHint{min-height:33px;font-size:13px;line-height:1.2}.cardDock .arenaActions{align-items:stretch}.cardDock .arenaActions .deckCount{margin-right:auto;color:#dbd4b8;background:transparent;border:0}.cardDock .arenaActions .undo{margin-left:0}
+@media(min-width:450px) and (min-height:650px){.cardHand,.handCard{min-height:88px}.handCard b{font-size:22px}.handCard .cardImage{right:13px;top:12px}.handCard .cardImage svg{width:31px;height:31px}}
+@media(max-height:640px){.cardHand,.handCard{min-height:67px}.cardDock{gap:1px}.handCard .cardImage{top:11px}.cardDock .arenaHint{font-size:12px;min-height:29px}}
+.cardHand .cardImage{color:#544e3c;opacity:1;top:13px;right:4px;transform:none}
+.cardHand .cardImage .miniPortrait,.gearArt{display:block;width:43px;height:35px;transform:none}
+.gearArt{background:url(art/kit.webp) no-repeat;background-size:300% 200%}
+.art-map{background-position:0 0}.art-can{background-position:50% 0}.art-boots{background-position:100% 0}.art-lens{background-position:0 100%}.art-cloth{background-position:50% 100%}.art-helmet{background-position:100% 100%}
+.cardHand .handCard b,.cardHand .handCard span{position:relative;z-index:1}.handCard.personnel .cardImage{top:12px}
+@media(max-height:640px){.cardHand .cardImage{top:8px}.cardHand .cardImage .miniPortrait,.gearArt{width:34px;height:27px}}
+.handCard.noTarget:not([aria-pressed=true]){filter:saturate(.53) brightness(.89)}
