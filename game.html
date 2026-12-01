@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="saved-campaigns" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a squad from one soldier in Operation Iron Vale, a persistent WWII tactical campaign."><title>Foothold · Operation Iron Vale</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="company-run" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -1982,6 +1982,47 @@ main.titlePage{width:100%;max-width:none;margin:0;padding:0;position:relative}
 .slotLabel{display:grid;gap:5px;font:650 15px/1.3 system-ui;margin:10px 0}.slotLabel input,.slotLabel select{width:100%;padding:8px;min-height:44px;font-size:16px}
 .campaignOptions{margin:8px 0}.campaignOptions summary{display:flex;align-items:center;min-height:44px;text-decoration:underline;cursor:pointer}
 .titleLaunch small{overflow-wrap:anywhere}
+
+/* Company Run uses a single readable card table at every width. */
+body.onCompany{background:#182520;color:#f5f0df}
+.companyRoot{min-height:100svh;background:linear-gradient(130deg,#243a2f 0%,#192a23 44%,#14221e 100%);padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ccShell{max-width:580px;margin:auto}.ccHeader{height:54px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #67746573}
+.ccBrand{font:700 23px/1 var(--head);letter-spacing:1px;display:flex;align-items:center;gap:5px;padding:0;min-height:44px}.ccBrand svg{color:#dbb373}
+.ccHeader>span{font:12px var(--mono);color:#cacebb;flex:1}.ccBtn{min-height:44px;border:1px solid #73817193;color:#f3f1dc;padding:7px 14px;font-weight:650;border-radius:5px;line-height:1.18}
+.ccHeader .ccBtn{min-width:45px;padding:6px 8px;background:transparent;border:none;text-decoration:underline;text-underline-offset:3px;color:#d2d6c5;font-size:13px}
+.ccHomeMain,.ccMain{padding:0;max-width:none;margin:0}.ccLabel,.ccKicker,.ccCardBody small,.ccHandMeta{font:700 10px/1.2 var(--mono);letter-spacing:1.25px;text-transform:uppercase}
+.ccLabel{display:block;color:#c5cdbd}.ccHomeMain{margin:clamp(34px,9vh,94px) auto 25px;max-width:440px}.ccKicker{color:#e5bf7c;letter-spacing:2px}
+.ccHomeMain h1,.ccReport h1{color:#faf3de;letter-spacing:-.02em;font:700 clamp(51px,10vw,76px)/.99 var(--head);margin:12px 0 13px;text-transform:none}
+.ccLead{font-size:clamp(19px,4.1vw,25px);line-height:1.35;color:#e0e2d4}.ccRecord{margin:22px 0 19px;padding:14px 0;border-block:1px solid #78817070;display:flex;align-items:center;justify-content:space-between}.ccRecord b{font:700 24px var(--head)}
+.ccHomeActions,.ccDialogActions{display:grid;gap:8px}.ccPrimary,.ccHome .titleLaunch{background:#e7be7c!important;color:#242e26!important;border:1px solid #f5d49c!important;border-radius:5px;display:block;text-align:center;min-height:48px;width:100%;box-shadow:none;padding:10px;font:700 18px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ccHomeFoot{display:flex;gap:12px;justify-content:space-between;margin-top:12px}.ccHomeFoot .ccBtn{border:none;color:#cfd6c7;text-decoration:underline;font-size:13px;text-underline-offset:3px;padding-inline:2px}
+.ccLedger{display:flex;gap:clamp(16px,5vw,34px);align-items:center;padding:15px 0}.ccLedger strong{display:block;font:700 29px/1 var(--head);color:#e0e3ce;font-variant-numeric:tabular-nums}.ccTroop strong{font-size:45px;line-height:.9;color:#f4cf8d}.ccLedger .ccBtn{margin-left:auto;color:#e0e5d5;font-size:13px}.ccLedger .ccLabel{margin-bottom:3px}
+.ccEnemy{border:1px solid #8d8372;border-left:4px solid #d6a683;border-radius:5px;background:#313832;padding:12px 15px}.ccEnemyTop,.ccForecast,.ccHandHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.ccEnemyTop .ccLabel{color:#e6baa0}.ccEnemyTop>span:last-child,.ccForecast span{font-size:12px;color:#dddccf}.ccEnemy h2,.ccHandHead h2,.ccDialog h2{font:700 31px/1.1 var(--head);color:#f5eedb;letter-spacing:.1px}.ccMeter{height:4px;border-radius:1px;overflow:hidden;background:#565d51;margin:7px 0 9px}.ccMeter i{display:block;height:100%;background:#e6b18f}
+.ccForecast b{font-size:15px;color:#f6ceb5}.ccHandHead{margin:16px 0 3px}.ccHandHead h2{font-size:24px}.ccHandHead>b{font:700 12px var(--mono);color:#f5cd8d}.ccHandMeta{color:#cdd7c6;letter-spacing:.25px;text-transform:none;font:13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-bottom:8px}
+.ccHand{display:grid;gap:7px}.ccCard,.ccChoice{--accent:#345944;background:#eee8d6;color:#28372b;border:1px solid #f8f1dd;border-left:5px solid var(--accent);border-radius:5px;text-align:left;min-height:62px}
+.ccCard{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;padding:9px 12px 8px}.ccSuit{grid-row:1/3;align-self:center;color:var(--accent);font-size:25px;font-family:Georgia,serif;font-weight:bold;text-align:center}
+.ccCardBody{display:grid;gap:1px}.ccCardBody small,.ccChoice .ccLabel{font-size:9px;letter-spacing:1.1px;color:var(--accent)}
+.ccCardBody b,.ccChoice>b{font:700 25px/.99 var(--head);letter-spacing:.15px;color:#243329}.ccCardBody>span{font-size:15px;line-height:1.19;font-weight:650;color:#26392d}.ccCardFoot{grid-column:2;color:#4e584b;font-size:12px;line-height:1.21;margin-top:2px}
+.ccCard.strike,.ccChoice.strike{--accent:#884e36}.ccCard.cover,.ccChoice.cover{--accent:#375c74}.ccCard.support,.ccChoice.support{--accent:#684e75}
+.ccCard.ccUsed{background:#2e4034;color:#ccd2c1;border-color:#6a7768;opacity:1}.ccUsed .ccCardBody>* ,.ccUsed .ccSuit,.ccUsed .ccCardFoot{color:#bbc7b6}
+.ccFeedback,.ccSub,.ccReport p,.ccDialog p{font-size:14px;line-height:1.4;color:#dbe0d1}.ccFeedback{padding:9px 0 0;color:#efe3c9}.ccSub{margin:5px 0 10px}.ccReport{border-block:1px solid #747c69;padding:15px 0}.ccReport .ccLabel{color:#e6bd77}.ccReport h1{font-size:42px;margin:5px 0}.ccChoice{display:grid;gap:5px;padding:11px 14px}.ccChoice>b{font-size:24px}.ccChoice span:last-child{font-size:13px;line-height:1.25}.ccChoice em{font:650 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#335f41}.ccRecruit{background:#d7e8cb;border-color:#b5caa6}.ccChoice:disabled{opacity:.72}.ccEndStats{display:grid;gap:15px;grid-template-columns:1fr 1fr;margin:18px 0}.ccEndStats b{font:700 28px var(--head)}.ccEnd~.ccBtn{margin-bottom:10px}
+.ccDialog{border:1px solid #75816e;border-radius:6px;background:#25372d;color:#eeeede;padding:16px;width:min(470px,calc(100vw - 24px));max-height:84dvh;overflow:auto}.ccDialog::backdrop{background:#0c1612bf}.ccDialogHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.ccDialogHead h2{font-size:28px}.ccDialog h3{font:700 22px var(--head);margin:14px 0 2px}.ccDialog p{margin:8px 0}.ccDialog .ccRow{display:grid;text-align:left;gap:2px;width:100%;margin-bottom:7px}.ccRow small,.ccEntry small{display:block;color:#d0d8c7;font-size:13px;font-weight:400}.ccDialogActions{margin-top:11px}.ccEntry{padding:8px 0;border-bottom:1px solid #63705b}.ccDialog textarea{font:16px/1.25 var(--mono);border:1px solid #81927e;background:#17271e;color:#f0efe3;width:100%;height:125px;padding:8px}
+.ccNotice{max-width:580px;margin:auto;padding:8px;background:#634a25;color:#fff4cc;font-size:13px}
+@media(max-height:700px){.ccHeader{height:45px}.ccLedger{padding:9px 0;gap:20px}.ccTroop strong{font-size:36px}.ccEnemy{padding:8px 11px}.ccEnemy h2{font-size:27px}.ccHandHead{margin-top:10px}.ccCard{padding:6px 8px;column-gap:6px}.ccHand{gap:5px}.ccFeedback{font-size:13px;padding-top:6px}.ccHomeMain{margin-top:27px}.ccCardBody b{font-size:22px}.ccChoice{padding:8px 10px}.ccReport{padding:8px 0}}
+@media(max-width:360px){.companyRoot{padding-inline:9px}.ccHeader{gap:8px}.ccCard{grid-template-columns:24px minmax(0,1fr)}.ccSuit{font-size:20px}.ccForecast{gap:4px}.ccForecast span{font-size:11px}.ccForecast b{font-size:14px}.ccLedger{gap:17px}.ccLabel{font-size:9px}}
+@media(min-width:700px) and (min-height:650px){.ccShell{padding-block:12px 32px}.ccCard{min-height:86px;padding-left:17px}.ccEnemy{padding:17px 20px}.ccHandHead{margin-top:22px}}
+.ccReport .ccFinisher{color:#e7cf9e;font-size:13px;margin-top:4px}.ccSub b{color:#f1e5cb}
+@media(orientation:landscape) and (min-width:660px) and (max-height:510px){
+  .ccShell{max-width:960px}.ccMain:has(.ccEnemy){display:grid;grid-template-columns:minmax(200px,.85fr) minmax(300px,1.15fr);column-gap:16px;align-items:start}
+  .ccMain:has(.ccEnemy) .ccLedger{grid-area:1/1/3/2}.ccEnemy{grid-area:3/1}.ccHandHead{grid-area:1/2;margin-top:7px}.ccHandMeta{grid-area:2/2;margin-bottom:3px}
+  .ccMain:has(.ccEnemy) .ccHand{grid-area:3/2/6/3}.ccFeedback{grid-area:4/1}.ccCard{min-height:56px;padding-block:4px}
+}
+@media(max-height:615px) and (orientation:portrait){
+  .ccMain:has(.ccChoice) .ccLedger{padding:4px 0}.ccMain:has(.ccChoice) .ccTroop strong{font-size:30px}
+  .ccMain:has(.ccChoice) .ccReport{padding:5px 0}.ccMain:has(.ccChoice) .ccReport h1{font-size:32px;margin:2px 0}
+  .ccMain:has(.ccChoice) .ccHandHead{margin-top:6px}.ccMain:has(.ccChoice) .ccSub{margin:2px 0 5px;font-size:12px}
+  .ccChoice{padding:6px 9px;gap:2px}.ccChoice>b{font-size:21px}.ccChoice span:last-child{font-size:12px}
+}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -4278,7 +4319,7 @@ function titleMenu(s, started,grid=false,name='Campaign 1',hasSave=false) {
     '<p class="titlePremise">Play your hand. Mark a target, spend the mark, or turn a smoke screen into a breakthrough.</p>' +
     '<div class="titleButtons"><button class="titleLaunch" data-action="startGame"><span><b>' + label + '</b><small>' + esc(started?name+' · '+detail:detail) +
     '</small></span>' + I('chevron',24) + '</button>'+(convert?'<button class="smallbtn" data-action="resumeGrid">Finish saved grid battle</button>':'')+'<div class="campaignMenu">'+(started||hasSave?'<button data-action="newAsk">New campaign</button>':'')+'<button data-action="campaignSaves">Saved campaigns</button></div>'+'<div class="titleLinks"><button data-action="fieldGuide">' + I('book',17) +
-    ' Field manual</button><button data-action="settings">' + I('settings',17) + ' Settings</button></div></div></div></section>';
+    ' Field manual</button><button data-action="companyMenu">Company Run</button><button data-action="settings">' + I('settings',17) + ' Settings</button></div></div></div></section>';
 }
 function nav(s, v) {
   const tab = v.page === 'campaign' && s.battle ? 'battle' : v.page;
@@ -5026,6 +5067,475 @@ function drawBoard(canvas, s, {
 
 return {prepareArtwork, drawBoard};
 })();
+const module_company = (()=>{
+// Company Run. All randomness lives in the saved state. Previews never advance the deck.
+const COMPANY_RULES = Object.freeze({start:16,capacity:24,plays:2,hand:3,gritCap:8,recruits:4,contract:4});
+const card = (name, family, symbol, rarity, rules) => ({name,family,symbol,rarity,rules});
+const COMPANY_CARDS = {
+  scout:card('Forward Observer','Recon','◎','Issue','Deal 2. Mark the enemy for a critical.'),
+  rifles:card('Rifle Section','Strike','↗','Issue','Deal 2, plus 1 per 6 troops. A mark doubles the hit.'),
+  guard:card('Shield Detail','Cover','▣','Issue','Protect 4 troops. Prevented losses become Grit.'),
+  counter:card('Counterstroke','Strike','↶','Issue','Deal 3 plus all stored Grit. A mark doubles the total.'),
+  feint:card('Fighting Retreat','Recon','◇','Issue','Deal 1, protect 2 and mark the enemy.'),
+  rush:card('Last Stand','Strike','✦','Issue','Deal 3. At 8 troops or fewer, deal 7. Can critically hit.'),
+  corps:card('Aid Station','Cover','✚','Rare','Protect 4. Carry 2 extra cover into the next hand here.'),
+  ambush:card('Night Raiders','Strike','☾','Rare','Deal 4. A marked enemy takes triple damage.'),
+  corporal:card('Corporal','Support','⌃','Rare','Protect 2. Add 3 Grit for Counterstroke or Reprisal.'),
+  repeat:card('Signal Relay','Support','▤','Unique','Deal 1. Repeat your next non-relay card this sector.'),
+  repris:card('Reprisal','Strike','✷','Rare','Deal 2 plus this hand’s cover and all Grit. Can critically hit.'),
+  vanguard:card('Armored Column','Strike','⬡','Legendary','Protect 4 and strike for 5. A mark doubles the hit.'),
+  wire:card('Signal Intercept','Recon','⌁','Unique','Deal 2, mark the enemy and carry 3 cover into the next hand here.'),
+  ace:card('The Pathfinder','Recon','★','Legendary','Deal 3, mark the enemy and repeat your next non-relay card this sector.')
+};
+const baseDeck=['scout','rifles','guard','counter','feint','rush'];
+const COMPANY_STARTS=[
+  {id:'line',name:'Line Company',at:0,card:null},
+  {id:'signals',name:'Signal Company',at:3,card:'repeat'},
+  {id:'medical',name:'Medical Company',at:6,card:'corps'}
+];
+const opposition = [
+  {name:'Picket Line',type:'Pickets',hp:0,armor:0,pattern:[3,4]},
+  {name:'Night Patrol',type:'Patrol',hp:1,armor:0,pattern:[2,5]},
+  {name:'Reserve Company',type:'Reserves',hp:3,armor:0,pattern:[2,3,5]},
+  {name:'Steel Convoy',type:'Armored',hp:-2,armor:1,pattern:[3,4]},
+  {name:'Signal Post',type:'Signals',hp:0,armor:0,pattern:[1,6,3]},
+  {name:'Iron Battalion',type:'Elite',hp:3,armor:1,pattern:[4,6,3]},
+  {name:'Black Pennant',type:'Elite',hp:5,armor:0,pattern:[5,3,6]}
+];
+const copy=s=>JSON.parse(JSON.stringify(s));
+function random(s){s.rng=(Math.imul(1664525,s.rng)+1013904223)>>>0;return s.rng/4294967296;}
+function shuffle(s,x){for(let i=x.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+function fillHand(s){
+  while(s.hand.length<COMPANY_RULES.hand){
+    if(!s.draw.length){if(!s.discard.length)break;s.draw=shuffle(s,s.discard);s.discard=[];}
+    s.hand.push(s.draw.pop());
+  }
+}
+function selectEnemy(s,sector){
+  let pool=sector%4===0?[5,6]:sector===1?[0,1]:[0,1,2,3,4];
+  if(pool.length>1)pool=pool.filter(i=>i!==s.enemy?.id);
+  return pool[Math.floor(random(s)*pool.length)];
+}
+function companyUpcoming(s){
+  const sector=s.cleared+1,forecast={rng:s.rng,enemy:s.enemy};
+  const e=opposition[selectEnemy(forecast,sector)];
+  return {name:e.name,armor:e.armor,attack:e.pattern[0]+Math.floor((sector-1)/3)};
+}
+function enter(s,priority=[],tutorial=false){
+  s.sector=s.cleared+1;
+  const id=selectEnemy(s,s.sector),type=opposition[id];
+  const hp=8+2*s.sector+type.hp+(s.sector%4===0?2:0);
+  s.enemy={id,hp,max:hp};s.phase='fight';s.orders=2;s.round=1;s.guard=0;s.carry=0;s.mark=false;s.echo=false;s.lossHere=0;s.offers=[];
+  s.used=null;s.held=null;
+  s.hand=tutorial?['scout','rifles','guard']:priority.slice(0,3);
+  s.draw=shuffle(s,s.deck.filter(k=>!s.hand.includes(k)));s.discard=[];fillHand(s);
+}
+function newCompany(seed=1,kit='line',tutorial=false){
+  const start=COMPANY_STARTS.find(x=>x.id===kit);if(!start)throw Error('Unknown company type.');
+  const deck=[...baseDeck,...(start.card?[start.card]:[])];
+  const s={version:1,seed:seed>>>0,rng:seed>>>0,kit,deck,record:0,levels:Object.fromEntries(deck.map(k=>[k,1])),troops:COMPANY_RULES.start,
+    cleared:0,scrip:0,grit:0,fallen:0,recruited:0,cardsPlayed:0,criticalHits:0,blocked:0,last:'',lastHand:'',tutorial};
+  enter(s,start.card?[start.card]:[],tutorial);return s;
+}
+function companyEnemy(s){return opposition[s.enemy.id];}
+function attackIntent(s,round=s.round){
+  const p=companyEnemy(s).pattern;
+  return p[(round-1)%p.length]+Math.floor((s.sector-1)/3)+Math.floor((round-1)/2);
+}
+function resolveCard(s,id){
+  const rank=s.levels[id]-1;
+  const fx={damage:0,guard:0,carry:0,grit:0,spent:0,mark:false,echo:false,critical:false,repeat:s.echo&&id!=='repeat'&&id!=='ace',raw:0};
+  let strike=false,base=0;
+  switch(id){
+    case 'scout':base=2+rank;fx.mark=true;break;
+    case 'rifles':base=2+Math.floor(s.troops/6)+rank;strike=true;break;
+    case 'guard':fx.guard=4+rank;break;
+    case 'counter':base=3+s.grit+rank;fx.spent=s.grit;strike=true;break;
+    case 'feint':base=1+rank;fx.guard=2;fx.mark=true;break;
+    case 'rush':base=(s.troops<=8?7:3)+rank;strike=true;break;
+    case 'corps':fx.guard=4+rank;fx.carry=2;break;
+    case 'ambush':base=4+rank;strike=true;break;
+    case 'corporal':fx.guard=2+rank;fx.grit=3;break;
+    case 'repeat':base=1+rank;fx.echo=true;break;
+    case 'repris':base=2+s.guard+s.grit+rank;fx.spent=s.grit;strike=true;break;
+    case 'vanguard':fx.guard=4;base=5+rank;strike=true;break;
+    case 'wire':base=2+rank;fx.mark=true;fx.carry=3;break;
+    case 'ace':base=3+rank;fx.mark=true;fx.echo=true;break;
+    default:throw Error('Unknown card.');
+  }
+  fx.critical=strike&&s.mark;
+  const mult=fx.critical?(id==='ambush'?3:2):1;
+  const times=fx.repeat?2:1;
+  fx.raw=base*mult*times;fx.base=base;fx.mult=mult;fx.times=times;fx.armor=companyEnemy(s).armor;
+  fx.damage=Math.max(0,base*mult-companyEnemy(s).armor)*times;
+  for(const key of ['guard','carry','grit'])fx[key]*=times;
+  return fx;
+}
+function companyPreview(s,id){
+  if(s.phase!=='fight'||!s.hand.includes(id))throw Error('That card is outside the current hand.');
+  const fx=resolveCard(s,id);
+  const victory=fx.damage>=s.enemy.hp;
+  const loss=victory?0:Math.min(s.troops,Math.max(0,attackIntent(s)-s.guard-fx.guard));
+  return {...fx,victory,loss};
+}
+function reward(s){
+  s.phase='draft';s.cleared++;s.scrip+=s.lossHere===0?2:1;
+  const rare=['corps','ambush','corporal','repris','wire','repeat'];
+  const options=shuffle(s,rare.filter(k=>(s.levels[k]||0)<3));
+  const standard=options[0]||shuffle(s,s.deck.filter(k=>s.levels[k]<3))[0];
+  const price=s.cleared%3===0?COMPANY_RULES.contract:2;
+  const cost=s.scrip>=price?price:0;
+  const candidate=s.cleared%3===0&&cost?['vanguard','ace']:[...rare,...s.deck];
+  const second=shuffle(s,[...new Set(candidate)].filter(k=>k!==standard&&(s.levels[k]||0)<3))[0];
+  s.offers=[];
+  if(standard)s.offers.push({id:standard,cost:0});
+  if(second)s.offers.push({id:second,cost});
+  s.offers.push({id:'recruits',cost:0});
+}
+function playCompanyCard(s,id){
+  const f=companyPreview(s,id),name=COMPANY_CARDS[id].name;
+  s.used={id,index:s.hand.indexOf(id)};s.hand.splice(s.used.index,1);s.discard.push(id);s.orders--;s.cardsPlayed++;
+  s.enemy.hp=Math.max(0,s.enemy.hp-f.damage);s.guard+=f.guard;s.carry+=f.carry;
+  s.grit=Math.min(COMPANY_RULES.gritCap,s.grit-f.spent+f.grit);
+  if(f.critical){s.mark=false;s.criticalHits++;}
+  if(f.mark)s.mark=true;
+  if(f.repeat)s.echo=false;
+  if(f.echo)s.echo=true;
+  const text=[f.critical?'critical '+f.damage:f.damage?f.damage+' damage':'',f.guard?f.guard+' cover':'',f.mark?'marked':'',f.carry?'banked '+f.carry+' cover':'',f.grit?'+'+f.grit+' Grit':'',f.echo?'repeat ready':''].filter(Boolean).join(' · ');
+  s.last=name+(f.repeat?' ×2':'')+' · '+text;
+  if(f.victory){reward(s);s.lastHand='Sector cleared before return fire.';return;}
+  if(s.orders>0)return;
+  const incoming=attackIntent(s),blocked=Math.min(s.guard,incoming),loss=Math.min(s.troops,incoming-blocked);
+  s.grit=Math.min(COMPANY_RULES.gritCap,s.grit+blocked);s.blocked+=blocked;
+  s.troops-=loss;s.fallen+=loss;s.lossHere+=loss;
+  s.lastHand='Hand '+s.round+' · '+(loss?loss+' lost':'All troops safe')+(blocked?' · '+blocked+' blocked':'')+'.';
+  if(!s.troops){s.phase='lost';return;}
+  s.round++;s.orders=2;s.used=null;s.held=s.hand[0];s.guard=s.carry;s.carry=0;fillHand(s);
+}
+function companyReward(s,id){
+  if(s.phase!=='draft')throw Error('No field requisition is open.');
+  const offer=s.offers.find(o=>o.id===id);
+  if(!offer||s.scrip<offer.cost)throw Error('That requisition is unavailable.');
+  s.scrip-=offer.cost;
+  if(id==='recruits'){
+    const n=Math.min(COMPANY_RULES.recruits,COMPANY_RULES.capacity-s.troops);
+    s.troops+=n;s.recruited+=n;s.scrip++;s.last='Replacements · +'+n+' troops and +1 scrip.';
+  }else{
+    if(!s.levels[id])s.deck.push(id);
+    s.levels[id]=(s.levels[id]||0)+1;
+    const escort=offer.cost?Math.min(2,COMPANY_RULES.capacity-s.troops):0;
+    s.troops+=escort;s.recruited+=escort;
+    s.last=COMPANY_CARDS[id].name+' joined your opening hand.'+(escort?' +'+escort+' troops.':'');
+  }
+  s.lastHand='';enter(s,id==='recruits'?[]:[id]);return s;
+}
+function companyCopy(s){return copy(s);}
+function companyCardText(id,level=1){
+  const r=level-1;
+  if(!r)return COMPANY_CARDS[id].rules;
+  const changed={
+    scout:'Deal '+(2+r)+'. Mark the enemy for a critical.',
+    rifles:'Deal '+(2+r)+', plus 1 per 6 troops. A mark doubles the hit.',
+    guard:'Protect '+(4+r)+' troops. Prevented losses become Grit.',
+    counter:'Deal '+(3+r)+' plus all stored Grit. A mark doubles the total.',
+    feint:'Deal '+(1+r)+', protect 2 and mark the enemy.',
+    rush:'Deal '+(3+r)+'. At 8 troops or fewer, deal '+(7+r)+'. Can critically hit.',
+    corps:'Protect '+(4+r)+'. Carry 2 extra cover into the next hand here.',
+    ambush:'Deal '+(4+r)+'. A marked enemy takes triple damage.',
+    corporal:'Protect '+(2+r)+'. Add 3 Grit for Counterstroke or Reprisal.',
+    repeat:'Deal '+(1+r)+'. Repeat your next non-relay card this sector.',
+    repris:'Deal '+(2+r)+' plus this hand’s cover and all Grit. Can critically hit.',
+    vanguard:'Protect 4 and strike for '+(5+r)+'. A mark doubles the hit.',
+    wire:'Deal '+(2+r)+', mark the enemy and carry 3 cover into the next hand here.',
+    ace:'Deal '+(3+r)+', mark the enemy and repeat your next non-relay card this sector.'
+  };return changed[id];
+}
+
+return {COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS, companyUpcoming, newCompany, companyEnemy, attackIntent, resolveCard, companyPreview, playCompanyCard, companyReward, companyCopy, companyCardText};
+})();
+const module_companysave = (()=>{
+const { COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS } = module_company;
+const COMPANY_PREFIX='foothold.company.v1.';
+const integer=(v,min=0,max=1000000)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+const validKey=v=>typeof v==='string'&&Object.hasOwn(COMPANY_CARDS,v);
+const pile=v=>Array.isArray(v)&&v.length<=Object.keys(COMPANY_CARDS).length&&v.every(validKey);
+const fail=()=>{throw Error('Incomplete or damaged company save.');};
+function validate(s){
+  if(s?.version!==1)throw Error('Unsupported company save version. Keep the original backup.');
+  if(!integer(s.rng,0,4294967295)||!integer(s.seed,0,4294967295)||!COMPANY_STARTS.some(k=>k.id===s.kit))fail();
+  if(s.record!==undefined&&!integer(s.record))fail();
+  if(!integer(s.troops,0,COMPANY_RULES.capacity)||!integer(s.grit,0,COMPANY_RULES.gritCap)||!['fight','draft','lost'].includes(s.phase))fail();
+  for(const k of ['fallen','recruited','cleared','scrip','guard','carry','lossHere','cardsPlayed','criticalHits','blocked'])if(!integer(s[k]))fail();
+  for(const k of ['last','lastHand'])if(typeof s[k]!=='string'||s[k].length>500)fail();
+  for(const k of ['mark','echo','tutorial'])if(typeof s[k]!=='boolean')fail();
+  if(s.troops!==COMPANY_RULES.start+s.recruited-s.fallen||s.sector!==s.cleared+(s.phase==='draft'?0:1)||!integer(s.round,1)||!integer(s.orders,0,2))fail();
+  if(!integer(s.enemy?.id,0,6)||!integer(s.enemy?.max,1)||!integer(s.enemy.hp,0,s.enemy.max)||((s.enemy.hp===0)!==(s.phase==='draft'))||((s.troops===0)!==(s.phase==='lost')))fail();
+  if(![s.deck,s.hand,s.draw,s.discard].every(pile)||s.deck.length<6||!s.levels||typeof s.levels!=='object')fail();
+  const seen=[...s.hand,...s.draw,...s.discard];
+  if(seen.length!==s.deck.length||new Set(seen).size!==seen.length||new Set(s.deck).size!==s.deck.length||!s.deck.every(k=>seen.includes(k)&&integer(s.levels[k],1,3))||Object.keys(s.levels).length!==s.deck.length)fail();
+  if(s.phase==='fight'&&(s.orders<1||s.hand.length!==s.orders+1))fail();
+  if(s.used!==null&&(!s.used||!validKey(s.used.id)||!integer(s.used.index,0,2)||!s.discard.includes(s.used.id)))fail();
+  if(s.held!==null&&!validKey(s.held))fail();
+  if(!Array.isArray(s.offers)||s.offers.length>3||s.offers.some(o=>!o||(!validKey(o.id)&&o.id!=='recruits')||!integer(o.cost,0,10))||new Set(s.offers.map(o=>o.id)).size!==s.offers.length)fail();
+  if(s.phase==='draft'?!s.offers.some(o=>o.id==='recruits'):s.offers.length!==0)fail();
+  return s;
+}
+function digest(data){
+  let h=2166136261;for(let i=0;i<data.length;i++)h=Math.imul(h^data.charCodeAt(i),16777619);
+  return (h>>>0).toString(36);
+}
+function encode(s,revision){
+  const data=JSON.stringify(validate(s));
+  return JSON.stringify({format:'foothold-company',revision,data,checksum:digest(data)});
+}
+function decode(raw){
+  if(typeof raw!=='string'||raw.length>75000)fail();
+  const e=JSON.parse(raw);
+  if(e.format!=='foothold-company'||!integer(e.revision)||typeof e.data!=='string'||digest(e.data)!==e.checksum)fail();
+  return {s:validate(JSON.parse(e.data)),revision:e.revision};
+}
+const key=(id,i)=>COMPANY_PREFIX+id+'.'+i;
+function readCompany(store,id){
+  const entries=[];let damaged=0;
+  for(const i of [0,1]){
+    const raw=store.getItem(key(id,i));if(raw===null)continue;
+    try{entries.push(decode(raw));}catch{damaged++;}
+  }
+  if(!entries.length&&damaged)fail();
+  const current=entries.sort((a,b)=>b.revision-a.revision)[0];
+  return current?{...current,damaged:!!damaged}:null;
+}
+function companySlots(store){
+  const ids=new Set();
+  for(let i=0;i<store.length;i++){
+    const k=store.key(i);if(!k?.startsWith(COMPANY_PREFIX))continue;
+    const match=/^(\d+)\.[01]$/.exec(k.slice(COMPANY_PREFIX.length));
+    if(match&&integer(+match[1],1))ids.add(+match[1]);
+  }
+  return [...ids].sort((a,b)=>b-a).map(id=>{try{return {id,...readCompany(store,id)};}catch{return {id,damaged:true};}});
+}
+function writeCompany(store,id,s,oldRevision){
+  if(!integer(id,1))fail();
+  const current=readCompany(store,id);
+  if((current?.revision||0)!==oldRevision)throw Error('This company changed in another tab. Reopen it from Saved companies.');
+  const n=oldRevision+1,raw=encode(s,n);
+  store.setItem(key(id,n%2),raw);return n;
+}
+function addCompany(store,s){
+  const id=(companySlots(store)[0]?.id||0)+1;
+  const revision=writeCompany(store,id,s,0);
+  return {id,revision,s};
+}
+function companyBackup(s,careerBest=s.record||0){
+  const portable={...s,record:Math.max(s.record||0,careerBest)};
+  const bytes=new TextEncoder().encode(encode(portable,0));
+  return 'FOOTHOLD COMPANY 1\n'+btoa(String.fromCharCode(...bytes)).match(/.{1,72}/g).join('\n')+'\nEND FOOTHOLD COMPANY';
+}
+function companyImport(text){
+  if(typeof text!=='string'||text.length>120000)fail();
+  if(text.includes('FOOTHOLD SAVE 1'))throw Error('This is an Iron Vale campaign. Open Iron Vale campaigns, then Settings and Paste Save.');
+  const match=/FOOTHOLD COMPANY 1\s+([\s\S]+?)\s+END FOOTHOLD COMPANY/.exec(text);
+  if(!match)throw Error('Paste the entire block from Copy Save.');
+  try{return decode(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(match[1].replace(/\s+/g,'')),c=>c.charCodeAt(0)))).s;}
+  catch{throw Error('This company backup could not be verified. Copy the complete block again.');}
+}
+
+return {COMPANY_PREFIX, readCompany, companySlots, writeCompany, addCompany, companyBackup, companyImport};
+})();
+const module_companyui = (()=>{
+const { COMPANY_RULES: R, COMPANY_CARDS: C, COMPANY_STARTS, newCompany, companyEnemy, companyUpcoming, attackIntent, companyPreview, playCompanyCard, companyReward, companyCopy, companyCardText } = module_company;
+const { COMPANY_PREFIX, readCompany, writeCompany, companySlots, addCompany, companyBackup, companyImport } = module_companysave;
+const { icon } = module_icons;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const label=(text)=>'<span class="ccLabel">'+text+'</span>';
+const btn=(a,t,style='')=>'<button type="button" class="ccBtn '+style+'" data-command="'+a+'">'+t+'</button>';
+const tag=(id)=>C[id].family.toLowerCase();
+function memoryStore(){
+  const entries=new Map();
+  return {get length(){return entries.size;},key:i=>[...entries.keys()][i],getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,String(v))};
+}
+function mountCompany(){
+  const app=document.querySelector('#app'),dialog=document.querySelector('#modal');
+  app.className='companyRoot';dialog.classList.add('ccDialog');document.body.classList.add('onCompany');
+  document.title='Foothold · Company Run';
+  let lastTouch=null;
+  let store,notice='',slots=[],id=0,revision=0,s=null,page='title',busy=false,kind='',temporary=false;
+  try{store=window.localStorage;slots=companySlots(store);}catch{store=memoryStore();temporary=true;notice='Browser saving is unavailable. Use Copy Save before closing.';}
+  const best=()=>slots.reduce((v,x)=>Math.max(v,x.s?.cleared||0,x.s?.record||0),0);
+  const rec=()=>slots.find(x=>x.id===id&&x.s)||slots.find(x=>x.s);
+  function remember(){try{store.setItem(COMPANY_PREFIX+'active',String(id));}catch{}}
+  function refreshList(){slots=companySlots(store);}
+  function openSlot(n){
+    const loaded=readCompany(store,n);if(!loaded)throw Error('This company could not be opened.');
+    id=n;s=loaded.s;revision=loaded.revision;if(loaded.damaged)notice='Recovered the last readable order. Copy Save for a backup.';
+    remember();
+  }
+  if(slots.some(x=>x.s)){
+    const prior=Number(store.getItem(COMPANY_PREFIX+'active'));
+    openSlot((slots.find(x=>x.id===prior&&x.s)||slots.find(x=>x.s)).id);
+  }else if(slots.length)notice='A saved company needs a backup. It is listed under Saved companies.';
+  const lock=fn=>navigator.locks?.request?navigator.locks.request('foothold-company-journal',fn):Promise.resolve().then(fn);
+  function useTemporary(){
+    if(temporary)return;
+    const temp=memoryStore();
+    if(s&&id){writeCompany(temp,id,s,0);revision=1;}
+    store=temp;temporary=true;notice='Browser saving is unavailable. Use Copy Save before closing.';
+  }
+  function storageError(e){return ['QuotaExceededError','SecurityError','InvalidStateError'].includes(e.name);}
+  async function committed(fn){
+    if(busy)return;busy=true;
+    try{await lock(()=>{try{fn();}catch(e){if(!storageError(e))throw e;useTemporary();fn();}refreshList();});}
+    catch(e){notice=e.message;if(id){try{openSlot(id);}catch{}}}
+    finally{busy=false;render();}
+  }
+  function create(state){
+    state.record=Math.max(best(),state.record||0);
+    const slot=addCompany(store,state);({id,revision,s}=slot);remember();page='run';
+  }
+  function newRun(kit){
+    const unlocked=COMPANY_STARTS.find(k=>k.id===kit&&best()>=k.at);if(!unlocked)return;
+    close();committed(()=>{const seed=crypto.getRandomValues(new Uint32Array(1))[0];create(newCompany(seed,kit,!slots.some(x=>x.s)));});
+  }
+  function advance(fn){
+    committed(()=>{const next=companyCopy(s);fn(next);const n=writeCompany(store,id,next,revision);s=next;revision=n;});
+  }
+  function close(){if(dialog.open)dialog.close();kind='';}
+  function popup(key,title,body){
+    kind=key;dialog.innerHTML='<div class="ccDialogHead"><h2>'+title+'</h2>'+btn('close','Close')+'</div>'+body;
+    if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+  }
+  const slotName=n=>'Company '+pad(n);
+  function startChoice(){
+    if(best()<3){newRun('line');return;}
+    popup('new','Enlist a company','<p>Your earlier companies stay in Saved companies.</p>'+COMPANY_STARTS.filter(k=>best()>=k.at).map(k=>btn('kit-'+k.id,'<b>'+k.name+'</b><small>'+(k.card?'Starts with '+C[k.card].name+' in hand.':'Six issue cards and 16 troops.')+'</small>','ccRow')).join(''));
+  }
+  function stakes(state){
+    return state.phase==='lost'?'Lost in sector '+state.sector:state.troops+' troops · '+(state.phase==='draft'?'sector '+state.cleared+' cleared':'sector '+state.sector+', hand '+state.round);
+  }
+  function header(t){
+    return '<header class="ccHeader"><button class="ccBrand" data-command="menu">'+icon('crest',23)+' FOOTHOLD</button><span>'+t+'</span>'+btn('guide','Rules')+'</header>';
+  }
+  function title(){
+    const recent=rec(),live=recent?.s.phase!=='lost'&&!!recent;
+    return '<div class="ccShell ccHome">'+header('Company Run')+'<main class="ccHomeMain"><div class="ccKicker">WESTERN FRONT &nbsp; / &nbsp; 1944</div><h1>Company Run</h1><p class="ccLead">Six cards. Sixteen troops.<br>How far can you bring them?</p>'+
+      '<div class="ccRecord">'+label('SERVICE RECORD')+'<b>'+best()+' '+(best()===1?'sector':'sectors')+' cleared</b></div>'+
+      '<div class="ccHomeActions">'+btn(live?'resume':'new',live?'Continue '+slotName(recent.id):'Start a new company','ccPrimary titleLaunch')+
+      (live?btn('new','Start a new company'):'')+btn('saves','Saved companies'+(slots.length?' · '+slots.length:''))+
+      '</div><div class="ccHomeFoot">'+btn('legacy','Iron Vale campaigns')+btn('paste','Paste Save')+'</div></main></div>';
+  }
+  function ribbon(){
+    return '<div class="ccLedger"><div class="ccTroop">'+label('TROOPS')+'<strong>'+s.troops+'</strong></div><div class="ccSector">'+label('SECTOR')+'<strong>'+pad(s.sector)+'</strong></div><div class="ccFunds">'+label('SCRIP')+'<strong>'+s.scrip+'</strong></div>'+btn('deck','Deck · '+s.deck.length)+'</div>';
+  }
+  function effect(f,id){
+    const bits=[];
+    if(f.damage||f.raw){
+      const factors=f.critical||f.repeat||f.armor;
+      const hit=f.base+(f.mult>1?'×'+f.mult:'')+(f.armor?'−'+f.armor:'');
+      const formula=f.times>1?(f.armor?'('+hit+')':hit)+'×'+f.times:hit;
+      bits.push((f.critical?'Crit ':'')+f.damage+' damage'+(factors?' ('+formula+')':''));
+    }
+    if(f.guard)bits.push('Protect '+f.guard);
+    if(f.mark)bits.push('Mark for crit');
+    if(f.carry)bits.push('Bank '+f.carry+' cover');
+    if(f.grit)bits.push('+'+f.grit+' Grit');
+    if(f.echo)bits.push('Repeat next card');
+    return bits.join(' · ');
+  }
+  function hint(id){
+    return {scout:'Your next strike hits ×2.',rifles:'Strength scales with troop count.',guard:'Each blocked loss earns 1 Grit.',counter:'Spend all Grit as bonus damage.',feint:'Your next strike hits ×2.',rush:'Hits harder at 8 troops or fewer.',
+      corps:'Banked cover protects the next hand.',ambush:'Hits ×3 against a marked enemy.',corporal:'Grit stays with this company.',repeat:'The next non-relay card resolves twice.',repris:'Add current cover and spend all Grit.',vanguard:'Cover and strike with one play.',wire:'Banked cover protects the next hand.',ace:'Set up a repeated critical strike.'}[id];
+  }
+  function handCard(id,used){
+    const c=C[id],f=used?null:companyPreview(s,id);
+    const meta=used?'PLAYED':(c.rarity==='Issue'?c.family:c.rarity+' '+c.family)+(s.levels[id]>1?' '+['','I','II','III'][s.levels[id]]:'')+(s.held===id?' · KEPT':'');
+    const foot=used?'Order committed':f.victory?'Clears sector · no return fire':s.orders===1?(f.loss===0?'No troops lost':f.loss+' '+(f.loss===1?'troop':'troops')+' lost')+' after this play':hint(id);
+    return '<button type="button" '+(used?'disabled':'data-card="'+id+'"')+' class="ccCard '+tag(id)+(used?' ccUsed':'')+'"><span class="ccSuit" aria-hidden="true">'+c.symbol+'</span><span class="ccCardBody"><small>'+meta+'</small><b>'+c.name+'</b><span>'+(used?esc(s.last.split(' · ').slice(1).join(' · ')):effect(f,id))+'</span></span><span class="ccCardFoot">'+foot+'</span></button>';
+  }
+  function fight(){
+    const enemy=companyEnemy(s),incoming=attackIntent(s),loss=Math.max(0,incoming-s.guard);
+    const cards=s.hand.map(k=>handCard(k,false));if(s.used)cards.splice(s.used.index,0,handCard(s.used.id,true));
+    const statuses=[s.mark?'Marked':null,s.echo?'Repeat ready':null,s.grit?s.grit+' Grit':null,s.guard?s.guard+' cover':null].filter(Boolean);
+    const teaching=s.tutorial&&s.sector===1&&s.round===1;
+    let feedback=teaching?(s.orders===2?'Try Forward Observer, then Rifle Section for a critical.':s.mark?'Rifle Section now doubles its damage.':'The next play ends this hand.'):s.lastHand||s.last||'Play two cards. Keep the third.';
+    if(!teaching&&s.orders===1)feedback=s.last;
+    return '<section class="ccEnemy"><div class="ccEnemyTop">'+label((s.sector%4===0?'ELITE CONTACT':'ENEMY CONTACT')+(enemy.armor?' · ARMOR '+enemy.armor:''))+'<span><b>'+s.enemy.hp+'</b> / '+s.enemy.max+' resolve</span></div><h2>'+enemy.name+'</h2><div class="ccMeter"><i style="width:'+100*s.enemy.hp/s.enemy.max+'%"></i></div>'+
+      '<div class="ccForecast"><b>'+Math.min(s.troops,loss)+' troops at risk</b><span>'+incoming+' incoming'+(s.guard?' − '+s.guard+' cover':'')+' after play 2</span></div></section>'+
+      '<div class="ccHandHead"><h2>Your hand</h2><b>'+s.orders+' '+(s.orders===1?'play':'plays')+' left</b></div><div class="ccHandMeta">'+(statuses.length?statuses.join(' · '):'Play two. Keep the third.')+'</div>'+
+      '<div class="ccHand">'+cards.join('')+'</div><p class="ccFeedback" role="status">'+esc(feedback)+'</p>';
+  }
+  function draft(){
+    const n=Math.min(R.recruits,R.capacity-s.troops),next=companyUpcoming(s);
+    const milestone=COMPANY_STARTS.find(k=>k.at===s.cleared&&k.at>(s.record||0));
+    return '<section class="ccReport">'+label('AFTER ACTION')+'<h1>Sector '+pad(s.cleared)+' cleared</h1><p>'+s.troops+' troops through · '+s.lossHere+' lost · +'+(s.lossHere===0?2:1)+' scrip</p><p class="ccFinisher">'+(milestone?milestone.name+' starter unlocked':esc(s.last))+'</p></section>'+
+      '<div class="ccHandHead"><h2>Choose one requisition</h2></div><p class="ccSub"><b>Next up · '+next.name+'</b> · '+next.attack+' incoming'+(next.armor?' · 1 armor':'')+'<br>Drafted cards start in your next hand.</p><div class="ccHand">'+s.offers.map(o=>{
+        if(o.id==='recruits')return '<button class="ccChoice ccRecruit" data-reward="recruits">'+label('REPLACEMENTS')+'<b>'+(n?'Call in '+n+' troops':'Bank the allowance')+'</b><span>+1 scrip · Keep your current deck</span></button>';
+        const c=C[o.id],lv=(s.levels[o.id]||0)+1,extra=Math.min(2,R.capacity-s.troops);
+        return '<button class="ccChoice '+tag(o.id)+'" data-reward="'+o.id+'" '+(s.scrip<o.cost?'disabled':'')+'>'+label(c.rarity+' · '+(o.cost?o.cost+' scrip':'Free issue')+(lv>1?' · Level '+lv:''))+'<b>'+c.name+(o.cost&&extra?' <em>+'+extra+' troops</em>':'')+'</b><span>'+companyCardText(o.id,lv)+'</span></button>';
+      }).join('')+'</div>';
+  }
+  function lost(){
+    const next=COMPANY_STARTS.find(k=>k.at>best());
+    return '<section class="ccReport ccEnd">'+label('FINAL MUSTER')+'<h1>Company lost</h1><p>'+slotName(id)+' reached sector '+s.sector+' before the last troops fell to '+companyEnemy(s).name+'.</p></section>'+
+      '<div class="ccEndStats"><div>'+label('CLEARED')+'<b>'+s.cleared+' sectors</b></div><div>'+label('SERVICE RECORD')+'<b>'+best()+' sectors</b></div><div>'+label('CRITICALS')+'<b>'+s.criticalHits+'</b></div><div>'+label('LOSSES BLOCKED')+'<b>'+s.blocked+'</b></div></div><p class="ccSub">'+(next?'Clear '+next.at+' sectors to unlock '+next.name+'.':'All three starting companies unlocked.')+'</p>'+btn('new','Enlist a new company','ccPrimary')+btn('saves','Saved companies');
+  }
+  function render(){
+    app.innerHTML=page==='title'||!s?title():'<div class="ccShell">'+header(slotName(id))+'<main class="ccMain">'+ribbon()+(s.phase==='fight'?fight():s.phase==='draft'?draft():lost())+'</main></div>';
+    if(notice){const p=document.createElement('p');p.className='ccNotice';p.setAttribute('role','status');p.textContent=notice;app.prepend(p);}
+  }
+  function list(){
+    refreshList();
+    popup('saves','Saved companies',(slots.length?slots.map(v=>v.s?btn('slot-'+v.id,'<b>'+slotName(v.id)+'</b><small>'+stakes(v.s)+' · '+v.s.cleared+' cleared</small>','ccRow'):'<p>'+slotName(v.id)+' · Backup needed</p>').join(''):'<p>Your first company appears here after enlistment.</p>')+'<div class="ccDialogActions">'+(s?btn('copy','Copy Save · '+slotName(id)):'')+btn('paste','Paste Save')+'</div>');
+  }
+  function guide(){
+    popup('guide','Field guide','<p>Take 16 troops as far as you can. At zero troops the company is lost.</p><h3>Read the hand</h3><p>Tap any two cards in order. Reduce enemy resolve to zero to clear the sector immediately. Otherwise the enemy strikes after play two. The unplayed card stays in hand.</p><h3>Stack your cards</h3><p>Mark doubles the next Strike. Armor removes one damage per hit after multiplication. Cover prevents losses this hand. Each blocked loss earns one Grit, up to eight. Grit carries between sectors until Counterstroke or Reprisal spends it. Repeat doubles the next non-relay card this sector, including its bonuses.</p><h3>Rebuild at each stop</h3><p>Earn one scrip per clear, two for a clean sector. Take replacements or draft a card into the next opening hand. Paid cards bring two troops up to the company limit of 24. Duplicates improve that card to level II or III. Every fourth sector has an elite enemy.</p><h3>Company record</h3><p>Three clears unlock Signal Company. Six unlock Medical Company. Starting a new company keeps earlier saves and records. Each company has its own deck and scrip.</p>');
+  }
+  function deck(){
+    popup('deck','Company deck','<p>Draw '+s.draw.length+' · Discard '+s.discard.length+' · Grit '+s.grit+'/'+R.gritCap+'</p>'+s.deck.map(k=>'<div class="ccEntry"><b>'+C[k].name+(s.levels[k]>1?' · Level '+s.levels[k]:'')+'</b><small>'+companyCardText(k,s.levels[k])+'</small></div>').join('')+'<div class="ccDialogActions">'+btn('copy','Copy Save')+btn('menu','Main menu')+'</div>');
+  }
+  function copySave(){
+    if(!s)return;
+    const b=companyBackup(s,best());
+    popup('copy','Copy Save','<p>Keep this company in Apple Notes. You can also select and copy the text below.</p><textarea id="ccBackup" aria-label="Company backup" readonly></textarea><p role="status" id="ccCopyStatus"></p>');
+    const area=dialog.querySelector('textarea');area.value=b;area.select();
+    try{if(!navigator.clipboard?.writeText)throw Error();navigator.clipboard.writeText(b).then(()=>{const p=dialog.querySelector('#ccCopyStatus');if(p)p.textContent='Copied. Paste into Notes.';}).catch(()=>{if(kind==='copy')area.select();});}catch{area.select();}
+  }
+  function pasteSave(){
+    popup('paste','Paste Save','<p>Paste your backup from Notes to open it as a separate company.</p><textarea id="ccPaste" autocomplete="off" spellcheck="false" aria-label="Paste company backup"></textarea><p role="status" id="ccPasteError"></p>'+btn('import','Open saved company','ccPrimary'));dialog.querySelector('textarea').focus();
+  }
+  function command(k){
+    if(k==='close'){close();return;}
+    if(k==='menu'){close();page='title';refreshList();render();return;}
+    if(k==='legacy'){const u=new URL(location.href);u.searchParams.set('mode','iron-vale');location.href=u.href;return;}
+    if(k==='guide')return guide();if(k==='deck')return deck();if(k==='saves')return list();if(k==='new')return startChoice();
+    if(k==='copy')return copySave();if(k==='paste')return pasteSave();
+    if(k.startsWith('kit-'))return newRun(k.slice(4));
+    if(k==='import'){try{const state=companyImport(dialog.querySelector('#ccPaste').value);close();committed(()=>create(state));}catch(e){dialog.querySelector('#ccPasteError').textContent=e.message;}return;}
+    if(k==='resume'||k.startsWith('slot-')){
+      try{openSlot(k==='resume'?rec().id:Number(k.slice(5)));page='run';close();render();}catch(e){notice=e.message;close();render();}
+    }
+  }
+  function clicked(ev){
+    const b=ev.target.closest('button');if(!b||busy||b.disabled)return;
+    if(ev.detail>0&&(b.dataset.card||b.dataset.reward)){
+      const now=performance.now(),prior=lastTouch;
+      if(prior&&now-prior.at<290&&Math.hypot(ev.clientX-prior.x,ev.clientY-prior.y)<14)return;
+      lastTouch={at:now,x:ev.clientX,y:ev.clientY};
+    }
+    if(b.dataset.command)command(b.dataset.command);
+    else if(b.dataset.card)advance(t=>playCompanyCard(t,b.dataset.card));
+    else if(b.dataset.reward)advance(t=>companyReward(t,b.dataset.reward));
+  }
+  app.addEventListener('click',clicked);dialog.addEventListener('click',clicked);dialog.addEventListener('close',()=>{if(!dialog.open)kind='';});
+  window.addEventListener('storage',ev=>{
+    if(temporary||!ev.key?.startsWith(COMPANY_PREFIX)||ev.key.endsWith('active'))return;
+    try{refreshList();if(id&&slots.find(x=>x.id===id)?.revision>revision)openSlot(id);if(kind==='saves')list();else if(kind==='deck')deck();render();}catch(e){notice=e.message;render();}
+  });
+  render();
+}
+
+return {mountCompany};
+})();
 const module_app = (()=>{
 const { startFront, endFront, PLAY_TEXT } = module_front;
 const { playChoice } = module_plays;
@@ -5038,6 +5548,11 @@ const { loadGame, saveGame, restoreGame, pack, unpack, notesBackup, readNotesBac
 const { titleMenu, pileView, nav, campaign, roster, manual, battleView, esc, lesson, kitChoices, pendingFind, battleIntel, buildLabel } = module_views;
 const { drawBoard, prepareArtwork } = module_board;
 const { icon: I } = module_icons;
+const { mountCompany } = module_companyui;
+if(new URLSearchParams(location.search).get('mode')!=='iron-vale'){
+  mountCompany();
+}else{
+document.title='Foothold · Operation Iron Vale';
 const app = document.querySelector('#app'),
   dialog = document.querySelector('#modal'),
   toast = document.querySelector('#toast');
@@ -5551,6 +6066,7 @@ function retreatAsk() {
   }[p.status] + '</li>').join('') + '</ul>' + (state.battle.raid ? '<p class="modalcopy">The column takes '+esc(PLACES[state.battle.id].name)+'.</p>' : state.battle.defend || state.pressure === 1 ? '<p class="modalcopy">The warned patrol will take Alder Crossing.</p>' : '') + '<div class="btnrow"><button class="primary" data-action="retreat">Confirm retreat</button><button class="smallbtn" data-action="close">Stay</button></div>');
 }
 const actions = {
+  companyMenu(){const u=new URL(location.href);u.searchParams.delete('mode');location.href=u.href;},
   close,
   resumeGrid:()=>{v.page='campaign';clearOrder();render();},
   frontEnd:()=>mutate(endFront,{combat:true}),
@@ -5880,6 +6396,8 @@ window.addEventListener('storage', e => {
 hydrate(state);
 render();
 prepareArtwork(() => { if (state.battle && v.page === 'campaign' && !busy) render(); });
+
+}
 
 return {};
 })();</script></body></html>
