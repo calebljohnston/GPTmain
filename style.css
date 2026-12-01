@@ -2044,3 +2044,27 @@ body.onCompany{background:#182520;color:#f5f0df}
 .ccPracticeEnd{padding:18px 0}.ccPracticeEnd h1{font:700 37px/1.1 var(--head);text-transform:none}.ccPracticeEnd p{font-size:16px;line-height:1.5;margin:10px 0 18px}.ccPracticeEnd button{margin-bottom:8px}
 @media(max-width:360px){.ccHeader{gap:4px}.ccBrand{font-size:20px}.ccHeader>span{font-size:11px}.ccLedger .ccTroopsLeft{font-size:30px}.ccTroopsLeft span{font-size:15px}}
 @media(max-height:615px) and (orientation:portrait){.ccEnemy h2{font-size:24px}.ccEnemy .ccThreat{font-size:14px}.ccHandHead h2{font-size:22px}.ccCardBody b{font-size:22px}.ccCard.ccUsed .ccPlayedCheck{display:none}.ccSimpleLedger{min-height:46px}.ccCardFoot{font-size:13px}}
+
+/* Each meter fills toward a different, exclusive exit. */
+.crossTrack{min-width:0;display:grid;gap:4px;font:600 12px/1.15 system-ui;color:#dfdec7}.crossPips{display:flex;gap:3px}.crossPips i{width:18px;height:4px;background:#576154;border-radius:3px}.crossPips .crossDone{background:#f2ce85}.crossPips .crossHere{background:#b4bd9e}
+.crossPanel{border:1px solid #808b77;border-radius:6px;background:#26392f;padding:9px 12px}.crossTitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.crossTitle h2{margin:0;font-size:26px}.crossTitle small{color:#d1d7c4;font:12px/1.2 system-ui}
+.crossGoals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:8px 0}.crossGoal{display:grid;align-content:start;gap:2px;--ink:#edb492}.crossEscort{--ink:#a6d8bd}.crossGoal b{font:700 16px/1.2 system-ui;color:var(--ink)}.crossGoal strong{font:650 15px/1.22 system-ui;color:#fff5db}.crossGoal small{font:13px/1.25 system-ui;color:#dde2d6}
+.crossMeter{background:#4b5b4f;height:5px;margin:3px 0;display:flex;overflow:hidden;border-radius:2px}.crossMeter i{background:var(--ink);height:100%}.crossMeter em{background:repeating-linear-gradient(120deg,#49594c,#49594c 2px,#b5d8ba 2px,#b5d8ba 4px);height:100%}.crossGone{--ink:#a8af9f}
+.crossPanel .ccThreat{border-top:1px solid #5d6b5f;padding-top:6px;font-size:14px}.ccCard.ccUsed[data-command]{opacity:1;border-style:dashed}.crossReport strong{font:650 15px/1.3 system-ui;color:#e9cb93}.crossReport h1{font-size:34px}.ccLedger:has(.crossTrack) .ccWallet{font-size:12px}
+@media(max-width:380px){.ccSimpleLedger{gap:8px}.ccLedger:has(.crossTrack) .ccTroopsLeft{font-size:28px;gap:4px}.ccLedger:has(.crossTrack) .ccTroopsLeft span{font-size:12px}.crossGoals{gap:8px}.crossGoal b,.crossGoal strong{font-size:14px}.crossGoal small{font-size:12px}.crossTrack{font-size:11px}.crossTrack .crossPips i{width:13px}}
+@media(orientation:portrait) and (max-height:620px){.crossGoals{margin:6px 0}.crossPanel{padding:6px 9px}.crossTitle h2{font-size:23px}.ccMain:has(.crossPanel) .ccCard{min-height:56px}.ccMain:has(.crossPanel) .ccHandMeta{font-size:13px}}
+@media (orientation:portrait) and (max-height:620px){
+  .ccMain:has(.crossPanel) .ccCard{row-gap:0;padding:4px 8px;min-height:51px}
+  .ccMain:has(.crossPanel) .ccCardBody b{font-size:21px}
+  .ccMain:has(.crossPanel) .ccCardBody>span{font-size:14px;line-height:1.18}
+  .ccMain:has(.crossPanel) .ccCardFoot{font-size:13px;line-height:1.16}
+  .ccMain:has(.crossPanel) .ccHand{gap:4px}
+  .ccMain:has(.crossPanel) .crossTitle{line-height:1.1}
+  .ccMain:has(.crossPanel) .ccPips{font-size:12px}
+}
+@media (orientation:portrait) and (max-height:620px){
+  .ccMain:has(.crossPanel) .ccUsed[data-command]{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:3px 8px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody{width:100%;display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody b{font-size:17px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody>span{font-size:12px;text-align:right}
+}

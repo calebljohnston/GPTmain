@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="clear-rounds" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
+<html lang="en"><head><meta charset="utf-8"><meta data-foothold-build="convoy-crossings" name="application-name" content="Foothold"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1b211c"><meta name="description" content="Build a WWII company from a hand of cards. See how many sectors your troops can survive."><title>Foothold · Company Run</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='6' fill='%23c9a765'/%3E%3Cpath d='M7 39V22L24 7l17 15v17l-7-7v-7l-10-9L14 25v7z' fill='%23292d25'/%3E%3C/svg%3E"><style>@font-face {
   font-family:Field;
   src:url(fonts/field-condensed.woff) format("woff");
   font-weight:700;
@@ -2045,6 +2045,30 @@ body.onCompany{background:#182520;color:#f5f0df}
 .ccPracticeEnd{padding:18px 0}.ccPracticeEnd h1{font:700 37px/1.1 var(--head);text-transform:none}.ccPracticeEnd p{font-size:16px;line-height:1.5;margin:10px 0 18px}.ccPracticeEnd button{margin-bottom:8px}
 @media(max-width:360px){.ccHeader{gap:4px}.ccBrand{font-size:20px}.ccHeader>span{font-size:11px}.ccLedger .ccTroopsLeft{font-size:30px}.ccTroopsLeft span{font-size:15px}}
 @media(max-height:615px) and (orientation:portrait){.ccEnemy h2{font-size:24px}.ccEnemy .ccThreat{font-size:14px}.ccHandHead h2{font-size:22px}.ccCardBody b{font-size:22px}.ccCard.ccUsed .ccPlayedCheck{display:none}.ccSimpleLedger{min-height:46px}.ccCardFoot{font-size:13px}}
+
+/* Each meter fills toward a different, exclusive exit. */
+.crossTrack{min-width:0;display:grid;gap:4px;font:600 12px/1.15 system-ui;color:#dfdec7}.crossPips{display:flex;gap:3px}.crossPips i{width:18px;height:4px;background:#576154;border-radius:3px}.crossPips .crossDone{background:#f2ce85}.crossPips .crossHere{background:#b4bd9e}
+.crossPanel{border:1px solid #808b77;border-radius:6px;background:#26392f;padding:9px 12px}.crossTitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.crossTitle h2{margin:0;font-size:26px}.crossTitle small{color:#d1d7c4;font:12px/1.2 system-ui}
+.crossGoals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:8px 0}.crossGoal{display:grid;align-content:start;gap:2px;--ink:#edb492}.crossEscort{--ink:#a6d8bd}.crossGoal b{font:700 16px/1.2 system-ui;color:var(--ink)}.crossGoal strong{font:650 15px/1.22 system-ui;color:#fff5db}.crossGoal small{font:13px/1.25 system-ui;color:#dde2d6}
+.crossMeter{background:#4b5b4f;height:5px;margin:3px 0;display:flex;overflow:hidden;border-radius:2px}.crossMeter i{background:var(--ink);height:100%}.crossMeter em{background:repeating-linear-gradient(120deg,#49594c,#49594c 2px,#b5d8ba 2px,#b5d8ba 4px);height:100%}.crossGone{--ink:#a8af9f}
+.crossPanel .ccThreat{border-top:1px solid #5d6b5f;padding-top:6px;font-size:14px}.ccCard.ccUsed[data-command]{opacity:1;border-style:dashed}.crossReport strong{font:650 15px/1.3 system-ui;color:#e9cb93}.crossReport h1{font-size:34px}.ccLedger:has(.crossTrack) .ccWallet{font-size:12px}
+@media(max-width:380px){.ccSimpleLedger{gap:8px}.ccLedger:has(.crossTrack) .ccTroopsLeft{font-size:28px;gap:4px}.ccLedger:has(.crossTrack) .ccTroopsLeft span{font-size:12px}.crossGoals{gap:8px}.crossGoal b,.crossGoal strong{font-size:14px}.crossGoal small{font-size:12px}.crossTrack{font-size:11px}.crossTrack .crossPips i{width:13px}}
+@media(orientation:portrait) and (max-height:620px){.crossGoals{margin:6px 0}.crossPanel{padding:6px 9px}.crossTitle h2{font-size:23px}.ccMain:has(.crossPanel) .ccCard{min-height:56px}.ccMain:has(.crossPanel) .ccHandMeta{font-size:13px}}
+@media (orientation:portrait) and (max-height:620px){
+  .ccMain:has(.crossPanel) .ccCard{row-gap:0;padding:4px 8px;min-height:51px}
+  .ccMain:has(.crossPanel) .ccCardBody b{font-size:21px}
+  .ccMain:has(.crossPanel) .ccCardBody>span{font-size:14px;line-height:1.18}
+  .ccMain:has(.crossPanel) .ccCardFoot{font-size:13px;line-height:1.16}
+  .ccMain:has(.crossPanel) .ccHand{gap:4px}
+  .ccMain:has(.crossPanel) .crossTitle{line-height:1.1}
+  .ccMain:has(.crossPanel) .ccPips{font-size:12px}
+}
+@media (orientation:portrait) and (max-height:620px){
+  .ccMain:has(.crossPanel) .ccUsed[data-command]{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:3px 8px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody{width:100%;display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody b{font-size:17px}
+  .ccMain:has(.crossPanel) .ccUsed[data-command] .ccCardBody>span{font-size:12px;text-align:right}
+}
 </style></head>
 <body><div id="app"></div><div id="playback" hidden><span></span><button type="button">Skip animation</button></div><dialog id="modal"></dialog><div id="toast" aria-live="polite"></div><noscript>Foothold needs JavaScript to run its turn-based campaign.</noscript><script>"use strict";
 const module_content = (()=>{
@@ -5156,10 +5180,61 @@ function staffOffers(s,shuffle){
 
 return {STAFF_RULES, LEADERS, PERSONAL_GEAR, MOTOR_POOL, newStaff, leaderFor, hasLeader, gearToLeader, casualtyForecast, staffReward, enterStaffSector, staffOffers};
 })();
+const module_companyroute = (()=>{
+// Four sites per leg. Difficulty is based on territory reached, never time away.
+const ROUTE_RULES=Object.freeze({leg:4,trainingCap:3,capacity:24});
+const legs=[
+  ['Alder Bridge','Old Mill','West Orchard','Raven Ridge'],
+  ['Low Ford','Signal Yard','Birch Cutting','Fort Ash'],
+  ['East Locks','Foundry Lane','Slate Pass','Beacon Hill']
+];
+const contracts=[{goal:3,rounds:2,recruits:3},{goal:5,rounds:2,recruits:3},{goal:6,rounds:3,recruits:4},{goal:8,rounds:3,recruits:4}];
+function routeSite(sector){
+  const chapter=Math.floor((sector-1)/ROUTE_RULES.leg);
+  const names=legs[chapter%legs.length],index=(sector-1)%ROUTE_RULES.leg;
+  return {name:names[index],destination:names[3],chapter:chapter+1,index,checkpoint:index===3};
+}
+function newRoute(){return {assault:0,escort:0,drill:0,screen:0,goal:0,progress:0,window:0,result:null,receipt:null,entry:null};}
+function openContract(s,maximum){
+  const site=routeSite(s.sector),type=contracts[site.index],r=s.route;
+  r.goal=Math.min(maximum,type.goal+2*(site.chapter-1));
+  r.progress=0;r.window=type.rounds;
+  r.result=null;r.receipt=null;
+}
+function contractWindow(sector){return contracts[routeSite(sector).index].rounds;}
+function escortOpen(s){return !!s.route&&!s.route.result&&s.round<=s.route.window;}
+function forecastExit(s,f,incoming,casualties){
+  if(f.damage>=s.enemy.hp)return 'assault';
+  if(s.orders!==1||!escortOpen(s)||casualties.loss===s.troops)return null;
+  return s.route.progress+Math.min(incoming,s.guard+f.guard)>=s.route.goal?'escort':null;
+}
+function escortPay(s,loss=0){
+  const seats=contracts[routeSite(s.sector).index].recruits;
+  const troops=Math.min(seats,ROUTE_RULES.capacity-s.troops+loss);
+  return {troops,credits:seats-troops};
+}
+function awardSite(s,method,card,hit,warded,lost,first){
+  const r=s.route,site=routeSite(s.sector),before=s.troops+lost;
+  const {troops:enlisted,credits}=method==='escort'?escortPay(s):{troops:0,credits:0};
+  s.scrip+=credits;
+  if(enlisted){s.troops+=enlisted;s.recruited+=enlisted;}
+  r[method]++;
+  let training=null;
+  if(site.checkpoint){
+    const key=method==='assault'?'drill':'screen';
+    if(r[key]<ROUTE_RULES.trainingCap){r[key]++;training=key;}
+  }
+  const kept=s.hand.length===1?s.hand[0]:null;
+  r.result={method,card,first,hit,warded,lost,enlisted,credits,before,kept,training};
+}
+
+return {ROUTE_RULES, routeSite, newRoute, openContract, contractWindow, escortOpen, forecastExit, escortPay, awardSite};
+})();
 const module_company = (()=>{
+const { ROUTE_RULES, newRoute, openContract, contractWindow, escortOpen, forecastExit, awardSite, escortPay } = module_companyroute;
 const { LEADERS, PERSONAL_GEAR, STAFF_RULES, MOTOR_POOL, newStaff, leaderFor, hasLeader, enterStaffSector, casualtyForecast, staffOffers, staffReward } = module_companycrew;
 // Company Run. All randomness lives in the saved state. Previews never advance the deck.
-const COMPANY_RULES = Object.freeze({start:16,capacity:24,plays:2,hand:3,gritCap:8,recruits:4,contract:4});
+const COMPANY_RULES = Object.freeze({start:16,capacity:ROUTE_RULES.capacity,plays:2,hand:3,gritCap:8,recruits:4,contract:4});
 const card = (name, family, symbol, rarity, rules) => ({name,family,symbol,rarity,rules});
 const COMPANY_CARDS = {
   ghost:card('Ghost Signal','Recon','◎','Signature','Deal 2, mark and bank 1 cover.'),
@@ -5217,20 +5292,45 @@ function companyUpcoming(s){
   const id=selectEnemy(forecast,sector),e=opposition[id];
   return {id,name:e.name,armor:e.armor,attack:e.pattern[0]+Math.floor((sector-1)/3)};
 }
+// The training encounter is repeatable in Practice. Returning companies draw an authored opening.
+const openingContacts=[
+  {id:0,hp:9,line:['scout','rifles','guard']},
+  {id:1,hp:7,line:['feint','counter','guard']},
+  {id:2,hp:8,line:['scout','rush','guard']},
+  {id:3,hp:6,line:['scout','rifles','guard']}
+];
+function openingContact(s,tutorial){
+  if(tutorial&&s.kit==='line')return {...openingContacts[0],hp:10};
+  return openingContacts[s.seed%openingContacts.length];
+}
 function enter(s,priority=[],tutorial=false){
   s.sector=s.cleared+1;
   s.staff??=newStaff();enterStaffSector(s);
-  const id=selectEnemy(s,s.sector),type=opposition[id];
-  const hp=8+2*s.sector+type.hp+(s.sector%4===0?2:0);
+  const drawn=selectEnemy(s,s.sector),opening=s.route&&s.sector===1?openingContact(s,tutorial):null;
+  const id=opening?.id??drawn,type=opposition[id];
+  const hp=opening?.hp??(8+2*s.sector+type.hp+(s.sector%4===0?2:0));
   s.enemy={id,hp,max:hp};s.phase='fight';s.orders=2;s.round=1;s.guard=0;s.carry=0;s.mark=false;s.echo=false;s.lossHere=0;s.offers=[];
   s.used=null;s.held=null;
-  s.hand=tutorial?['scout','rifles','guard']:priority.slice(0,3);
+  const previous=s.route?.result;
+  const kept=previous?.kept;
+  if(s.route){
+    s.mark=previous?.method==='assault';
+    s.route.entry=previous?previous.method:null;
+    let maximum=0;
+    for(let round=1;round<=contractWindow(s.sector);round++)maximum+=attackIntent(s,round);
+    openContract(s,opening?attackIntent(s,1):maximum);
+  }
+  if(opening){
+    s.hand=s.kit==='medical'?['corps','scout','rifles']:s.kit==='signals'?['repeat','rifles','guard']:[...opening.line];
+  }else{
+    s.hand=tutorial?['scout','rifles','guard']:[...new Set([...priority,...(kept?[kept]:[])])].slice(0,3);
+  }
   s.draw=shuffle(s,s.deck.filter(k=>!s.hand.includes(k)));s.discard=[];fillHand(s);
 }
 function newCompany(seed=1,kit='line',tutorial=false){
   const start=COMPANY_STARTS.find(x=>x.id===kit);if(!start)throw Error('Unknown company type.');
   const deck=[...baseDeck,...(start.card?[start.card]:[])];
-  const s={version:1,seed:seed>>>0,rng:seed>>>0,kit,staff:newStaff(),deck,record:0,levels:Object.fromEntries(deck.map(k=>[k,1])),troops:COMPANY_RULES.start,
+  const s={version:1,seed:seed>>>0,rng:seed>>>0,kit,route:newRoute(),staff:newStaff(),deck,record:0,levels:Object.fromEntries(deck.map(k=>[k,1])),troops:COMPANY_RULES.start,
     cleared:0,scrip:0,grit:0,fallen:0,recruited:0,cardsPlayed:0,criticalHits:0,blocked:0,last:'',lastHand:'',tutorial};
   enter(s,start.card?[start.card]:[],tutorial);return s;
 }
@@ -5286,6 +5386,8 @@ function resolveCard(s,id){
   if(officer?.gear==='dial'&&!staff.radioUsed){fx.echo=true;fx.radio=true;fx.bonuses.push('Echo Set');}
   fx.critical=strike&&s.mark;
   if(fx.critical&&hasLeader(s,'vale')){base++;fx.bonuses.push('Vale +1 before crit');}
+  if(s.route?.drill&&strike){base+=s.route.drill;fx.bonuses.push('Assault training +'+s.route.drill);}
+  if(s.route?.screen&&fx.guard){fx.guard+=s.route.screen;fx.bonuses.push('Escort training +'+s.route.screen+' block');}
   const mult=fx.critical?(id==='ambush'?3:2):1;
   const times=fx.repeat?2:1;
   fx.raw=base*mult*times;fx.base=base;fx.mult=mult;fx.times=times;fx.armor=fx.ignoreArmor?0:companyEnemy(s).armor;
@@ -5300,16 +5402,19 @@ function previewEquipment(s,gear,recipient){
   const forecast=companyUpcoming(s),next=copy(s),owner=next.staff?.roster.find(p=>p.id===recipient);
   if(!owner)throw Error('Choose an enlisted leader.');
   next.enemy.id=forecast.id;next.guard=0;next.echo=false;
-  next.mark=gear==='lens';enterStaffSector(next);
+  next.mark=s.route?.result?.method==='assault'||gear==='lens';enterStaffSector(next);
   owner.gear=gear;
   return {fx:resolveCard(next,LEADERS[recipient].signature),marked:next.mark};
 }
 function companyPreview(s,id){
   if(s.phase!=='fight'||!s.hand.includes(id))throw Error('That card is outside the current hand.');
   const fx=resolveCard(s,id);
-  const victory=fx.damage>=s.enemy.hp;
-  const loss=victory?0:casualtyForecast(s,attackIntent(s),s.guard+fx.guard).loss;
-  return {...fx,victory,loss};
+  const incoming=attackIntent(s),casualties=casualtyForecast(s,incoming,s.guard+fx.guard);
+  const exit=forecastExit(s,fx,incoming,casualties),victory=!!exit;
+  const loss=exit==='assault'?0:casualties.loss;
+  const {troops:enlisted,credits}=exit==='escort'?escortPay(s,loss):{troops:0,credits:0};
+  return {...fx,victory,exit,loss,enlisted,credits,blocked:casualties.blocked};
+
 }
 function reward(s){
   s.phase='draft';s.cleared++;s.scrip+=s.lossHere===0?2:1;
@@ -5332,6 +5437,10 @@ function reward(s){
 }
 function playCompanyCard(s,id){
   const f=companyPreview(s,id),name=COMPANY_CARDS[id].name;
+  // No draw, enemy reaction or other hidden information occurs on this reversible play.
+  const before=s.route&&s.orders===2&&!f.victory?copy(s):null;
+  delete s.beforeLead;
+  const first=s.orders===1?s.used?.id||null:null;
   s.used={id,index:s.hand.indexOf(id),damage:f.damage,block:f.guard};s.hand.splice(s.used.index,1);s.discard.push(id);s.orders--;s.cardsPlayed++;
   const officer=leaderFor(s,id);
   let promotion='';
@@ -5352,14 +5461,25 @@ function playCompanyCard(s,id){
   if(f.echo)s.echo=true;
   const text=[f.critical?'critical '+f.damage:f.damage?f.damage+' damage':'',f.guard?f.guard+' cover':'',f.mark?'marked':'',f.carry?'banked '+f.carry+' cover':'',f.grit?'+'+f.grit+' Grit':'',f.echo?'repeat ready':''].filter(Boolean).join(' · ');
   s.last=[name+(f.repeat?' ×2':''),text,...f.bonuses,promotion].filter(Boolean).join(' · ');
-  if(f.victory){reward(s);s.lastHand='Sector cleared before return fire.';return;}
-  if(s.orders>0)return;
+  if(f.exit==='assault'){
+    if(s.route)awardSite(s,'assault',id,f.damage,0,0,first);
+    reward(s);s.lastHand='Sector cleared before return fire.';return;}
+  if(s.orders>0){if(before)s.beforeLead=before;return;}
   const {blocked,saved,loss}=casualtyForecast(s,attackIntent(s),s.guard);
   if(saved)s.staff.triage=false;
   s.grit=Math.min(COMPANY_RULES.gritCap,s.grit+blocked);s.blocked+=blocked;
   s.troops-=loss;s.fallen+=loss;s.lossHere+=loss;
   s.lastHand='Hand '+s.round+' · '+(loss?loss+' lost':'All troops safe')+(blocked?' · '+blocked+' blocked':'')+(saved?' · Ward saved '+saved:'')+'.';
+  if(s.route){
+    const r=s.route,oldProgress=r.progress;
+    if(escortOpen(s))r.progress=Math.min(r.goal,r.progress+blocked);
+    r.receipt={round:s.round,card:id,first,hit:f.damage,blocked,gained:r.progress-oldProgress,loss,saved};
+  }
   if(!s.troops){s.phase='lost';return;}
+  if(f.exit==='escort'){
+    awardSite(s,'escort',id,f.damage,blocked,loss,first);
+    reward(s);s.lastHand='Convoy escorted.';return;
+  }
   s.round++;s.orders=2;s.used=null;s.held=s.hand[0];s.guard=s.carry;s.carry=0;fillHand(s);
 }
 function companyReward(s,id,recipient){
@@ -5380,7 +5500,12 @@ function companyReward(s,id,recipient){
     s.last=COMPANY_CARDS[id].name+' joined your opening hand.'+(escort?' +'+escort+' troops.':'');
   }
   s.scrip-=offer.cost;
-  s.lastHand='';enter(s,opening);return s;
+  s.route??=newRoute();s.lastHand='';enter(s,opening);return s;
+}
+function rethinkLead(s){
+  if(s.phase!=='fight'||s.orders!==1||!s.beforeLead)throw Error('Only an unresolved first card can be taken back.');
+  const prior=s.beforeLead,record=s.record;
+  delete s.beforeLead;Object.assign(s,prior);s.record=record;
 }
 function companyCopy(s){return copy(s);}
 function companyCardText(id,level=1){
@@ -5410,11 +5535,11 @@ function companyCardText(id,level=1){
   };return changed[id];
 }
 
-return {COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS, companyUpcoming, newCompany, companyEnemy, attackIntent, resolveCard, previewEquipment, companyPreview, playCompanyCard, companyReward, companyCopy, companyCardText};
+return {COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS, companyUpcoming, newCompany, companyEnemy, attackIntent, resolveCard, previewEquipment, companyPreview, playCompanyCard, companyReward, rethinkLead, companyCopy, companyCardText};
 })();
 const module_companysave = (()=>{
 const { LEADERS, PERSONAL_GEAR, STAFF_RULES } = module_companycrew;
-const { COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS } = module_company;
+const { COMPANY_RULES, COMPANY_CARDS, COMPANY_STARTS, playCompanyCard, companyCopy } = module_company;
 const COMPANY_PREFIX='foothold.company.v1.';
 const integer=(v,min=0,max=1000000)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const validKey=v=>typeof v==='string'&&Object.hasOwn(COMPANY_CARDS,v);
@@ -5429,7 +5554,7 @@ function validate(s){
   for(const k of ['last','lastHand'])if(typeof s[k]!=='string'||s[k].length>500)fail();
   for(const k of ['mark','echo','tutorial'])if(typeof s[k]!=='boolean')fail();
   if(s.troops!==COMPANY_RULES.start+s.recruited-s.fallen||s.sector!==s.cleared+(s.phase==='draft'?0:1)||!integer(s.round,1)||!integer(s.orders,0,2))fail();
-  if(!integer(s.enemy?.id,0,6)||!integer(s.enemy?.max,1)||!integer(s.enemy.hp,0,s.enemy.max)||((s.enemy.hp===0)!==(s.phase==='draft'))||((s.troops===0)!==(s.phase==='lost')))fail();
+  if(!integer(s.enemy?.id,0,6)||!integer(s.enemy?.max,1)||!integer(s.enemy.hp,0,s.enemy.max)||((s.enemy.hp===0)!==(s.phase==='draft'&&s.route?.result?.method!=='escort'))||((s.troops===0)!==(s.phase==='lost')))fail();
   if(![s.deck,s.hand,s.draw,s.discard].every(pile)||s.deck.length<6||!s.levels||typeof s.levels!=='object')fail();
   const seen=[...s.hand,...s.draw,...s.discard];
   if(seen.length!==s.deck.length||new Set(seen).size!==seen.length||new Set(s.deck).size!==s.deck.length||!s.deck.every(k=>seen.includes(k)&&integer(s.levels[k],1,3))||Object.keys(s.levels).length!==s.deck.length)fail();
@@ -5437,6 +5562,20 @@ function validate(s){
   if(s.used!==null&&(!s.used||!validKey(s.used.id)||!integer(s.used.index,0,2)||!s.discard.includes(s.used.id)))fail();
   if(s.used&&(s.used.damage!==undefined&&!integer(s.used.damage)||s.used.block!==undefined&&!integer(s.used.block)))fail();
   if(s.held!==null&&!validKey(s.held))fail();
+  const r=s.route;
+  if(r!==undefined){
+    if(!r||!integer(r.assault)||!integer(r.escort)||r.assault+r.escort>s.cleared||!integer(r.drill,0,3)||!integer(r.screen,0,3)
+      ||!integer(r.goal,1)||!integer(r.window,1,3)||!integer(r.progress,0,r.goal)||![null,'assault','escort'].includes(r.entry))fail();
+    const outcome=r.result;
+    if((s.phase==='draft')!==!!outcome)fail();
+    if(outcome){
+      if(!['assault','escort'].includes(outcome.method)||!validKey(outcome.card)||!(outcome.first===null||validKey(outcome.first))||!(outcome.kept===null||validKey(outcome.kept)&&s.hand.includes(outcome.kept))
+        ||![null,'drill','screen'].includes(outcome.training)||!['credits','enlisted','warded','before','hit','lost'].every(k=>integer(outcome[k])))fail();
+      if(outcome.method==='escort'&&(r.progress!==r.goal||s.enemy.hp===0)||outcome.enlisted>4||outcome.before+outcome.enlisted-outcome.lost!==s.troops)fail();
+    }
+    const event=r.receipt;
+    if(event&&(!validKey(event.card)||!(event.first===null||validKey(event.first))||!['round','hit','blocked','gained','loss','saved'].every(k=>integer(event[k]))))fail();
+  }
   const staff=s.staff;
   if(staff!==undefined){
     if(!staff||!Array.isArray(staff.roster)||staff.roster.length>STAFF_RULES.slots||!Array.isArray(staff.gear)||staff.gear.length>Object.keys(PERSONAL_GEAR).length
@@ -5456,6 +5595,14 @@ function validate(s){
     ||staff?.roster.length&&Object.hasOwn(PERSONAL_GEAR,id)&&!staff.gear.includes(id);
   if(!Array.isArray(s.offers)||s.offers.length>3||s.offers.some(o=>!o||(typeof o.id!=='string'||!validReward(o.id))||!integer(o.cost,0,10))||new Set(s.offers.map(o=>o.id)).size!==s.offers.length)fail();
   if(s.phase==='draft'?!s.offers.some(o=>o.id==='recruits'):s.offers.length!==0)fail();
+  if(s.beforeLead!==undefined){
+    const b=s.beforeLead;
+    if(!r||s.orders!==1||s.phase!=='fight'||!b||b.beforeLead!==undefined||b.phase!=='fight'||b.orders!==2||!s.used||b.seed!==s.seed)fail();
+    validate(b);
+    const replay=companyCopy(b);playCompanyCard(replay,s.used.id);
+    const current={...s};delete current.beforeLead;delete replay.beforeLead;replay.record=current.record;
+    if(JSON.stringify(current)!==JSON.stringify(replay))fail();
+  }
   return s;
 }
 function digest(data){
@@ -5545,7 +5692,7 @@ function followup(s,id,f){
   return best?'Follow with '+COMPANY_CARDS[best.id].name+' for '+best.damage+' damage.':'';
 }
 function benefit(f){
-  if(f.echo)return 'Your next eligible card plays twice.';
+  if(f.echo)return 'Repeat your next eligible card.';
   if(f.mark)return 'Mark the enemy for a stronger strike.';
   if(f.carry)return 'Block '+f.carry+' more next round.';
   if(f.grit)return 'Add '+f.grit+' counter power.';
@@ -5564,22 +5711,33 @@ function playExplanation(s,id){
     action+=amount?(action?' and block ':'Block ')+amount+(action?'':' incoming damage'):(action?' and add ':'Add ')+f.guard+' block';
   }
   if(!action)action=f.mark?'Mark the enemy':'Prepare the next card';
+  if(s.route&&f.mark)action+=' · mark';
+  if(s.route&&f.echo)action+=' · repeat ready';
   action+='.';
-  if(s.orders===1&&!f.victory){
+  if(s.orders===1&&!f.victory&&!s.route){
     if(f.echo||f.mark||f.carry||f.grit||f.ammoGain)action+=' '+benefit(f);
   }
   let note='',tone='';
-  if(f.victory){note='Win now. All '+troopCount(s.troops)+' survive.';tone='win';}
+  if(f.exit==='escort'){
+    const end=s.troops-f.loss+f.enlisted;
+    note='Convoy crosses. '+s.troops+' → '+end+' troops'+(f.credits?', +'+f.credits+' credits':'')+'.'+(f.loss?' Lose '+f.loss+' before rescue.':'');tone='win';
+  }else if(f.exit==='assault'&&s.route){note='Break through.';tone='win';}
+  else if(f.victory){note='Win now. All '+troopCount(s.troops)+' survive.';tone='win';}
   else if(s.orders===1){
     if(!f.loss){note='End round with no losses.';tone='safe';}
     else if(f.loss===s.troops){note=(s.troops===1?'Lose your last troop.':'Lose all '+troopCount(s.troops)+'.')+' Run ends.';tone='loss';}
     else{note='Enemy survives. Lose '+troopCount(f.loss)+'.';tone='loss';}
   }else{
     note=followup(s,id,f)||benefit(f);
+    if(f.guard&&s.route&&s.round<=s.route.window&&!note)note='Protect the convoy when the enemy attacks.';
     if(!note&&f.guard){
       const prevented=lossForecast(s).loss-f.loss;
       if(prevented>0)note=f.loss?'Prevents '+prevented+' '+(prevented===1?'loss':'losses')+' this round.':'Keeps your troops safe this round.';
     }
+  }
+  if(s.route&&f.exit&&s.orders===1){
+    const kept=s.hand.find(k=>k!==id);
+    if(kept)note+=' Keep '+COMPANY_CARDS[kept].name+'.';
   }
   return {f,action,note,tone,cost:f.ammoSpent?'Uses '+f.ammoSpent+' ammo ('+(s.staff.ammo-f.ammoSpent)+' left)':''};
 }
@@ -5606,10 +5764,66 @@ function explainEffects(s,id){
 
 return {troopCount, lossForecast, enemyWarning, playExplanation, explainEffects};
 })();
+const module_crossingview = (()=>{
+const { COMPANY_CARDS, attackIntent, companyEnemy } = module_company;
+const { escortOpen, escortPay, routeSite, ROUTE_RULES } = module_companyroute;
+
+function meter(value,max,pending=0){
+  return '<div class="crossMeter" aria-hidden="true"><i style="width:'+100*value/max+'%"></i><em style="width:'+100*Math.min(pending,max-value)/max+'%"></em></div>';
+}
+function crossingTrack(s){
+  const site=routeSite(s.sector),done=site.index+(s.phase==='draft'?1:0);
+  const pips=Array.from({length:4},(_,i)=>'<i class="'+(i<done?'crossDone':i===done?'crossHere':'')+'"></i>').join('');
+  return '<div class="crossTrack"><span>'+site.destination+' · '+done+'/4</span><span class="crossPips" aria-hidden="true">'+pips+'</span></div>';
+}
+function escortReward(s,loss=0){
+  const pay=escortPay(s,loss);
+  return [pay.troops?'+'+pay.troops+' troops':'',pay.credits?'+'+pay.credits+(pay.credits===1?' credit':' credits'):''].filter(Boolean).join(', ');
+}
+function crossingPanel(s){
+  const site=routeSite(s.sector),r=s.route,open=escortOpen(s),incoming=attackIntent(s);
+  const ready=Math.min(incoming,s.guard,r.goal-r.progress);
+  const clock=r.window-s.round+1;
+  const prize=site.checkpoint&&r.drill<ROUTE_RULES.trainingCap?'+1 strike this run':'';
+  const convoyPrize=site.checkpoint&&r.screen<ROUTE_RULES.trainingCap?'+1 block this run':'';
+  return '<section class="ccEnemy crossPanel"><div class="crossTitle"><h2>'+site.name+'</h2><small>'+companyEnemy(s).name+'</small></div>'+
+    '<div class="crossGoals"><div class="crossGoal"><b>Break through</b>'+meter(s.enemy.max-s.enemy.hp,s.enemy.max)+'<strong>'+s.enemy.hp+' damage left</strong><small>Next fight: opening critical</small>'+(prize?'<small>'+prize+'</small>':'')+'</div>'+
+    '<div class="crossGoal crossEscort'+(open?'':' crossGone')+'"><b>Escort convoy</b>'+meter(r.progress,r.goal,open?ready:0)+'<strong>'+(open?'Block '+(r.goal-r.progress)+' more':'Convoy departed')+'</strong><small>'+(open?escortReward(s)+' · '+clock+(clock===1?' round':' rounds'):'Break through to advance')+'</small>'+(open&&convoyPrize?'<small>'+convoyPrize+'</small>':'')+'</div></div>'+
+    '<p class="ccThreat" role="status">Enemy attacks for <b>'+incoming+'</b> after card two.'+(s.guard?' <b>'+Math.min(s.guard,incoming)+'</b> blocked.':'')+'</p></section>';
+}
+function crossingHint(s){
+  if(s.orders===1){
+    const chosen=COMPANY_CARDS[s.used.id].name;
+    if(s.mark&&s.echo)return 'Mark and repeat ready. Pick a finisher.';
+    if(s.echo)return 'Your next eligible card plays twice.';
+    if(s.mark)return 'Enemy marked. Your next strike hits harder.';
+    if(s.guard&&escortOpen(s))return Math.min(s.guard,attackIntent(s))+' convoy block ready.';
+    return chosen+' played. The card you leave stays in hand.';
+  }
+  if(s.route.receipt){
+    const e=s.route.receipt;
+    return 'Last round: '+e.blocked+' blocked, '+e.loss+' troops lost.'+(e.gained?' Convoy '+s.route.progress+'/'+s.route.goal+'.':'');
+  }
+  if(s.route.entry==='assault')return 'Your breakthrough marked this enemy. Strike for a critical.';
+  if(s.route.entry==='escort')return 'Convoy arrived. Pick a new crossing objective.';
+  return 'Finish either objective to take this crossing.';
+}
+function crossingReport(s){
+  const r=s.route.result,site=routeSite(s.sector);
+  const title=site.name+(r.method==='assault'?' taken':' crossed');
+  const cause=r.method==='assault'?COMPANY_CARDS[r.card].name+' dealt '+r.hit+' damage before return fire.':'Blocked '+r.warded+' on the last attack. The convoy got through.';
+  const gain=r.method==='assault'?'Next enemy starts marked for a critical.':'Troops '+r.before+' → '+s.troops+'.'+(r.lost?' Lost '+r.lost+', rescued '+r.enlisted+'.':'')+(r.credits?' Surplus supplies earned '+r.credits+' credits.':'');
+  return {title,cause,gain,training:r.training==='drill'?'+1 strike damage for this run.':r.training==='screen'?'+1 block on your defense cards for this run.':''};
+}
+
+return {crossingTrack, escortReward, crossingPanel, crossingHint, crossingReport};
+})();
 const module_companyui = (()=>{
+const { crossingTrack, crossingPanel, crossingHint, crossingReport } = module_crossingview;
+const { routeSite } = module_companyroute;
 const { troopCount, lossForecast, enemyWarning, playExplanation, explainEffects } = module_companyhand;
 const { LEADERS, PERSONAL_GEAR, STAFF_RULES, leaderFor, casualtyForecast, gearToLeader } = module_companycrew;
-const { COMPANY_RULES: R, COMPANY_CARDS: C, COMPANY_STARTS, newCompany, companyEnemy, companyUpcoming, attackIntent, companyPreview, previewEquipment, playCompanyCard, companyReward, companyCopy, companyCardText } = module_company;
+const { COMPANY_RULES: R, COMPANY_CARDS: C, COMPANY_STARTS, newCompany, companyEnemy, companyUpcoming, attackIntent, companyPreview, previewEquipment, playCompanyCard, rethinkLead, companyReward, companyCopy, companyCardText } = module_company;
 const { COMPANY_PREFIX, readCompany, writeCompany, companySlots, addCompany, companyBackup, companyImport } = module_companysave;
 const { icon } = module_icons;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5685,7 +5899,7 @@ function mountCompany(){
   }
   function title(){
     const recent=rec(),live=recent?.s.phase!=='lost'&&!!recent;
-    return '<div class="ccShell ccHome">'+header('Company Run')+'<main class="ccHomeMain"><div class="ccKicker">WESTERN FRONT &nbsp; / &nbsp; 1944</div><h1>Company Run</h1><p class="ccLead">Clear as many sectors as you can with 16 troops. At zero troops, your run ends.</p>'+
+    return '<div class="ccShell ccHome">'+header('Company Run')+'<main class="ccHomeMain"><div class="ccKicker">WESTERN FRONT &nbsp; / &nbsp; 1944</div><h1>Company Run</h1><p class="ccLead">Reach Raven Ridge in four crossings. You start with 16 troops. Keep at least one alive to push on.</p>'+
       '<div class="ccRecord">'+label('SERVICE RECORD')+'<b>'+best()+' '+(best()===1?'sector':'sectors')+' cleared</b></div>'+
       '<div class="ccHomeActions">'+btn(live?'resume':'new',live?'Continue '+slotName(recent.id):'Start a new company','ccPrimary titleLaunch')+
       btn('practice','Practice one round')+(live?btn('new','Start a new company'):'')+btn('saves','Saved companies'+(slots.length?' · '+slots.length:''))+
@@ -5694,7 +5908,7 @@ function mountCompany(){
   function ribbon(state){
     const wallet=state.phase==='draft'?'<span class="ccWallet">'+state.scrip+' credits</span>':'';
     const button=page==='practice'?btn('exitPractice','Exit practice'):btn('deck',state.staff?.roster.length?'Crew &amp; deck':'Deck');
-    return '<div class="ccLedger ccSimpleLedger"><strong class="ccTroopsLeft">'+state.troops+' <span>troops left</span></strong>'+wallet+button+'</div>';
+    return '<div class="ccLedger ccSimpleLedger"><strong class="ccTroopsLeft">'+state.troops+' <span>troops left</span></strong>'+(state.route?crossingTrack(state):'')+wallet+button+'</div>';
   }
   function terms(t){return String(t).replace(/\bGrit\b/g,'counter power').replace(/\bscrip\b/g,'credits').replace(/\bcover\b/gi,'block');}
   function cardRule(id,lv){return terms(companyCardText(id,lv)).replace(/Protect (\d+)/gi,'Block $1 damage').replace(/Deal (\d+)\./g,'Deal $1 damage.');}
@@ -5719,7 +5933,8 @@ function mountCompany(){
     const c=C[id];
     if(used){
       const result=[state.used.damage?'Dealt '+state.used.damage+' damage':'',state.used.block?'Added '+state.used.block+' block':''].filter(Boolean).join(' · ');
-      return '<button type="button" disabled class="ccCard ccUsed"><span class="ccPlayedCheck" aria-hidden="true">✓</span><span class="ccCardBody"><b>'+c.name+'</b><span>'+esc(result||'Played this round')+'</span></span></button>';
+      const reversible=!!state.beforeLead;
+      return '<button type="button" '+(reversible?'data-command="rethink"':'disabled')+' class="ccCard ccUsed"><span class="ccPlayedCheck" aria-hidden="true">✓</span><span class="ccCardBody"><b>'+c.name+'</b><span>'+esc((result||'Played this round')+(reversible?' · Change card':''))+'</span></span></button>';
     }
     const read=playExplanation(state,id);
     const detail=[read.cost,read.note].filter(Boolean).join(' · ');
@@ -5740,6 +5955,7 @@ function mountCompany(){
     if(state.mark)shared.push('Your next strike hits harder.');
     if(state.echo)shared.push(state.hand.some(k=>k==='repeat'||k==='ace')?'Your next non-relay card plays twice.':'Your next card plays twice.');
     const roundCopy=shared.length?shared.join(' '):first?(roundRecap(state)||'Play two cards. The enemy stays hurt between rounds.'):'Your other card stays if the fight continues.';
+    if(state.route)return crossingPanel(state)+'<div class="ccHandHead"><h2>'+(first?'Choose your opening':'Choose your finish')+'</h2><span class="ccPips">'+(first?'1 of 2':'2 of 2')+'</span></div><p class="ccHandMeta" role="status">'+crossingHint(state)+'</p><div class="ccHand">'+cards.join('')+'</div>';
     const goal='Deal '+state.enemy.hp+' more damage to win';
     return '<section class="ccEnemy"><div class="ccEnemyTop">'+label(enemy.name)+'</div><h2>'+goal+'</h2><div class="ccMeter" aria-hidden="true"><i style="width:'+100*state.enemy.hp/state.enemy.max+'%"></i></div>'+
       '<p class="ccThreat" role="status">'+enemyWarning(state)+'</p></section>'+
@@ -5752,8 +5968,9 @@ function mountCompany(){
     const heading=isPosting?'Leader or more troops?':isGear?'Gear or more troops?':'Card or more troops?';
     const instructions=isPosting?'A leader adds a special card to your next hand.':isGear?'Equipment improves one leader’s special card.':'Your chosen card starts in the next hand.';
     const milestone=COMPANY_STARTS.find(k=>k.at===s.cleared&&k.at>(s.record||0));
-    return '<section class="ccReport"><h1>Sector '+s.cleared+' cleared</h1><p>'+(s.lossHere?troopCount(s.lossHere)+' lost in this fight.':'Every troop made it through.')+(milestone?' '+milestone.name+' unlocked.':'')+'</p></section>'+
-      '<div class="ccHandHead"><h2>'+heading+'</h2></div><p class="ccSub">'+instructions+'<br>Next enemy: '+next.name+' (attacks for '+next.attack+').</p><div class="ccHand">'+s.offers.map(o=>{
+    const report=s.route?.result?crossingReport(s):null;
+    const headline=report?'<section class="ccReport crossReport"><h1>'+report.title+'</h1><p>'+report.cause+'</p><strong>'+report.gain+'</strong>'+(report.training?'<p>'+report.training+'</p>':'')+(s.record&&s.cleared===s.record+1?'<p>New best · '+s.cleared+' crossings.</p>':'')+(milestone?'<p>'+milestone.name+' unlocked.</p>':'')+'</section>':'<section class="ccReport"><h1>Sector '+s.cleared+' cleared</h1><p>'+(s.lossHere?troopCount(s.lossHere)+' lost in this fight.':'Every troop made it through.')+(milestone?' '+milestone.name+' unlocked.':'')+'</p></section>';
+    return headline+'<div class="ccHandHead"><h2>'+heading+'</h2></div><p class="ccSub">'+instructions+'<br>Next: '+(s.route?routeSite(s.sector+1).name+' · ':'')+next.name+' attacks for '+next.attack+'.</p><div class="ccHand">'+s.offers.map(o=>{
         if(o.id==='recruits')return '<button class="ccChoice ccRecruit" data-reward="recruits"><b>'+(n?'Call in '+n+' troops':'Bank the allowance')+'</b><span>Also gain 1 credit.</span></button>';
         if(Object.hasOwn(LEADERS,o.id)){
           const l=LEADERS[o.id];return '<button class="ccChoice ccOfficer" data-reward="'+o.id+'">'+label('Leader · '+l.role)+'<b>'+l.name+'</b><span>'+l.pitch+'</span></button>';
@@ -5769,7 +5986,7 @@ function mountCompany(){
   }
   function lost(){
     const next=COMPANY_STARTS.find(k=>k.at>best());
-    return '<section class="ccReport ccEnd">'+label('FINAL MUSTER')+'<h1>Company lost</h1><p>'+slotName(id)+' reached sector '+s.sector+' before the last troops fell to '+companyEnemy(s).name+'.</p></section>'+
+    return '<section class="ccReport ccEnd">'+label('FINAL MUSTER')+'<h1>Company lost</h1><p>'+slotName(id)+' reached '+(s.route?routeSite(s.sector).name+' (sector '+s.sector+')':'sector '+s.sector)+' before the last troops fell to '+companyEnemy(s).name+'.'+(s.record?' Previous best: '+s.record+' clears.':'')+'</p></section>'+
       '<div class="ccEndStats"><div>'+label('CLEARED')+'<b>'+s.cleared+' sectors</b></div><div>'+label('SERVICE RECORD')+'<b>'+best()+' sectors</b></div><div>'+label('CRITICALS')+'<b>'+s.criticalHits+'</b></div><div>'+label('LOSSES BLOCKED')+'<b>'+s.blocked+'</b></div></div><p class="ccSub">'+(next?'Clear '+next.at+' sectors to unlock '+next.name+'.':'All three starting companies unlocked.')+'</p>'+btn('new','Enlist a new company','ccPrimary')+btn('saves','Saved companies');
   }
   function render(){
@@ -5792,12 +6009,12 @@ function mountCompany(){
   function guide(){
     const state=page==='practice'?practice:page==='run'?s:null;
     const inFight=state?.phase==='fight'&&!(page==='practice'&&state.round>1);
-    const basic='<p>Clear as many sectors as you can. You lose the run when your last troop falls.</p><ol class="ccHow"><li><b>Play two cards.</b> Each hit reduces the enemy’s health. At zero health you win immediately.</li><li><b>Block to save troops.</b> A surviving enemy attacks after your second card. Each unblocked damage costs one troop, unless your medic saves them.</li><li><b>Keep going.</b> Keep the card you didn’t play and draw two. After a win, choose an upgrade or more troops.</li></ol>';
+    const basic=(!state||state.route)?'<p>Reach Raven Ridge in four crossings. Each crossing has two exits. When your troops reach zero the run ends.</p><ol class="ccHow"><li><b>Break through.</b> Reduce enemy health to zero to cross immediately. The next enemy starts marked for a critical strike.</li><li><b>Escort the convoy.</b> Block the listed damage before the convoy departs. Only damage you actually stop counts. The survivors join you. At full strength each extra seat brings one credit.</li><li><b>Choose two cards.</b> The enemy attacks after the second. Each unblocked damage can cost a troop. You can change the first card until the attack or a crossing resolves. If one card remains, you carry it forward.</li><li><b>Reach the ridge.</b> Every fourth crossing trains strikes or block for the rest of this run, up to three of each.</li></ol>':'<p>Clear as many sectors as you can. You lose the run when your last troop falls.</p><ol class="ccHow"><li><b>Play two cards.</b> Each hit reduces the enemy’s health. At zero health you win immediately.</li><li><b>Block to save troops.</b> A surviving enemy attacks after your second card. Each unblocked damage costs one troop, unless your medic saves them.</li><li><b>Keep going.</b> Keep the card you didn’t play and draw two. After a win, choose an upgrade or more troops.</li></ol>';
     let here='';
     if(inFight){
       const forecast=lossForecast(state);
       const breakdown='The enemy attacks for '+attackIntent(state)+'. Your cards block '+forecast.blocked+'.'+(forecast.saved?' Ward saves '+troopCount(forecast.saved)+'.':'')+' You would lose '+troopCount(forecast.loss)+'.';
-      here='<p>Deal <b>'+state.enemy.hp+' damage</b> to defeat '+companyEnemy(state).name+'. You have '+state.orders+' '+(state.orders===1?'play':'plays')+' left this round.</p>'+
+      here=(state.route?'<p>Deal <b>'+state.enemy.hp+' damage</b> to break through.'+(state.round<=state.route.window?' Or block <b>'+(state.route.goal-state.route.progress)+' more</b> by the end of round '+state.route.window+' to escort the convoy.':' The convoy has departed.')+'</p>':'<p>Deal <b>'+state.enemy.hp+' damage</b> to defeat '+companyEnemy(state).name+'. You have '+state.orders+' '+(state.orders===1?'play':'plays')+' left this round.</p>')+
         disclosure('What happens if the enemy survives?','<p>'+breakdown+'</p>')+state.hand.map(k=>{
         const f=companyPreview(state,k),owner=leaderFor(state,k),worn=PERSONAL_GEAR[owner?.gear];
         const bonus=f.bonuses.length?'<p>'+esc(terms(f.bonuses.join(' · ')))+'</p>':'';
@@ -5832,8 +6049,9 @@ function mountCompany(){
   function exitPractice(){close();page=practiceReturn;practice=null;render();}
   function practiceResult(){
     const won=practice.phase==='draft',fallen=R.start-practice.troops;
-    const result=won?'You cleared the sector':fallen?'The enemy hit back':'You blocked the attack';
-    const message=won?'You dealt all 10 damage before the enemy could attack. All 16 troops survived.':
+    const report=won&&practice.route?.result?crossingReport(practice):null;
+    const result=report?report.title:won?'You cleared the sector':fallen?'The enemy hit back':'You blocked the attack';
+    const message=report?report.cause+' '+report.gain+(practice.route.result.kept?' You carry '+C[practice.route.result.kept].name+' into the next fight.':''):won?'You dealt all 10 damage before the enemy could attack. All 16 troops survived.':
       (fallen?'You lost '+troopCount(fallen)+'. ':'All 16 troops survived. ')+'The enemy has '+practice.enemy.hp+' health left. In a run, you would keep '+C[practice.held].name+' and draw two cards.';
     const back=practiceReturn==='run'?'Return to my company':rec()?.s&&rec().s.phase!=='lost'?'Continue my company':'Start a company';
     return '<section class="ccPracticeEnd"><h1>'+result+'</h1><p>'+message+'</p>'+btn('finishPractice',back,'ccPrimary')+btn('practice','Try another pair')+'</section>';
@@ -5862,7 +6080,7 @@ function mountCompany(){
     }).join(''));
   }
   function deck(){
-    popup('deck','Company deck',staffView()+'<h3>Field cards</h3><p>Draw '+s.draw.length+' · Discard '+s.discard.length+' · Counter power '+s.grit+'/'+R.gritCap+(s.staff?' · Ammo '+s.staff.ammo+'/3':'')+' · Credits '+s.scrip+'</p>'+s.deck.map(k=>'<div class="ccEntry"><b>'+C[k].name+(s.levels[k]>1?' · Level '+s.levels[k]:'')+'</b><small>'+cardRule(k,s.levels[k])+'</small></div>').join('')+'<div class="ccDialogActions">'+btn('copy','Copy Save')+btn('menu','Main menu')+'</div>');
+    popup('deck','Company deck',(s.route?'<p>'+s.route.assault+' breakthroughs · '+s.route.escort+' convoys escorted.<br>Run training: +'+s.route.drill+' strike damage, +'+s.route.screen+' block on defense cards.</p>':'')+staffView()+'<h3>Field cards</h3><p>Draw '+s.draw.length+' · Discard '+s.discard.length+' · Counter power '+s.grit+'/'+R.gritCap+(s.staff?' · Ammo '+s.staff.ammo+'/3':'')+' · Credits '+s.scrip+'</p>'+s.deck.map(k=>'<div class="ccEntry"><b>'+C[k].name+(s.levels[k]>1?' · Level '+s.levels[k]:'')+'</b><small>'+cardRule(k,s.levels[k])+'</small></div>').join('')+'<div class="ccDialogActions">'+btn('copy','Copy Save')+btn('menu','Main menu')+'</div>');
   }
   function copySave(){
     if(!s)return;
@@ -5880,6 +6098,11 @@ function mountCompany(){
       if(practiceReturn==='run')return exitPractice();
       exitPractice();
       return rec()?.s&&rec().s.phase!=='lost'?command('resume'):startChoice();
+    }
+    if(k==='rethink'){
+      if(page==='practice'&&practice.beforeLead){rethinkLead(practice);render();}
+      else if(page==='run'&&s.beforeLead)return advance(rethinkLead);
+      return;
     }
     if(k==='practice')return startPractice();if(k==='exitPractice')return exitPractice();
     if(k==='menu'){close();practice=null;page='title';refreshList();render();return;}
@@ -5900,7 +6123,7 @@ function mountCompany(){
   }
   function clicked(ev){
     const b=ev.target.closest('button');if(!b||busy||b.disabled)return;
-    if(ev.detail>0&&(b.dataset.card||b.dataset.reward)){
+    if(ev.detail>0&&(b.dataset.card||b.dataset.reward||b.dataset.command==='rethink')){
       const now=performance.now(),prior=lastTouch;
       if(prior&&now-prior.at<290&&Math.hypot(ev.clientX-prior.x,ev.clientY-prior.y)<14)return;
       lastTouch={at:now,x:ev.clientX,y:ev.clientY};
