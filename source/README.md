@@ -1,6 +1,14 @@
 # Foothold
 
-## Western Front
+## Western Front dice campaign
+
+Choose one of three troops, three tactics and two weapons to weight a ten-entry roster. Each die samples the roster independently. Four dice roll at the start of the turn. Tap any dice to hold them for the one base reroll, or play the current set immediately. One troop operates one weapon. If there are too many weapons, Set details lets you assign the first operator. Smoke and supply can work without a troop. Active matches and mixed sets score the bonuses shown in the forecast.
+
+Spend supply on recovery, ranks or new faces in the field shop. A run roster can grow to 14 entries. A purchased face can replace a roster entry. At headquarters, merits fund permanent face training, specialist shops, a third roll and a fifth die. The fifth die requires an operation victory. The separate card campaign remains available from the menu. Both modes use the same headquarters, save journal and Notes backup.
+
+Run `node --test tests/*.test.mjs western-front/*.test.mjs` and `node western-front/roll-audit.mjs` for rules and simulated balance checks. To exercise mobile gameplay, build with `python western-front/build.py dist --phone-check` and open `roll-check.html` from a local static server. It uses a separate test save.
+
+## Earlier Western Front card campaign
 
 On a phone, the battlefield spans the screen. The hand fills one row in landscape and two in portrait. Tap a card to queue or undo it, Card info for the full rule, Plan for the forecast and play order, or Briefing for the objective and enemy reply. The field shop shows every offer and its price together. Tap an offer to inspect or buy it. Longer reference sheets have Previous and Next controls.
 

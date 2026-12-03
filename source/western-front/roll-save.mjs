@@ -1,0 +1,40 @@
+import {rollCards,rollKitOK,rollChoices} from './roll-catalog.mjs';
+import {fronts,patterns,missions,regions} from './content.mjs';
+import {rollSpec} from './roll-rules.mjs';
+
+const rollNumberOK=(n,max=1e7)=>Number.isInteger(n)&&n>=0&&n<=max;
+const rollID=id=>typeof id==='string'&&Object.hasOwn(rollCards,id);
+function rollRanksOK(obj,max,ids=Object.keys(rollCards)){
+  return !!obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,n])=>ids.includes(k)&&rollNumberOK(n,max));
+}
+function rollReportOK(p,width){
+  return !p||(Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
+    Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
+    ['endDef','endGround','endTroops','hits','ground','cover','heal','supply','losses','retreat','repair'].every(k=>rollNumberOK(p[k],200))&&
+    typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
+}
+export function rollRunOK(r,allowSnapshot=true){
+  if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
+    !rollKitOK(r.loadout)||!Array.isArray(r.deck)||r.deck.length<10||r.deck.length>14||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
+    ![4,5].includes(r.width)||![2,3].includes(r.rolls)||!rollNumberOK(r.max,60)||!rollNumberOK(r.troops,r.max)||!rollNumberOK(r.supply)||
+    !rollNumberOK(r.turns)||!rollNumberOK(r.seed,0xffffffff)||!rollNumberOK(r.rng,0xffffffff)||!r.rng||!rollNumberOK(r.variant,2)||r.contract!==null)return false;
+  const f=r.field;
+  if(!f||!rollNumberOK(f.level,3)||!rollNumberOK(f.officer,2)||![2,3].includes(f.meet)||!['ahead','captured','escaped'].includes(f.status)||![null,'hospital','depot'].includes(f.route)||(r.step>=5)!==(f.route!==null))return false;
+  if(!Array.isArray(r.unlocks)||!r.unlocks.every(x=>['radio','motor','leader'].includes(x))||!Array.isArray(r.route)||r.route.length!==10||
+    !r.route.every(x=>Object.hasOwn(fronts,x.terrain)&&Object.hasOwn(missions,x.mission)&&rollNumberOK(x.offset,3)&&Array.isArray(x.order)&&x.order.length===4&&x.order.every(k=>Object.hasOwn(patterns,k))))return false;
+  const b=r.b;
+  if(!b||!Array.isArray(b.slots)||b.slots.length!==r.width||!b.slots.every(rollID)||(r.phase==='battle'&&!b.slots.every(id=>r.deck.includes(id)))||
+    !Array.isArray(b.held)||b.held.length!==r.width||!b.held.every(x=>typeof x==='boolean')||!(b.prefer===null||(rollNumberOK(b.prefer,r.width-1)&&rollCards[b.slots[b.prefer]].family==='weapon'))||
+    !rollNumberOK(b.rollsLeft,r.rolls-1)||!rollNumberOK(b.rollNumber,r.rolls)||b.rollNumber+b.rollsLeft!==r.rolls||!rollNumberOK(b.turn,b.limit)||b.turn<1)return false;
+  const s=rollSpec(r);
+  if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;
+  if(r.phase==='battle'&&(!r.troops||!b.def||b.ground>=b.target||r.paid||r.won!==r.step))return false;
+  if(r.phase==='shop'&&(r.won!==r.step+1||!Array.isArray(r.offers)||r.offers.length>12||!r.offers.every(o=>['face','rank','ration','heal'].includes(o.kind)&&rollNumberOK(o.price,20)&&(!['face','rank'].includes(o.kind)||rollID(o.id))&&(o.sold===undefined||o.sold===true))))return false;
+  if(['victory','defeat'].includes(r.phase)&&(!r.paid||!rollNumberOK(r.score,20)))return false;
+  return rollReportOK(r.report,r.width)&&(!r.lastTurn||(allowSnapshot&&r.phase==='defeat'&&r.lastTurn.phase==='battle'&&rollRunOK(r.lastTurn,false)));
+}
+export function rollProfileOK(p){
+  const t=p.diceTraining;
+  return (!t||(typeof t==='object'&&!Array.isArray(t)&&[t.slot,t.reroll].every(v=>v===undefined||rollNumberOK(v,1))&&(!t.faces||rollRanksOK(t.faces,1,Object.values(rollChoices).flat()))))&&
+    (!p.diceKit||rollKitOK(p.diceKit))&&(p.diceRun==null||rollRunOK(p.diceRun));
+}

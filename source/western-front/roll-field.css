@@ -1,0 +1,147 @@
+/* Sprite field sized by the board's available area, including a short landscape viewport. */
+.rollField{
+  position:relative;isolation:isolate;width:100%;height:100%;min-width:0;min-height:0;
+  overflow:hidden;container-type:size;background:#26382e;color:#fbefd2;
+  --rf-caption-height:25px;--rf-advance:0%;
+}
+.rfWorld{
+  position:absolute;inset:0 0 var(--rf-caption-height);overflow:hidden;isolation:isolate;
+  container-type:size;background:#b3afa0;
+  --rf-figure:min(10.3cqw,65cqh,104px);
+}
+.rfHorizon,.rfRoad,.rfAllies,.rfFireLayer{position:absolute;pointer-events:none}
+.rfHorizon{
+  inset:0 -8%;background-image:linear-gradient(180deg,#71878612,#78734418),url("art/ridge.webp");
+  background-position:50% 50%;background-size:cover;
+  transition:transform .65s ease-in-out;
+}
+.rfTerrain-depot .rfHorizon{background-image:url("art/depot.webp")}
+.rfTerrain-crossing .rfHorizon{background-image:url("art/crossing.webp")}
+.rfTerrain-battery .rfHorizon{background-image:url("art/battery.webp")}
+.rfTerrain-pasture .rfHorizon{background-position:46% 55%;filter:sepia(.12) saturate(1.1)}
+.rfRoad{
+  inset:65% -7% -1%;
+  background:
+    repeating-linear-gradient(173deg,transparent 0 22px,#51493230 23px 24px,transparent 25px 56px) 18px 80%/135px 15px repeat-x,
+    linear-gradient(178deg,#74754e 0 7%,#8b8e60 8% 13%,#a29d76 14% 24%,#bead83 27% 46%,#a59b76 49% 57%,#7e8158 72%,#565e46 97%);
+  box-shadow:inset 0 2px #7e805c66;transition:transform .65s ease-in-out;
+}
+.rfWorld .rfLandmark{position:absolute;bottom:34%;left:55%;width:min(12cqw,65cqh,100px);opacity:.82;filter:saturate(.75)}
+.rfTerrain-crossing .rfLandmark,.rfTerrain-ridge .rfLandmark{width:min(10cqw,57cqh,80px)}
+.rfFlag,.rfColors{
+  position:absolute;left:85%;bottom:34%;height:clamp(13px,40cqh,80px);width:3px;
+  background:#545140;box-shadow:1px 0 #e9e0b7;
+}
+.rfFlag i,.rfColors i{
+  display:block;width:min(4cqw,25px);height:min(8cqh,15px);background:#a9583c;
+  clip-path:polygon(0 0,100% 15%,78% 53%,100% 89%,0 100%);box-shadow:inset 0 2px #ffe3a45c;
+}
+.rfAllies{inset:0;transform:translateX(var(--rf-advance));transition:transform .38s ease-out}
+.rfActor{
+  position:absolute;z-index:3;left:var(--rf-x);bottom:var(--rf-depth);width:var(--rf-figure);aspect-ratio:1;
+  transform:translateX(-50%);pointer-events:none;
+}
+.rfActor.rfBack{z-index:1;width:calc(var(--rf-figure)*.90)}
+.rfActor.rfFoe{width:calc(var(--rf-figure)*.97)}
+.rfActor.rfFoe.rfBack{width:calc(var(--rf-figure)*.82)}
+.rfActor.weapon,.rfActor.tactic{width:calc(var(--rf-figure)*.78)}
+.rfActor .rfFigure{position:absolute;inset:0;transform-origin:50% 85%}
+.rfActor .rfArt{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 1px #392e1c7a)}
+.rfActor .rfAccessory{position:absolute;left:2%;bottom:0;width:41%;height:41%;filter:drop-shadow(0 1px 1px #32271799)}
+.rfFoe .rfArt{transform:scaleX(-1)}
+.rfKitBadge{
+  position:absolute;right:-5%;bottom:0;width:37%;height:37%;border-radius:15%;
+  background:#f0e5c2ed;outline:1px solid #645e46;box-shadow:0 1px 2px #30291d8a;
+}
+.rfKitBadge .rfRack,.rfKitBadge .rfVehicle{inset:3%}
+.rfKitBadge .rfWheel{border-width:1px}.rfKitBadge .rfTracks{border-width:1px}
+.rfUnstaffed .rfFigure,.rfActor[data-effect~="idle"] .rfFigure{filter:grayscale(.92);opacity:.63}
+.rfShadow{position:absolute;bottom:1%;left:8%;width:85%;height:11%;border-radius:100%;background:#3e392b70;filter:blur(1px)}
+.rfHeldMark{
+  display:none;position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);
+  width:clamp(8px,1.55cqw,18px);height:3px;border-radius:2px;background:#ffde8b;
+  box-shadow:0 1px 1px #423a28,0 -1px #66563a;
+}
+.rfHeld .rfHeldMark{display:block}
+.rfWorld .rfRepairKit{position:absolute;left:80%;bottom:18%;width:calc(var(--rf-figure)*.42)}
+.rfRack{position:absolute;inset:0;filter:drop-shadow(0 2px 1px #4033228a)}
+.rfGunCrate{position:absolute;width:58%;height:58%;left:8%;bottom:0}
+.rfGun{
+  position:absolute;left:0;bottom:25%;width:100%;height:28%;transform:rotate(-16deg);
+  background:linear-gradient(#494d48 0 33%,#302c25 34% 45%,#765737 46% 76%,#433727 77%);
+  clip-path:polygon(0 60%,19% 40%,28% 42%,34% 28%,48% 22%,50% 12%,52% 12%,52% 22%,87% 14%,88% 0,91% 0,91% 14%,100% 12%,100% 28%,62% 39%,57% 55%,45% 59%,41% 83%,34% 85%,32% 63%,19% 74%,3% 100%);
+}
+.rfGun.carbine{width:86%;left:6%;transform:rotate(-24deg);background:linear-gradient(#484d48 0 38%,#896641 40% 80%,#554636 81%)}
+.rfVehicle{position:absolute;inset:0 -4%;filter:drop-shadow(0 2px 1px #352e23aa)}
+.rfTracks{position:absolute;left:2%;bottom:8%;width:65%;height:26%;border:3px solid #3f4339;border-radius:40%;background:repeating-linear-gradient(90deg,#42453b 0 10%,#8c8764 11% 18%,#5e624d 19% 30%)}
+.rfCab{position:absolute;left:31%;bottom:33%;width:39%;height:36%;background:#797c59;border:2px solid #515741;clip-path:polygon(0 3%,68% 3%,100% 70%,100% 100%,0 100%)}
+.rfHood{position:absolute;left:0;bottom:27%;width:98%;height:28%;background:linear-gradient(#898967,#6c7354 45%,#525943 47%);clip-path:polygon(0 0,61% 10%,65% 40%,93% 47%,100% 85%,97% 100%,4% 100%)}
+.rfWheel{position:absolute;right:6%;bottom:6%;width:23%;aspect-ratio:1;border-radius:100%;background:#72765a;border:4px solid #41463d}
+.rfBridge{position:absolute;inset:25% 0 9%;transform:skew(-12deg);background:repeating-linear-gradient(90deg,#6f553d 0 9%,#a28762 10% 18%,transparent 19% 22%);border:2px solid #68573f;box-shadow:0 2px 2px #493c2d}
+.rfBridge i{position:absolute;left:0;right:0;top:20%;height:7%;background:#b29a75}.rfBridge i:nth-child(2){top:62%}.rfBridge i:nth-child(3){top:84%}
+.rfColors{left:42%;bottom:5%;height:85%;width:3px}.rfColors i{width:calc(var(--rf-figure)*.45);height:30%;background:#567f83}
+.rfCaption{
+  position:absolute;inset:auto 0 0;height:var(--rf-caption-height);display:flex;align-items:center;gap:9px;
+  padding:1px max(9px,env(safe-area-inset-right)) 1px max(9px,env(safe-area-inset-left));
+  font:600 .8rem/1.12 var(--body,system-ui,sans-serif);background:linear-gradient(95deg,#223629,#293e30);border-top:1px solid #806f51;
+}
+.rfCaption strong{flex:0 1 auto;color:#ffe2a1;white-space:nowrap}
+.rfCaption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rfSkip{
+  position:absolute;z-index:7;bottom:var(--rf-caption-height);right:max(5px,env(safe-area-inset-right));
+  min-width:46px;min-height:44px;padding:2px 8px;background:#22362ef2;color:#fff1cb;font:700 .82rem var(--body,system-ui,sans-serif);
+}
+.rfSkip[hidden]{display:none}
+.rfFireLayer{inset:0;z-index:6}
+.rfRearLine{position:absolute;left:-2%;bottom:20%;height:var(--rf-figure);width:1px}
+.rfRay{--rf-ray:#fff0b2;position:absolute;height:1px;transform-origin:0 50%}
+.rfRay.rfIncoming{--rf-ray:#ffb19a}
+.rfBolt{
+  position:absolute;left:0;top:-1px;height:3px;width:clamp(7px,1.9cqw,20px);border-radius:50%;
+  color:var(--rf-ray);background:linear-gradient(90deg,transparent,currentColor 75%);box-shadow:0 0 2px currentColor;
+  animation:rfFireAcross .185s linear both;
+}
+.rfMuzzle,.rfImpact{position:absolute;top:50%;aspect-ratio:1;background:var(--rf-ray);clip-path:polygon(50% 0,63% 32%,98% 22%,74% 53%,100% 81%,62% 72%,51% 100%,41% 72%,3% 81%,29% 52%,2% 22%,39% 33%)}
+.rfMuzzle{left:0;width:clamp(7px,1.9cqw,18px);animation:rfFlash .13s both}
+.rfImpact{left:100%;width:clamp(8px,2.2cqw,21px);animation:rfFlash .23s .16s both}
+.rfActor[data-effect~="active"] .rfShadow,.rfCombo .rfFriend .rfShadow{background:#ffe09e;box-shadow:0 0 5px #523b1d}
+.rfActor[data-effect~="hit"] .rfFigure{animation:rfEnemyRecoil .28s .14s both}
+.rfActor[data-effect~="loss"] .rfFigure{animation:rfRecoil .34s .15s both}
+.rfActor[data-effect~="advance"] .rfFigure,.rfActor[data-effect~="counter"] .rfFigure{animation:rfStride .17s 2 alternate}
+.rfEffect{position:absolute;inset:0;pointer-events:none}
+.rfActor[data-effect~="cover"] .rfEffect{border:2px solid #c6ebe3;border-bottom:0;border-radius:65% 55% 12% 12%;background:linear-gradient(transparent,#bee6ed28)}
+.rfActor[data-effect~="smoke"] .rfEffect{
+  inset:-45% -48% -2%;background:radial-gradient(ellipse at 63% 55%,#e5e6d9 6%,#c8cdc1a6 29%,transparent 52%),radial-gradient(ellipse at 29% 70%,#d1d5ca 6%,#c9cdbf99 27%,transparent 52%);
+  animation:rfSmoke .43s both;
+}
+.rfActor[data-effect~="heal"] .rfEffect:before,.rfActor[data-effect~="supply"] .rfEffect:before{
+  content:"+";position:absolute;left:70%;top:-9%;color:#e7f3c2;font:bold clamp(15px,4cqw,30px)/1 system-ui;text-shadow:1px 1px #344b37;
+  animation:rfLift .39s both;
+}
+.rfActor[data-effect~="supply"] .rfEffect:before{color:#ffe193}
+.rfFoe[data-effect~="spotted"] .rfFigure:after{content:"";position:absolute;inset:19% 16% 15%;border:2px dashed #ffdd81;border-radius:50%}
+.rfCaptured .rfFlag i{background:#498977}.rfCaptured .rfFoe{opacity:0;transition:opacity .35s}
+.rfCaptured .rfHorizon{transform:translateX(-5%)}.rfCaptured .rfRoad{transform:translateX(-7%)}
+.rfCaptured .rfAllies{transform:translateX(calc(var(--rf-advance) + 12%));transition:transform .55s ease}
+@keyframes rfFireAcross{0%{opacity:0;transform:translateX(0)}8%{opacity:1}91%{opacity:1}100%{opacity:0;transform:translateX(calc(var(--rf-travel) - 100%))}}
+@keyframes rfFlash{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.42)}38%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
+@keyframes rfEnemyRecoil{50%{transform:translateX(5%);filter:brightness(1.18)}}
+@keyframes rfRecoil{50%{transform:translateX(-7%);filter:sepia(.4)}}
+@keyframes rfStride{to{transform:translateY(-3%) rotate(1deg)}}
+@keyframes rfSmoke{from{opacity:.3;transform:scale(.35)}to{opacity:.91;transform:scale(1)}}
+@keyframes rfLift{from{opacity:.8;transform:translateY(25%)}to{opacity:1;transform:translateY(-10%)}}
+@container(max-height:110px){
+  .rfWorld{--rf-figure:min(9.5cqw,83cqh,70px)}
+  .rfCaption{font-size:.74rem}
+}
+@media(max-height:350px) and (orientation:landscape){
+  .rollField{--rf-caption-height:19px}.rfCaption{font-size:.71rem}.rfSkip{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rollField *,.rollField *:before,.rollField *:after{animation:none!important;transition:none!important}
+}
+.rfFoe .opponentRear{clip-path:inset(0 13% 0 0)}
+@media(orientation:portrait){
+  .rfWorld{--rf-figure:min(15.4cqw,51cqh,100px)}
+  .rfHorizon{background-position:50% 73%}
+}

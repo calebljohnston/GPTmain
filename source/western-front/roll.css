@@ -1,0 +1,139 @@
+/* The command table occupies the visible viewport on iPhone, including its browser chrome. */
+.diceGame{
+  --edge-l:max(clamp(9px,2.5vw,32px),env(safe-area-inset-left));
+  --edge-r:max(clamp(9px,2.5vw,32px),env(safe-area-inset-right));
+  --rd-line:#56705f;--rd-paper:#f2e8c9;--rd-green:#273d31;
+  height:100vh;height:100dvh;min-height:0;margin:auto;max-width:1580px;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  color:#f4eedb;background:#172b25;display:grid;position:relative;
+}
+.diceGame h1,.diceGame h2,.rdSheetHead h2{text-transform:uppercase;letter-spacing:.025em}
+.diceGame button{min-height:44px}.rdKicker{text-transform:uppercase;font:750 clamp(10px,1.25vw,13px)/1.2 var(--body);color:#e4c98f;letter-spacing:.12em}
+.diceGame .primary{background:#f4c66f;border-color:#f9d48d;border-bottom-color:#b58a44;color:#302a1a}
+.diceGame .quiet{background:#203b31;border-color:#789483;color:#f7f0dc}
+.diceGame .quiet:hover{background:#2e4c3d}
+.rd-home{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);max-width:none}
+.rdHome{height:100%;position:relative;isolation:isolate;display:grid;grid-template-rows:48px minmax(0,1fr);padding:0 var(--edge-r) 0 var(--edge-l);
+  background:linear-gradient(90deg,#13271ff2 0%,#142b22b3 40%,#17302345 73%),linear-gradient(0deg,#16271ef0,transparent 52%),url("art/dawn.webp") 62% 47%/cover}
+.rdHome header,.rdRoomHead,.rdBattleHead,.rdRoomFoot,.rdBattleFoot,.rdTrayHead,.rdDieTop,.rdDieBottom,.rdSheetHead,.rdInline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rdHome header>b{font:26px var(--display);letter-spacing:.12em}
+.rdHomeMain{width:min(1010px,100%);margin:auto;display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(18px,6vw,78px);align-items:center}
+.rdHome h1{font:clamp(48px,10vw,112px)/.82 var(--display);margin:8px 0 12px;color:#fff2cb}
+.rdHome p{max-width:34ch;font-size:clamp(14px,2vw,20px);color:#eee9d7}
+.rdHomeActions{display:grid;gap:6px}.rdHomeActions small{color:#e4e5cd}
+.rdHomeActions .primary{font-size:18px}
+.rd-kit,.rd-shop,.rd-hq,.rd-defeat,.rd-victory,.rd-end{grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding-left:var(--edge-l);padding-right:var(--edge-r);padding-bottom:max(5px,env(safe-area-inset-bottom));background:linear-gradient(110deg,#192e27f7,#203a30f3),url("art/camp.webp") center/cover}
+.rdRoomHead,.rdBattleHead{min-height:48px}
+.rdRoomHead h1,.rdBattleHead h1{font-size:clamp(24px,4.3vmin,49px);line-height:.96}
+.rdRoomHead .rdKicker,.rdBattleHead .rdKicker{display:block}
+.rdRoomFoot{min-height:44px;justify-content:flex-end}.rdRoomFoot>:first-child{margin-right:auto}
+.rdRoomFoot b{color:#f5d48e}.rdRoomFoot small{color:#bfcdbb;font-size:13px}
+.rdKitChoices{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));min-height:0;padding-block:2px}
+.rdChoiceGroup{min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px}
+.rdChoiceGroup h2{display:flex;gap:5px;align-items:center;color:#e8dcb7;font-size:clamp(17px,2.5vw,26px)}
+.rdChoices{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:5px}
+.rdPick{display:flex;position:relative;min-width:0;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:3px;padding:6px 10px;border-radius:6px;border-color:#5f7968;border-left-width:4px;background:#2a4437}
+.rdPick strong{font:clamp(17px,2.6vw,28px)/1.02 var(--display);color:#faf2d7}
+.rdPick span{font:600 clamp(12px,1.6vw,16px)/1.13 var(--body);color:#dbe5d2}
+.rdPick small{font-size:12px;color:#e7cb8e}.rdPick.sold{border-style:dashed;background:#243a30}
+.rdPick.troop{border-left-color:#95be88}.rdPick.weapon{border-left-color:#8ab6cc}.rdPick.tactic{border-left-color:#d4b475}
+.rdPick.selected{background:#e8dfbb;border-color:#efc66e;box-shadow:inset 0 0 0 1px #c69e4c}
+.rdPick.selected strong,.rdPick.selected span,.rdPick.selected small{color:#273827}
+.rdStock,.rdHQGrid{display:grid;min-height:0;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr)}
+.rdHQGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rd-battle{grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:0;max-width:none}
+.rdBattleHead{padding:0 var(--edge-r) 0 var(--edge-l);gap:clamp(5px,1.3vw,18px);background:#1a3229}
+.rdBattleHead>div:first-child{margin-right:auto;min-width:0}
+.rdBattleHead h1{font-size:clamp(20px,3.4vw,38px);line-height:1}
+.rdHeaderStat{font-size:clamp(13px,1.65vw,18px);white-space:nowrap;color:#c7d6c8}
+.rdHeaderStat b{color:#ffe6a9}
+.rdBoard{display:grid;grid-template-columns:1fr 1fr 1.4fr;align-items:center;gap:clamp(10px,2vw,25px);padding:5px var(--edge-r) 5px var(--edge-l);background:#233c30;border-block:1px solid var(--rd-line)}
+.rdMeter div{display:flex;gap:4px;align-items:center;justify-content:space-between;font:650 clamp(12px,1.65vw,16px)/1.18 var(--body)}
+.rdMeter span .symbol{height:13px;width:13px;vertical-align:middle}.rdMeter b{white-space:nowrap}
+.rdMeter i{font-style:normal;color:#f2c769}.rdTrack{display:block;height:4px;background:#142820;margin-top:3px}
+.rdTrack i{display:block;height:100%;background:#df9b79}.rdMeter:nth-child(2) .rdTrack i{background:#a8ca91}
+.rdThreat{border-left:2px solid #dc9474;padding-left:9px;line-height:1.15}.rdThreat b,.rdThreat span{display:block}.rdThreat b{font-size:clamp(12px,1.5vw,16px);color:#f6c2aa}.rdThreat span{font-size:clamp(11px,1.35vw,14px);color:#d4dbcd}
+.rdTray{padding:3px var(--edge-r) 6px var(--edge-l);background:linear-gradient(120deg,#1e372e,#243f34);min-width:0}
+.rdTrayHead{min-height:23px;font:650 clamp(12px,1.5vw,16px)/1.1 var(--body);justify-content:flex-start;color:#d2ddcb}
+.rdTrayHead strong{color:#ffe1a4}.rdTrayHead b{margin-left:auto;color:#d6e8ce}
+.rdDiceGrid{display:grid;grid-template-columns:repeat(var(--dice),minmax(0,1fr));gap:clamp(5px,.85vw,13px)}
+.rdDie{min-width:0;height:clamp(88px,20dvh,162px);position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;align-items:start;text-align:left;padding:6px 9px;border:1px solid #dfd1a3;border-left:5px solid var(--die-color);border-bottom:4px solid #998c6b;border-radius:8px;color:#192c26;background:linear-gradient(140deg,#fff6db,#e2d6b0);box-shadow:0 3px 4px #07130c70}
+.rdDie.troop{--die-color:#699864}.rdDie.weapon{--die-color:#588aa1}.rdDie.tactic{--die-color:#b58b4d}
+.rdDie:hover{background:#fff0c9}.rdDie.held{background:#f5e4ad;outline:2px solid #f4c76a;outline-offset:-2px;border-bottom-color:#b38d42}
+.rdDie.held .rdDieBottom>span{color:#214734;background:#ced9ab}.rdDie.idle .rdDieEffect{color:#764b3c}
+.rdDie.acting,.rdDie.acting:disabled{opacity:1;box-shadow:0 0 0 3px #ffd573;outline:0}
+.rdDieName{font:clamp(19px,3vw,35px)/1 var(--display);margin:3px 0;color:#263227;overflow-wrap:anywhere}
+.rdDieEffect{font:700 clamp(12px,1.55vw,17px)/1.1 var(--body);color:#384e39}
+.rdDieBottom{align-self:end;padding-top:3px;margin-top:2px;border-top:1px solid #a59973;font:750 clamp(11px,1.4vw,14px)/1.06 var(--body)}
+.rdDieBottom small{color:#4b5645}.rdDiePips{color:#9d997b;letter-spacing:1px;line-height:1}
+.rdBadge{display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border-radius:3px;color:#1b482b;background:#cbdfbd;font:750 clamp(11px,1.4vw,14px)/1 var(--body)}
+.rdBadge.weapon{background:#c6deea;color:#23475e}.rdBadge.tactic{background:#f2d69d;color:#664b24}.rdBadge .symbol{width:1em;height:1em}
+.rdBattleFoot{padding:4px var(--edge-r) 4px var(--edge-l);background:#182f26;border-top:1px solid var(--rd-line)}
+.rdForecast{min-width:0}.rdForecast b,.rdForecast span{display:block;line-height:1.12}.rdForecast b{font-size:clamp(14px,2vw,21px);color:#f7d18c}.rdForecast span{color:#dce8d7;font-size:clamp(11px,1.45vw,15px)}
+.rdBattleButtons{display:flex;gap:6px;align-items:center}.rdReroll{background:#3a5545;border-color:#abbca3}
+.rdBattleButtons>.primary{min-width:100px}
+.rdEndBody{min-height:0;align-self:center;display:grid;gap:5px}.rdEndBody h2{font-size:clamp(26px,6vw,68px)}.rdEndBody p{font-size:clamp(14px,2.2vw,22px)}
+#dialog.rdModal{max-width:min(650px,96vw);width:96vw;max-height:calc(100dvh - 8px)}
+.rdModal #dialogBody{padding:8px 12px}.rdSheetHead{min-height:44px;margin-bottom:5px}.rdSheetHead h2{font-size:clamp(22px,4vw,35px);margin:0!important}
+.rdSheetBody,.rdSheetBody .readingPage{display:grid;gap:7px}.rdSheetBody p,.rdSheetBody .rdRule{font-size:.95rem;line-height:1.3}
+.rdSheetBody .rdRule{border-top:1px solid #4b6352;padding:4px 0}.rdRule p{margin-top:3px}
+.rdInline{flex-wrap:wrap;justify-content:start}.rdSwap{display:block}.rdSheetBody button{min-height:44px}
+.rdModal textarea{height:clamp(44px,20dvh,130px)!important}
+.diceGame~#notice{pointer-events:none;top:max(53px,env(safe-area-inset-top));bottom:auto;max-width:80vw;font-size:13px}
+.rdDie.rolling{animation:rdTumble .33s ease-out}@keyframes rdTumble{0%{transform:translateY(-5px) rotateX(52deg);filter:brightness(1.24)}65%{transform:translateY(1px) rotateX(-12deg)}100%{transform:none}}
+@media(orientation:portrait){
+  .rdHomeMain{display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,4dvh,34px);width:min(460px,100%)}.rdHome h1{font-size:clamp(44px,12dvh,100px)}
+  .rdKitChoices{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+  .rdChoices{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.rdKitCount{font-size:12px;max-width:13ch}
+  .rdStock{grid-template-columns:repeat(3,minmax(0,1fr))}.rdHQGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rdBattleHead{gap:5px}.rdBattleHead .rdKicker{font-size:9px}.rdBattleHead .small{padding:4px 6px;font-size:12px}
+  .rdHeaderStat{font-size:12px}.rdBoard{grid-template-columns:1fr 1fr;gap:3px 12px}
+  .rdThreat{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;padding-left:5px}
+  .rdDiceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rdDiceGrid.count5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rdDie{height:clamp(78px,11.5dvh,118px);padding:4px 6px}.rdDieName{font-size:clamp(18px,4.8vw,26px)}
+  .count5 .rdDieName{font-size:clamp(16px,4.3vw,23px)}.rdDieEffect{font-size:12px}.rdDiePips{font-size:10px}
+  .rdBattleFoot{flex-wrap:wrap;gap:4px}.rdForecast{width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px}
+  .rdBattleButtons{width:100%}.rdBattleButtons button{flex:1;padding:4px 7px}.rdBattleButtons>.primary{min-width:0}
+}
+@media(orientation:landscape) and (max-height:350px){
+  .rdRoomHead,.rdBattleHead{min-height:44px}.rdBattleHead h1,.rdRoomHead h1{font-size:20px}.rdKicker{font-size:9px}
+  .rdBattleButtons button,.rdRoomFoot button,.rdBattleHead button{padding:3px 7px;font-size:13px}
+  .rdBattleButtons>.primary{min-width:77px}.rdBoard{padding-block:2px}.rdThreat span{display:none}
+  .rdTrayHead{min-height:17px;font-size:11px}.rdDie{height:67px;padding:2px 4px;border-bottom-width:2px}.rdDieName{font-size:17px;margin:1px 0}
+  .rdDieEffect{font-size:11px}.rdDieBottom{padding-top:1px;margin-top:0;font-size:10px}.rdBadge{font-size:10px}
+  .rdTray,.rdBattleFoot{padding-block:2px}.rdPick{padding:2px 5px;gap:0}.rdPick small,.rdPick span{font-size:11px}
+  .rdKitChoices,.rdChoiceGroup,.rdChoices{gap:2px}.rdPick strong{font-size:16px}.rdChoiceGroup h2{font-size:15px}
+  .rdPick.selected small,.rdPick:not(.selected) small{line-height:1}
+  .rd-kit,.rd-shop,.rd-hq,.rd-end,.rd-victory,.rd-defeat{gap:2px}
+  .rdKitCount,.rdHome p{font-size:12px}.rdHome h1{font-size:43px}.rdHomeMain{gap:12px}.rdHomeActions{grid-template-columns:1fr 1fr;gap:3px}.rdHomeActions .primary,.rdHomeActions small{grid-column:1/-1}.rdHomeActions button,.rdHomeActions a{padding:2px 4px;font-size:13px}
+}
+@media(orientation:portrait) and (max-height:620px){
+  .rdDie{height:77px}.count5 .rdDie{height:84px}.rdHomeMain{gap:8px}.rdHome p{font-size:13px}
+  .rdHomeActions{gap:3px}.rdHome h1{font-size:46px}.rdPick{padding:3px 5px}
+}
+@media(prefers-reduced-motion:reduce){.rdDie.rolling{animation:none}}
+/* Each touch tile carries its own ivory die, with the pictured face keyed to the roll. */
+.rdDie{grid-template-columns:clamp(33px,4.5vw,58px) minmax(0,1fr);grid-template-rows:auto minmax(0,auto) 1fr auto;column-gap:7px;height:clamp(108px,22dvh,160px);padding:5px 7px}
+.rdDieTop{grid-area:1/1/2/3}.rdDieName{grid-area:2/2;margin:3px 0 2px;font-size:clamp(17px,2.35vw,28px)}.rdDieEffect{grid-area:3/2;font-size:clamp(12px,1.5vw,16px)}.rdDieBottom{grid-area:4/1/5/3;margin:0;padding:2px 0 0}
+.rdCube{grid-area:2/1/4/2;width:100%;aspect-ratio:1;max-height:100%;align-self:center;position:relative;display:block;border:1px solid #938967;border-radius:18%;background:radial-gradient(circle at 15% 16%,#797458 0 3%,transparent 4%),radial-gradient(circle at 85% 84%,#797458 0 3%,transparent 4%),linear-gradient(145deg,#fffcef,#f7efd6 68%,#cabf9c)}
+.rdCube{box-shadow:1px 3px 0 #a69a77,1px 4px 4px #55503945}
+.rdCubeArt{display:block;position:absolute;inset:9%;width:82%;height:82%}
+.rdCube .rfGun{left:9%;bottom:34%;width:82%;height:27%}
+.rdDie.held .rdDieBottom>span{border-radius:2px;padding:1px 4px}
+@media(orientation:portrait){
+ .rdDie{height:clamp(90px,12.4dvh,133px);column-gap:5px;grid-template-columns:clamp(28px,8vw,42px) minmax(0,1fr);padding:3px 5px}
+ .rdDieName{font-size:clamp(17px,4.5vw,24px)}.rdDieEffect{font-size:12px}
+ .count5 .rdDie{grid-template-columns:minmax(0,1fr);height:clamp(90px,13dvh,130px)}
+ .count5 .rdCube{display:none}.count5 .rdDieTop,.count5 .rdDieName,.count5 .rdDieEffect,.count5 .rdDieBottom{grid-column:1}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .rd-battle{grid-template-rows:minmax(0,1fr) auto auto auto}
+ .rdBattleHead{position:absolute;inset:env(safe-area-inset-top) 0 auto;z-index:5;background:linear-gradient(#152a22f7,#172c23c2 78%,transparent);pointer-events:none}
+ .rdBattleHead button{pointer-events:auto}
+ .rdDie{height:73px;grid-template-columns:minmax(0,1fr);padding:2px 5px}
+ .rdDieTop,.rdDieName,.rdDieEffect,.rdDieBottom{grid-column:1}.rdDieName{font-size:16px;margin:0}.rdDieEffect{font-size:11px}.rdDieBottom{padding:0}
+ .rdCube{display:none}.rdDiePips{font-size:9px}.rdBadge{padding:1px 4px}
+ .rd-battle .rfSkip{z-index:8;bottom:var(--rf-caption-height);right:var(--edge-r)}
+}
+@media(orientation:portrait) and (max-width:350px){.rdDieName{font-size:16px}.rdDie{grid-template-columns:24px minmax(0,1fr);column-gap:4px}.rdDieEffect{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){.rdDie.rolling .rdCube{animation:rdSpin .34s ease-out}@keyframes rdSpin{from{transform:rotate(-100deg) scale(.8)}to{transform:rotate(0) scale(1)}}}

@@ -55,7 +55,7 @@ function home(){
   const r=data.r,active=r&&['shop','battle'].includes(r.phase),s=regions[data.sector];
   return '<section class="hero"><div class="heroInner"><div class="over">Normandy to the Bavarian Alps</div><h1>Western<br>Front</h1><p>Land in Normandy. Lead your company through France and into the Bavarian Alps.</p><div class="actions">'+
    (active?btn('resume','Resume '+esc(regions[r.sector].name),'primary')+'<span class="hint">Position '+(r.step+1)+' of 10 · '+r.troops+' troops · autosaved</span>':btn('start','Deploy to '+s.name,'primary'))+
-   (r?.phase==='defeat'&&r.lastTurn?btn('review','Replay last defeat','quiet'):'')+btn('hq','Headquarters · '+data.hq.marks+' merits','quiet')+btn('practice','Practice battle','quiet')+btn('help','How to play','quiet')+'</div></div></section><div class="homeFoot"><span class="hint">5 operations · 50 positions · turn-based</span><a class="btn quiet small" href="raven-ridge.html">Earlier campaigns</a></div>';
+   (r?.phase==='defeat'&&r.lastTurn?btn('review','Replay last defeat','quiet'):'')+btn('hq','Headquarters · '+data.hq.marks+' merits','quiet')+btn('practice','Practice battle','quiet')+btn('help','How to play','quiet')+'</div></div></section><div class="homeFoot"><span class="hint">5 operations · 50 positions · turn-based</span><a class="btn quiet small" href="game.html">Dice campaign</a></div>';
 }
 function formations(){const h=data.hq;return ['rifle','scout',...(h.ranks.radio?['radio']:[]),...(h.ranks.motor?['driver']:[]),...(h.ranks.leader?['leader']:[])];}
 function regionalTraining(h,sector){
@@ -427,7 +427,7 @@ async function command(){
 }
 function menu(){
   const r=data.r,active=r&&['battle','shop'].includes(r.phase);
-  showDialog('Command menu','<div class="actions">'+(active?btn('resume','Resume operation','primary'):'')+btn('home','Title screen','quiet')+btn('hq','Headquarters','quiet')+btn('backup','Save backup','quiet')+(active?btn('retire','End this operation','danger'):'')+'<a class="btn quiet" href="raven-ridge.html">Earlier campaigns</a></div>');
+  showDialog('Command menu','<div class="actions">'+(active?btn('resume','Resume operation','primary'):'')+btn('home','Title screen','quiet')+btn('hq','Headquarters','quiet')+btn('backup','Save backup','quiet')+(active?btn('retire','End this operation','danger'):'')+'<a class="btn quiet" href="game.html">Dice campaign</a><a class="btn quiet" href="raven-ridge.html">Earlier campaigns</a></div>');
 }
 function backup(){
   showDialog('Save backup','<p class="hint">Copy this text to keep your headquarters and current operation. To restore a saved game, paste its backup below.</p><textarea aria-label="Campaign backup" id="backupText" autocapitalize="off" spellcheck="false"></textarea><div class="buttons2">'+btn('copy','Copy backup','primary')+btn('restore','Restore backup','quiet')+'</div>');document.querySelector('#backupText').value=JSON.stringify(data);

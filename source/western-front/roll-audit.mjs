@@ -1,0 +1,164 @@
+// Usage: node roll-audit.mjs [runs] [stand,learn,study] [fresh,reroll,slot,trained] [sector] [seed offset] [balanced,specialize,recruit]
+// Matched campaign samples. The policy knows the roster and forecast but never the game's RNG.
+import {pathToFileURL} from 'node:url';
+import {freshHQ} from './rules.mjs';
+import {rollCards} from './roll-catalog.mjs';
+import {rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
+
+const starts=[];
+for(const troop of ['rifle','scout','sapper']){
+  for(const tactic of ['mark','smoke','cache']){
+    for(const weapon of ['m1','carbine'])starts.push({troop,tactic,weapon});
+  }
+}
+function policyRandom(seed){
+  let x=(seed>>>0)||1;
+  return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};
+}
+function term(r,p){
+  if(p.win)return 90+p.endTroops*.22+p.supply*.35;
+  const b=r.b,def=(b.defense-p.endDef)/b.defense,ground=p.endGround/b.target;
+  return Math.max(def,ground)*25+Math.min(def,ground)*3-1.4*p.losses+
+    (p.endTroops-r.troops)*.7+Math.min(2,p.supply)*.8-(p.defeat?65:0);
+}
+const hasTroop=ids=>ids.some(id=>rollCards[id].family==='troop');
+function chooseRoll(r,style,rand){
+  const ids=r.b.slots,p=rollPreview(r);
+  if(style==='stand'||p.win)return null;
+  if(style==='learn'){
+    // An ordinary new player tries to find the missing family, then builds on that hand.
+    const families=ids.map(id=>rollCards[id].family);
+    const kept=new Set();
+    const mask=families.map((family,i)=>{
+      if(!kept.has(family)){kept.add(family);return true;}
+      return ids[i]===ids[0]&&family==='troop'&&rand()<.35;
+    });
+    if(kept.size===3||mask.every(Boolean))return null;
+    // With only weapons or tactics, give up all but one die of each family.
+    return mask;
+  }
+  const candidates=[Array(ids.length).fill(false)];
+  const baseline=term(r,p),copies=[...new Set(r.deck)];
+  const frequency=new Map(copies.map(id=>[id,r.deck.filter(x=>x===id).length]));
+  // Estimate the value of replacing each current face, with the other dice fixed.
+  const benefits=ids.map((old,i)=>{
+    const sample=[...ids];let total=0;
+    for(const id of copies){
+      sample[i]=id;total+=(id===old?baseline:term(r,rollPreview(r,sample)))*frequency.get(id);
+    }
+    return total/r.deck.length-baseline;
+  });
+  const order=benefits.map((n,i)=>i).sort((i,j)=>benefits[j]-benefits[i]);
+  const mask=Array(ids.length).fill(true);
+  for(const i of order.slice(0,-1)){mask[i]=false;candidates.push([...mask]);}
+  // Reuse independent fictional rolls across masks, never the campaign's actual next faces.
+  const trials=Array.from({length:10},()=>ids.map(()=>r.deck[Math.floor(rand()*r.deck.length)]));
+  let best=baseline,winner=null;
+  for(const keep of candidates){
+    const mean=trials.reduce((sum,draw)=>sum+term(r,rollPreview(r,ids.map((id,i)=>keep[i]?id:draw[i]))),0)/trials.length;
+    if(mean>best+.14){best=mean;winner=keep;}
+  }
+  return winner;
+}
+function chooseCrew(r){
+  const weapons=r.b.slots.map((id,i)=>rollCards[id].family==='weapon'?i:-1).filter(i=>i>=0);
+  if(weapons.length<2)return;
+  let best=term(r,rollPreview(r)),selected=null;
+  for(const i of weapons){
+    const score=term(r,rollPreview(r,r.b.slots,i));
+    if(score>best){best=score;selected=i;}
+  }
+  if(selected!==null)rollSetCrew(r,selected);
+}
+function shop(r,rand,style){
+  const purchases=[],focus=Object.values(r.loadout);
+  for(let j=0;j<8;j++){
+    const candidates=r.offers.map((o,index)=>{
+      let replace;
+      // A recruiter replaces a duplicated basic at capacity, preserving the chosen specialist.
+      if(o.kind==='face'&&r.deck.length>=14&&style==='recruit'){
+        replace=r.deck.findIndex(id=>id!==o.id&&!focus.includes(id)&&r.deck.filter(x=>x===id).length>1);
+        if(replace<0)replace=r.deck.findIndex(id=>id!==o.id&&r.deck.filter(x=>x===id).length>1);
+      }
+      if(rollBuyReason(r,index,replace))return null;
+      const copies=r.deck.filter(id=>id===o.id).length;
+      let score=0;
+      if(o.kind==='heal'||o.kind==='ration'){
+        const critical=r.troops<r.max*.4,needed=r.troops<r.max*.7;
+        score=(critical?18:needed?12:2)-(o.kind==='ration'?.7:0);
+      }else if(o.kind==='rank'){
+        score=3+copies*1.3+(style==='specialize'&&focus.includes(o.id)?5:0);
+      }else if(o.kind==='face'){
+        const rare=rollCards[o.id].rarity!=='Basic';
+        score=(rare?6:3)+(style==='recruit'&&rare&&!copies?7:0);
+      }
+      return {index,replace,score:score+rand()*.3};
+    }).filter(x=>x&&x.score>.5).sort((a,b)=>b.score-a.score);
+    if(!candidates.length)break;
+    const {index,replace}=candidates[0];
+    if(!rollBuy(r,index,replace))break;
+    purchases.push(r.offers[index].kind+'-'+(r.offers[index].id||''));
+  }
+  return purchases;
+}
+function seedOf(i,salt){return (Math.imul(i+1349,0x9e3779b1)^Math.imul(salt+71,0x85ebca6b))>>>0;}
+export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,shopStyle='balanced'}){
+  const h=freshHQ();h.cleared=Array.from({length:sector},(_,i)=>i);
+  if(stage!=='fresh'){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
+  const training=stage==='trained'?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:stage==='slot'?{slot:1}:{};
+  const choice=starts[index%starts.length],seed=seedOf(index+offset,sector);
+  const r=rollStart(h,sector,seed,choice,training);
+  const dice=policyRandom(seedOf(index+offset,89)),shopping=policyRandom(seedOf(index+offset,157));
+  let turns=0,rerolls=0,withoutCrew=0,blankCombat=0,utilityOnly=0,rolledToCrew=0;
+  const patterns=new Set(),baskets=[];
+  while(r.phase==='battle'||r.phase==='shop'){
+    if(turns>60)throw Error('Campaign failed to end');
+    if(r.phase==='shop'){
+      baskets.push(...shop(r,shopping,shopStyle));
+      if(!rollMarch(r,r.step===4?'hospital':undefined))throw Error('Cannot march from '+r.step);
+      continue;
+    }
+    turns++;
+    const openingHasCrew=hasTroop(r.b.slots);
+    if(!openingHasCrew)withoutCrew++;
+    if(r.b.rollsLeft>0&&style!=='stand'){
+      while(r.b.rollsLeft>0){
+        const keep=chooseRoll(r,style,dice);if(!keep)break;
+        for(const [i,hold] of keep.entries())if(hold!==r.b.held[i])rollKeep(r,i);
+        if(!rollAgain(r))break;
+        rerolls++;
+      }
+    }
+    if(style==='study')chooseCrew(r);
+    const p=rollPreview(r);
+    if(!openingHasCrew&&hasTroop(r.b.slots))rolledToCrew++;
+    if(!hasTroop(r.b.slots)){
+      if(!p.hits&&!p.ground&&!p.cover&&!p.supply&&!p.heal)blankCombat++;
+      else utilityOnly++;
+    }
+    patterns.add([p.hits,p.ground,p.cover,p.supply,p.heal].join('/'));
+    rollCommit(r);
+  }
+  return {won:r.won,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:Object.values(choice).join('/')};
+}
+export function cohort(n,style,stage,sector=0,offset=0,shopStyle='balanced'){
+  const cleared=Array(11).fill(0),patterns=new Set(),baskets=new Set(),byBuild={};
+  let turns=0,rerolls=0,withoutCrew=0,blankCombat=0,utilityOnly=0,rolledToCrew=0;
+  for(let index=0;index<n;index++){
+    const x=runSample({index,style,stage,sector,offset,shopStyle});
+    cleared[x.won]++;turns+=x.turns;rerolls+=x.rerolls;withoutCrew+=x.withoutCrew;
+    blankCombat+=x.blankCombat;utilityOnly+=x.utilityOnly;rolledToCrew+=x.rolledToCrew;
+    for(const pattern of x.patterns)patterns.add(pattern);
+    baskets.add(x.baskets.join('/'));
+    const build=byBuild[x.loadout]??={runs:0,wins:0,clears:0};build.runs++;build.wins+=Number(x.won===10);build.clears+=x.won;
+  }
+  return {n,style,stage,sector,shopStyle,cleared,bossArrivals:cleared[9]+cleared[10],wins:cleared[10],turns,rerolls,
+    withoutCrew,blankCombat,utilityOnly,rolledToCrew,distinctForecasts:patterns.size,distinctShoppingHistories:baskets.size,byBuild};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const [count='180',styles='stand,learn,study',stages='fresh,trained',sector='0',offset='0',shopStyles='balanced']=process.argv.slice(2);
+  if(!Number.isSafeInteger(+count)||+count<1)throw Error('Use a positive number of runs.');
+  for(const stage of stages.split(','))for(const style of styles.split(','))for(const shopStyle of shopStyles.split(',')){
+    console.log(JSON.stringify(cohort(+count,style,stage,+sector,+offset,shopStyle)));
+  }
+}

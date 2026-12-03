@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Command dice phone checks</title>
+<style>body{background:#142c24;color:#f3edd3;font:14px system-ui;margin:12px;display:flex;gap:12px;align-items:flex-start}iframe{border:1px solid #829b86;flex:none}button{padding:10px}pre{white-space:pre-wrap}</style>
+<iframe title="Test game" width="844" height="390"></iframe><section><button id="run">Run dice checks</button> <button id="wide">Landscape table</button> <button id="tall">Portrait table</button><pre id="result">Ready</pre></section>
+<script type="module">
+import {blank,valid} from './source/save.mjs';
+import {rollStart,rollCommit,rollSettle} from './source/roll-rules.mjs';
+import {rollDefault} from './source/roll-catalog.mjs';
+const box=document.querySelector('iframe'),log=document.querySelector('pre'),key='foothold.qa.western-front';
+const d=()=>box.contentDocument,stored=()=>JSON.parse(localStorage.getItem(key));
+const sleep=ms=>new Promise(done=>setTimeout(done,ms));
+function assert(x,msg){if(!x)throw Error(msg);}
+async function open(){const ready=new Promise(done=>box.addEventListener('load',done,{once:true}));box.src='./roll-client.html';await ready;}
+async function tap(act,n,id){const root=d().querySelector('dialog[open]')||d();const node=[...root.querySelectorAll('[data-do="'+act+'"]')].find(el=>(n===undefined||el.dataset.n===String(n))&&(!id||el.dataset.id===id));
+ assert(node&&!node.disabled,'Missing '+act+' '+(n??id??''));const page=node.closest('.readingPage');if(page?.hidden){const pages=[...page.parentNode.querySelectorAll(':scope>.readingPage')],bar=page.parentNode.querySelector('.pageControls');while(page.hidden)bar.children[pages.indexOf(page)>Number(bar.dataset.page)?2:0].click();}
+ node.click();await sleep(12);}
+async function size(w,h){box.width=w;box.height=h;await new Promise(done=>box.contentWindow.requestAnimationFrame(()=>box.contentWindow.requestAnimationFrame(done)));}
+function bounds(tag){const doc=d(),height=doc.documentElement.clientHeight,width=doc.documentElement.clientWidth;
+ assert(doc.documentElement.scrollWidth<=width+1,tag+' scrolls horizontally');assert(doc.documentElement.scrollHeight<=height+1,tag+' scrolls vertically '+doc.documentElement.scrollHeight+'/'+height);
+ const controls=[...doc.querySelectorAll('main button')].filter(b=>b.getClientRects().length);
+ for(const el of controls){const r=el.getBoundingClientRect();assert(r.top>=-1&&r.bottom<=height+1&&r.left>=-1&&r.right<=width+1,tag+' unreachable '+el.textContent);assert(r.height>=43.8&&r.width>=43.8,tag+' small button '+el.textContent);}
+ if(doc.querySelector('.rdDiceGrid')){const dice=[...doc.querySelectorAll('.rdDie')],field=doc.querySelector('.rollField').getBoundingClientRect();
+ assert(field.width>=width*.97&&field.height>=45,tag+' small battlefield '+field.height);
+ assert(new Set(dice.map(e=>Math.round(e.getBoundingClientRect().top))).size===(width>=height?1:2),tag+' hand rows');
+ for(const die of dice){const rect=die.getBoundingClientRect(),bottom=die.querySelector('.rdDieBottom').getBoundingClientRect();assert(bottom.bottom<=rect.bottom+1,tag+' clipped die '+die.innerText);}
+ }}
+function saved(r){const p=blank();p.diceRun=r;assert(valid(p),'fixture invalid');localStorage.setItem(key,JSON.stringify(p));}
+async function check(){
+ document.querySelector('#run').disabled=true;log.textContent='Running';
+ try{
+ localStorage.removeItem(key);localStorage.removeItem(key+'.previous');await open();await tap('kit');
+ for(const [w,h] of [[568,245],[844,390],[320,568],[390,844]]){await size(w,h);bounds('roster '+w);}
+ await tap('pick',undefined,'scout');await tap('pick',undefined,'cache');await tap('pick',undefined,'carbine');await tap('kitOdds');assert(d().querySelector('dialog').textContent.includes('3/10'),'starter weights missing');await tap('close');await tap('deploy');
+ assert(stored().diceRun.deck.length===10,'roster size');await tap('keep',0);await tap('keep',2);
+ const held=stored().diceRun.b.slots;
+ for(const [w,h] of [[932,430],[844,390],[844,300],[667,320],[568,245],[320,568],[375,667],[390,844]]){await size(w,h);bounds('battle '+w+'x'+h);}
+ await tap('reroll');let r=stored().diceRun;assert(r.b.slots[0]===held[0]&&r.b.slots[2]===held[2]&&r.b.rollsLeft===0,'held dice rerolled');
+ await open();await tap('resume');assert(d().querySelectorAll('.rdDie.held').length===2,'hold states lost');assert(d().querySelector('[data-do=reroll]').disabled,'extra reroll gained');
+ log.textContent+='\nFour-slot roll, hold, reroll, reload, roster and rotation passed.';
+ r=rollStart(blank().hq,0,733,rollDefault,{slot:1,reroll:1});r.b.slots=['scout','m1','m1','mark','smoke'];r.b.def=1;saved(r);await open();await tap('resume');
+ for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('5 dice '+w);}
+ await tap('plan');await tap('crew',2);assert(stored().diceRun.b.prefer===2,'crew change lost');await tap('close');
+ assert(d().querySelectorAll('.rfFriend').length===5,'incorrect field actor count');await tap('play');
+ const hits=[];const obs=new MutationObserver(()=>{for(const el of d().querySelectorAll('.rfRay'))hits.push([el.className,el.style.transform]);});obs.observe(d().body,{subtree:true,childList:true});await wait('.rd-shop');obs.disconnect();
+ assert(hits.some(([c,t])=>c.includes('rfOutgoing')&&Math.abs(parseFloat(t.slice(7)))<1),'no rightward shot');
+ for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('shop '+w);}
+ r=stored().diceRun;const i=r.offers.findIndex(o=>o.kind==='face'&&o.price<=r.supply);await tap('offer',i);await tap('buy',i);assert(stored().diceRun.deck.length===11,'purchase missing');await tap('march');assert(stored().diceRun.step===1,'march failed');
+ await tap('menu');await tap('backup');assert(JSON.parse(d().querySelector('textarea').value).diceRun.step===1,'backup lost new rules');await tap('close');
+ log.textContent+='\nFifth slot, crew assignment, shot direction, field shop and backup passed.';
+ r=rollStart(blank().hq,0,811,rollDefault);r.b.slots=['m1','m1','mark','mark'];r.b.turn=r.b.limit;r.b.def=8;saved(r);await open();await tap('resume');assert(d().querySelector('.rdTrayHead').textContent.includes('No active faces'),'strikeout not shown');const rays=[];const rear=new MutationObserver(()=>{for(const el of d().querySelectorAll('.rfIncoming'))rays.push(parseFloat(el.style.transform.slice(7)));});rear.observe(d().body,{subtree:true,childList:true});await tap('play');await wait('.rd-defeat');rear.disconnect();assert(rays.some(rad=>Math.cos(rad)<0),'no leftward enemy reply');assert(stored().hq.runs===1,'loss payout absent');
+ await tap('replay');const before=localStorage.getItem(key);await tap('keep',0);await tap('reroll');await tap('leave');assert(localStorage.getItem(key)===before,'replay changed save');
+ await tap('hq');for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('HQ '+w);}log.textContent+='\nStrikeout, loss, final-roll practice and headquarters passed.\nPASS';
+ }catch(e){log.textContent+='\nFAIL · '+e.message;console.error(e);}finally{document.querySelector('#run').disabled=false;}
+}
+async function wait(q){for(let i=0;i<300;i++){if(d().querySelector(q))return;await sleep(30);}throw Error('Timed out '+q);}
+async function preview(w,h){const r=rollStart(blank().hq,0,455,rollDefault);r.b.slots=['rifle','scout','m1','smoke'];r.b.held=[true,false,false,true];saved(r);await size(w,h);await open();await tap('resume');}
+document.querySelector('#run').onclick=check;document.querySelector('#wide').onclick=()=>preview(844,390);document.querySelector('#tall').onclick=()=>preview(390,844);await open();
+</script></html>

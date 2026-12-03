@@ -1,3 +1,4 @@
+import {rollProfileOK} from './roll-save.mjs';
 import {supportRoles,specializations,officers,depotIssues} from './campaign.mjs';
 import {cards,fronts,patterns,hqItems,missions} from './content.mjs';
 import {legal,spec,resolve} from './rules.mjs';
@@ -12,7 +13,7 @@ const phases=['battle','shop','defeat','victory'];
 export function blank(){return {version:1,hq:{marks:0,runs:0,wins:0,best:0,cleared:[],ranks:{},history:[]},r:null,sector:0,formation:'rifle'};}
 export function valid(s){
   try{
-    if(!s||s.version!==1||!count(s.sector,4)||!['rifle','scout','radio','driver','leader'].includes(s.formation))return false;
+    if(!s||s.version!==1||!rollProfileOK(s)||!count(s.sector,4)||!['rifle','scout','radio','driver','leader'].includes(s.formation))return false;
     const h=s.hq,r=s.r;
     if(!h||!['marks','runs','wins','best'].every(k=>count(h[k]))||!ints(h.cleared,4)||!h.ranks||Object.entries(h.ranks).some(([id,n])=>!hqItems.some(i=>i.id===id&&count(n,i.prices.length)))||!Array.isArray(h.history)||h.history.length>12||!h.history.every(x=>count(x.sector,4)&&count(x.won,10)&&count(x.marks)&&typeof x.victory==='boolean'))return false;
     if(h.regions!==undefined&&(!h.regions||typeof h.regions!=='object'||Object.entries(h.regions).some(([s,v])=>!['0','1','2','3','4'].includes(s)||!v||!count(v.best,10)||!count(v.level,3)||!count(v.runs))))return false;
