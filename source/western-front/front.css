@@ -71,3 +71,11 @@
 }
 
 .comboLine{color:var(--gold);font-size:.8rem;font-weight:700}
+
+.queueOrder,.queueOrder:hover{display:inline-block;background:transparent;color:var(--cream);border:0;border-radius:4px;min-height:44px;padding:4px 2px;text-align:left;font:inherit}
+.queueOrder span{color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.orderList{padding-left:1.75rem;margin:.7rem 0}.orderList li{padding:5px 0 5px 2px;min-height:46px;border-bottom:1px solid var(--line)}
+.orderList li::marker{color:var(--gold);font-weight:700}.orderList button{float:right;margin-left:8px}.orderList b{line-height:44px}
+.orderForecast{padding:10px 12px;background:var(--deep);border-radius:6px;margin:8px 0 12px}.orderForecast p+p{margin-top:5px}
+.orderDifference{color:var(--gold);font-size:.9rem}.practiceStats,.practiceRoutes{display:flex;gap:10px 16px;flex-wrap:wrap}.practiceStats span{display:grid;color:var(--muted)}
+.practiceStats b{font:32px var(--display);color:var(--cream)}

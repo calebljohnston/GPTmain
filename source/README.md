@@ -4,6 +4,8 @@
 
 The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. The Earlier campaigns link opens Road to Raven Ridge on the same browser origin.
 
+Play a practice turn from the title or the card key to try both capture routes with the same hand. Practice uses its own company and the normal combat rules. With two or more cards queued, tap Reorder to try moving a card earlier and compare the forecast before applying it.
+
 Each battle starts with a deployed squad. Queue cards in order, preview the change, then resolve. Squads and gear stay on the field for the battle. End a turn with a spare order to carry one into the next hand. Break the defense or reach the ground target before the enemy reply. Supply buys cards, ranks, replacements, and deck thinning between positions. Some shops offer a legendary contract that strengthens the next enemy. Merits and unlocked formations stay at headquarters between operations.
 
 Risk the last queued card for +4 hits, ground or cover. The forecast gives both outcomes and the enemy reply. The turn's opening adds 20 percentage points to the base 40% chance, and a matching setup adds 15. A missed roll costs up to 3. Each turn keeps its roll through a reload. A veteran equipment issue after the first win can give the starting formation rank 2 and matched gear rank 3 for the rest of that operation.

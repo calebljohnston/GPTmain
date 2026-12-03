@@ -2,7 +2,7 @@ import {supportRoles,specializations,workshop,atFork,issuedGear,pushInfo,pushRol
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {regions,variants,cards} from './content.mjs';
-import {freshHQ,start,spec,intent,orders,legal,setPlan,preview,resolve,buyReason,buy,march,payout,settle,train,capacity} from './rules.mjs';
+import {freshHQ,start,practicePosition,spec,intent,orders,legal,setPlan,preview,resolve,buyReason,buy,march,payout,settle,train,capacity} from './rules.mjs';
 import {blank,valid,decode,persist,load,saveKey} from './save.mjs';
 import {choose,plans} from './playtest.mjs';
 function game(seed=77){const d=blank();d.r=start(d.hq,0,seed,'rifle');return d;}
@@ -252,4 +252,21 @@ test('card key covers every playable card and describes cross-card rank bonuses'
   assert.deepEqual(cardFace('rush',{rush:1})[0],{ground:9,troops:-2});
   assert.match(cardFace('volley',{mark:2})[1],/add 6 hits/);
   assert.match(cardFace('move',{scout:1})[1],/add 2 ground/);
+});
+
+test('the replayable practice hand has two captures and a survivable enemy reply, all sensitive to play order',()=>{
+  for(const [names,route,remaining] of [
+    [['mark','volley'],'Defense broken',6],
+    [['volley','mark'],null,2],
+    [['scout','move','smoke'],'Ground captured',6],
+    [['move','scout','smoke'],null,5]
+  ]){
+    const r=practicePosition();
+    assert.ok(setPlan(r,names.map(id=>r.b.hand.indexOf(id))));
+    const expected=preview(r),actual=resolve(r);
+    assert.equal(actual.win,!!route);
+    if(route)assert.equal(actual.route,route);
+    assert.equal(actual.endTroops,remaining);
+    assert.deepEqual(actual,expected);
+  }
 });

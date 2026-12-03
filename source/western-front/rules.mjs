@@ -34,6 +34,17 @@ export function start(hq,sector,seed,formation='rifle'){
   r.route=regions[sector].places.map((_,i)=>({terrain:i===0&&sector===0?'farm':pick(r,Object.keys(fronts)),mission:pick(r,Object.keys(missions)),offset:Math.floor(random(r)*4),order:shuffle(r,Object.keys(patterns))}));
   beginBattle(r,hq.runs===0&&sector===0);return r;
 }
+export function practicePosition(){
+  const r=start(freshHQ(),0,1);
+  const b=r.b;
+  r.troops=6;
+  b.def=10;
+  b.turn=b.limit;
+  b.hand=['volley','move','mark','scout','smoke'];
+  r.route[0].order=['press','press','press','press'];
+  delete r.field;
+  return r;
+}
 function draw(r,count,opening){
   const b=r.b;
   if(opening){

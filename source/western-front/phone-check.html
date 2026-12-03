@@ -51,6 +51,33 @@ async function checkClarity(){
   await layout('risk comparison at 375px');
   write('Card colors, icons, objective, enemy reply, deck key and six-ground combo verified at 375px.');
 }
+async function checkPractice(){
+  frame.width=375;frame.height=667;
+  const d=blank();d.r=start(d.hq,0,1);d.r.b.plan=[2,1];
+  const original=JSON.stringify(d);
+  localStorage.setItem(key,original);await open();await click('resume');
+  await click('intel');await click('practice');
+  await click('card',0);await click('card',2);await click('order');await click('earlier',1);
+  assert(doc().querySelector('.orderForecast').textContent.includes('Position taken'),'reorder forecast');
+  await click('close');assert(doc().querySelector('.recap').textContent.includes('Time runs out'),'cancel changed practice plan');
+  await click('order');await click('earlier',1);await click('applyOrder');
+  await layout('practice order');await click('resolve');await screen('.practiceStats');
+  assert(doc().querySelector('.endCard h1').textContent.includes('broke the defense'),'practice defense capture');
+  await click('practice');for(const i of [3,1,4])await click('card',i);
+  await click('resolve');await screen('.practiceStats');
+  assert(doc().querySelectorAll('.practiceRoutes .good').length===2,'practice routes lost');
+  await click('practice');await click('card',4);await click('resolve');await screen('.practiceStats');
+  assert(doc().querySelector('.endCard h1').textContent.includes('enemy held'),'practice defense held');
+  await click('leavePractice');await screen('.arena');
+  assert(localStorage.getItem(key)===original,'practice changed the campaign');
+  await click('risk');await click('order');await click('earlier',1);await click('close');
+  assert(read().r.b.push,'cancel cleared campaign risk');
+  await click('order');await click('earlier',1);await click('applyOrder');
+  assert(read().r.b.plan.join(',')==='1,2'&&!read().r.b.push,'live plan not reordered');
+  await open();await click('resume');
+  assert(doc().querySelector('.queueOrder').textContent.includes('Scouts › Advance'),'reordered plan lost on reload');
+  write('Practice: both capture routes and a loss; retry, cancel, return, and live reorder/reload passed.');
+}
 async function checkRecruit(){
   frame.width=375;frame.height=667;
   const d=blank();d.r=start(d.hq,0,1);localStorage.setItem(key,JSON.stringify(d));
@@ -70,7 +97,7 @@ async function checkRecruit(){
 async function run(){
   document.querySelector('#run').disabled=true;log.textContent='Running…';
   try{
-    await checkClarity();await checkRecruit();
+    await checkPractice();await checkClarity();await checkRecruit();
     const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
     for(const [width,height,seed,style] of configs){
       frame.width=width;frame.height=height;
