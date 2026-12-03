@@ -1,4 +1,4 @@
-import {specializations,workshop,atFork,issuedGear,pushInfo,pushRoll,togglePush,regionalRecord,trainRegion,officers} from './campaign.mjs';
+import {supportRoles,specializations,workshop,atFork,issuedGear,pushInfo,pushRoll,togglePush,regionalRecord,trainRegion,officers} from './campaign.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {regions,variants,cards} from './content.mjs';
@@ -202,4 +202,38 @@ test('swapping a shop card preserves deck size and pays once, and drawing the pu
  assert.equal(buy(r,i,undefined,'absent'),false);assert.equal(buy(r,i,undefined,o.id),false);
  assert.ok(buy(r,i,undefined,'scout'));assert.equal(r.deck.length,len);assert.equal(r.deck.includes('scout'),false);
  assert.equal(r.supply,before-o.price);assert.equal(buy(r,i,undefined,'move'),false);assert.ok(valid(d));march(r);assert.ok(r.b.hand.includes(o.id));
+});
+
+test('recruitment activates one support role for all copies and releasing its final card ends the assist',()=>{
+ const d=game(),r=d.r;win(r);delete r.field.support;assert.ok(decode(JSON.stringify(d)));
+ r.supply=30;r.offers=[{kind:'card',id:'scout',price:4},{kind:'card',id:'scout',price:4},{kind:'trim',price:3}];
+ assert.ok(buy(r,0));assert.equal(buy(r,0),false);assert.ok(buy(r,1));assert.deepEqual(r.field.support,['scout']);
+ assert.ok(buy(r,2,'scout'));assert.deepEqual(r.field.support,['scout']);
+ while(r.deck.filter(id=>id==='scout').length>1){r.offers=[{kind:'trim',price:3}];assert.ok(buy(r,0,'scout'));}
+ r.offers=[{kind:'card',id:'medic',price:4}];assert.ok(buy(r,0,undefined,'scout'));assert.deepEqual(r.field.support,['medic']);
+ assert.ok(valid(d));assert.deepEqual(game().r.field.support,[]);
+});
+test('a support team assists a different lead once per position, saves the spent assist and refreshes on march',()=>{
+ const d=game(),r=d.r;r.field.support=['scout','sapper'];r.b.hand=['move','smoke','scout'];r.b.def=r.b.defense;r.route[0].order.fill('press');
+ const before=JSON.stringify(r);setPlan(r,[0,1]);const predicted=preview(r);
+ assert.deepEqual(predicted.assists.map(a=>a.id),['scout','sapper']);assert.deepEqual(preview(r).assists,predicted.assists);
+ assert.equal(JSON.parse(before).b.helped,undefined);assert.equal(r.b.helped,undefined);assert.ok(!preview(r,[0,2]).assists.some(a=>a.id==='scout'));
+ const result=resolve(r);assert.deepEqual(result.assists,predicted.assists);assert.deepEqual(r.b.helped,['scout','sapper']);assert.ok(decode(JSON.stringify(d)));
+ if(r.phase==='battle'){r.b.hand=['move','smoke'];assert.deepEqual(preview(r,[0,1]).assists,[]);win(r);}
+ march(r);r.b.hand=['move'];assert.ok(preview(r,[0]).assists.some(a=>a.id==='scout'));
+});
+test('all seven support triggers are executable and Field medics can lead or assist without reviving a lost company',()=>{
+ const plansByRole={rifle:['m1','volley'],scout:['move'],sapper:['brace'],medic:['rifle','move'],radio:['volley','brace'],driver:['boots','move'],leader:['rifle','volley']};
+ for(const [id,hand] of Object.entries(plansByRole)){
+   const r=setup(hand);r.troops=10;r.b.squad=id==='rifle'?'scout':'rifle';r.field.support=[id];setPlan(r,hand.map((_,i)=>i));
+   const p=preview(r),role=supportRoles[id];assert.deepEqual(p.assists,[{id,axis:role.axis,amount:role.amount}],id);
+   r.b.squad=id;r.b.hand=['move'];assert.deepEqual(preview(r,[0]).assists,[],id);
+ }
+ const r=setup(['medic','move','brace']);r.troops=10;setPlan(r,[0,1,2]);assert.equal(preview(r).volunteers,2);
+ r.b.hand=['rifle','rush'];r.troops=2;r.field.support=['medic'];assert.equal(preview(r,[0,1]).endTroops,0);
+});
+test('every new field shop lists an affordable-tier or unlocked squad and older unpurchased shops remain loadable',()=>{
+ const found=new Set();for(let i=0;i<90;i++){const d=game(i),r=d.r;win(r);const hires=r.offers.filter(o=>o.kind==='card'&&Object.hasOwn(supportRoles,o.id));assert.ok(hires.length);for(const o of hires)found.add(o.id);}
+ assert.deepEqual([...found].sort(),['medic','rifle','sapper','scout']);
+ const d=game();delete d.r.field.support;win(d.r);assert.ok(decode(JSON.stringify(d)));d.r.field.support=['bogus'];assert.equal(valid(d),false);
 });

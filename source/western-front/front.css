@@ -23,3 +23,5 @@
 .openingHint{margin:3px 0 6px;color:var(--text);font-size:.78rem;line-height:1.25}.openingHint b{color:var(--gold)}
 
 .card .modText{font:600 .76rem/1.15 system-ui;color:#56430f;text-align:left;padding:2px 0}.card.picked .modText{color:inherit}
+
+.rosterButton{margin-left:8px;vertical-align:middle}.assistPreview{color:var(--gold);font-weight:700}

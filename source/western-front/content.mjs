@@ -28,6 +28,7 @@ export const cards = {
   rifle:{name:'Rifle section',type:'Squad',art:'rifle',cost:1,desc:'Deploy for 2 hits. With the M1, every volley hits twice more.'},
   scout:{name:'Scouts',type:'Squad',art:'scout',cost:1,desc:'Deploy for 2 ground. Every Move card takes 1 extra ground.'},
   sapper:{name:'Engineers',type:'Squad',art:'engineer',cost:1,desc:'Deploy for 3 cover. Convert up to 3 cover into extra hits each turn. Keep the cover.'},
+  medic:{name:'Field medics',type:'Squad',art:'medic',cost:1,desc:'Deploy for 2 cover. While leading, play a Move and an Order together to recover 2 troops.'},
   m1:{name:'M1 Garand',type:'Weapon',art:'rifle',cost:1,desc:'Equip for 1 hit. Adds 2 hits to the squad volley every turn.'},
   boots:{name:'Marching kit',type:'Gear',art:'boots',cost:1,desc:'Equip for 1 ground. Takes 2 ground every turn. Replaces current gear.'},
   scope:{name:'Field glasses',type:'Gear',art:'glasses',cost:1,desc:'Equip for 1 ground. A marked enemy grants 3 ground at resolution.'},

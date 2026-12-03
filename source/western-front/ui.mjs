@@ -1,4 +1,4 @@
-import {specializations,issuedGear,fieldCourses,regionalRecord,trainRegion,officers,rivalAt,rivalGoal,atFork,openings,turnOpening,pushInfo,togglePush} from './campaign.mjs';
+import {supportRoles,assistRule,specializations,issuedGear,fieldCourses,regionalRecord,trainRegion,officers,rivalAt,rivalGoal,atFork,openings,turnOpening,pushInfo,togglePush} from './campaign.mjs';
 import {regions,fronts,variants,cards,hqItems,missions,rankText,contracts} from './content.mjs';
 import {start,train,locked,spec,intent,orders,capacity,setPlan,preview,resolve,buyReason,buy,march,payout,settle} from './rules.mjs';
 import {blank,decode,load,persist,saveKey} from './save.mjs';
@@ -65,17 +65,18 @@ function outcome(r,p){
 function cardMod(r,id){return specializations[r.field?.mods?.[id]];}
 function simpleCard(r,id){
   const n=rank(r,id)-1,desc={
-    rifle:'2 hits now. M1 adds 2 more to each squad volley.',scout:'2 ground now. Every Move gains extra ground.',sapper:'3 cover now. Cover also deals up to 3 hits.',m1:'1 hit now. +2 hits each turn. Rifle section adds 2 more.',boots:'1 ground now, then 2 ground every turn.',scope:'1 ground now. Spotter adds 3 ground this turn.',volley:'4 hits. After Spotter, 8 hits.',mark:'1 ground. Boosts your next Volley by 4 hits.',move:'3 ground. Scouts add 1 more.',smoke:'3 cover and 1 ground. Scouts add 1 ground.',brace:'5 cover against the next enemy reply.',rush:'7 ground now. Costs 2 troops, even on victory.',cable:'2 cover now. With 3 cover, gain 3 ground each turn.',rally:'2 cover. After a squad card, recover 2 troops.',radio:'2 cover now. Two Orders in a turn add 4 hits.',relay:'2 ground. Draw an extra card next turn.',halftrack:'2 cover now. Each turn, +3 hits and +2 cover.',driver:'2 ground now. A vehicle adds 3 ground and 2 hits.',leader:'2 hits now. Move + Order adds 3 ground and 3 cover.',twin:'With M1, 9 hits. Otherwise 5 cover and 3 ground.',colors:'2 cover. Squad then Order adds 6 hits and 3 ground.',atlas:'2 ground. Spotter then Move adds 6 ground.'};
+    medic:cards.medic.desc,rifle:'2 hits now. M1 adds 2 more to each squad volley.',scout:'2 ground now. Every Move gains extra ground.',sapper:'3 cover now. Cover also deals up to 3 hits.',m1:'1 hit now. +2 hits each turn. Rifle section adds 2 more.',boots:'1 ground now, then 2 ground every turn.',scope:'1 ground now. Spotter adds 3 ground this turn.',volley:'4 hits. After Spotter, 8 hits.',mark:'1 ground. Boosts your next Volley by 4 hits.',move:'3 ground. Scouts add 1 more.',smoke:'3 cover and 1 ground. Scouts add 1 ground.',brace:'5 cover against the next enemy reply.',rush:'7 ground now. Costs 2 troops, even on victory.',cable:'2 cover now. With 3 cover, gain 3 ground each turn.',rally:'2 cover. After a squad card, recover 2 troops.',radio:'2 cover now. Two Orders in a turn add 4 hits.',relay:'2 ground. Draw an extra card next turn.',halftrack:'2 cover now. Each turn, +3 hits and +2 cover.',driver:'2 ground now. A vehicle adds 3 ground and 2 hits.',leader:'2 hits now. Move + Order adds 3 ground and 3 cover.',twin:'With M1, 9 hits. Otherwise 5 cover and 3 ground.',colors:'2 cover. Squad then Order adds 6 hits and 3 ground.',atlas:'2 ground. Spotter then Move adds 6 ground.'};
   if(n===0)return desc[id];
   return adjusted(id,n);
 }
 function shorthand(r,id){
   const n=rank(r,id)-1;
-  const text={m1:(1+n)+' hit now · +'+(2+n)+'/turn · Rifle bonus',scout:(2+n)+' ground · boosts Moves',rifle:(2+n)+' hits · boosts M1',sapper:(3+n)+' cover · cover adds hits',boots:(1+n)+' ground now · +'+(2+n)+'/turn',scope:(1+n)+' ground · Spotter adds '+(3+n),volley:(4+n)+' hits · +4 or more if marked',mark:(1+n)+' ground · boosts next Volley',move:(3+n)+' ground · Scouts add more',smoke:(3+n)+' cover · 1 ground',brace:(5+n)+' cover this turn',rush:(7+2*n)+' ground · costs 2 troops',cable:(2+n)+' cover · 3+ cover adds ground',rally:(2+n)+' cover · squad first heals',radio:(2+n)+' cover · 2 Orders add hits',relay:(2+n)+' ground · draw 1 next turn',halftrack:(2+n)+' cover now · +hits & cover/turn',driver:(2+n)+' ground · boosts vehicle',leader:(2+n)+' hits · Move + Order bonus',twin:'M1: '+(9+2*n)+' hits · else cover & ground',colors:'Squad then Order: +6 hits, +3 ground',atlas:'Spotter then Move: +6 ground'};
+  const text={medic:(2+n)+' cover · Move + Order heals 2',m1:(1+n)+' hit now · +'+(2+n)+'/turn · Rifle bonus',scout:(2+n)+' ground · boosts Moves',rifle:(2+n)+' hits · boosts M1',sapper:(3+n)+' cover · cover adds hits',boots:(1+n)+' ground now · +'+(2+n)+'/turn',scope:(1+n)+' ground · Spotter adds '+(3+n),volley:(4+n)+' hits · +4 or more if marked',mark:(1+n)+' ground · boosts next Volley',move:(3+n)+' ground · Scouts add more',smoke:(3+n)+' cover · 1 ground',brace:(5+n)+' cover this turn',rush:(7+2*n)+' ground · costs 2 troops',cable:(2+n)+' cover · 3+ cover adds ground',rally:(2+n)+' cover · squad first heals',radio:(2+n)+' cover · 2 Orders add hits',relay:(2+n)+' ground · draw 1 next turn',halftrack:(2+n)+' cover now · +hits & cover/turn',driver:(2+n)+' ground · boosts vehicle',leader:(2+n)+' hits · Move + Order bonus',twin:'M1: '+(9+2*n)+' hits · else cover & ground',colors:'Squad then Order: +6 hits, +3 ground',atlas:'Spotter then Move: +6 ground'};
   return text[id];
 }
 function adjusted(id,n){
   const descriptions={
+    medic:(2+n)+' cover now. While leading, a Move and an Order together recover 2 troops.',
     rifle:(2+n)+' hits now. Stronger squad volley with M1.',scout:(2+n)+' ground now. Moves add '+(1+n)+' ground.',sapper:(3+n)+' cover now. Cover also deals up to '+(3+n)+' hits.',
     m1:(1+n)+' hits now. +'+(2+n)+' hits each turn. Rifle section adds 2 more.',boots:(1+n)+' ground now, then '+(2+n)+' each turn.',scope:(1+n)+' ground now. Spotter adds '+(3+n)+' ground.',
     volley:(4+n)+' hits. After Spotter, at least '+(8+n)+' hits.',mark:(1+n)+' ground. Boosts the next Volley by '+(4+n)+' hits.',move:(3+n)+' ground. Scouts add more.',smoke:(3+n)+' cover and 1 ground. Scouts add more.',brace:(5+n)+' cover this turn.',rush:(7+2*n)+' ground. Costs 2 troops.',cable:(2+n)+' cover now. With 3 cover, gain '+(3+n)+' ground.',rally:(2+n)+' cover. After a squad card, recover '+(2+n)+' troops.',radio:(2+n)+' cover now. Two Orders add '+(4+n)+' hits.',relay:(2+n)+' ground. Draw an extra card next turn.',halftrack:(2+n)+' cover now. Each turn, +'+(3+n)+' hits and +2 cover.',driver:(2+n)+' ground now. A vehicle adds '+(3+n)+' ground and 2 hits.',leader:(2+n)+' hits now. Move + Order adds '+(3+n)+' ground and 3 cover.',twin:'With M1, '+(9+2*n)+' hits. Otherwise '+(5+n)+' cover and '+(3+n)+' ground.',colors:(2+n)+' cover. Squad then Order adds 6 hits and 3 ground.',atlas:(2+n)+' ground. Spotter then Move adds 6 ground.'};
@@ -103,6 +104,24 @@ function turnForecast(r,p,risk){
   return '<div class="rollRange"><b class="good">'+risk.odds+'% · +4 '+risk.axis+'</b> '+resultSummary(r,preview(r,r.b.plan,1))+'</div>'+
     '<div class="rollRange"><b class="bad">'+(100-risk.odds)+'% · '+(loss?'−'+loss:'0')+' '+risk.axis+'</b> '+resultSummary(r,preview(r,r.b.plan,-1))+'</div>';
 }
+function assistSummary(assists){
+  return assists.map(a=>cards[a.id].name+' +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)).join(' · ');
+}
+function rosterBody(r){
+  const signed=r.field?.support||[];
+  if(!signed.length)return '';
+  const battle=r.phase==='battle';
+  return '<section class="stack"><h3>Company support</h3><p class="hint">Each recruited squad can assist a different lead once per position. Keep a copy of its card in your deck.</p>'+
+    signed.map(id=>{
+      const status=battle?(r.b.helped?.includes(id)?'Used here':id===r.b.squad?'Leading':'Ready'):'Next position';
+      return '<div class="receipt"><b>'+cards[id].name+'</b> · '+status+'<br>'+assistRule(id)+'</div>';
+    }).join('')+'</section>';
+}
+function removalOption(r,id){
+  const copies=r.deck.filter(card=>card===id).length;
+  return '<option value="'+id+'">'+cards[id].name+' · '+copies+(copies===1?' copy':' copies')+
+    (copies===1&&r.field?.support?.includes(id)?' · removes support':'')+'</option>';
+}
 function battle(){
   const r=data.r,b=r.b,e=intent(r),p=preview(r),left=capacity(r)-p.spent,risk=pushInfo(r);
   const side=b.side?missions[b.side]:null;
@@ -110,7 +129,7 @@ function battle(){
   const selected=b.plan.map(i=>cards[b.hand[i]].name);
   const scene='<div id="scene" class="scene '+b.art+'" style="--position:'+(8+45*b.ground/b.target)+'%">'+art(sprite(b.squad),'unit')+art(b.boss?'bunker':'house','target')+'<b class="flag">Objective</b><span class="caption">'+esc(b.terrain)+'</span></div>';
   return '<div class="battleHead"><div><div class="over">'+regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</div><h1>'+esc(b.name)+'</h1></div><div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops</div></div></div>'+
-    '<div class="battle"><div class="field">'+scene+'<div class="boardInfo"><div class="meters">'+meter('Defense',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter('Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div><div class="kitline"><b>In play</b> · '+cards[b.squad].name+(b.gear?' + '+cards[b.gear].name:' · No gear')+'</div></div>'+
+    '<div class="battle"><div class="field">'+scene+'<div class="boardInfo"><div class="meters">'+meter('Defense',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter('Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div><div class="kitline"><b>In play</b> · '+cards[b.squad].name+(b.gear?' + '+cards[b.gear].name:' · No gear')+(r.field?.support?.length?btn('support','Support · '+r.field.support.length,'small quiet rosterButton'):'')+'</div></div>'+
     '<div class="threat"><strong>Turn '+b.turn+'/'+b.limit+' · '+e.name+'</strong><br>Enemy threatens <b>'+e.loss+' troops</b>'+(e.retreat?' · takes back '+e.retreat+' ground':'')+(e.repair?' · repairs '+e.repair+' defense':'')+'.</div>'+
     (b.boss?'<div class="feedback">'+esc(b.rule)+' '+b.variant.name+' · '+b.variant.note+'</div>':'')+
     officerLine(r)+(r.contract?'<div class="details hint gold"><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</div>':'')+
@@ -120,22 +139,28 @@ function battle(){
     (r.field?'<p class="openingHint"><b>'+openings[turnOpening(r)]+'</b> · +20% when risking '+turnOpening(r)+' this turn.</p>':'')+
     (early?'<p class="guide">'+(p.spent===0?'Win at 0 defense or '+b.target+' ground. Tap cards to plan.':p.spent===1?'Add a card to see how the outcome changes.':'Tap a queued card to undo it.')+'</p>':'')+
     '<div class="cardGrid">'+b.hand.map((id,i)=>{const c=cards[id],k=b.plan.indexOf(i),on=k>=0,no=!on&&c.cost>left;return '<button class="card '+(on?'picked ':'')+(['colors','atlas'].includes(id)?'isRare':'')+'" data-act="card" data-i="'+i+'" aria-pressed="'+on+'" '+(no?'disabled':'')+'>'+art(c.art,'art')+'<span class="type">'+c.type+(rank(r,id)>1?' · Rank '+rank(r,id):'')+'</span><span class="name">'+c.name+'</span><span class="blurb">'+simpleCard(r,id)+'</span><span class="shortBlurb">'+shorthand(r,id)+'</span>'+(cardMod(r,id)?'<b class="modText">'+cardMod(r,id).text+'</b>':'')+'<span class="tap"><span>'+(on?'✓ Queued '+(k+1)+' · Undo':no?'No orders left':'+ Add to plan')+'</span><span>'+c.cost+(c.cost===1?' order':' orders')+'</span></span></button>';}).join('')+'</div></div></div>'+
-    '<div class="planDock"><div><div class="orders">Your plan · '+p.spent+'/'+capacity(r)+' orders</div><div class="queue">'+(selected.length?esc(selected.join(' › ')):'Squad’s free volley')+(p.bank?' · Bank 1 order':'')+(p.combos.length&&selected.length?' · '+esc(p.combos[p.combos.length-1]):'')+'</div><div class="recap" aria-live="polite">'+turnForecast(r,p,risk)+'</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel push':'Risk card · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',b.push?'Roll & resolve':'Resolve turn','primary')+'</div></div>';
+    '<div class="planDock"><div><div class="orders">Your plan · '+p.spent+'/'+capacity(r)+' orders</div><div class="queue">'+(selected.length?esc(selected.join(' › ')):'Squad’s free volley')+(p.bank?' · Bank 1 order':'')+(p.combos.length&&selected.length?' · '+esc(p.combos[p.combos.length-1]):'')+'</div><div class="recap" aria-live="polite">'+turnForecast(r,p,risk)+(p.assists.length?'<div class="assistPreview">Assist · '+assistSummary(p.assists)+'</div>':'')+'</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel push':'Risk card · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',b.push?'Roll & resolve':'Resolve turn','primary')+'</div></div>';
 }
 function offerInfo(r,o){
   const id=o.id,c=cards[id];
   switch(o.kind){
     case 'mod':{const mod=specializations[o.mod];return [c.name+' · choose one path',mod.name,mod.text+' Applies to every copy this run.','Specialize'];}
-    case 'heal':return ['Replacements','Recruit troops','Recover up to 5 troops. '+r.troops+'/'+r.max+' on the roster.','Recruit'];
+    case 'heal':return ['Recovery','Replacements','Recover up to 5 troops. '+r.troops+'/'+r.max+' on the roster.','Restore troops'];
     case 'rations':return ['Recovery','Field rations','Recover up to 2 troops.','Recover'];
     case 'trim':return ['Deck service','Retire a card','Choose one copy to remove. A smaller deck draws your best cards more often.','Choose card'];
     case 'rank':return ['Rank '+rank(r,id)+' to '+(rank(r,id)+1),c.name,rankText(id)+' Improves every copy for this run.','Upgrade'];
-    case 'card':return [c.type+' card',c.name,simpleCard(r,id),'Add card'];
+    case 'card':
+      if(r.field&&supportRoles[id]){
+        const signed=r.field.support?.includes(id);
+        return [signed?'Company squad':'Squad recruit',c.name,signed?'Add a copy to draw this squad more often. '+simpleCard(r,id):'Adds its card and one assist per position. '+assistRule(id),signed?'Add copy':'Recruit squad'];
+      }
+      return [c.type+' card',c.name,simpleCard(r,id),'Add card'];
     case 'contract':return ['Legendary contract',c.name,'Next battle: +2 pressure each turn. '+contracts[id]+' Win to earn it. '+c.desc,'Take contract'];
   }
 }
 function offerOrder({o,i}){
   if(o.kind==='contract')return -2;
+  if(o.kind==='card'&&data.r.field&&supportRoles[o.id]&&!data.r.field.support?.includes(o.id))return -1.5;
   if(o.kind==='mod')return -1;
   if(o.kind==='card')return (i-2)*2;
   if(o.kind==='rank')return (i-6)*2+1;
@@ -175,7 +200,7 @@ function render(scroll=false){
 }
 function deckBody(){
   const r=data.r,counts={};for(const id of r.deck)counts[id]=(counts[id]||0)+1;
-  return '<p class="hint">'+r.deck.length+' cards · ranks and purchases last for this operation.</p><div class="deckRows">'+Object.entries(counts).map(([id,n])=>'<div><b>'+n+' × '+cards[id].name+'</b> · Rank '+rank(r,id)+'<br><span class="hint">'+simpleCard(r,id)+(cardMod(r,id)?' '+cardMod(r,id).text:'')+'</span></div>').join('')+'</div>';
+  return rosterBody(r)+'<p class="hint">'+r.deck.length+' cards · ranks and purchases last for this operation.</p><div class="deckRows">'+Object.entries(counts).map(([id,n])=>'<div><b>'+n+' × '+cards[id].name+'</b> · Rank '+rank(r,id)+'<br><span class="hint">'+simpleCard(r,id)+(cardMod(r,id)?' '+cardMod(r,id).text:'')+'</span></div>').join('')+'</div>';
 }
 function intel(){
   const r=data.r,b=r.b,p=preview(r),s=regions[r.sector],v=variants[r.variant];
@@ -193,6 +218,7 @@ async function command(){
     function signal(text,cls){scene.querySelector('.flash')?.remove();const f=document.createElement('b');f.className='flash';f.textContent=text;scene.append(f);scene.classList.remove('firing','reply');void scene.offsetWidth;scene.classList.add(cls);}
     for(const step of steps){signal(step.name+' · '+step.change,'firing');await sleep(330);}
     if(!steps.length){signal('Squad volley','firing');await sleep(250);}
+    if(p.assists.length){signal('Assist · '+assistSummary(p.assists),'firing');await sleep(470);}
     if(p.chance){signal((p.chance.success?'Push succeeded':'Push missed')+' · rolled '+p.chance.roll+' / '+p.chance.odds,'reply');await sleep(470);}
     function boardMeter(id,value,max){const meter=document.querySelector(id);meter.querySelector('.actual').textContent=value;meter.querySelector('em')?.remove();meter.querySelector('s')?.remove();meter.querySelector('i').style.width=100*value/max+'%';}
     boardMeter('#defMeter',p.struck,old.defense);boardMeter('#groundMeter',p.advanced,old.target);
@@ -223,7 +249,8 @@ function newRun(){
 function menuPage(to){close();page=to;render(true);}
 function purchase(index,id,swap){
   const r=data.r,o=r.offers[index],name=offerInfo(r,o)[1];
-  if(buy(r,index,id,swap)){shopNote=(swap?cards[swap].name+' → ':'')+name+' · '+o.price+' supply spent';save();close();render();toast(shopNote);}
+  const joined=r.field&&o.kind==='card'&&supportRoles[o.id]&&!r.field.support?.includes(o.id);
+  if(buy(r,index,id,swap)){shopNote=(swap?cards[swap].name+' → ':'')+name+(joined?' joined · support ready':'')+' · '+o.price+' supply spent';save();close();render();toast(shopNote);}
 }
 function handle(e){
   const el=e.target.closest('[data-act]');if(!el||busy||el.disabled)return;
@@ -247,6 +274,7 @@ function handle(e){
   if(act==='regionTrain'){if(trainRegion(data.hq,data.sector)){save();render();toast('Regional training purchased for your next operation');}return;}
   if(act==='train'){if(train(data.hq,id)){save();render();toast('Permanent training purchased');}return;}
   if(!r)return;
+  if(act==='support'){showDialog('Support roster',rosterBody(r));return;}
   if(act==='deck'){showDialog('Company deck',deckBody());return;}
   if(act==='intel'){intel();return;}
   if(act==='retire'){showDialog('End this operation?','<p>Return to headquarters with '+payout(r)+' merits. Your run deck and supply will be dismissed.</p><div class="buttons2">'+btn('close','Keep playing','quiet')+btn('retireYes','End operation','danger')+'</div>');return;}
@@ -269,14 +297,14 @@ function handle(e){
   if(act==='swap'&&r.phase==='shop'&&r.field){
     if(buyReason(r,i))return;
     const offer=r.offers[i],choices=[...new Set(r.deck)].filter(card=>card!==offer.id);
-    showDialog('Swap in '+cards[offer.id].name,'<p>Replace one card in your deck. '+cards[offer.id].name+' starts in your next hand.</p><label>Card to replace <select id="swapCard">'+choices.map(card=>'<option value="'+card+'">'+cards[card].name+' · '+r.deck.filter(x=>x===card).length+' copies</option>').join('')+'</select></label>'+btn('confirmSwap','Swap · '+offer.price+' supply','primary',!choices.length,'data-i="'+i+'"'));
+    showDialog('Swap in '+cards[offer.id].name,'<p>Replace one card in your deck. '+cards[offer.id].name+' starts in your next hand.</p><label>Card to replace <select id="swapCard">'+choices.map(card=>removalOption(r,card)).join('')+'</select></label>'+btn('confirmSwap','Swap · '+offer.price+' supply','primary',!choices.length,'data-i="'+i+'"'));
     return;
   }
   if(act==='confirmSwap'){purchase(i,undefined,document.querySelector('#swapCard').value);return;}
   if(act==='buy'&&r.phase==='shop'){
     if(buyReason(r,i))return;
     if(r.offers[i].kind==='trim'){
-      const ids=[...new Set(r.deck)];showDialog('Retire one card','<p class="hint">Remove one copy for the rest of this operation.</p><select aria-label="Card to retire" id="trim">'+ids.map(k=>'<option value="'+k+'">'+cards[k].name+' · '+r.deck.filter(a=>a===k).length+' copies</option>').join('')+'</select>'+btn('trim','Retire · 3 supply','primary',false,'data-i="'+i+'"'));return;
+      const ids=[...new Set(r.deck)];showDialog('Retire one card','<p class="hint">Remove one copy for the rest of this operation.</p><select aria-label="Card to retire" id="trim">'+ids.map(k=>removalOption(r,k)).join('')+'</select>'+btn('trim','Retire · 3 supply','primary',false,'data-i="'+i+'"'));return;
     }
     purchase(i);return;
   }

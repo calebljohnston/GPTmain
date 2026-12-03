@@ -27,9 +27,25 @@ async function layout(tag){
   const b=d.querySelector('[data-act="resolve"],[data-act="march"]');
   if(b){const rect=b.getBoundingClientRect();assert(rect.top>=0&&rect.bottom<=frame.clientHeight+1,tag+' primary action outside viewport');assert(rect.height>=43.9,tag+' small target');}
 }
+async function checkRecruit(){
+  frame.width=375;frame.height=667;
+  const d=blank();d.r=start(d.hq,0,1);localStorage.setItem(key,JSON.stringify(d));
+  await open();await click('resume');for(const i of [1,2,4])await click('card',i);
+  await click('resolve');await screen('.shopGrid');
+  const r=read().r,idx=r.offers.findIndex(o=>o.kind==='card'&&o.id==='scout');
+  assert(doc().querySelector('[data-act="buy"][data-i="'+idx+'"]').textContent.includes('Recruit squad'),'missing recruit control');
+  await click('buy',idx);await click('march');await click('support');assert(doc().querySelector('#dialogBody').textContent.includes('Ready'),'scouts missing from roster');await click('close');
+  const i=read().r.b.hand.indexOf('move');await click('card',i);await screen('.assistPreview');
+  assert(doc().querySelector('.assistPreview').textContent.includes('Scouts +3 ground'),'incorrect assist forecast');
+  await layout('recruit preview');await click('resolve');await screen('button[data-act="resolve"]:not(:disabled)');
+  assert(read().r.b.helped.includes('scout'),'scout assist not spent');await open();await click('resume');await click('support');
+  assert(doc().querySelector('#dialogBody').textContent.includes('Used here'),'spent support lost on reload');await click('close');
+  write('Scouts recruited in the shop. Forecast, ground gained, spent assist, and reload passed.');
+}
 async function run(){
   document.querySelector('#run').disabled=true;log.textContent='Running…';
   try{
+    await checkRecruit();
     const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
     for(const [width,height,seed,style] of configs){
       frame.width=width;frame.height=height;

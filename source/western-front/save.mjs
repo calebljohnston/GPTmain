@@ -1,4 +1,4 @@
-import {specializations,officers,depotIssues} from './campaign.mjs';
+import {supportRoles,specializations,officers,depotIssues} from './campaign.mjs';
 import {cards,fronts,patterns,hqItems,missions} from './content.mjs';
 import {legal,spec} from './rules.mjs';
 export const saveKey='foothold.western-front.v1';
@@ -21,6 +21,11 @@ export function valid(s){
     if(r.field!==undefined){
       const f=r.field;
       if(!f||typeof f.issued!=='boolean'||!count(f.level,3)||!count(f.officer,officers.length-1)||![2,3].includes(f.meet)||!['ahead','captured','escaped'].includes(f.status)||!depotIssues.includes(f.issue)||![null,'depot','hospital'].includes(f.route))return false;
+      if(f.support!==undefined&&(!Array.isArray(f.support)||new Set(f.support).size!==f.support.length||
+          !f.support.every(id=>member(supportRoles,id)&&r.deck.includes(id))))return false;
+      const helped=r.b?.helped;
+      if(helped!==undefined&&(!Array.isArray(helped)||new Set(helped).size!==helped.length||
+          !helped.every(id=>member(supportRoles,id)&&(r.phase!=='battle'||f.support?.includes(id)))))return false;
       if(f.mods!==undefined&&(!f.mods||typeof f.mods!=='object'||Array.isArray(f.mods)||!Object.entries(f.mods).every(([card,id])=>specializations[id]?.card===card)))return false;
       if((r.step>=5)!==(f.route!==null))return false;
       if(typeof r.b?.push!=='boolean'||(r.phase==='battle'&&r.b.push&&!r.b.plan.length))return false;

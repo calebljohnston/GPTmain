@@ -1,4 +1,4 @@
-import {workshop,specializations,positionPressure,issuedGear,fieldStart,regionalRecord,atFork,officers,rivalAt,intercept,pushInfo,pushRoll} from './campaign.mjs';
+import {supportRoles,personnelOffer,workshop,specializations,positionPressure,issuedGear,fieldStart,regionalRecord,atFork,officers,rivalAt,intercept,pushInfo,pushRoll} from './campaign.mjs';
 import {regions,fronts,patterns,variants,cards,starters,stock,hqItems,missions} from './content.mjs';
 
 export function freshHQ(){return {marks:0,runs:0,wins:0,best:0,cleared:[],ranks:{},history:[]};}
@@ -112,7 +112,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
       case 'rifle':case 'leader':hits+=2+level;break;
       case 'scout':case 'driver':ground+=2+level;break;
       case 'sapper':cover+=3+level;break;
-      case 'radio':case 'cable':case 'halftrack':case 'colors':cover+=2+level;break;
+      case 'medic':case 'radio':case 'cable':case 'halftrack':case 'colors':cover+=2+level;break;
       case 'm1':hits+=1+level;break;
       case 'boots':case 'scope':ground+=1+level;break;
       case 'atlas':ground+=2+level;break;
@@ -143,6 +143,27 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
   if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio coordination');}
   if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor column');}
   if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Vale’s mixed orders');}
+  if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
+    const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
+  }
+  const assists=[];
+  if(plan.length&&troops>0&&r.field?.support?.length){
+    const played={gear,moves,actions,cover,hasSquad,orderedAfterSquad,extra};
+    for(const id of r.field.support){
+      const role=supportRoles[id];
+      if(b.helped?.includes(id)||id===squad||!role.ready(played))continue;
+      const amount=role.axis==='troops'?Math.min(role.amount,r.max-troops):role.amount;
+      if(!amount)continue;
+      switch(role.axis){
+        case 'hits':hits+=amount;break;
+        case 'ground':ground+=amount;break;
+        case 'cover':cover+=amount;break;
+        case 'troops':troops+=amount;break;
+        case 'draw':extra+=amount;break;
+      }
+      assists.push({id,axis:role.axis,amount});
+    }
+  }
   if(marked)hits+=1+rank('mark');
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else ground=Math.max(0,ground-3);}
   if(pushOutcome){
@@ -166,7 +187,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
   const defeat=endTroops===0?'Your company ran out of troops.':!win&&b.turn>=b.limit?'Time ran out before you took the position.':'';
   const rival=rivalAt(r);
   const officer=rival?(troops>0&&intercept(rival,{hits,ground,cover})?'captured':win||b.turn>=2?'escaped':null):null;
-  return {officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
+  return {assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
 export function resolve(r){
@@ -175,7 +196,7 @@ export function resolve(r){
   const steady=risk?preview(r,b.plan):null;
   const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0);r.turns++;
   const change=p.endTroops-r.troops;
-  record(r,[...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
+  record(r,[...p.assists.map(a=>cards[a.id].name+' assist · +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)),...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
   if(risk){
     const delta=p[risk.axis]-steady[risk.axis];
     p.chance={...risk,roll,success:roll<=risk.odds,delta};
@@ -188,6 +209,7 @@ export function resolve(r){
   }
   if(r.contract&&p.earnsContract&&!b.contractMet){r.receipts.unshift('Contract sequence completed');b.contractMet=true;}
   if(p.side){b.sideDone=true;if(p.side!=='escort')r.supply+=2;r.receipts.unshift(missions[p.side].name+(p.side==='escort'?' · replacements arrived':' · +2 supply'));}
+  if(p.assists.length)b.helped=(b.helped||[]).concat(p.assists.map(a=>a.id));
   r.troops=p.endTroops;b.ground=p.endGround;b.def=p.def;b.squad=p.squad;b.gear=p.gear;b.plan=[];
   if(p.win){
     r.won++;const pay=3+(b.turn<=2?1:0);r.supply+=pay;r.lastPay=pay;
@@ -214,6 +236,13 @@ function market(r){
   const shuffled=shuffle(r,r.pool);
   const rare=shuffled.filter(id=>['twin','rush','halftrack','leader','driver','cable','radio'].includes(id));
   const stocked=shuffled.filter(id=>!rare.includes(id)).slice(0,3).concat(rare.slice(0,1));
+  if(r.field){
+    const hire=personnelOffer(r);
+    if(!stocked.includes(hire)){
+      const crewSlot=stocked.slice(0,3).findIndex(id=>cards[id].type==='Squad');
+      stocked[crewSlot>=0?crewSlot:2]=hire;
+    }
+  }
   const unique=shuffle(r,[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3));
   const offers=[{kind:'heal',price:5},{kind:'trim',price:3},...stocked.map(id=>({kind:'card',id,price:rare.includes(id)?6:4})),
     ...unique.slice(0,3).map(id=>({kind:'rank',id,price:4+(r.rank[id]||0)*2}))];
@@ -244,11 +273,18 @@ export function buy(r,n,remove,swap){
     case 'card':
       if(swap===undefined)r.deck.push(o.id);
       else r.deck.splice(r.deck.indexOf(swap),1,o.id);
-      r.priority=o.id;break;
+      r.priority=o.id;
+      if(r.field&&Object.hasOwn(supportRoles,o.id)){
+        r.field.support??=[];
+        if(!r.field.support.includes(o.id))r.field.support.push(o.id);
+      }
+      break;
     case 'mod':r.field.mods??={};r.field.mods[o.id]=o.mod;break;
     case 'rank':r.rank[o.id]=(r.rank[o.id]||0)+1;break;
     case 'contract':r.contract=o.id;break;
   }
+  if((o.kind==='trim'||swap!==undefined)&&r.field?.support)
+    r.field.support=r.field.support.filter(id=>r.deck.includes(id));
   r.supply-=o.price;o.sold=true;r.purchases.push(o.kind);return true;
 }
 export function march(r,path){

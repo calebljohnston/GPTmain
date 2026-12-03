@@ -1,4 +1,4 @@
-import {pushInfo,atFork} from './campaign.mjs';
+import {supportRoles,pushInfo,atFork} from './campaign.mjs';
 import {freshHQ,start,legal,preview,resolve,buy,buyReason,march} from './rules.mjs';
 
 export function plans(r){
@@ -48,6 +48,7 @@ const purchasePlans={
   recruit:{card:9,contract:8,mod:5,rank:3,heal:7,rations:5,trim:0},
   streamline:{trim:10,rank:8,mod:7,heal:8,rations:5,contract:2,card:1},
   sustain:{heal:14,rations:10,rank:7,mod:5,trim:3,card:2,contract:1},
+  personnel:{card:5,contract:3,mod:5,rank:5,heal:8,rations:5,trim:1},
   contracts:{contract:14,mod:7,card:6,rank:4,trim:2,heal:7,rations:4}
 };
 export const purchaseStyles=Object.keys(purchasePlans);
@@ -69,10 +70,19 @@ function shop(r,style,roll){
         if(o.kind==='trim'&&r.deck.length<=7)value=-2;
         if(o.kind==='card'){
           const fit=['m1','volley','mark','twin','rally','sapper'].includes(o.id);
+          if(style==='personnel'){
+            const signed=r.field.support||[];
+            const newRole=Object.hasOwn(supportRoles,o.id)&&!signed.includes(o.id);
+            if(newRole)value=13;
+            else if(signed.includes('scout')&&['move','smoke','boots'].includes(o.id))value=7;
+            else if(signed.includes('rifle')&&['m1','volley'].includes(o.id))value=7;
+            else value=1;
+          }
           if(style==='recruit')value=fit&&r.deck.filter(id=>id===o.id).length<3?9:2;
           if(style==='contracts')value=fit?7:2;
           if(r.deck.length>13&&!swap)value-=3;
         }
+        if(style==='personnel'&&o.kind==='heal'&&r.troops<r.max*.45)value=17;
         if(style==='contracts'&&o.kind==='contract'&&r.troops<9)value=0;
         if(style==='recruit'&&o.kind==='heal'&&r.troops<r.max/2)value+=5;
       }else if(style==='random')value=roll()*9-2;
