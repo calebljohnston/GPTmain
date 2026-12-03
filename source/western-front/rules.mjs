@@ -87,7 +87,13 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
     if(c.type==='Squad'){squad=id;hasSquad=true;}
     if(['Weapon','Vehicle','Gear'].includes(c.type))gear=id;
     if(c.type==='Order'){actions++;if(hasSquad)orderedAfterSquad=true;}
-    if(c.type==='Move'){moves++;if(spotted)movedAfterMark=true;if(squad==='scout')ground+=1+rank('scout');}
+    if(c.type==='Move'){
+      moves++;if(spotted)movedAfterMark=true;
+      if(squad==='scout'){
+        const bonus=1+rank('scout');ground+=bonus;
+        combos.push('Scouts + '+c.name+' · +'+bonus+' ground');
+      }
+    }
     const mod=r.field?.mods?.[id];
     if(mod){
       const active=(mod==='follow'&&marked)||mod==='screen'||(mod==='leap'&&hasSquad)||(mod==='guide'&&gear)||
@@ -116,7 +122,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
       case 'm1':hits+=1+level;break;
       case 'boots':case 'scope':ground+=1+level;break;
       case 'atlas':ground+=2+level;break;
-      case 'volley':hits+=4+level+(marked?4+rank('mark'):0);if(marked){combos.push('Spotted volley');marked=false;}break;
+      case 'volley':hits+=4+level+(marked?4+rank('mark'):0);if(marked){combos.push('Spotter + Volley · +'+(4+rank('mark'))+' hits');marked=false;}break;
       case 'mark':marked=true;spotted=true;ground+=1+level;break;
       case 'move':ground+=3+level;break;
       case 'smoke':ground+=1;cover+=3+level;break;
@@ -131,18 +137,18 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
   hits+=2+rank(squad);
   if(gear==='m1'){
     hits+=2+rank('m1');
-    if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1');}
+    if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1 · +2 hits');}
   }
   if(gear==='boots')ground+=2+rank('boots');
-  if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter');}
+  if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter · +'+(3+rank('scope'))+' ground');}
   if(gear==='halftrack'){hits+=3+rank(gear);cover+=2;}
-  if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Covered crossing');}
-  if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Rally to the colors');}
-  if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Charted passage');}
-  if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineer cover');}
-  if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio coordination');}
-  if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor column');}
-  if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Vale’s mixed orders');}
+  if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Bridge kit · +'+(3+rank(gear))+' ground');}
+  if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Company colors · +6 hits, +3 ground');}
+  if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Pathfinder atlas · +6 ground');}
+  if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineers · +'+Math.min(3+rank(squad),cover)+' hits');}
+  if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio operator · +'+(4+rank(squad))+' hits');}
+  if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor section + Half-track · +'+(3+rank(squad))+' ground, +2 hits');}
+  if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Lt. Vale · +'+(3+rank(squad))+' ground, +3 cover');}
   if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
     const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
   }

@@ -12,6 +12,8 @@ A rival officer appears at position three or four. Meet the officer's two condit
 
 Shops let you add a card or swap it for one copy from the deck at the same price. The workshop offers two mutually exclusive specializations for one card in the deck. Either applies to every copy for the operation and can stack with ordinary ranks. Run `node western-front/diversity.mjs 200` to compare six buying strategies on matching routes with the same combat policy and starting formation, including the number of distinct turn outcomes and shop baskets.
 
+Troops, equipment and tactics use the same labeled icons in the hand, deck and shop. The turn forecast shows hits, ground, cover and projected troop losses before committing. The title and battle screens both include a worked combo example in the card key.
+
 Each field shop offers a squad to recruit. Replacements restore up to five troops immediately. A recruited squad adds its card and assists a different lead once per position whenever the printed condition is met. Recruits refresh at the next position. Additional copies improve draw frequency, and retiring or swapping the last copy removes that role from support. The first four roles are Rifle section, Scouts, Engineers and Field medics. The other three come from headquarters unlocks. Current Western Front saves can recruit at their next squad purchase.
 
 In 400 fresh Normandy seeds held out from tuning, a personnel-first policy beat the boss 125 times and a recovery-first policy won 129 times with the same formation and combat decisions policy. Personnel won alone on 64 seeds, recovery alone on 68. Reproduce this set with `node western-front/diversity.mjs 400 5000`.

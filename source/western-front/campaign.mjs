@@ -3,7 +3,7 @@ import {regions} from './content.mjs';
 export const fieldCourses=[
   {name:'Reserve detail',cost:5,best:3,desc:'Start each operation here with 3 extra troops.'},
   {name:'Prepared positions',cost:9,best:5,desc:'Start every turn here with 1 cover.'},
-  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with 4 orders.'}
+  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with 4 command points.'}
 ];
 // Additional pressure at each of the ten positions, in campaign order.
 export const positionPressure=[
@@ -63,7 +63,7 @@ export const specializations={
   screen:{card:'volley',name:'Covering fire',text:'Each Volley gives 2 cover.'},
   leap:{card:'move',name:'Leapfrog',text:'Play a squad before Advance to gain 3 cover.'},
   guide:{card:'move',name:'Trail guide',text:'Advance with gear equipped to gain 2 extra ground.'},
-  reserve:{card:'brace',name:'Reserve orders',text:'Finish with Dig in to carry an order into the next turn.'},
+  reserve:{card:'brace',name:'Reserve orders',text:'Finish with Dig in to carry a command point into the next turn.'},
   pivot:{card:'brace',name:'Countermove',text:'Play a Move before Dig in to gain 4 hits.'},
   aid:{card:'smoke',name:'Aid station',text:'After a squad card, Smoke screen recovers 2 troops.'},
   slip:{card:'smoke',name:'Slip through',text:'Play another Move before Smoke screen to gain 3 extra ground.'},

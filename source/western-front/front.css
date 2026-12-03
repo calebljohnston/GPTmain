@@ -25,3 +25,49 @@
 .card .modText{font:600 .76rem/1.15 system-ui;color:#56430f;text-align:left;padding:2px 0}.card.picked .modText{color:inherit}
 
 .rosterButton{margin-left:8px;vertical-align:middle}.assistPreview{color:var(--gold);font-weight:700}
+
+.symbol{width:1em;height:1em;vertical-align:-.15em;flex:none}
+.familyTag,.effectChip{display:inline-flex;align-items:center;gap:.3em;width:max-content;max-width:100%;font:750 .75rem/1.24 system-ui;letter-spacing:.005em;white-space:nowrap}
+.familyTag{border-radius:3px;padding:3px 6px}
+.familyTag.troop{background:#c0e4bc;color:#15482c}
+.familyTag.equipment{background:#c3e1f2;color:#173d5b}
+.familyTag.tactic{background:#f5d69b;color:#573712}
+.familyTag .symbol{width:1.25em;height:1.25em}
+.cardTop{display:flex;justify-content:space-between;align-items:center;gap:3px}
+.cardTop small{font:700 .68rem system-ui}
+.card.troop{border-left:5px solid #639b70;background:linear-gradient(120deg,#eff3db,#deead6)}
+.card.equipment{border-left:5px solid #6398b8;background:linear-gradient(120deg,#f1f0de,#d4e5e8)}
+.card.tactic{border-left:5px solid #bc9150;background:linear-gradient(120deg,#fbf2d8,#ecdfbd)}
+.card .name{color:#202e24;font-family:var(--display)}
+.card .art{top:26px}
+.card.picked,.card.picked:hover{box-shadow:inset 0 0 0 2px #364839,0 0 0 1px #fae5a7;border-bottom-color:#566c53}
+.card:disabled{opacity:.76}
+.effects,.turnTotals{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center}
+.effects:empty{display:none}
+.effectChip{border-radius:3px;padding:2px 4px;font-variant-numeric:tabular-nums}
+.effectChip.hits{color:#692e20;background:#f4d1bf}.effectChip.ground{color:#244c2a;background:#cee4ae}
+.effectChip.cover{color:#16445b;background:#c9e2eb}.effectChip.troops{color:#652d39;background:#f5cbd1}.effectChip.draw{color:#503957;background:#e8d7eb}
+.cardRule{display:block;font-size:.85rem;line-height:1.27;font-weight:540;margin:3px 0 0;flex:1}
+.offer .cardRule,.deckRows .cardRule{color:#e0e6d7}
+.offer .effects{margin-top:2px}.deckRows .effects{margin-top:5px}
+.missionGoal,.kitline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.missionGoal{justify-content:space-between}.missionGoal b{font-size:1rem}.missionGoal span{font-size:.8rem;color:var(--gold);font-weight:740}
+.objective{color:#e3ead7;font-size:.88rem;line-height:1.3;margin:2px 0 5px}
+.meterHead .symbol{color:#f0b39d}.meterHead #groundMeter .symbol,#groundMeter .meterHead .symbol{color:#b7d98b}
+.kitline{justify-content:flex-start;gap:4px 12px}.kitline .symbol{color:#d0d5bd}
+.fieldDetail{font-size:.87rem;margin-top:5px;color:var(--muted)}
+.fieldDetail summary{cursor:pointer;padding:6px 9px;border:1px solid var(--line);border-radius:5px;background:#22392f;font-weight:700;color:var(--cream)}
+.fieldDetail p{margin:6px 4px}.howTo .fieldDetail{margin:0}.keyList{display:grid;gap:8px}
+.keyRow{display:grid;grid-template-columns:minmax(94px,auto) 1fr;gap:10px;align-items:start;font-size:.91rem}
+.turnTotals{margin:3px 0}.turnTotals .effectChip{font-size:.76rem}.card .tap{margin-top:auto;padding-top:5px}
+.card .cardRule{margin-bottom:5px}.rollRange{display:grid;grid-template-columns:1fr;gap:1px}
+@media(max-width:720px){
+ .arena .scene{height:55px}.arena .objective{font-size:13px}.arena .kitline{font-size:12px}
+ .arena .card{padding:6px 7px 5px}.arena .card .cardRule{font-size:13px;line-height:1.2;margin:3px 0 5px}
+ .arena .card .art{top:28px;opacity:.17}.arena .card .name{margin:3px 0}.arena .card .tap{margin-top:auto}
+ .arena .familyTag{font-size:11px}.arena .effects .effectChip{font-size:12px}
+ .arena .planDock{gap:4px 8px}.arena .planDock .primary{min-width:98px}.arena .turnTotals .effectChip{font-size:11px}
+ .arena .queue{line-height:1.18}.arena .handHead{margin-top:4px}.arena .threat{line-height:1.3}
+}
+
+.comboLine{color:var(--gold);font-size:.8rem;font-weight:700}

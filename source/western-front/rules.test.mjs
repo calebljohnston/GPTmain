@@ -237,3 +237,19 @@ test('every new field shop lists an affordable-tier or unlocked squad and older 
  assert.deepEqual([...found].sort(),['medic','rifle','sapper','scout']);
  const d=game();delete d.r.field.support;win(d.r);assert.ok(decode(JSON.stringify(d)));d.r.field.support=['bogus'];assert.equal(valid(d),false);
 });
+
+test('card key covers every playable card and describes cross-card rank bonuses',async()=>{
+  const {cardFace,familyOf,cardEffects}=await import('./display.mjs');
+  for(const id of Object.keys(cards)){
+    assert.ok(['troop','equipment','tactic'].includes(familyOf(id)));
+    for(const n of [0,1,2]){
+      const [effects,rule]=cardFace(id,{[id]:n});
+      assert.ok(rule.length>10);
+      assert.ok(Object.values(effects).every(Number.isInteger));
+      assert.doesNotMatch(cardEffects(id,{[id]:n}),/undefined|NaN/);
+    }
+  }
+  assert.deepEqual(cardFace('rush',{rush:1})[0],{ground:9,troops:-2});
+  assert.match(cardFace('volley',{mark:2})[1],/add 6 hits/);
+  assert.match(cardFace('move',{scout:1})[1],/add 2 ground/);
+});
