@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Foothold phone playtest</title>
+<style>body{margin:0;background:#19251f;color:#f0eed4;font:15px system-ui;display:flex;align-items:flex-start;gap:16px;padding:12px}iframe{display:block;border:1px solid #929776;border-radius:14px;flex-shrink:0}pre{white-space:pre-wrap}button{padding:10px}</style>
+<iframe title="Phone game" width="390" height="844"></iframe><section><h2>Phone playtest</h2><button id="run">Run phone checks</button><pre id="result">Ready for the first operation.</pre></section>
+<script type="module">
+import {choose} from './source/playtest.mjs';
+import {blank} from './source/save.mjs';
+import {start} from './source/rules.mjs';
+const frame=document.querySelector('iframe'),log=document.querySelector('pre'),key='foothold.qa.western-front';
+const source='./phone-client.html',write=t=>log.textContent+='\n'+t;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function loaded(){return new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));}
+async function open(){const ready=loaded();frame.src=source;await ready;}
+function doc(){return frame.contentDocument;}
+function read(){return JSON.parse(localStorage.getItem(key));}
+function assert(ok,msg){if(!ok)throw Error(msg);}
+async function click(act,index){
+  const selector='[data-act="'+act+'"]'+(index===undefined?'':'[data-i="'+index+'"]');
+  const el=doc().querySelector(selector);assert(el&&!el.disabled,'Missing enabled control '+selector);el.click();await sleep(2);
+}
+async function screen(target){
+  for(let i=0;i<160;i++){if(doc().querySelector(target))return;await sleep(30);}throw Error('Screen did not reach '+target);
+}
+async function layout(tag){
+  const d=doc(),w=d.documentElement.clientWidth;
+  assert(d.documentElement.scrollWidth<=w+1,tag+' horizontal overflow');
+  const b=d.querySelector('[data-act="resolve"],[data-act="march"]');
+  if(b){const rect=b.getBoundingClientRect();assert(rect.top>=0&&rect.bottom<=frame.clientHeight+1,tag+' primary action outside viewport');assert(rect.height>=43.9,tag+' small target');}
+}
+async function run(){
+  document.querySelector('#run').disabled=true;log.textContent='Running…';
+  try{
+    const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,961,'scout']];
+    for(const [width,height,seed,style] of configs){
+      frame.width=width;frame.height=height;
+      const d=blank();d.r=start(d.hq,0,seed);localStorage.setItem(key,JSON.stringify(d));await open();await click('resume');await layout('opening '+width);
+      await click('card',1);await click('card',2);const before=localStorage.getItem(key);await open();await click('resume');assert(localStorage.getItem(key)===before,'reload changed save');assert(doc().querySelectorAll('[aria-pressed="true"]').length===2,'queued plan lost on reload');
+      await click('card',2);await click('card',1);let turns=0,shops=0,checks=0;
+      while(turns<75){
+        const current=read(),r=current.r;
+        if(r.phase==='battle'){
+          const p=choose(r,style,()=>.51);
+          for(const i of p)await click('card',i);
+          await layout('battle '+width);await click('resolve');turns++;
+          await screen(r.won!==read().r.won?(read().r.phase==='victory'?'.endCard':'.shopGrid'):read().r.phase==='defeat'?'.endCard':'button[data-act="resolve"]:not(:disabled)');
+        }else if(r.phase==='shop'){
+          shops++;await layout('shop '+width);
+          const i=r.offers.findIndex((o,i)=>o.kind===(r.troops<r.max-3?'heal':'rank')&&!doc().querySelector('[data-act="buy"][data-i="'+i+'"]').disabled);
+          if(i>=0){const money=r.supply;await click('buy',i);assert(read().r.supply===money-r.offers[i].price,'purchase mismatch');checks++;}
+          await click('march');
+        }else{assert(r.paid,'terminal merits not banked');await click('hq');assert(doc().querySelector('.hqGrid'),'HQ missing');await layout('headquarters '+width);
+          if(read().hq.marks>=3){const train=doc().querySelector('[data-act="train"][data-id="reserve"]');train.click();assert(read().hq.ranks.reserve===1,'training failed');}
+          write(width+' × '+height+' · '+style+' · '+r.won+'/10 · '+turns+' resolved turns · '+shops+' shops · '+checks+' purchases · save/reload and headquarters passed.');break;
+        }
+      }
+      assert(turns<75,'campaign stuck');
+    }
+    write('PASS · 3 complete phone-layout operations');
+  }catch(e){write('FAIL · '+e.message);console.error(e);}
+}
+document.querySelector('#run').onclick=run;await open();
+</script></html>

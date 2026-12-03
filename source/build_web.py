@@ -28,3 +28,8 @@ for file in ['style.css','field-notes.html','foothold-source.zip']:
         shutil.copyfile(src/file,out/file)
 for folder in ['art','fonts']:
     shutil.copytree(src/folder,out/folder,dirs_exist_ok=True)
+
+# Preserve the last dice campaign as a same-origin entry for earlier saves.
+from subprocess import run
+shutil.copyfile(out/'game.html',out/'raven-ridge.html')
+run([sys.executable, str(root/'western-front'/'build.py'), str(out)], check=True)

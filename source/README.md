@@ -1,5 +1,15 @@
 # Foothold
 
+## Western Front
+
+The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. Earlier campaigns reopens Road to Raven Ridge on the same browser origin.
+
+Each battle starts with a deployed squad. Queue cards in order, preview the change, then resolve. Squads and gear stay on the field for the battle. End a turn with a spare order to carry one into the next hand. Break the defense or reach the ground target before the enemy reply. Supply buys cards, ranks, replacements, and deck thinning between positions. Some shops offer a legendary contract that strengthens the next enemy. Merits and unlocked formations stay at headquarters between operations.
+
+Run `node --test western-front/rules.test.mjs` for the rules, boss, shop, and save regressions. Run `node western-front/playtest.mjs 400 0 random,rifle,scout,adaptive` for matched Normandy campaigns, or `node western-front/playtest.mjs 220 0,1,2,3,4 rifle,scout,adaptive veteran` for the five-region comparison with permanent training.
+
+Run `python package_source.py`, then `python build_web.py` to reproduce the full release, including the original launcher and earlier campaigns. For phone-interface tests on a disposable local origin, run `python western-front/build.py web-release --phone-check` after the full build, serve web-release, then open phone-check.html and choose Run phone checks. The test uses a separate save namespace and exercises the same bundled client through its controls. Production uses game.html and loads all art and fonts from the release.
+
 Road to Raven Ridge is a turn-based dice and card game for iPhone. Start with ten troops, take two positions, then capture Raven Ridge by day five. You get one attempt at the ridge.
 
 ## Road to Raven Ridge
