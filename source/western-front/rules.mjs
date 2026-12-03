@@ -87,12 +87,17 @@ export function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.ha
 export function capacity(r){return r.b.carried?4:3;}
 export function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
 export function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
-export function preview(r,plan=r.b.plan,pushOutcome=0){
+export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   if(!legal(r,plan))throw Error('Invalid plan');
   const b=r.b,enemy=intent(r),rank=id=>r.rank[id]||0;
   let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=r.field?.level>=2?1:0,troops=r.troops,marked=false,spotted=false,
     movedAfterMark=false,hasSquad=false,orderedAfterSquad=false,moves=0,actions=0,extra=0;
   const combos=[];let reserveOrder=false;
+  // Only the committed turn records frames. Forecasts and simulations share the same math.
+  function recordFrame(kind,id,index=null){
+    frames.push({kind,id,index,squad,gear,hits,ground,cover,troops,extra,marked});
+  }
+  if(frames)recordFrame('start',null);
   for(const i of plan){
     const id=b.hand[i],c=cards[id],level=rank(id);
     if(c.type==='Squad'){squad=id;hasSquad=true;}
@@ -143,6 +148,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
       case 'relay':ground+=2+level;extra++;break;
       case 'twin':if(gear==='m1')hits+=9+level*2;else{cover+=5+level;ground+=3+level;}break;
     }
+    if(frames)recordFrame('card',id,i);
     if(troops===0)break;
   }
   hits+=2+rank(squad);
@@ -163,6 +169,8 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
   if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
     const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
   }
+  if(marked)hits+=1+rank('mark');
+  if(frames)recordFrame('formation',squad);
   const assists=[];
   if(plan.length&&troops>0&&r.field?.support?.length){
     const played={gear,moves,actions,cover,hasSquad,orderedAfterSquad,extra};
@@ -179,15 +187,16 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
         case 'draw':extra+=amount;break;
       }
       assists.push({id,axis:role.axis,amount});
+      if(frames)recordFrame('assist',id);
     }
   }
-  if(marked)hits+=1+rank('mark');
-  if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else ground=Math.max(0,ground-3);}
+  if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else ground=Math.max(0,ground-3);if(frames)recordFrame('boss',null);}
   if(pushOutcome){
     const risk=pushInfo(r,plan),delta=pushOutcome>0?4:-3;
     if(risk?.axis==='hits')hits=Math.max(0,hits+delta);
     if(risk?.axis==='ground')ground=Math.max(0,ground+delta);
     if(risk?.axis==='cover')cover=Math.max(0,cover+delta);
+    if(frames&&risk)recordFrame('risk',risk.card);
   }
   const struck=Math.max(0,b.def-hits),advanced=Math.min(b.target,b.ground+ground);
   const win=troops>0&&(struck===0||advanced>=b.target);
@@ -207,11 +216,11 @@ export function preview(r,plan=r.b.plan,pushOutcome=0){
   return {assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
-export function resolve(r){
+export function resolve(r,frames=null){
   if(r.phase!=='battle')return null;
   const b=r.b,risk=b.push?pushInfo(r):null,roll=risk?pushRoll(r):0;
   const steady=risk?preview(r,b.plan):null;
-  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0);r.turns++;
+  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0,frames);r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.assists.map(a=>cards[a.id].name+' assist · +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)),...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
   if(risk){

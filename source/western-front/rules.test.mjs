@@ -270,3 +270,26 @@ test('the replayable practice hand has two captures and a survivable enemy reply
     assert.deepEqual(actual,expected);
   }
 });
+
+test('the side-view sequence separates queued cards, the squad volley, and the enemy reply',()=>{
+  const r=practicePosition(),frames=[];
+  r.b.plan=['mark','volley'].map(id=>r.b.hand.indexOf(id));
+  const p=resolve(r,frames);
+  assert.deepEqual(frames.map(f=>[f.kind,f.id,f.hits,f.ground,f.marked]),[
+    ['start',null,0,0,false],['card','mark',0,1,true],['card','volley',8,1,false],['formation','rifle',10,1,false]
+  ]);
+  assert.ok(p.win);assert.equal(p.replied,false);
+  const other=practicePosition();other.troops=2;other.b.hand=['rush','volley'];other.b.plan=[0,1];
+  const stopped=[];assert.ok(resolve(other,stopped).defeat);
+  assert.deepEqual(stopped.filter(f=>f.kind==='card').map(f=>f.id),['rush']);
+});
+test('recording side-view events leaves resolved saves, odds, totals and the next hand identical',()=>{
+  for(let seed=1;seed<=60;seed++){
+    const r=start(freshHQ(),0,seed),frames=[];
+    r.field.support=['scout'];r.b.hand=['m1','move','volley','smoke'];r.b.plan=[0,1,2];r.b.push=true;
+    const clone=structuredClone(r),original=resolve(clone),recorded=resolve(r,frames),final=frames.at(-1);
+    assert.deepEqual(r,clone);assert.deepEqual(recorded,original);
+    assert.deepEqual([final.hits,final.ground,final.cover],[recorded.hits,recorded.ground,recorded.cover]);
+    assert.ok(frames.some(x=>x.kind==='assist'));assert.equal(final.kind,'risk');
+  }
+});

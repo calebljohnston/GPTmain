@@ -1,0 +1,112 @@
+/* The camera rests on the middle panel throughout a fight. A captured line
+   and the field shop are consecutive panels on the same road. */
+.roadScene{--company-x:15%;--enemy-x:76%;--figure:clamp(48px,9vw,87px);position:relative;isolation:isolate;overflow:hidden;border:1px solid #8e9477;border-radius:10px 10px 0 0;background:#c1ba92;color:#fff6d9}
+.roadWindow{height:clamp(160px,21vw,250px);position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;background:#c9c8a6}
+.horizonRail,.sceneryRail{position:absolute;inset:0 auto 0 0;width:300%;display:flex;transform:translateX(-33.333333%);will-change:transform}
+.roadPanel{position:relative;flex:0 0 33.333333%;height:100%;overflow:hidden}
+.horizonRail .roadPanel{background-position:center 54%;background-size:cover;filter:sepia(.1) saturate(.92)}
+.horizonRail .farm,.horizonRail .ridge,.horizonRail .beyond{background-image:linear-gradient(180deg,#a0c5cc3b,#a9ae6c14 50%,#73774d44),url("art/ridge.webp")}
+.horizonRail .crossing{background-image:linear-gradient(#aec7cf33,#9d9d6e29),url("art/crossing.webp")}
+.horizonRail .depot{background-image:linear-gradient(#cbc59b38,#a6a86c20),url("art/depot.webp")}
+.horizonRail .battery{background-image:linear-gradient(#a8b7bc38,#8e9c7930),url("art/battery.webp")}
+.horizonRail .camp{background-image:linear-gradient(#f5d29138,#a0a06c26),url("art/camp.webp")}
+.sceneryRail .roadPanel:before{content:"";position:absolute;inset:72% 0 0;background:linear-gradient(177deg,#596542 0 5%,#809065 6% 11%,#8e8766 12% 20%,#b6a478 22% 44%,#a8986f 49% 63%,#716f50 68%,#4b573e 80%);box-shadow:inset 0 2px #6f7152}
+.sceneryRail .roadPanel:after{content:"";position:absolute;inset:88% 0 0;background:linear-gradient(173deg,transparent 35%,#52583b6b 36% 41%,transparent 42%) 0 0/97px 8px repeat-x;pointer-events:none}
+.roadScene .landmark{position:absolute;width:clamp(60px,20cqw,120px);bottom:23%;left:55%;filter:brightness(.85) saturate(.8)}
+.roadScene .campCrate{position:absolute;width:clamp(34px,10cqw,68px);left:56%;bottom:20%}
+.sprite.shed{background-position:100% 0}.sprite.tree{background-position:50% 0}.sprite.opponent{background-position:100% 100%}.sprite.opponentRear,.sprite.radioTrooper{background-position:50% 100%}
+.fieldFlag{position:absolute;height:40%;width:2px;background:#544c36;bottom:24%;left:84%;box-shadow:1px 0 #d5cd9a}
+.fieldFlag i{display:block;height:15px;width:27px;background:#984b3c;clip-path:polygon(0 0,100% 11%,79% 54%,100% 95%,0 85%);box-shadow:inset 0 2px #efb097}
+.companyGroup,.garrison{position:absolute;bottom:18%;width:var(--figure);height:var(--figure);transform:translateX(-50%)}
+.companyGroup{left:var(--company-x);z-index:2;transition:left .42s ease}
+.garrison{left:var(--enemy-x)}.formationFigures,.defenderPair{width:100%;height:100%;position:relative}
+.defenderPair{transform:scaleX(-1)}
+.roadScene .formationFigures .sprite,.roadScene .defenderPair .sprite{position:absolute;bottom:0;display:block;width:86%;height:86%;filter:drop-shadow(0 3px 2px #312b21a1)}
+.formationFigures .lead{left:28%;z-index:2}
+.roadScene .formationFigures .wing{width:72%;height:72%;left:-2%;bottom:4%;filter:brightness(.85) drop-shadow(0 2px 1px #302e24)}
+.roadScene .formationFigures .trail{width:65%;height:65%;left:-32%;bottom:8%;filter:brightness(.75)}
+.defenderPair .front{left:24%}.roadScene .defenderPair .rear{left:-12%;width:75%;height:75%;bottom:4%;filter:brightness(.83)}
+.companyGroup:before,.garrison:before{content:"";position:absolute;inset:auto -7% -3% -13%;height:9%;border-radius:50%;background:#282b2377;filter:blur(1px)}
+.targetRing{display:none;position:absolute;left:44%;top:16%;width:25px;height:25px;border:2px dashed #ffdf76;border-radius:100%;box-shadow:0 0 0 2px #54421f}
+.marked .targetRing{display:block}.projectedPost{position:absolute;bottom:16%;height:29%;border-left:2px dashed #f9f0bc;filter:drop-shadow(1px 0 #344b38)}
+.projectedPost:before{content:"";position:absolute;top:0;left:-5px;width:8px;height:8px;background:#fff0b4;transform:rotate(45deg)}
+.fieldHeading{position:absolute;inset:5px 7px auto;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.terrainTab{color:#fff3cf;background:#1c3029e8;padding:3px 7px;border-left:3px solid #ddbc76;border-radius:2px;font:700 .75rem/1.3 var(--body)}
+.skipField{pointer-events:auto;min-height:44px;padding:3px 9px;background:#27382e;color:#fff5cd;font-size:.8rem}
+.skipField[hidden]{display:none}.fieldCaption{min-height:36px;line-height:1.18;display:flex;align-items:center;gap:8px;padding:6px 9px;background:#25342a;border-top:1px solid #9b9c73;font-size:.83rem}
+.fieldCaption strong{color:#ffdb8c}.fieldCaption span{color:#e3e9d4}
+.fieldCover,.smokeCloud,.aidPulse,.battleTracer,.hitBurst{position:absolute;pointer-events:none;opacity:0}
+.fieldCover{inset:5% -22% -4% -35%;border:2px solid #bce6e6;border-bottom-color:transparent;border-radius:75% 75% 14% 14%;background:linear-gradient(transparent,#9dd8df33);box-shadow:inset 0 2px #568a8c}
+.covered .fieldCover{opacity:.9}.smokeCloud{inset:-10% -50% -5%;background:radial-gradient(ellipse at 60% 65%,#e9efde 0 20%,transparent 55%),radial-gradient(ellipse at 33% 65%,#ced3cb 0 18%,transparent 60%);filter:blur(4px)}
+.aidPulse{bottom:74%;left:45%;font:900 24px/1 system-ui;color:#e4ffdb;text-shadow:0 1px 5px #143d2b}
+.battleTracer{z-index:3;left:calc(var(--company-x) + 4%);right:25%;bottom:34%;height:2px;transform-origin:left;background:linear-gradient(90deg,transparent,#ffefa8 55%,#fff5ce);box-shadow:0 1px 2px #7b562a}
+.hitBurst{left:74%;bottom:31%;height:18px;width:18px;background:#fff1aa;clip-path:polygon(48% 0,59% 35%,99% 20%,72% 52%,100% 80%,61% 69%,49% 100%,37% 68%,0 77%,29% 50%,9% 15%,42% 35%)}
+[data-fx~="fire"] .battleTracer,[data-fx~="reply"] .battleTracer{animation:fieldShot .42s both}
+[data-fx~="reply"] .battleTracer{transform-origin:right;background:linear-gradient(90deg,#ffa68d,transparent)}
+[data-fx~="fire"] .hitBurst{animation:fieldSpark .45s both}
+[data-fx~="fire"] .defenderPair{animation:defenderHit .36s}
+[data-fx~="advance"] .formationFigures,[data-fx~="reply"] .garrison .sprite,.passing .formationFigures,.fromCamp .formationFigures{animation:roadWalk .21s ease-in-out 3 alternate}
+[data-fx~="reply"] .garrison{animation:counterMove .6s ease}
+[data-fx~="loss"] .formationFigures{animation:companyHit .45s}
+[data-fx~="block"] .fieldCover,[data-fx~="equip"] .formationFigures{animation:kitFlash .5s}
+[data-fx~="smoke"] .smokeCloud{animation:laySmoke .68s both}
+[data-fx~="heal"] .aidPulse{animation:fieldSpark .68s}
+.arriving .companyGroup{animation:companyArrives .66s ease-out}
+.arriving .garrison{animation:defendersArrive .72s ease-out}
+.roadScene.overrun .companyGroup{left:88%;transition:left .44s ease-in}.overrun .garrison{opacity:0;transform:translate(45%,-5%);transition:transform .4s,opacity .4s}
+.overrun .fieldFlag i{background:#5b966b}.overrun .fieldCover{opacity:0}
+.roadScene.passing .companyGroup{left:25%;transition:left .8s ease-in-out}
+.passing .sceneryRail,.atCamp .sceneryRail{transform:translateX(-66.666666%)}
+.passing .horizonRail,.atCamp .horizonRail{transform:translateX(-66.666666%)}
+.passing .sceneryRail{transition:transform .85s ease-in-out}.passing .horizonRail{transition:transform .9s cubic-bezier(.5,.1,.43,1)}
+.fromCamp .horizonRail,.fromCamp .sceneryRail{animation:enterRoad .75s ease-in-out}
+.fromCamp .garrison{animation:defendersArrive .8s ease-out}
+.fieldReport ol{margin:6px 0;padding-left:22px}.fieldReport li{margin:2px 0}
+.shopRoad{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#25392f}
+.shopRoad .roadScene{border:0;border-radius:0}.shopRoad .roadWindow{height:clamp(90px,16vw,145px)}.shopRoad .fieldCaption{display:none}
+.shopRoad .shopBody{padding:10px 14px}.shopBody h1{font-size:32px}
+@keyframes fieldShot{0%,32%,72%,100%{opacity:0;transform:scaleX(.06)}15%,56%{opacity:1;transform:scaleX(.97)}}
+@keyframes fieldSpark{0%,100%{opacity:0;transform:scale(.7)}45%{opacity:1;transform:scale(1.35)}}
+@keyframes roadWalk{from{transform:translateY(0) rotate(-1deg)}to{transform:translateY(-3px) rotate(2deg)}}
+@keyframes defenderHit{50%{transform:translateX(7px) scaleX(-1);filter:brightness(1.4)}}
+@keyframes companyHit{50%{transform:translateX(-6px);filter:sepia(.7) brightness(1.2)}}
+@keyframes counterMove{50%{transform:translateX(-68%)}}
+@keyframes kitFlash{50%{filter:drop-shadow(0 0 7px #d7f2ff) brightness(1.3)}}
+@keyframes laySmoke{0%{opacity:0;transform:scale(.5)}45%,73%{opacity:.85}100%{opacity:.18;transform:scale(1.25)}}
+@keyframes companyArrives{from{transform:translateX(-140%);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@keyframes defendersArrive{from{transform:translateX(70%);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@keyframes enterRoad{from{transform:translateX(0)}to{transform:translateX(-33.333333%)}}
+@media(max-width:720px){
+ .roadWindow{height:clamp(135px,37vw,205px)}.roadScene{--figure:clamp(44px,14vw,74px)}
+ .arena .cardGrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(142px,43%);grid-template-columns:none;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:1px 2px 5px}
+ .arena .cardGrid .card{scroll-snap-align:start}.handHead h2{display:flex;align-items:baseline;gap:6px}
+ .arena .handHead small{font:600 12px var(--body);color:var(--muted)}
+ .arena:has([data-act="leavePractice"]) .battleHead{margin-right:125px}
+}
+@media(min-width:721px){.handHead small{font:600 14px var(--body);color:var(--muted)}}
+@media(orientation:landscape) and (max-height:550px) and (min-width:540px){
+ .shell.arena{padding:4px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));max-width:none}
+ .arena .mast{position:absolute;right:max(10px,env(safe-area-inset-right));top:2px;z-index:3}
+ .arena .mast .brand{display:none}
+ .arena .battleHead{min-height:42px;margin:0 125px 3px 0;align-items:center}.arena .battleHead h1{font-size:26px}.arena .troops strong{font-size:23px}
+ .arena .battle{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:10px;align-items:start}
+ .roadWindow{height:clamp(122px,35dvh,185px)}.roadScene{--figure:clamp(45px,13dvh,72px)}
+ .arena .cardGrid{display:grid;grid-auto-flow:column;grid-auto-columns:46%;grid-template-columns:none;gap:6px;overflow-x:auto;padding:1px 2px 5px;scroll-snap-type:x proximity}
+ .arena .card{min-height:120px;padding:6px 7px 5px;scroll-snap-align:start}.arena .card .name{font-size:21px}.arena .cardRule{font-size:.78rem}
+ .arena .handHead{margin:0}.arena .handHead h2{font-size:25px}.arena .guide{font-size:12px;padding:3px 6px}
+ .arena .boardInfo{padding:4px 7px}.arena .kitline{font-size:12px;margin:0}.arena .threat{margin-top:3px;padding:3px 7px;font-size:12px}
+ .arena .planDock{margin:4px 0 0;padding:4px 8px}.arena .planDock .orders{font-size:16px}
+ .arena .dockActions{flex-direction:row;align-items:center}.arena .planDock .primary{min-width:92px}
+}
+@media(prefers-reduced-motion:reduce){.roadScene *,.roadScene *:before{animation:none!important;transition:none!important}}
+.arena.resolving .battleDock{visibility:hidden;position:static}
+.arena .card.nowPlaying{opacity:1;box-shadow:inset 0 0 0 3px #c09739;background:#ffedb7;color:#232d21}
+.arena .missionGoal .objective{margin:0;font-size:.86rem}.arena .missionGoal .objective b{font-size:inherit}
+@media(max-width:720px),(orientation:landscape) and (max-height:550px){
+ .arena .battleDock{grid-template-columns:auto 1fr;gap:2px 6px}
+ .battleDock .planSummary{display:contents}.battleDock .orders{grid-area:1/1;white-space:nowrap}
+ .battleDock .dockActions{grid-area:1/2;display:flex;flex-direction:row;justify-content:flex-end;gap:5px}
+ .battleDock .queue{grid-area:2/1/3/3}.battleDock .recap{grid-area:3/1/4/3}
+ .battleDock .turnTotals{display:inline-flex;margin:1px 5px 2px 0}
+ .battleDock .queueOrder{padding:0 2px}.arena .missionGoal{flex-wrap:nowrap}
+}
