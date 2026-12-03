@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Foothold phone playtest</title>
 <style>body{margin:0;background:#19251f;color:#f0eed4;font:15px system-ui;display:flex;align-items:flex-start;gap:16px;padding:12px}iframe{display:block;border:1px solid #929776;border-radius:14px;flex-shrink:0}pre{white-space:pre-wrap}button{padding:10px}</style>
-<iframe title="Phone game" width="390" height="844"></iframe><section><h2>Phone playtest</h2><button id="run">Run phone checks</button><pre id="result">Ready for the first operation.</pre></section>
+<iframe title="Phone game" width="390" height="844"></iframe><section><h2>Phone playtest</h2><button id="run">Run phone checks</button><button id="wide">Preview landscape battle</button><pre id="result">Ready for the first operation.</pre></section>
 <script type="module">
 import {decide} from './source/playtest.mjs';
 import {blank} from './source/save.mjs';
@@ -16,7 +16,26 @@ function read(){return JSON.parse(localStorage.getItem(key));}
 function assert(ok,msg){if(!ok)throw Error(msg);}
 async function click(act,index){
   const selector='[data-act="'+act+'"]'+(index===undefined?'':'[data-i="'+index+'"]');
-  const el=doc().querySelector(selector);assert(el&&!el.disabled,'Missing enabled control '+selector);el.click();await sleep(2);
+  let root=doc().querySelector('dialog[open]')||doc(),el;
+  function find(){return [...root.querySelectorAll(selector)].find(e=>e.getClientRects().length);}
+  function pageToControl(){
+    el=find();if(el)return;
+    const wanted=root.querySelector(selector)?.closest('.readingPage'),pager=wanted?.parentNode.querySelector('.pageControls');
+    if(!wanted||!pager)return;
+    const pages=[...wanted.parentNode.querySelectorAll(':scope > .readingPage')];
+    while(Number(pager.dataset.page)!==pages.indexOf(wanted)){
+      const next=pages.indexOf(wanted)>Number(pager.dataset.page)?2:0;
+      if(pager.children[next].disabled)break;
+      pager.children[next].click();
+    }
+    el=find();
+  }
+  pageToControl();
+  if(!el&&['intel','support','order','buy','swap'].includes(act)&&!doc().querySelector('dialog[open]')){
+    await click(act==='order'?'planInfo':act==='buy'||act==='swap'?'inspectOffer':'briefing',act==='buy'||act==='swap'?index:undefined);
+    root=doc().querySelector('dialog[open]');pageToControl();
+  }
+  assert(el&&!el.disabled,'Missing enabled control '+selector);el.click();await sleep(2);
 }
 async function screen(target){
   for(let i=0;i<300;i++){if(doc().querySelector(target))return;await sleep(30);}throw Error('Screen did not reach '+target);
@@ -31,37 +50,95 @@ async function holdForReserve(){
 async function layout(tag){
   const d=doc(),w=d.documentElement.clientWidth;
   assert(d.documentElement.scrollWidth<=w+1,tag+' horizontal overflow');
+  assert(d.documentElement.scrollHeight<=d.documentElement.clientHeight+1,tag+' document scrolls '+d.documentElement.scrollHeight+'/'+d.documentElement.clientHeight);
+  for(const tile of d.querySelectorAll('.pickTile')){
+    const b=tile.getBoundingClientRect();
+    assert(b.width>=44&&b.height>=44&&b.top>=0&&b.bottom<=frame.clientHeight+1&&d.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('.pickTile')===tile,tag+' unreachable '+tile.innerText);
+  }
   const b=d.querySelector('[data-act="resolve"],[data-act="march"]');
   if(b){const rect=b.getBoundingClientRect();assert(rect.top>=0&&rect.bottom<=frame.clientHeight+1,tag+' primary action outside viewport');assert(rect.height>=43.9,tag+' small target');}
+}
+async function previewLandscape(){
+  frame.width=844;frame.height=390;
+  const d=blank();d.r=start(d.hq,0,1);
+  localStorage.setItem(key,JSON.stringify(d));await open();await click('resume');
+}
+async function wideLayout(tag){
+  await layout(tag);
+  const d=doc(),width=d.documentElement.clientWidth,height=d.documentElement.clientHeight;
+  const rect=selector=>d.querySelector(selector).getBoundingClientRect();
+  const hand=rect('.cardGrid'),scene=rect('.roadWindow'),dock=rect('.battleDock');
+  assert(scene.width>=width*.97&&scene.height>=height*.24,tag+' panorama too small '+scene.width+' × '+scene.height);
+  assert(d.documentElement.scrollHeight<=height+1,tag+' vertical overflow '+d.documentElement.scrollHeight+' / '+height);
+  assert(hand.width>=width*.86&&hand.top>=scene.bottom-1&&dock.top>=hand.bottom-1,tag+' board, cards or controls overlap');
+  const cards=[...d.querySelectorAll('.cardGrid .card')];
+  assert(d.querySelector('.cardGrid').scrollWidth<=hand.width+1,tag+' hand overflow');
+  assert(new Set(cards.map(c=>Math.round(c.getBoundingClientRect().top))).size===(width<height?2:1),tag+' incorrect hand rows');
+  for(const card of cards){
+    const c=card.getBoundingClientRect(),name=card.querySelector('.name').getBoundingClientRect(),tap=card.querySelector('.tap').getBoundingClientRect();
+    assert(c.left>=0&&c.right<=width+1&&c.width>=44&&c.height>=44&&c.top>=hand.top-1&&c.bottom<=hand.bottom+1,tag+' unreachable card');
+    assert(name.left>=c.left&&name.right<=c.right+1&&tap.bottom<=c.bottom+1,tag+' card text clipped: '+card.innerText);
+    const hit=d.elementFromPoint(c.left+c.width/2,c.top+c.height/2);
+    assert(hit?.closest('.card')===card,tag+' card covered');
+  }
+  for(const act of ['briefing','planInfo','readCard','resolve']){
+    const b=rect('[data-act="'+act+'"]');assert(b.width>=44&&b.height>=44&&b.top>=0&&b.bottom<=height+1,tag+' action outside viewport '+act);
+  }
+}
+async function landscapeChecks(){
+  await previewLandscape();
+  await click('card',1);await click('card',2);const queued=localStorage.getItem(key);
+  for(const [w,h] of [[932,430],[844,390],[844,300],[667,320],[568,245]]){
+    frame.width=w;frame.height=h;await sleep(90);await wideLayout(w+' × '+h);
+  }
+  await click('planInfo');assert(doc().querySelector('#dialogBody').textContent.includes('Scouts'),'plan details missing');
+  await click('order');await click('close');
+  await click('readCard');await click('readCard',1);
+  assert(doc().querySelector('#dialogBody h2').textContent==='Scouts','wrong card in reader');await click('close');
+  await click('briefing');assert(doc().querySelector('#dialogBody').textContent.includes('ground by turn'),'briefing missing deadline');await click('close');
+  frame.width=390;frame.height=844;await sleep(90);assert(localStorage.getItem(key)===queued,'rotation changed queued turn');
+  await wideLayout('rotated portrait');
+  const d=blank();d.r=start(d.hq,0,9);d.r.b.carried=true;
+  d.r.b.hand=['halftrack','colors','atlas','relay','twin','smoke','driver','rush'];d.r.b.plan=[3,5];d.r.b.push=true;
+  localStorage.setItem(key,JSON.stringify(d));frame.width=667;frame.height=300;await open();await click('resume');
+  const riskSave=localStorage.getItem(key);
+  for(const [w,h] of [[568,245],[667,300],[320,568],[375,667],[390,844],[430,932]]){
+    frame.width=w;frame.height=h;await sleep(90);await wideLayout('8-card hand '+w+' × '+h);
+  }
+  assert(localStorage.getItem(key)===riskSave,'orientation changed selected risk or cards');
+  frame.width=667;frame.height=300;await sleep(80);
+  await click('risk');await click('card',3);await click('card',5);await click('card',7);
+  assert(read().r.b.plan.includes(7),'could not queue the last landscape card');
+  await click('resolve');doc().querySelector('.skipField:not([hidden])')?.click();
+  await nextTurn(2);await wideLayout('next turn');
+  write('Full-width battlefield, whole hands, turn controls, rotation and card reader checked across five landscape sizes and four portrait sizes.');
 }
 async function roadChecks(){
   const d=blank();d.r=start(d.hq,0,1);localStorage.setItem(key,JSON.stringify(d));
   frame.width=844;frame.height=390;await open();await click('resume');
   const stage=doc().querySelector('#scene'),shelf=doc().querySelector('.cardGrid');
-  assert(stage.getBoundingClientRect().right<=shelf.getBoundingClientRect().left,'landscape hand overlaps battlefield');
-  assert(shelf.scrollWidth>shelf.clientWidth,'landscape card shelf missing');await layout('844px battlefield');
+  await wideLayout('844px battlefield');
   frame.width=375;frame.height=667;await sleep(60);
   assert(stage.querySelector('.roadWindow').clientHeight>=130,'portrait battlefield too small');await layout('375px battlefield');
-  shelf.scrollLeft=shelf.scrollWidth;await sleep(130);
-  const offset=shelf.scrollLeft;await click('card',4);
-  assert(offset>0&&Math.abs(doc().querySelector('.cardGrid').scrollLeft-offset)<3,'card selection lost shelf position');
+  await wideLayout('375px battlefield');await click('card',4);
+  assert(read().r.b.plan.includes(4)&&shelf.scrollLeft===0,'could not select second row in place');
   await click('card',4);
   await holdForReserve();
   for(const i of [1,2,4])await click('card',i);
   const field=doc().querySelector('#scene'),events=new Set(),states=new Set();
   const observe=()=>{events.add(field.querySelector('.fieldCaption strong').textContent);for(const c of field.classList)states.add(c);};
   const observer=new MutationObserver(observe);observer.observe(field,{attributes:true,childList:true,subtree:true,characterData:true});
-  const animated=!frame.contentWindow.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const animated=!doc().hidden&&!frame.contentWindow.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const movement=[];
   const sampler=setInterval(()=>{
     if(!field.isConnected||field.classList.contains('overrun'))return;
     movement.push(field.querySelector('.companyGroup').getBoundingClientRect().left-field.getBoundingClientRect().left);
   },70);
-  await click('resolve');await screen('.shopRoad');observer.disconnect();clearInterval(sampler);
-  if(animated)assert(Math.max(...movement)-Math.min(...movement)>50,'company figures remained still');
+  await click('resolve');await screen('.shopRoom');observer.disconnect();clearInterval(sampler);
+  if(animated)assert(Math.max(...movement)-Math.min(...movement)>50,'company figures remained still · '+JSON.stringify([movement.length,Math.min(...movement),Math.max(...movement),[...events]]));
   if(animated){for(const s of ['Scouts','Advance','Smoke screen','Moving to field camp'])assert(events.has(s),'missing stage beat '+s);
     assert(states.has('overrun')&&states.has('passing'),'capture did not pan');}
-  assert(doc().querySelector('.atCamp')&&read().r.won===1,'field camp after capture');
+  assert(doc().querySelector('[data-act=campNotes]')&&read().r.won===1,'field camp after capture');
   await click('march');assert(doc().querySelector('.roadScene.fromCamp'),'next field approach missing');
   const restored=blank();restored.r=start(restored.hq,0,4);
   const b=restored.r.b;b.ground=1;restored.r.route[0].order=['push','push','push','push'];
@@ -82,7 +159,7 @@ async function checkClarity(){
   frame.width=375;frame.height=667;
   const d=blank();d.r=start(d.hq,0,1);localStorage.setItem(key,JSON.stringify(d));
   await open();await click('help');
-  assert(doc().querySelector('.howTo').textContent.includes('Together they take 6 ground'),'example missing');
+  assert(doc().querySelector('#dialogBody').textContent.includes('Together they take 6 ground'),'example missing');
   await click('close');await click('resume');
   const hand=doc().querySelector('.cardGrid');
   for(const kind of ['troop','equipment','tactic']){
@@ -93,12 +170,12 @@ async function checkClarity(){
   assert(doc().querySelector('.threat').textContent.includes('Each cover protects 1 troop'),'enemy reply missing');
   const scout=d.r.b.hand.indexOf('scout'),move=d.r.b.hand.indexOf('move');
   await click('card',scout);await click('card',move);
-  assert(doc().querySelector('.turnTotals .ground').textContent==='+6 ground','Scouts then Advance forecast mismatch');
+  assert(doc().querySelector('.forecastTotals .ground').textContent==='+6 ground','Scouts then Advance forecast mismatch');
   assert(doc().querySelector('.comboLine').textContent.includes('Scouts + Advance · +1 ground'),'missing bonus explanation');
   assert(doc().querySelector('.card[data-i="'+move+'"]').textContent.includes('Undo'),'queued card unclear');
   await click('risk');assert(doc().querySelectorAll('.rollRange').length===2,'risk comparison missing');
-  await click('intel');assert(doc().querySelector('.howTo').textContent.includes('Removes 1 enemy defense'),'missing number key');
-  await click('deck');assert(doc().querySelector('.deckRows .familyTag.troop'),'deck labels missing');await click('close');
+  await click('intel');assert(doc().querySelector('#dialogBody').textContent.includes('Removes 1 enemy defense'),'missing number key');
+  await click('deck');assert(doc().querySelector('#dialogBody .familyTag.troop'),'deck labels missing');await click('close');
   await layout('risk comparison at 375px');
   write('Card colors, icons, objective, enemy reply, deck key and six-ground combo verified at 375px.');
 }
@@ -146,9 +223,10 @@ async function checkRecruit(){
   const d=blank();d.r=start(d.hq,0,1);localStorage.setItem(key,JSON.stringify(d));
   await open();await click('resume');await holdForReserve();for(const i of [1,2,4])await click('card',i);
   await click('resolve');await screen('.shopGrid');
-  assert(doc().querySelector('.shopGrid .familyTag.troop'),'missing shop family');
+  assert(doc().querySelector('.shopGrid .pickTile.troop'),'missing shop family');
   const r=read().r,idx=r.offers.findIndex(o=>o.kind==='card'&&o.id==='scout');
-  assert(doc().querySelector('[data-act="buy"][data-i="'+idx+'"]').textContent.includes('Recruit squad'),'missing recruit control');
+  assert(doc().querySelector('[data-act="inspectOffer"][data-i="'+idx+'"]').textContent.includes('Recruit squad'),'missing recruit control');
+  for(const [w,h] of [[568,245],[844,390],[320,568],[375,667]]){frame.width=w;frame.height=h;await sleep(90);await layout('field shop '+w);}
   await click('buy',idx);await click('march');await click('support');assert(doc().querySelector('#dialogBody').textContent.includes('Ready'),'scouts missing from roster');await click('close');
   const i=read().r.b.hand.indexOf('move');await click('card',i);await screen('.assistPreview');
   assert(doc().querySelector('.assistPreview').textContent.includes('Scouts +3 ground'),'incorrect assist forecast');
@@ -173,17 +251,51 @@ async function checkLossReplay(){
   assert(doc().querySelector('[aria-pressed="true"]'),'hint was not queued');
   await click('resolve');doc().querySelector('.skipField:not([hidden])')?.click();await screen('.reviewStats');
   assert(doc().querySelector('.endCard h1').textContent==='Position captured','hint failed to capture');
-  await layout('debrief');await click('retryReview');await click('leavePractice');await screen('.endCard');
+  for(const [w,h] of [[568,245],[844,300],[320,568],[375,667]]){
+    frame.width=w;frame.height=h;
+    await new Promise(done=>frame.contentWindow.requestAnimationFrame(()=>frame.contentWindow.requestAnimationFrame(done)));
+    await layout('replay debrief '+w);
+    const next=doc().querySelector('.endCard .pageControls button:last-child');
+    while(next&&!next.disabled){next.click();await layout('replay debrief page '+w);}
+  }
+  await click('retryReview');await click('leavePractice');await screen('.endCard');
   assert(localStorage.getItem(key)===saved&&localStorage.getItem(key+'.previous')===prior,'replay wrote to either autosave');
   await open();await click('review');assert(doc().querySelector('.guide').textContent.includes('Hold position'),'original plan lost on reload');
   await click('leavePractice');assert(doc().querySelector('[data-act="start"]'),'failed to return to title');
   write('Final-turn replay · original loss, fixed risk roll, winning alternative, reload and both untouched autosaves passed.');
 }
+async function checkRoomPages(){
+  const campaign=blank();campaign.r=start(campaign.hq,0,1);
+  localStorage.setItem(key,JSON.stringify(campaign));
+  async function measurePages(tag){
+    const d=doc(),modal=d.querySelector('dialog[open]');
+    const root=modal||d.querySelector('.endCard');
+    const next=root?.querySelector('.pageControls button:last-child');
+    const prev=root?.querySelector('.pageControls button:first-child');
+    for(let page=1;page<50;page++){
+      const bounds=modal||d.documentElement;
+      assert(bounds.scrollHeight<=bounds.clientHeight+1,tag+' page '+page+' scrolls '+bounds.scrollHeight+'/'+bounds.clientHeight);
+      if(!next||next.disabled)break;
+      next.click();
+    }
+    while(prev&&!prev.disabled)prev.click();
+  }
+  for(const [w,h] of [[568,245],[844,300],[320,568],[390,844]]){
+    frame.width=w;frame.height=h;await open();await layout('title '+w);await click('hq');await layout('headquarters '+w);
+    await click('hqRecord');await measurePages('service record '+w);await click('close');
+    await click('resume');await click('briefing');await measurePages('briefing '+w);
+    await click('intel');await measurePages('card key '+w);
+    const detail=doc().querySelector('dialog[open] details');detail.open=true;await sleep(30);await measurePages('expanded rules '+w);
+    await click('deck');await measurePages('deck '+w);await click('close');
+    await click('menu');await measurePages('menu '+w);await click('backup');await measurePages('backup '+w);await click('close');
+  }
+  write('Title, headquarters, service record, briefing, expanded rules, deck, menu and save backup fit portrait and landscape.');
+}
 async function run(){
   document.querySelector('#run').disabled=true;log.textContent='Running…';
   try{
-    await checkLossReplay();await roadChecks();await checkPractice();await checkClarity();await checkRecruit();
-    const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
+    await landscapeChecks();await checkRoomPages();await checkLossReplay();await roadChecks();await checkPractice();await checkClarity();await checkRecruit();
+    const configs=[[844,390,215,'adaptive'],[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
     for(const [width,height,seed,style] of configs){
       frame.width=width;frame.height=height;
       const d=blank();d.r=start(d.hq,0,seed);localStorage.setItem(key,JSON.stringify(d));await open();await click('resume');await layout('opening '+width);
@@ -201,11 +313,11 @@ async function run(){
           await screen(r.won!==read().r.won?(read().r.phase==='victory'?'.endCard':'.shopGrid'):read().r.phase==='defeat'?'.endCard':'button[data-act="resolve"]:not(:disabled)');
         }else if(r.phase==='shop'){
           shops++;await layout('shop '+width);
-          const i=r.offers.findIndex((o,i)=>o.kind===(r.troops<r.max-3?'heal':'rank')&&!doc().querySelector('[data-act="buy"][data-i="'+i+'"]').disabled);
+          const i=r.offers.findIndex((o,i)=>o.kind===(r.troops<r.max-3?'heal':'rank')&&doc().querySelector('[data-act="inspectOffer"][data-i="'+i+'"]').dataset.buyable==='true');
           if(r.step===0&&width===375){
             const idx=r.offers.findIndex(o=>o.kind==='mod'),mod=r.offers[idx];
             await click('buy',idx);assert(read().r.field.mods[mod.id]===mod.mod,'field specialization missing');
-            assert(doc().querySelector('[data-act="buy"][data-i="'+(idx+1)+'"]').disabled,'second specialization still available');checks++;
+            assert(doc().querySelector('[data-act="inspectOffer"][data-i="'+(idx+1)+'"]').dataset.buyable==='false','second specialization still available');checks++;
           }else if(r.step===0&&width===390){
             const idx=r.offers.findIndex(o=>o.kind==='card'&&o.id!=='rifle');await click('swap',idx);
             doc().querySelector('#swapCard').value='rifle';await click('confirmSwap',idx);
@@ -214,15 +326,15 @@ async function run(){
           await click('march');
           if(atFork(r)){const path=width===375?'hospital':'depot';doc().querySelector('[data-act="path"][data-id="'+path+'"]').click();assert(read().r.field.route===path,'route selection failed');}
         }else{assert(r.paid,'terminal merits not banked');if(r.phase==='victory')assert(doc().querySelector('[data-act="advanceRegion"]'),'next region deployment missing');await click('hq');assert(doc().querySelector('.hqGrid'),'HQ missing');await layout('headquarters '+width);
-          if(r.won>=3&&read().hq.marks>=5){doc().querySelector('[data-act="regionTrain"]').click();assert(read().hq.regions[0].level===1,'regional training failed');}
-          if(read().hq.marks>=3){const train=doc().querySelector('[data-act="train"][data-id="reserve"]');train.click();assert(read().hq.ranks.reserve===1,'training failed');}
+          if(r.won>=3&&read().hq.marks>=5){doc().querySelector('[data-act="trainingInfo"][data-id="regional"]').click();await click('regionTrain');assert(read().hq.regions[0].level===1,'regional training failed');}
+          if(read().hq.marks>=3){doc().querySelector('[data-act="trainingInfo"][data-id="reserve"]').click();await click('train');assert(read().hq.ranks.reserve===1,'training failed');}
           write(width+' × '+height+' · '+style+' · '+r.won+'/10 · '+turns+' resolved turns · '+shops+' shops · '+checks+' purchases · '+rolls+' rolls · save/reload and headquarters passed.');break;
         }
       }
       assert(turns<75,'campaign stuck');
     }
-    write('PASS · 3 complete phone-layout operations');
+    write('PASS · 4 complete phone-layout operations');
   }catch(e){write('FAIL · '+e.message);console.error(e);}
 }
-document.querySelector('#run').onclick=run;await open();
+document.querySelector('#wide').onclick=previewLandscape;document.querySelector('#run').onclick=run;await open();
 </script></html>

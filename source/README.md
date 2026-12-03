@@ -2,6 +2,8 @@
 
 ## Western Front
 
+On a phone, the battlefield spans the screen. The hand fills one row in landscape and two in portrait. Tap a card to queue or undo it, Card info for the full rule, Plan for the forecast and play order, or Briefing for the objective and enemy reply. The field shop shows every offer and its price together. Tap an offer to inspect or buy it. Longer reference sheets have Previous and Next controls.
+
 After a combat defeat, Replay the final turn restores the original hand, equipment, enemy intent and risk roll for one practice turn. Compare the two results, or reveal one legal way to capture or survive. If every legal sequence loses, the debrief says so. Replay is also available on the title screen until the next operation starts. Loading an older defeat can recover the turn when its matching prior autosave is available.
 
 The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. The Earlier campaigns link opens Road to Raven Ridge on the same browser origin.

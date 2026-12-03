@@ -65,6 +65,7 @@ function fillMeter(id,value,max){
 export async function playBattlefield(scene,b,steps,p){
   if(!scene||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const caption=scene.querySelector('.fieldCaption'),skip=scene.querySelector('.skipField');
+  const company=scene.querySelector('.companyGroup');
   const lead=scene.querySelector('.formationFigures .lead'),troops=document.querySelector('.troops strong');
   let skipped=false,finishWait=null;
   function finish(){skipped=true;finishWait?.();}
@@ -83,7 +84,12 @@ export async function playBattlefield(scene,b,steps,p){
   function stats(def,ground,count){
     fillMeter('defMeter',def,b.defense);fillMeter('groundMeter',ground,b.target);
     troops.textContent=count;
+    const previous=company.offsetLeft;
     scene.style.setProperty('--company-x',fieldX(ground,b.target)+'%');
+    const distance=previous-company.offsetLeft;
+    if(distance&&company.animate){
+      company.animate([{transform:'translateX(calc(-50% + '+distance+'px))'},{transform:'translateX(-50%)'}],{duration:420,easing:'ease-out'});
+    }
   }
   function animate(kinds){
     scene.dataset.fx='';void scene.offsetWidth;scene.dataset.fx=kinds.join(' ');

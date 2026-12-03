@@ -21,7 +21,7 @@ export function familyOf(id){
 export function familyTag(id){
   const family=familyOf(id),label={troop:'Troop',equipment:'Equipment',tactic:'Tactic'}[family];
   const subtype=cards[id].type,detail=subtype==='Squad'||subtype==='Gear'?'':' · '+subtype;
-  return '<span class="familyTag '+family+'">'+symbol(family)+label+detail+'</span>';
+  return '<span class="familyTag '+family+'">'+symbol(family)+(family==='equipment'?'<span class="longFamily">Equipment</span><span class="shortFamily">Gear</span>':label)+'<span class="subtype">'+detail+'</span></span>';
 }
 export function cardFace(id,ranks={}){
   const n=ranks[id]||0;
@@ -52,9 +52,38 @@ export function cardFace(id,ranks={}){
 }
 export function effectChip(axis,n){
   const name=axis==='draw'?'next draw':axis==='hits'&&n===1?'hit':axis;
-  return '<span class="effectChip '+axis+'">'+symbol(axis)+(n<0?'−':'+')+Math.abs(n)+' '+name+'</span>';
+  return '<span class="effectChip '+axis+'">'+symbol(axis)+(n<0?'−':'+')+Math.abs(n)+'<span class="effectUnit"> '+name+'</span></span>';
 }
 export function cardEffects(id,ranks){
   const [effects,rule]=cardFace(id,ranks);
   return '<span class="effects">'+Object.entries(effects).map(([axis,n])=>effectChip(axis,n)).join('')+'</span><span class="cardRule">'+rule+'</span>';
+}
+
+// Short conditional rules fit a landscape card. The card reader keeps the full wording.
+export function pocketRule(id,ranks={}){
+  const n=ranks[id]||0;
+  switch(id){
+    case 'rifle':return 'M1 equipped · +2 hits/turn';
+    case 'scout':return 'Each Move · +'+(1+n)+' ground';
+    case 'sapper':return 'Cover also hits · max '+(3+n);
+    case 'medic':return 'Move + Order · heal 2';
+    case 'radio':return '2 Orders · +'+(4+n)+' hits';
+    case 'driver':return 'Half-track · +'+(3+n)+' ground, +2 hits';
+    case 'leader':return 'Move + Order · +'+(3+n)+' ground, +3 cover';
+    case 'm1':return 'Each turn · +'+(2+n)+' hits';
+    case 'boots':return 'Each turn · +'+(2+n)+' ground';
+    case 'scope':return 'Spotter · +'+(3+n)+' ground';
+    case 'cable':return '3 cover · +'+(3+n)+' ground';
+    case 'halftrack':return 'Each turn · +'+(3+n)+' hits, +2 cover';
+    case 'colors':return 'Troop then Order · +6 hits, +3 ground';
+    case 'atlas':return 'Spotter then Move · +6 ground';
+    case 'volley':return 'Spotter first · +'+(4+(ranks.mark||0))+' hits';
+    case 'mark':return 'Next Volley · +'+(4+n)+' hits';
+    case 'move':case 'smoke':return 'Scouts lead · +'+(1+(ranks.scout||0))+' ground';
+    case 'brace':return 'Protects this turn';
+    case 'rush':return 'Always costs 2 troops';
+    case 'rally':return 'Troop first · heal '+(2+n);
+    case 'relay':return 'Extra card next turn';
+    case 'twin':return 'M1 · '+(9+2*n)+' hits. Else '+(5+n)+' cover, '+(3+n)+' ground';
+  }
 }

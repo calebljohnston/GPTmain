@@ -1,6 +1,7 @@
+import {readingPages} from './pages.mjs';
 import {openReview,reviewOutcome,escapePlan} from './review.mjs';
 import {battlefield,fieldSteps,playBattlefield} from './battlefield.mjs';
-import {symbol,familyOf,familyTag,effectChip,cardEffects} from './display.mjs';
+import {symbol,familyOf,familyTag,effectChip,cardEffects,pocketRule} from './display.mjs';
 import {supportRoles,assistRule,specializations,issuedGear,fieldCourses,regionalRecord,trainRegion,officers,rivalAt,rivalGoal,atFork,openings,turnOpening,pushInfo,togglePush} from './campaign.mjs';
 import {regions,fronts,variants,cards,hqItems,missions,rankText,contracts} from './content.mjs';
 import {start,practicePosition,train,locked,spec,intent,orders,capacity,setPlan,preview,resolve,buyReason,buy,march,payout,settle} from './rules.mjs';
@@ -10,6 +11,7 @@ const app=document.querySelector('#game'),dialog=document.querySelector('#dialog
 let entry,unavailable=false;
 try{entry=load(localStorage);}catch{entry={data:blank(),raw:null};unavailable=true;}
 let data=entry.data,raw=entry.raw,page='home',busy=false,warning=entry.recovered?'Recovered your last good autosave.':entry.broken?'The saved campaign could not be read. Restore a backup from the menu.':'';
+const phoneLayout=matchMedia('(max-width:720px), (orientation:landscape) and (max-height:600px), (pointer:coarse)');
 let toastTimer,shopNote='',lastView=null;
 let drill=null,practiceReturn='home',practiceResult=null,practiceRoutes=new Set(),orderDraft=null;
 let review=null;
@@ -33,11 +35,22 @@ function save(){
   catch(e){warning=e.message.includes('Another tab')?e.message:'Autosave failed. Export a backup from Menu.';toast(warning);if(e.message.includes('Another tab')){const current=load(localStorage);data=current.data;raw=current.raw;page='home';}}
 }
 function showDialog(title,body){
-  dialogBody.innerHTML=btn('close','Close','small dialogClose')+'<h2>'+esc(title)+'</h2>'+body;
+  dialogBody.innerHTML='<div class="sheetHead">'+btn('close','Close','small dialogClose')+'<h2>'+esc(title)+'</h2></div><div class="sheetBody">'+body+'</div>';
   if(!dialog.open)dialog.showModal();
+  fitReading();
+}
+function fitReading(){
+  if(!phoneLayout.matches)return;
+  if(dialog.open){
+    const body=dialogBody.querySelector('.sheetBody'),head=dialogBody.querySelector('.sheetHead');
+    if(body&&head)readingPages(body,window.innerHeight-head.offsetHeight-40);
+  }else{
+    const end=app.querySelector('.endCard');
+    if(end)readingPages(end,window.innerHeight-end.getBoundingClientRect().top-12);
+  }
 }
 function close(){orderDraft=null;if(dialog.open)dialog.close();}
-function mast(){return '<header class="mast"><div class="brand"><i class="mark" aria-hidden="true"></i> Foothold <span>Western Front</span></div>'+(page==='practice'?btn('leavePractice',review?'Leave replay':'Leave practice','small quiet'):btn('menu','Menu','small quiet'))+'</header>';}
+function mast(){return '<header class="mast"><div class="brand"><i class="mark" aria-hidden="true"></i> Foothold <span>Western Front</span></div>'+(page==='practice'?btn('leavePractice','Leave<span class="longLeave">'+(review?' replay':' practice')+'</span>','small quiet',false,'aria-label="'+(review?'Leave replay':'Leave practice')+'"'):btn('menu','Menu','small quiet'))+'</header>';}
 function home(){
   const r=data.r,active=r&&['shop','battle'].includes(r.phase),s=regions[data.sector];
   return '<section class="hero"><div class="heroInner"><div class="over">Normandy to the Bavarian Alps</div><h1>Western<br>Front</h1><p>Land in Normandy. Lead your company through France and into the Bavarian Alps.</p><div class="actions">'+
@@ -53,12 +66,36 @@ function regionalTraining(h,sector){
   const label=locked?'Clear '+course.best+' positions here':short?'Need '+(course.cost-h.marks)+' more merits':'Train · '+course.cost+' merits';
   return '<section class="panel training">'+heading+'<p><b>'+course.name+'</b> · '+course.desc+'</p>'+btn('regionTrain',label,'small',locked||short)+'</section>';
 }
+function trainingOffer(x){
+  const h=data.hq,n=h.ranks[x.id]||0,cost=x.prices[n],lock=locked(x,h);
+  const label=!cost?'Fully trained':lock||(h.marks<cost?'Need '+(cost-h.marks)+' more merits':'Train · '+cost+' merits');
+  return '<section class="offer"><span class="badge">Rank '+n+' / '+x.prices.length+'</span><h3>'+x.name+'</h3><p class="hint">'+x.desc+'</p>'+btn('train',label,'',!cost||!!lock||h.marks<cost,'data-id="'+x.id+'"')+'</section>';
+}
+function compactHQ(){
+  const h=data.hq,active=data.r&&['battle','shop'].includes(data.r.phase),rec=regionalRecord(h,data.sector),course=fieldCourses[rec.level];
+  const tile=(action,name,note,id='')=>btn(action,'<b>'+name+'</b><small>'+note+'</small>','pickTile',false,id?'data-id="'+id+'"':'');
+  return '<section class="phoneRoom"><header class="roomHead"><h1>Headquarters</h1><b>'+h.marks+' merits</b></header><div class="hqGrid roomGrid">'+
+    tile('trainingInfo','Regional training',course?course.cost+' merits':'Complete','regional')+hqItems.map(x=>{
+      const n=h.ranks[x.id]||0,cost=x.prices[n];return tile('trainingInfo',x.name,!cost?'Fully trained':locked(x,h)?'Locked · rank '+n:cost+' merits · rank '+n,x.id);
+    }).join('')+tile('hqOperations','Operation',regions[data.sector].name)+tile('hqFormation','Formation',cards[data.formation].name)+'</div>'+
+    '<footer class="roomFoot">'+btn('hqRecord','Service record','small quiet')+btn(active?'resume':'start',active?'Resume operation':'Deploy company','primary')+'</footer></section>';
+}
+function hqChoices(kind){
+  const h=data.hq,active=data.r&&['shop','battle'].includes(data.r.phase);
+  if(kind==='hqRecord'){
+    showDialog('Service record','<div class="stack"><p>'+h.runs+' completed operations · '+h.wins+' victories.</p><p>Spend merits on permanent training. Earn one per cleared position, one for playing two turns and five more for winning.</p>'+
+      h.history.slice(0,4).map(x=>'<p>'+regions[x.sector].name+' · '+x.won+'/10 · +'+x.marks+' merits</p>').join('')+'</div>');return;
+  }
+  const formationsView=kind==='hqFormation';
+  const choices=formationsView?formations().map(id=>btn('formation',cards[id].name+(data.formation===id?' · Selected':''),'',data.formation===id||active,'data-id="'+id+'"')):
+    regions.map((s,i)=>{const ok=i===0||h.cleared.includes(i-1);return btn('sector',s.name+(data.sector===i?' · Selected':ok?'':' · Locked'),'',!ok||active||i===data.sector,'data-i="'+i+'"');});
+  showDialog(formationsView?'Starting formation':'Choose an operation','<div class="choiceGrid">'+choices.join('')+'</div>');
+}
 function hq(){
+  if(phoneLayout.matches)return compactHQ();
   const h=data.hq,active=data.r&&['battle','shop'].includes(data.r.phase);
   return '<div class="sectionTitle"><div class="over">Between operations</div><h1 class="display" style="font-size:46px">Headquarters</h1><p class="muted">Merits buy permanent training. Earn one per cleared position, one for playing two turns, and five more for victory.</p></div>'+
-    '<div class="spread"><strong class="balance">'+h.marks+' merits</strong><span class="hint">'+h.runs+' completed · '+h.wins+' victories</span></div>'+regionalTraining(h,data.sector)+'<div class="hqGrid">'+hqItems.map(x=>{
-      const n=h.ranks[x.id]||0,cost=x.prices[n],lock=locked(x,h),unavailable=!cost||lock||h.marks<cost;
-      return '<section class="offer"><span class="badge">Rank '+n+' / '+x.prices.length+'</span><h3>'+x.name+'</h3><p class="hint">'+x.desc+'</p>'+btn('train',!cost?'Fully trained':lock||(h.marks<cost?'Need '+(cost-h.marks)+' more merits':'Train · '+cost+' merits'),'',!!unavailable,'data-id="'+x.id+'"')+'</section>';}).join('')+'</div>'+
+    '<div class="spread"><strong class="balance">'+h.marks+' merits</strong><span class="hint">'+h.runs+' completed · '+h.wins+' victories</span></div>'+regionalTraining(h,data.sector)+'<div class="hqGrid">'+hqItems.map(trainingOffer).join('')+'</div>'+
     '<div class="columns"><div class="panel"><h2>Operations</h2><ul class="routeList">'+regions.map((s,i)=>{const ok=i===0||h.cleared.includes(i-1);return '<li class="'+(data.sector===i?'selected':'')+'"><span><b>'+s.name+'</b><br><small class="muted">'+(h.cleared.includes(i)?'Liberated':ok?'10 positions':('Win '+regions[i-1].name+' to unlock'))+'</small></span>'+(ok?btn('sector',data.sector===i?'Selected':'Select','small',data.sector===i||active,'data-i="'+i+'"'):'')+'</li>';}).join('')+'</ul></div><div class="panel stack"><h2>Starting formation</h2><p class="hint">This squad is already deployed at the start of each battle.</p>'+formations().map(id=>btn('formation',cards[id].name+(data.formation===id?' · Selected':''),'',data.formation===id||active,'data-id="'+id+'"')).join('')+(h.history.length?'<h3>Recent operations</h3><ul class="history">'+h.history.slice(0,4).map(x=>'<li>'+regions[x.sector].name+' · '+x.won+'/10 · +'+x.marks+' merits</li>').join('')+'</ul>':'')+'</div></div>'+
     '<div class="planDock"><span>'+regions[data.sector].name+' · '+cards[data.formation].name+'</span>'+btn(active?'resume':'start',active?'Resume operation':'Deploy company','primary')+'</div>';
 }
@@ -118,37 +155,75 @@ function removalOption(r,id){
 }
 function handCard(r,id,i,left){
   const c=cards[id],k=r.b.plan.indexOf(i),queued=k>=0,disabled=!queued&&c.cost>left;
+  const shortName={atlas:'Field atlas',colors:'Colors',driver:'Drivers',halftrack:'Half-track',rush:'March',smoke:'Smoke',relay:'Relay',twin:'Double issue'}[id];
+  const title=shortName?'<span class="longTitle">'+c.name+'</span><span class="shortTitle">'+shortName+'</span>':c.name;
   return '<button type="button" class="card '+familyOf(id)+(queued?' picked':'')+'" data-act="card" data-i="'+i+'" aria-pressed="'+queued+'" '+(disabled?'disabled':'')+'>'+
-    art(c.art,'art')+'<span class="cardTop">'+familyTag(id)+(rank(r,id)>1?'<small>R'+rank(r,id)+'</small>':'')+'</span><span class="name">'+c.name+'</span>'+
-    cardEffects(id,r.rank)+(cardMod(r,id)?'<b class="modText">'+cardMod(r,id).text+'</b>':'')+
-    '<span class="tap"><span>'+(queued?'✓ '+(k+1)+' · Undo':disabled?'Too few points':'+ Queue')+'</span><span>'+c.cost+(c.cost===1?' point':' points')+'</span></span></button>';
+    art(c.art,'art')+'<span class="cardTop">'+familyTag(id)+(rank(r,id)>1?'<small>R'+rank(r,id)+'</small>':'')+'</span><span class="name">'+title+'</span>'+
+    cardEffects(id,r.rank)+'<span class="pocketRule">'+(id==='twin'?'<span class="longTitle">'+pocketRule(id,r.rank)+'</span><span class="shortTitle">M1 · '+(9+2*(r.rank.twin||0))+' hits</span>':pocketRule(id,r.rank))+'</span>'+(cardMod(r,id)?'<b class="modText">'+cardMod(r,id).text+'</b>':'')+
+    '<span class="tap"><span>'+(queued?'✓ '+(k+1)+'<span class="undoLabel"> · Undo</span>':disabled?'<span class="portraitTap">Too few points</span><span class="wideOnly">Full</span>':'+<span class="queueWord"> Queue</span>')+'</span><span class="cardPrice">'+c.cost+'<span class="portraitTap">'+(c.cost===1?' point':' points')+'</span><span class="wideOnly">pt</span></span></span></button>';
+}
+function shortVerdict(p){
+  if(p.win)return 'Capture · '+p.endTroops+' troops';
+  if(p.defeat)return p.endTroops===0?'Out of troops':'Time runs out';
+  if(p.losses)return 'Lose '+p.losses+(p.losses===1?' troop':' troops')+' · '+p.endTroops+' left';
+  return 'All '+p.endTroops+' troops safe';
+}
+function compactForecast(r,p,risk){
+  if(p.holding&&p.bank&&!p.defeat)return '<strong>Keep hand · '+(r.b.twoOrders?3:4)+' points next turn</strong><span>'+shortVerdict(p)+'</span>';
+  if(!r.b.push||!risk)return '<span class="forecastTotals">'+effectChip('hits',p.hits)+effectChip('ground',p.ground)+effectChip('cover',p.cover)+'</span><strong>'+shortVerdict(p)+(p.assists.length?' · assist':'')+'</strong>';
+  return [1,-1].map(sign=>'<span><b>'+(sign===1?risk.odds:100-risk.odds)+'%</b> '+shortVerdict(preview(r,r.b.plan,sign))+'</span>').join('');
+}
+function encounterNotes(r,p){
+  const b=r.b,side=b.side?missions[b.side]:null;
+  return (b.boss?'<p><b>Boss rule</b> · '+esc(b.rule)+' '+b.variant.name+' · '+b.variant.note+'</p>':'')+
+    officerLine(r)+(r.contract?'<p><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</p>':'')+
+    (side?'<p><b>Optional · '+side.name+'</b> · '+(b.sideDone?'Completed':side.text)+'</p>':'');
 }
 function battle(r,practice=false){
   const b=r.b,e=intent(r),p=preview(r),left=capacity(r)-p.spent,risk=pushInfo(r);
-  const side=b.side?missions[b.side]:null;
   const early=!practice&&r.step===0&&data.hq.runs===0&&b.turn===1;
   const selected=b.plan.map(i=>cards[b.hand[i]].name);
   const key=(practice?'practice':'run')+'-'+r.seed+'-'+r.sector+'-'+r.step;
   const newEncounter=app.querySelector('.battle')?.dataset.encounter!==key;
   const entry=newEncounter?(lastView==='shop'?'fromCamp':'arriving'):'';
   const scene=battlefield(r,{forecast:p,entry,destination:practice||b.boss?'beyond':'camp'});
-  const details=(b.boss?'<p><b>Boss rule</b> · '+esc(b.rule)+' '+b.variant.name+' · '+b.variant.note+'</p>':'')+
-    officerLine(r)+(r.contract?'<p><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</p>':'')+
-    (side?'<p><b>Optional · '+side.name+'</b> · '+(b.sideDone?'Completed':side.text)+'</p>':'');
-  return '<div class="battleHead"><div><div class="over">'+(review?'Final-turn replay · '+regions[r.sector].name:practice?'Practice battle':regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10'))+'</div><h1>'+esc(b.name)+'</h1></div><div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops left</div></div></div>'+
+  const details=encounterNotes(r,p);
+  return '<div class="battleHead"><div><div class="over">'+(review?'Final-turn replay · '+regions[r.sector].name:practice?'Practice battle':regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10'))+'</div><h1>'+esc(b.name)+'</h1></div><div class="wideOnly turnClock">'+(b.turn===b.limit?'Last turn':'Turn '+b.turn+'/'+b.limit)+'</div>'+btn('briefing',b.boss?'Boss briefing':'Briefing','wideOnly small quiet')+'<div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops left</div></div></div>'+
     '<div class="battle" data-encounter="'+key+'" data-turn="'+b.turn+'"><div class="field">'+scene+'<div class="boardInfo"><div class="missionGoal"><div class="objective">Reach <b>0 defense</b> or <b>'+b.target+' ground</b> by turn '+b.limit+'.</div><span>'+(b.turn===b.limit?'Last turn · '+b.limit+' of '+b.limit:'Turn '+b.turn+' of '+b.limit)+'</span></div>'+
-    '<div class="meters">'+meter(symbol('hits')+' Defense',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter(symbol('ground')+' Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div>'+
+    '<div class="meters">'+meter(symbol('hits')+' Defense<span class="wideOnly meterGoal"> to 0</span>',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter(symbol('ground')+' Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div>'+
     (r.field?.support?.length?btn('support','Support · '+r.field.support.length,'small quiet rosterButton'):'')+'</div>'+
-    '<div class="threat"><strong>'+e.name+'</strong> · Enemy threatens <b>'+e.loss+'</b> troop'+(e.loss===1?'':'s')+(e.retreat?' and retakes '+e.retreat+' ground':'')+(e.repair?' and repairs '+e.repair+' defense':'')+'. Each cover protects 1 troop.</div>'+
+    '<div class="threat"><span class="fullThreat"><strong>'+e.name+'</strong> · Enemy threatens <b>'+e.loss+'</b> troop'+(e.loss===1?'':'s')+(e.retreat?' and retakes '+e.retreat+' ground':'')+(e.repair?' and repairs '+e.repair+' defense':'')+'. Each cover protects 1 troop.</span><span class="wideOnly enemyShort">Enemy threatens <b>'+e.loss+' troop'+(e.loss===1?'':'s')+'</b>'+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div>'+
     (details?'<details class="fieldDetail" '+(b.boss||rivalAt(r)||r.contract?'open':'')+'><summary>Position details'+(b.boss?' · Boss':rivalAt(r)?' · Officer':r.contract?' · Contract':' · Bonus objective')+'</summary>'+details+'</details>':'')+
     (r.receipts.length&&b.turn>1?turnReport(r):'')+'</div>'+
     '<div class="handPanel"><div class="handHead"><h2>Your hand <small>'+b.hand.length+' cards</small></h2>'+btn('intel','Card key & rules','small quiet')+'</div>'+
     (review?'<p class="guide">Your original play · <b>'+esc(reviewPlanName(review.before,review.before.b.plan,review.before.b.push))+'</b>. Try a different play with the same hand and roll.</p>':'')+
     (!review&&(practice||early)&&b.twoOrders?'<p class="guide">'+(b.carried?'You saved a point. Spend up to 3 this turn.':'Spend 2 points on cards, or save one for next turn.')+'</p>':'')+
-    '<div class="cardGrid">'+b.hand.map((id,i)=>handCard(r,id,i,left)).join('')+'</div></div></div>'+
-    '<div class="planDock battleDock"><div class="planSummary"><div class="orders">'+p.spent+'/'+capacity(r)+' points</div><div class="queue">'+(selected.length>1?btn('order',esc(selected.join(' › '))+' <span>· Reorder</span>','queueOrder'):selected.length?esc(selected[0]):p.holding?(p.bank?'Keep hand · skip attack':'Skip attack'):'Squad attacks automatically')+(p.bank?(b.twoOrders&&!p.holding?' · fresh hand, ':' · ')+(b.twoOrders?3:4)+' points next turn':'')+'</div><div class="recap" aria-live="polite">'+
+    '<div class="cardGrid '+(b.hand.length>6?'largeHand':'')+'" style="--hand-columns:'+Math.ceil(b.hand.length/2)+'">'+b.hand.map((id,i)=>handCard(r,id,i,left)).join('')+'</div></div></div>'+
+    '<div class="planDock battleDock"><div class="wideOnly widePlan">'+btn('planInfo','Plan · '+p.spent+'/'+capacity(r),'small quiet')+'<div class="compactProjection" aria-live="polite">'+compactForecast(r,p,risk)+'</div></div><div class="planSummary"><div class="orders">'+p.spent+'/'+capacity(r)+' points</div><div class="queue">'+(selected.length>1?btn('order',esc(selected.join(' › '))+' <span>· Reorder</span>','queueOrder'):selected.length?esc(selected[0]):p.holding?(p.bank?'Keep hand · skip attack':'Skip attack'):'Squad attacks automatically')+(p.bank?(b.twoOrders&&!p.holding?' · fresh hand, ':' · ')+(b.twoOrders?3:4)+' points next turn':'')+'</div><div class="recap" aria-live="polite">'+
     (p.spent&&p.combos.length?'<div class="comboLine">'+esc(p.combos[p.combos.length-1])+'</div>':'')+(b.push?'':'<div class="turnTotals">'+effectChip('hits',p.hits)+effectChip('ground',p.ground)+effectChip('cover',p.cover)+'</div>')+turnForecast(r,p,risk)+(p.assists.length?'<div class="assistPreview">Assist · '+assistSummary(p.assists)+'</div>':'')+
-    '</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel risk':'Risk '+risk.axis+' · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',p.holding?'Hold position':b.push?'Roll & play':'Play turn','primary')+'</div></div>';
+    '</div></div><div class="dockActions">'+btn('readCard','Card info','wideOnly small quiet')+(risk?btn('risk',b.push?'Cancel risk':'Risk '+risk.axis+' · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',p.holding?'Hold position':b.push?'Roll & play':'Play turn','primary')+'</div></div>';
+}
+function briefing(r){
+  const b=r.b,p=preview(r),e=intent(r);
+  showDialog('Battle briefing','<div class="stack"><p><b>'+esc(b.name)+'</b> · '+esc(b.terrain)+'<br>Break defense to 0 or take '+b.target+' ground by turn '+b.limit+'. Keep at least one troop alive.</p>'+
+    '<p><b>'+esc(e.name)+'</b> · Threatens '+e.loss+' troops.'+(e.retreat?' Retakes '+e.retreat+' ground.':'')+(e.repair?' Repairs '+e.repair+' defense.':'')+' Each cover protects one troop.</p>'+
+    encounterNotes(r,p)+(review?'<p>Original play · '+esc(reviewPlanName(review.before,review.before.b.plan,review.before.b.push))+'</p>':'')+
+    (b.turn>1&&r.receipts.length?turnReport(r):'')+(r.field?.support?.length?btn('support','Support roster','quiet'):'')+btn('intel','Card key & rules','quiet')+'</div>');
+}
+function readHand(r,i){
+  const b=r.b,index=Number.isInteger(i)?Math.max(0,Math.min(i,b.hand.length-1)):0;
+  const id=b.hand[index];if(!id)return;
+  const chosen=b.plan.includes(index),blocked=!chosen&&cards[id].cost>capacity(r)-orders(r);
+  showDialog(cards[id].name,'<div class="reader"><div>'+familyTag(id)+' · '+cards[id].cost+(cards[id].cost===1?' point':' points')+' · Rank '+rank(r,id)+'</div>'+
+    cardEffects(id,r.rank)+(cardMod(r,id)?'<p class="feedback">'+esc(cardMod(r,id).text)+'</p>':'')+
+    '<div class="readerPages">'+btn('readCard','Previous','small quiet',index===0,'data-i="'+(index-1)+'"')+'<b>'+(index+1)+' / '+b.hand.length+'</b>'+btn('readCard','Next','small quiet',index===b.hand.length-1,'data-i="'+(index+1)+'"')+'</div>'+
+    btn('readerPlay',chosen?'Undo this card':blocked?'Too few points':'Queue this card','primary',blocked,'data-i="'+index+'"')+'</div>');
+}
+function planInfo(r){
+  const b=r.b,p=preview(r),names=b.plan.map(i=>cards[b.hand[i]].name);
+  showDialog('Your plan','<div class="stack"><p><b>'+esc(names.join(' → ')||(p.holding?'Hold position':'Squad attack'))+'</b> · '+p.spent+'/'+capacity(r)+' points</p>'+
+    '<div>'+effectChip('hits',p.hits)+' '+effectChip('ground',p.ground)+' '+effectChip('cover',p.cover)+'</div><div>'+turnForecast(r,p,pushInfo(r))+'</div>'+
+    (p.combos.length?'<p>'+esc(p.combos.join(' / '))+'</p>':'')+(p.assists.length?'<p>Assist · '+assistSummary(p.assists)+'</p>':'')+(p.bank?'<p>You carry 1 point into next turn.</p>':'')+(names.length>1?btn('order','Change play order','quiet'):'')+'</div>');
 }
 function turnReport(r){
   return '<details class="fieldDetail fieldReport"><summary>Last turn</summary><ol>'+r.receipts.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol></details>';
@@ -255,12 +330,29 @@ function offerOrder({o,i}){
 function positionTrack(r){
   return '<div aria-label="'+r.won+' of 10 positions secured" class="track">'+Array.from({length:10},(_,i)=>'<i class="'+(i<r.won?'done':i===r.won?'next':'')+'">'+(i<r.won?'✓':i===9?'★':'')+'</i>').join('')+'</div>';
 }
+function offerContents(r,o,i){
+  const [tag,title,desc,verb]=offerInfo(r,o),reason=buyReason(r,i);
+  return (cards[o.id]?familyTag(o.id):'')+'<span class="badge">'+tag+'</span><h3>'+title+'</h3>'+
+    (o.kind==='card'?cardEffects(o.id,r.rank):'')+(desc?'<p class="hint">'+desc+'</p>':'')+
+    btn('buy',o.sold?'✓ Purchased':reason?reason+(reason==='Other path chosen'?'':' · '+o.price+' total'):verb+' · '+o.price+' supply','',!!reason,'data-i="'+i+'"')+
+    (r.field&&o.kind==='card'&&!o.sold?btn('swap','Swap in · '+o.price+' supply','quiet small',!!reason,'data-i="'+i+'"'):'');
+}
+function compactShop(r,next,offers){
+  return '<section class="phoneRoom shopRoom"><header class="roomHead"><h1>Field shop</h1><b>'+r.supply+' supply</b><span>'+r.troops+'/'+r.max+' troops</span></header>'+
+    '<div class="shopGrid roomGrid">'+offers.map(({o,i})=>{
+      const [,title,,verb]=offerInfo(r,o),reason=buyReason(r,i);
+      return btn('inspectOffer','<small>'+esc(verb)+'</small><b>'+esc(title)+'</b><span>'+(o.sold?'✓ Purchased':o.price+' supply')+'</span>',
+        'pickTile '+(cards[o.id]?familyOf(o.id)+' ':'')+(o.sold?'sold':reason?'unaffordable':o.kind==='contract'?'rare':''),false,'data-i="'+i+'" data-buyable="'+!reason+'"');
+    }).join('')+'</div><footer class="roomFoot">'+btn('campNotes','Camp','small quiet')+btn('deck','Deck','small quiet')+
+    btn('march',atFork(r)?'Choose route':'Enter '+esc(next.name),'primary')+'</footer></section>';
+}
 function shop(){
-  const r=data.r,next=spec(r,r.step+1);
+  const r=data.r,next=spec(r,r.step+1),offers=r.offers.map((o,i)=>({o,i})).sort((a,b)=>offerOrder(a)-offerOrder(b));
+  if(phoneLayout.matches)return compactShop(r,next,offers);
   return '<section class="shopRoad">'+battlefield(r,{camp:true})+'<div class="shopBody"><div class="over">Position '+r.won+' secured · +'+r.lastPay+' supply</div><h1>'+esc(r.b.name)+'</h1>'+turnReport(r)+'</div></section>'+
     positionTrack(r)+'<div class="sectionTitle"><div class="spread"><h2>Field shop</h2>'+btn('deck','View deck','small quiet')+'</div><p class="hint">The last card you buy starts in your next hand. '+r.troops+'/'+r.max+' troops remain.</p></div>'+
     (atFork(r)?'<p class="guide"><b>Next · Route choice</b> · Recover at the field hospital or attempt the guarded depot for '+cards[r.field.issue].name+'.</p>':'<p class="guide"><b>Next · '+next.name+'</b> · '+esc(next.rule)+(next.variant?' '+next.variant.name+' · '+next.variant.note:'')+'</p>')+
-    '<div class="shopGrid">'+r.offers.map((o,i)=>({o,i})).sort((a,b)=>offerOrder(a)-offerOrder(b)).map(({o,i})=>{const [tag,title,desc,verb]=offerInfo(r,o),reason=buyReason(r,i);return '<section class="offer '+(o.sold?'sold ':'')+(o.kind==='contract'?'rare':'')+'">'+(cards[o.id]?familyTag(o.id):'')+'<span class="badge">'+tag+'</span><h3>'+title+'</h3>'+(o.kind==='card'?cardEffects(o.id,r.rank):'')+(desc?'<p class="hint">'+desc+'</p>':'')+btn('buy',o.sold?'✓ Purchased':reason?reason+(reason==='Other path chosen'?'':' · '+o.price+' total'):verb+' · '+o.price+' supply','',!!reason,'data-i="'+i+'"')+(r.field&&o.kind==='card'&&!o.sold?btn('swap','Swap in · '+o.price+' supply','quiet small',!!reason,'data-i="'+i+'"'):'')+'</section>';}).join('')+'</div>'+
+    '<div class="shopGrid">'+offers.map(({o,i})=>'<section class="offer '+(o.sold?'sold ':'')+(o.kind==='contract'?'rare':'')+'">'+offerContents(r,o,i)+'</section>').join('')+'</div>'+
     '<div class="planDock"><div><strong class="balance">'+r.supply+' supply</strong><div class="queue">'+esc(shopNote||'Unspent supply carries forward.')+'</div></div>'+btn('march',atFork(r)?'Choose next route':'Enter '+next.name,'primary')+'</div>';
 }
 function chooseRoute(){
@@ -280,14 +372,14 @@ function render(scroll=false){
   const view=page==='practice'?(practiceResult?'practiceEnd':'battle'):page==='run'&&data.r?data.r.phase:page;
   const content=page==='practice'?(practiceResult?(review?reviewEnding():practiceEnding()):battle(drill,true)):page==='hq'?hq():page!=='run'||!data.r?home():data.r.phase==='battle'?battle(data.r):data.r.phase==='shop'?shop():ending();
   app.className='shell '+(view==='home'?'titleLaunch':view==='battle'?'arena':'warroom');
-  app.innerHTML=mast()+(warning?'<p class="feedback" role="alert">'+esc(warning)+'</p>':'')+'<div class="'+(lastView!==view?'slide':'')+'">'+content+'</div>';
+  app.innerHTML=mast()+(warning?'<p class="feedback" role="alert">'+esc(warning)+'</p>':'')+'<div class="viewBody '+(lastView!==view?'slide':'')+'">'+content+'</div>';
   if(scroll||lastView!==view)window.scrollTo(0,0);
   else{if(f&&f.act){const el=[...app.querySelectorAll('[data-act]')].find(e=>e.dataset.act===f.act&&e.dataset.i===f.i&&e.dataset.id===f.id);el?.focus({preventScroll:true});}window.scrollTo(0,x);}
   const nextBattle=app.querySelector('.battle')?.dataset;
   if(previousBattle&&nextBattle&&previousBattle.encounter===nextBattle.encounter&&previousBattle.turn===nextBattle.turn){
     app.querySelector('.cardGrid').scrollLeft=handScroll;
   }
-  lastView=view;
+  lastView=view;fitReading();
 }
 function deckBody(){
   const r=data.r,counts={};for(const id of r.deck)counts[id]=(counts[id]||0)+1;
@@ -374,6 +466,18 @@ function handle(e){
   if(act==='applyOrder'&&orderDraft&&r?.phase==='battle'){
     if(setPlan(r,orderDraft)){storePlan();close();render();toast('Play order updated');}return;
   }
+  if(act==='trainingInfo'){
+    const item=hqItems.find(x=>x.id===id);
+    showDialog('Training',item?trainingOffer(item):regionalTraining(data.hq,data.sector));return;
+  }
+  if(['hqOperations','hqFormation','hqRecord'].includes(act)){hqChoices(act);return;}
+  if(act==='inspectOffer'&&r?.phase==='shop'){
+    const o=r.offers[i];showDialog('Field shop · '+r.supply+' supply','<section class="offer">'+offerContents(r,o,i)+'</section>');return;
+  }
+  if(act==='campNotes'&&r?.phase==='shop'){
+    const next=spec(r,r.step+1);
+    showDialog('Field camp','<div class="stack"><p>'+esc(r.b.name)+' secured · +'+r.lastPay+' supply. '+r.won+'/10 positions.</p><p>The last card you buy starts in your next hand.</p><p><b>Next · '+esc(next.name)+'</b><br>'+esc(next.rule)+'</p>'+turnReport(r)+'</div>');return;
+  }
   if(act==='help'){help();return;}
   if(act==='close'){close();return;}
   if(act==='menu'){menu();return;}
@@ -389,20 +493,24 @@ function handle(e){
     document.querySelector('#importNow').onclick=()=>{data=other;warning='';save();menuPage('home');toast('Campaign restored');};return;
   }
   if(act==='cancelImport'){close();return;}
-  if(act==='formation'&&formations().includes(id)){data.formation=id;save();render();toast(cards[id].name+' selected');return;}
-  if(act==='sector'&&(i===0||data.hq.cleared.includes(i-1))){data.sector=i;save();render();toast(regions[i].name+' selected');return;}
-  if(act==='regionTrain'){if(trainRegion(data.hq,data.sector)){save();render();toast('Regional training purchased for your next operation');}return;}
-  if(act==='train'){if(train(data.hq,id)){save();render();toast('Permanent training purchased');}return;}
+  if(act==='formation'&&formations().includes(id)){data.formation=id;close();save();render();toast(cards[id].name+' selected');return;}
+  if(act==='sector'&&(i===0||data.hq.cleared.includes(i-1))){data.sector=i;close();save();render();toast(regions[i].name+' selected');return;}
+  if(act==='regionTrain'){if(trainRegion(data.hq,data.sector)){close();save();render();toast('Regional training purchased for your next operation');}return;}
+  if(act==='train'){if(train(data.hq,id)){close();save();render();toast('Permanent training purchased');}return;}
   if(!r)return;
   if(act==='support'){showDialog('Support roster',rosterBody(r));return;}
   if(act==='deck'){showDialog('Company deck',deckBody());return;}
+  if(act==='readCard'){readHand(r,i);return;}
+  if(act==='briefing'){briefing(r);return;}
+  if(act==='planInfo'){planInfo(r);return;}
   if(act==='intel'){help(true);return;}
   if(act==='retire'){showDialog('End this operation?','<p>Return to headquarters with '+payout(r)+' merits. Your run deck and supply will be dismissed.</p><div class="buttons2">'+btn('close','Keep playing','quiet')+btn('retireYes','End operation','danger')+'</div>');return;}
   if(act==='retireYes'&&['battle','shop'].includes(r.phase)){
     if(!r.won&&r.turns<2){data.r=null;save();menuPage('home');return;}
     r.phase='defeat';r.reason='You recalled the company.';settle(data.hq,r);save();menuPage('run');return;
   }
-  if(act==='card'&&r.phase==='battle'){
+  if((act==='card'||act==='readerPlay')&&r.phase==='battle'){
+    if(act==='readerPlay')close();
     const previous=preview(r),at=r.b.plan.indexOf(i),next=at<0?[...r.b.plan,i]:r.b.plan.filter(k=>k!==i);
     if(setPlan(r,next)){storePlan();render();toast((at<0?'Queued ':'Removed ')+cards[r.b.hand[i]].name+' · '+effectChange(previous,preview(r)));}return;
   }
@@ -442,6 +550,10 @@ function handle(e){
 }
 document.addEventListener('click',handle);
 dialog.addEventListener('click',e=>{if(e.target===dialog)close();});
+document.fonts?.ready.then(fitReading);
+window.addEventListener('resize',fitReading);
+document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&(dialog.open||e.target.closest('.endCard')))fitReading();},true);
+phoneLayout.addEventListener('change',()=>{if(!busy)render(true);});
 window.addEventListener('storage',e=>{if(e.key===saveKey&&(!busy||page==='practice')){const s=load(localStorage);raw=s.raw;data=s.data;if(page!=='practice'){close();render();toast('Campaign updated from another tab');}}});
 if(unavailable)warning='Autosave unavailable. Use Menu to export a backup.';
 render(true);

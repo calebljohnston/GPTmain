@@ -1,0 +1,244 @@
+.wideOnly,.pocketRule{display:none}
+.reader{display:grid;gap:10px;clear:both}
+.reader .cardRule{font-size:1rem}.readerPages{display:flex;align-items:center;justify-content:space-between}
+@media (max-width:720px), (orientation:landscape) and (max-height:600px), (pointer:coarse){
+  .shell.arena{
+    --gutter-l:max(8px,env(safe-area-inset-left));--gutter-r:max(8px,env(safe-area-inset-right));
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:minmax(0,1fr) auto auto;
+    grid-template-areas:"field field" "hand hand" "dock dock";
+    width:100%;max-width:none;height:100vh;height:100dvh;min-height:0;
+    padding:max(0px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+    margin:0;background:#172a24;
+  }
+  .arena .viewBody,.arena .battle{display:contents}
+  .arena .wideOnly{display:inline-flex}
+  .arena>.feedback{position:absolute;z-index:11;top:44px;left:var(--gutter-l);right:var(--gutter-r)}
+  .arena .mast{position:absolute;z-index:5;top:env(safe-area-inset-top);right:var(--gutter-r);margin:0}
+  .arena .mast .brand{display:none}
+  .arena .mast button,.arena .battleHead button{min-height:44px;padding:5px 12px}
+  .arena .battleHead,.arena:has([data-act="leavePractice"]) .battleHead{
+    position:absolute;z-index:4;left:0;right:0;top:env(safe-area-inset-top);display:flex;align-items:center;gap:12px;min-height:44px;margin:0;padding:0 calc(var(--gutter-r) + 70px) 0 var(--gutter-l);background:linear-gradient(180deg,#13251ff5,#162820c9 78%,#182b2266);color:#fff4db
+  }
+  .arena .battleHead>div:first-child{flex:1;min-width:0}
+  .arena .battleHead .over{font-size:10px;line-height:1.1}
+  .arena .battleHead h1{font-size:clamp(20px,3.1vw,32px);line-height:1}
+  .arena .turnClock{white-space:nowrap;font-weight:700;color:var(--gold)}
+  .arena .troops{display:flex;align-items:baseline;gap:4px}
+  .arena .troops strong{font-size:23px;line-height:1}
+  .arena .troops .hint{font-size:13px}
+  .arena .field{grid-area:field;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .arena .roadScene{grid-column:1/-1;min-height:0;height:100%;border-radius:0;border-width:1px 0;--figure:clamp(47px,18dvh,100px)}
+  .arena .roadWindow{height:100%;min-height:0}
+  .arena .fieldHeading{left:var(--gutter-l);right:var(--gutter-r);top:46px}.arena .terrainTab{display:none}.arena .skipField{margin-left:auto}
+  .arena .fieldCaption{position:absolute;bottom:0;left:0;right:0;min-height:22px;padding:3px var(--gutter-r) 3px var(--gutter-l);background:linear-gradient(90deg,#15291def 10%,#15291dbb 47%,transparent 90%);border:0}
+  .arena .boardInfo{grid-area:2/1;align-self:stretch;display:grid;align-content:center;padding:3px 10px 3px var(--gutter-l);border:0;border-radius:0}
+  .arena .missionGoal,.arena .rosterButton,.arena .field>.fieldDetail,.arena .fullThreat{display:none}
+  .arena .meters{gap:12px}.arena .meter{margin:1px 0 0;height:4px}
+  .arena .meterHead{font-size:13px;line-height:1.2;align-items:center}
+  .arena .meterGoal{font-size:11px;color:var(--muted);margin-left:.25em}
+  .arena .threat{grid-area:2/2;margin:0;border:0;border-left:3px solid #cc896b;border-radius:0;align-self:stretch;display:flex;align-items:center;justify-content:center;padding:4px var(--gutter-r) 4px 8px;font-size:13px}
+  .arena .enemyShort{display:inline;line-height:1.15}
+  .arena .handPanel{grid-area:hand;padding:5px var(--gutter-r) 4px var(--gutter-l);min-width:0}
+  .arena .handHead,.arena .handPanel>.guide{display:none}
+  .arena .cardGrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:5px;padding:0;overflow:visible;scroll-snap-type:none}
+  .arena .cardGrid .card{display:flex;min-width:0;min-height:0;height:clamp(104px,28dvh,151px);margin:0;padding:5px 6px 4px;scroll-snap-align:none;border-left-width:4px}
+  .arena .cardGrid .cardTop{min-height:15px;gap:0}
+  .arena .cardGrid .cardTop small{font-size:10px}
+  .arena .familyTag{padding:1px 3px;font:700 11px/1.15 var(--body);gap:2px}
+  .arena .familyTag .subtype{display:none}
+  .arena .cardGrid .name{margin:3px 0 2px;padding:0;font-size:clamp(17px,2.45vw,23px);line-height:.98}
+  .arena .cardGrid .cardRule,.arena .cardGrid .modText{display:none}
+  .arena .cardGrid .pocketRule{display:block;color:#304335;font:600 12px/1.12 var(--body);margin:2px 0 0}
+  .arena .effects{gap:2px 3px}
+  .arena .cardGrid .effectChip{padding:1px 3px;gap:2px;font:750 12px/1.13 var(--body)}
+  .arena .cardGrid .art{width:39px;top:16px;right:0;opacity:.14}
+  .arena .cardGrid .tap{font:700 11px/1.1 var(--body);margin-top:auto;padding:3px 0 0}
+  .arena .battleDock{grid-area:dock;position:static;min-width:0;margin:0;padding:3px var(--gutter-r) 3px var(--gutter-l);display:flex;align-items:center;justify-content:space-between;gap:6px;border:0;border-top:1px solid var(--line);border-radius:0}
+  .battleDock .planSummary{display:none}
+  .arena .widePlan{flex:1;min-width:0;align-items:center;gap:9px}
+  .arena .compactProjection{font:650 14px/1.18 var(--body);min-width:0;display:grid;gap:2px}
+  .compactProjection b{color:var(--gold)}
+  .arena .battleDock .dockActions{display:flex;align-items:center;flex-direction:row;gap:5px}
+  .arena .battleDock button{min-height:44px;min-width:44px;padding:5px 10px;font-size:14px}
+  .arena .battleDock .primary{min-width:85px}
+  .arena .battleDock .widePlan button{white-space:nowrap}
+  .arena.resolving .battleDock{visibility:visible}.arena.resolving .dockActions,.arena.resolving .widePlan{opacity:.55}
+  .arena .largeHand .card .name{font-size:clamp(16px,2.1vw,21px)}
+  .arena .largeHand .card .pocketRule{display:none}
+  @media (max-height:350px),(max-width:700px){
+    .arena .battleHead{gap:7px}
+    .arena .cardGrid{gap:3px}
+    .arena .cardGrid .card{height:clamp(83px,27dvh,105px);padding:4px 4px 3px;border-left-width:3px}
+    .arena .cardGrid .pocketRule{display:none}
+    .arena .battleDock button{font-size:13px;padding:4px 7px}
+    .arena .compactProjection{font-size:12px}
+    .arena .cardGrid .tap{font-size:10px}
+    .arena .meterHead{font-size:12px}
+    .arena .threat{font-size:12px}
+  }
+}
+
+/* Price and selection stay in fixed card slots even in a full eight-card hand. */
+@media (max-width:720px), (orientation:landscape) and (max-height:600px), (pointer:coarse){
+  .shell.arena{position:relative;grid-template-columns:100%;grid-template-areas:"field" "hand" "dock"}
+  .arena .mast .brand{display:none}
+  .arena .mast .small{width:65px;padding:4px 6px;font-size:13px}
+  .arena .cardGrid .card{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;align-content:start;align-items:start}
+  .arena .cardGrid .cardTop{align-items:center}
+  .arena .cardGrid .tap{align-items:center;line-height:1;margin:0;padding-top:2px}
+  .arena .cardGrid .art{pointer-events:none}
+  .arena .cardGrid .pocketRule{display:none}
+  .arena .cardGrid .effects{align-self:start;align-content:start}
+  .arena .cardGrid .effects:empty{display:flex}
+  .arena .cardGrid .effects:empty + .cardRule + .pocketRule{grid-row:3;display:block;margin:0;font-size:11px}
+  .arena .cardGrid .tap{grid-row:4}
+  .arena .cardGrid .tap .cardPrice{white-space:nowrap}
+  .arena .cardGrid .tap .portraitTap,.arena .mast .longLeave{display:none}
+  .arena .compactProjection .forecastTotals{display:flex;gap:5px;align-items:center}
+  .forecastTotals .effectChip{font-size:11px;padding:1px 3px}
+  .arena .cardGrid .effectChip{white-space:nowrap}
+  @media (min-height:365px) and (min-width:710px){
+    .arena .cardGrid .card{grid-template-rows:auto auto auto minmax(0,1fr) auto;height:clamp(112px,29dvh,150px)}
+    .arena .cardGrid .tap{grid-row:5}
+    .arena .cardGrid .pocketRule{grid-row:4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0;max-height:100%}
+    .arena .cardGrid .effects:has(.effectChip:nth-child(2)) ~ .pocketRule{display:none}
+    .arena .cardGrid .effects:empty + .cardRule + .pocketRule{grid-row:3 / 5}
+  }
+  @media (orientation:portrait){
+    .arena .cardGrid{grid-auto-flow:row;grid-template-columns:repeat(var(--hand-columns),minmax(0,1fr));gap:4px}
+    .arena .cardGrid .card,.arena .cardGrid.largeHand .card{height:clamp(83px,13.5dvh,130px);padding:4px 5px 3px}
+    .arena .cardGrid .name,.arena .largeHand .card .name{font-size:clamp(17px,4.8vw,23px)}
+    .arena .battleHead,.arena:has([data-act="leavePractice"]) .battleHead{gap:5px;min-height:48px}
+    .arena .battleHead .over{font-size:9px}.arena .battleHead h1{font-size:clamp(17px,5.1vw,27px)}
+    .arena .battleHead .turnClock{font-size:12px}
+    .arena .battleHead button{padding:4px 7px;font-size:12px}
+    .arena .troops{display:grid;justify-items:center;gap:0}
+    .arena .troops strong{font-size:21px}.arena .troops .hint{font-size:10px}
+    .arena .field{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto}
+    .arena .boardInfo,.arena .threat{grid-column:1}
+    .arena .threat{grid-row:3;justify-content:start;padding:4px var(--gutter-r) 4px var(--gutter-l)}
+    .arena .boardInfo{padding:4px var(--gutter-r) 4px var(--gutter-l)}
+    .arena .battleDock{display:grid;grid-template-columns:1fr;gap:3px;padding-bottom:4px}
+    .arena .widePlan{justify-content:space-between}.arena .compactProjection{flex:1;font-size:13px}
+    .arena .battleDock .dockActions{grid-area:auto;display:flex}
+    .arena .battleDock .dockActions button{flex:1}.arena .battleDock .dockActions .primary{flex:2}
+    .arena .largeHand .tap{font-size:10px}.arena .largeHand .effectChip{font-size:11px}
+    .arena .roadScene{--figure:clamp(54px,13dvh,112px)}
+  }
+}
+.pageControls,.sheetHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sheetHead{flex-direction:row-reverse}.sheetHead .dialogClose{float:none}
+.readingPage{display:grid;gap:6px;align-content:start}
+.readingPage[hidden]{display:none!important}
+.pageControls{padding-top:4px;font-weight:700}
+@media (max-width:720px), (orientation:landscape) and (max-height:600px), (pointer:coarse){
+  .shell:has(.phoneRoom),.shell:has(.endCard),.shell.titleLaunch{
+    --gutter-l:max(8px,env(safe-area-inset-left));--gutter-r:max(8px,env(safe-area-inset-right));
+    padding:max(3px,env(safe-area-inset-top)) var(--gutter-r) max(4px,env(safe-area-inset-bottom)) var(--gutter-l);
+  }
+  .shell:has(.phoneRoom){height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:none}
+  .shell:has(.phoneRoom) .viewBody,.phoneRoom{flex:1;min-height:0;display:flex;flex-direction:column}
+  .shell:has(.phoneRoom) .mast{position:absolute;right:var(--gutter-r);top:max(3px,env(safe-area-inset-top));z-index:3;margin:0}
+  .shell:has(.phoneRoom) .mast .brand{display:none}
+  .roomHead{min-height:44px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-right:72px}
+  .roomHead h1{font-size:clamp(23px,4.2vw,42px)}
+  .roomHead b{color:var(--gold)}.roomHead span{font-size:.82rem;color:var(--muted)}
+  .roomGrid.shopGrid,.roomGrid.hqGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:5px;margin:4px 0}
+  .pickTile{text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-width:0;min-height:44px;padding:4px 8px;background:#2c4438}
+  .pickTile small{color:#e5c987;font-size:11px;line-height:1.1}
+  .pickTile b{font:clamp(16px,2.2vw,23px)/1 var(--display)}.pickTile>span{font-size:12px}
+  .pickTile.unaffordable{background:#24382c}.pickTile.sold{border-style:dashed}.pickTile.rare{border-color:var(--gold)}
+  .roomFoot{display:flex;gap:6px;align-items:center;justify-content:space-between}
+  .roomFoot .primary{margin-left:auto}.choiceGrid{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+  .shell:has(.endCard) .mast,.shell.titleLaunch .mast{margin-bottom:3px}
+  .endCard.stack{padding:10px;gap:6px}.endCard h1{font-size:clamp(25px,5vw,46px)}
+  .endCard .readingPage{gap:5px}.endCard .buttons2 button{padding:5px}
+  dialog{max-height:calc(100dvh - 8px);width:min(620px,96vw)}
+  #dialogBody{padding:8px 12px}#dialogBody h2{font-size:clamp(23px,4vw,34px);margin:0}
+  #dialogBody .sheetHead{min-height:44px;margin-bottom:5px}
+  .sheetBody:has(>.pageControls){display:grid;gap:4px}.sheetBody .stack{gap:7px}
+  .sheetBody .offer{padding:6px 8px;gap:3px}
+  .sheetBody .reader .cardRule,.sheetBody .reader .effects{display:block}
+  .sheetBody .reader{gap:5px}.sheetBody .reader .effectChip{margin-right:4px}
+  .sheetBody .offer .badge{margin:2px 0}
+  @media(orientation:portrait){
+    .roomGrid.shopGrid,.roomGrid.hqGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    .pickTile{padding:5px}.pickTile b{font-size:clamp(17px,5vw,24px)}
+    .pickTile small,.pickTile>span{font-size:12px}
+    .roomHead{gap:5px 9px}.roomHead span{font-size:12px}
+    .titleLaunch .hero{min-height:0}.titleLaunch .heroInner{padding:clamp(14px,4dvh,45px) 18px 14px}
+    .titleLaunch .hero h1{font-size:clamp(44px,10dvh,86px);margin-bottom:8px}
+    .titleLaunch .hero .actions{gap:5px}
+  }
+  @media(orientation:landscape){
+    .titleLaunch{max-width:none}.titleLaunch .hero{min-height:0}
+    .titleLaunch .heroInner{display:grid;grid-template-columns:1fr minmax(220px,38%);column-gap:24px;align-items:center;max-width:none;padding:8px 15px}
+    .titleLaunch .heroInner>.over{grid-column:1;margin:0}
+    .titleLaunch .hero h1{grid-column:1;grid-row:2;font-size:clamp(33px,13dvh,85px);margin:2px 0}
+    .titleLaunch .hero p{grid-column:1;font-size:14px}
+    .titleLaunch .hero .actions{grid-column:2;grid-row:1/4;margin:0;max-width:none;grid-template-columns:1fr 1fr;gap:4px}
+    .titleLaunch .hero .actions .primary,.titleLaunch .hero .actions .hint{grid-column:1/-1}
+    .titleLaunch .hero .actions button{min-height:44px;padding:3px 5px;font-size:13px}
+    .titleLaunch .homeFoot{margin:4px 0}.roomGrid.hqGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+    @media(max-height:320px){
+      .pickTile{display:grid;position:relative;grid-template-columns:1fr;gap:0;padding:2px 5px}
+      .pickTile small{font-size:10px}.pickTile b{font-size:16px}.pickTile>span{font-size:10px}
+      .titleLaunch .heroInner{padding:3px 10px}.titleLaunch .hero p{display:none}
+      .titleLaunch .heroInner>.over{font-size:10px}.titleLaunch .hero .actions{grid-row:1/3}
+    }
+  }
+}
+.pickTile.troop{border-left:4px solid #81b981}.pickTile.equipment{border-left:4px solid #81afb9}.pickTile.tactic{border-left:4px solid #d7a872}
+@media(orientation:landscape) and (min-aspect-ratio:2/1) and (max-height:600px){
+  .shell.arena,.shell:has(.phoneRoom),.shell:has(.endCard),.shell.titleLaunch{--gutter-l:max(2.8vw,env(safe-area-inset-left));--gutter-r:max(2.8vw,env(safe-area-inset-right))}
+}
+.shortFamily{display:none}
+@media(max-width:720px), (orientation:landscape) and (max-height:600px), (pointer:coarse){
+  .arena .cardGrid .card{grid-template-columns:minmax(0,1fr)}
+  .arena .cardGrid .tap,.arena .cardGrid .name,.arena .cardGrid .cardTop,.arena .cardGrid .effects{min-width:0}
+  .arena .cardGrid .name{overflow-wrap:anywhere}
+  .effectChip .effectUnit{margin-left:-.12em}
+}
+@media(max-width:700px) and (orientation:landscape),(max-width:374px) and (orientation:portrait){
+  .arena .cardGrid .effectUnit,.arena .forecastTotals .effectUnit,.arena .cardGrid .longFamily{display:none}
+  .arena .cardGrid .shortFamily{display:inline}
+  .arena .cardGrid .cardTop .symbol{width:12px;height:12px}
+  .arena .cardGrid .effects{display:flex;flex-flow:row nowrap;gap:2px}
+  .arena .cardGrid .effectChip{font-size:11px;gap:1px;padding:1px 2px}
+  .arena .cardGrid .name{font-size:16px;margin:2px 0 1px}
+  .arena .largeHand .undoLabel{display:none}
+  .arena .largeHand .tap{font-size:9px}
+  .arena .largeHand .card .pocketRule{font-size:10px;line-height:1}
+  .arena .widePlan{gap:4px}
+}
+.shortTitle{display:none}
+@media(max-width:700px) and (orientation:landscape),(max-width:374px) and (orientation:portrait){
+  .arena .largeHand .shortTitle{display:inline}.arena .largeHand .longTitle,.arena .largeHand .queueWord{display:none}
+  .arena .cardGrid.largeHand .name{font-size:15px}
+  .arena .cardGrid.largeHand .tap{align-self:end}
+  .arena .cardGrid.largeHand .card{height:max(94px,26dvh)}
+  .arena .cardGrid .effects:empty{grid-row:3;display:none}
+}
+@media(max-width:374px) and (orientation:portrait){
+  .arena .cardGrid.largeHand .card{height:clamp(92px,16dvh,110px)}
+}
+@media(orientation:landscape) and (max-height:350px){
+  .titleLaunch .homeFoot{display:none}
+  .titleLaunch .heroInner{position:relative;grid-template-columns:minmax(0,1fr) minmax(245px,49%);gap:3px 12px}
+  .titleLaunch .hero .actions .hint{position:absolute;bottom:6px;left:10px;width:43%;font-size:11px}
+  .titleLaunch .hero h1{align-self:start}
+}
+@media(orientation:landscape) and (max-height:350px){
+  #dialogBody textarea{height:clamp(44px,24dvh,82px);margin:2px 0;resize:none}
+}
+@media(orientation:portrait) and (max-height:700px) and (max-width:720px){
+  .titleLaunch .homeFoot,.titleLaunch .heroInner>.over{display:none}
+  .titleLaunch .hero p{font-size:14px}
+  .titleLaunch .heroInner{padding:12px}
+  .titleLaunch .hero h1{font-size:clamp(40px,8.5dvh,61px)}
+  .titleLaunch .hero .actions{margin-top:8px}
+}
+@media(max-width:700px) and (orientation:landscape),(max-width:374px) and (orientation:portrait){
+  .arena .cardGrid .effectUnit,.arena .forecastTotals .effectUnit{position:absolute;display:inline;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}

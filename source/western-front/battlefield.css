@@ -18,7 +18,7 @@
 .fieldFlag{position:absolute;height:40%;width:2px;background:#544c36;bottom:24%;left:84%;box-shadow:1px 0 #d5cd9a}
 .fieldFlag i{display:block;height:15px;width:27px;background:#984b3c;clip-path:polygon(0 0,100% 11%,79% 54%,100% 95%,0 85%);box-shadow:inset 0 2px #efb097}
 .companyGroup,.garrison{position:absolute;bottom:18%;width:var(--figure);height:var(--figure);transform:translateX(-50%)}
-.companyGroup{left:var(--company-x);z-index:2;transition:left .42s ease}
+.companyGroup{left:var(--company-x);z-index:2}
 .garrison{left:var(--enemy-x)}.formationFigures,.defenderPair{width:100%;height:100%;position:relative}
 .defenderPair{transform:scaleX(-1)}
 .roadScene .formationFigures .sprite,.roadScene .defenderPair .sprite{position:absolute;bottom:0;display:block;width:86%;height:86%;filter:drop-shadow(0 3px 2px #312b21a1)}
@@ -84,20 +84,6 @@
  .arena:has([data-act="leavePractice"]) .battleHead{margin-right:125px}
 }
 @media(min-width:721px){.handHead small{font:600 14px var(--body);color:var(--muted)}}
-@media(orientation:landscape) and (max-height:550px) and (min-width:540px){
- .shell.arena{padding:4px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));max-width:none}
- .arena .mast{position:absolute;right:max(10px,env(safe-area-inset-right));top:2px;z-index:3}
- .arena .mast .brand{display:none}
- .arena .battleHead{min-height:42px;margin:0 125px 3px 0;align-items:center}.arena .battleHead h1{font-size:26px}.arena .troops strong{font-size:23px}
- .arena .battle{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:10px;align-items:start}
- .roadWindow{height:clamp(122px,35dvh,185px)}.roadScene{--figure:clamp(45px,13dvh,72px)}
- .arena .cardGrid{display:grid;grid-auto-flow:column;grid-auto-columns:46%;grid-template-columns:none;gap:6px;overflow-x:auto;padding:1px 2px 5px;scroll-snap-type:x proximity}
- .arena .card{min-height:120px;padding:6px 7px 5px;scroll-snap-align:start}.arena .card .name{font-size:21px}.arena .cardRule{font-size:.78rem}
- .arena .handHead{margin:0}.arena .handHead h2{font-size:25px}.arena .guide{font-size:12px;padding:3px 6px}
- .arena .boardInfo{padding:4px 7px}.arena .kitline{font-size:12px;margin:0}.arena .threat{margin-top:3px;padding:3px 7px;font-size:12px}
- .arena .planDock{margin:4px 0 0;padding:4px 8px}.arena .planDock .orders{font-size:16px}
- .arena .dockActions{flex-direction:row;align-items:center}.arena .planDock .primary{min-width:92px}
-}
 @media(prefers-reduced-motion:reduce){.roadScene *,.roadScene *:before{animation:none!important;transition:none!important}}
 .arena.resolving .battleDock{visibility:hidden;position:static}
 .arena .card.nowPlaying{opacity:1;box-shadow:inset 0 0 0 3px #c09739;background:#ffedb7;color:#232d21}
@@ -110,3 +96,4 @@
  .battleDock .turnTotals{display:inline-flex;margin:1px 5px 2px 0}
  .battleDock .queueOrder{padding:0 2px}.arena .missionGoal{flex-wrap:nowrap}
 }
+

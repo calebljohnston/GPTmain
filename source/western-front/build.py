@@ -6,12 +6,12 @@ src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]) if len(sys.argv)>1 else src.parent / 'dist'
 out.mkdir(parents=True, exist_ok=True)
 code = []
-for file in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','display.mjs','review.mjs','battlefield.mjs','ui.mjs'):
+for file in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','display.mjs','review.mjs','battlefield.mjs','pages.mjs','ui.mjs'):
     text = (src / file).read_text()
     text = re.sub(r"^import .*?;\s*$", "", text, flags=re.M)
     text = re.sub(r"^export ", "", text, flags=re.M)
     code.append(text)
-html = (src/'screen.html').read_text().replace('<!--STYLE-->', '<style>'+(src/'front.css').read_text()+'\n'+(src/'battlefield.css').read_text()+'</style>')
+html = (src/'screen.html').read_text().replace('<!--STYLE-->', '<style>'+(src/'front.css').read_text()+'\n'+(src/'battlefield.css').read_text()+'\n'+(src/'phone.css').read_text()+'</style>')
 html = html.replace('<!--SCRIPT-->', '<script type="module">'+'\n'.join(code)+'</script>')
 (out/'game.html').write_text(html)
 if '--phone-check' in sys.argv[2:]:
