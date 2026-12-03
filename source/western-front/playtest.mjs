@@ -20,12 +20,12 @@ function value(r,style,a){
 export function decide(r,style,roll){
   let options=plans(r);
   if(style==='random'){
-    const full=options.filter(p=>p.length>=2);
-    return {plan:full[Math.floor(roll()*full.length)]||[],push:!!r.field&&roll()<.3};
+    const plays=options.filter(p=>p.length);
+    return {plan:plays[Math.floor(roll()*plays.length)]||[],push:!!r.field&&roll()<.3};
   }
   if(style==='learning'){
-    const full=options.filter(p=>p.length>=2);
-    options=Array.from({length:8},()=>full[Math.floor(roll()*full.length)]||[]);
+    const plays=options.filter(p=>p.length);
+    options=[[],...Array.from({length:8},()=>plays[Math.floor(roll()*plays.length)]||[])];
   }
   const ranked=options.map(plan=>{
     const a=preview(r,plan);

@@ -3,7 +3,7 @@ import {regions} from './content.mjs';
 export const fieldCourses=[
   {name:'Reserve detail',cost:5,best:3,desc:'Start each operation here with 3 extra troops.'},
   {name:'Prepared positions',cost:9,best:5,desc:'Start every turn here with 1 cover.'},
-  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with 4 command points.'}
+  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with one extra command point.'}
 ];
 // Additional pressure at each of the ten positions, in campaign order.
 export const positionPressure=[

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-6"><head>
+<html lang="en" data-foothold-build="western-front-7"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -253,7 +253,7 @@ const cards = {
   colors:{name:'Company colors',type:'Gear',art:'helmet',cost:1,desc:'Legendary. Gain 2 cover now. Playing a squad before an Order grants 6 hits and 3 ground each turn.'},
   atlas:{name:'Pathfinder atlas',type:'Gear',art:'map',cost:1,desc:'Legendary. Take 2 ground now. A Move played after marking takes 6 extra ground each turn.'}
 };
-const starters=['rifle','scout','m1','move','move','volley','volley','smoke','brace','mark','sapper','boots'];
+const starters=['rifle','scout','m1','move','rush','volley','volley','smoke','brace','mark','sapper','boots'];
 const stock=['rifle','scout','sapper','m1','boots','scope','volley','mark','move','smoke','brace','rush','cable','rally','relay','twin'];
 const hqItems=[
   {id:'reserve',name:'Reserve roster',desc:'Start each operation with 2 more troops per rank.',prices:[3,7,13],runs:0},
@@ -283,7 +283,7 @@ const contracts={
 const fieldCourses=[
   {name:'Reserve detail',cost:5,best:3,desc:'Start each operation here with 3 extra troops.'},
   {name:'Prepared positions',cost:9,best:5,desc:'Start every turn here with 1 cover.'},
-  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with 4 command points.'}
+  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with one extra command point.'}
 ];
 // Additional pressure at each of the ten positions, in campaign order.
 const positionPressure=[
@@ -415,10 +415,13 @@ function start(hq,sector,seed,formation='rifle'){
 function practicePosition(){
   const r=start(freshHQ(),0,1);
   const b=r.b;
-  r.troops=6;
-  b.def=10;
-  b.turn=b.limit;
-  b.hand=['volley','move','mark','scout','smoke'];
+  r.max=r.troops=10;
+  b.defense=b.def=13;
+  b.limit=3;
+  b.base=5;
+  b.hand=['volley','move','mark','scout','smoke','rush'];
+  b.draw=[...r.deck];
+  for(const id of b.hand)b.draw.splice(b.draw.indexOf(id),1);
   r.route[0].order=['press','press','press','press'];
   delete r.field;
   return r;
@@ -426,7 +429,7 @@ function practicePosition(){
 function draw(r,count,opening){
   const b=r.b;
   if(opening){
-    const fixed=['m1','scout','move','volley','smoke'];
+    const fixed=['m1','scout','move','volley','smoke','rush'];
     for(const id of fixed){const i=b.draw.indexOf(id);if(i>=0){b.hand.push(id);b.draw.splice(i,1);}}
   }
   while(b.hand.length<count){
@@ -450,19 +453,20 @@ function beginBattle(r,first=false){
   const s=spec(r),drawPile=shuffle(r,r.deck);
   if(r.priority){const i=drawPile.indexOf(r.priority);if(i>=0)drawPile.push(...drawPile.splice(i,1));r.priority=null;}
   r.phase='battle';
-  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  r.b={...s,twoOrders:true,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
   if(r.field)r.b.push=false;
-  draw(r,5,first&&r.step===0);
+  draw(r,6,first&&r.step===0);
 }
 function intent(r){
   const b=r.b,route=r.route[r.step],key=route.order[(b.turn-1+route.offset)%4],p=patterns[key];
   const battery=b.boss&&r.sector===0&&b.turn%3===0;
   const bridge=!b.boss&&route.terrain==='bridge'&&b.turn===1;
-  return {name:p.name,loss:Math.max(1,(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
+  const relief=b.twoOrders?(r.step<3?1:2):0;
+  return {name:p.name,loss:Math.max(1,-relief+(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
     retreat:p.ground+(b.boss&&r.sector===1?2:0),repair:p.repair};
 }
 function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.hand[i]].cost,0);}
-function capacity(r){return r.b.carried?4:3;}
+function capacity(r){return (r.b.twoOrders?2:3)+Number(!!r.b.carried);}
 function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
 function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
 function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
@@ -470,6 +474,7 @@ function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   const b=r.b,enemy=intent(r),rank=id=>r.rank[id]||0;
   let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=r.field?.level>=2?1:0,troops=r.troops,marked=false,spotted=false,
     movedAfterMark=false,hasSquad=false,orderedAfterSquad=false,moves=0,actions=0,extra=0;
+  const holding=!!b.twoOrders&&plan.length===0;
   const combos=[];let reserveOrder=false;
   // Only the committed turn records frames. Forecasts and simulations share the same math.
   function recordFrame(kind,id,index=null){
@@ -529,26 +534,31 @@ function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
     if(frames)recordFrame('card',id,i);
     if(troops===0)break;
   }
-  hits+=2+rank(squad);
-  if(gear==='m1'){
-    hits+=2+rank('m1');
-    if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1 · +2 hits');}
+  if(holding){
+    cover+=4;
+    if(frames)recordFrame('hold',null);
+  }else{
+    hits+=2+rank(squad);
+    if(gear==='m1'){
+      hits+=2+rank('m1');
+      if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1 · +2 hits');}
+    }
+    if(gear==='boots')ground+=2+rank('boots');
+    if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter · +'+(3+rank('scope'))+' ground');}
+    if(gear==='halftrack'){hits+=3+rank(gear);cover+=2;}
+    if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Bridge kit · +'+(3+rank(gear))+' ground');}
+    if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Company colors · +6 hits, +3 ground');}
+    if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Pathfinder atlas · +6 ground');}
+    if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineers · +'+Math.min(3+rank(squad),cover)+' hits');}
+    if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio operator · +'+(4+rank(squad))+' hits');}
+    if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor section + Half-track · +'+(3+rank(squad))+' ground, +2 hits');}
+    if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Lt. Vale · +'+(3+rank(squad))+' ground, +3 cover');}
+    if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
+      const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
+    }
+    if(marked)hits+=1+rank('mark');
+    if(frames)recordFrame('formation',squad);
   }
-  if(gear==='boots')ground+=2+rank('boots');
-  if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter · +'+(3+rank('scope'))+' ground');}
-  if(gear==='halftrack'){hits+=3+rank(gear);cover+=2;}
-  if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Bridge kit · +'+(3+rank(gear))+' ground');}
-  if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Company colors · +6 hits, +3 ground');}
-  if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Pathfinder atlas · +6 ground');}
-  if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineers · +'+Math.min(3+rank(squad),cover)+' hits');}
-  if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio operator · +'+(4+rank(squad))+' hits');}
-  if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor section + Half-track · +'+(3+rank(squad))+' ground, +2 hits');}
-  if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Lt. Vale · +'+(3+rank(squad))+' ground, +3 cover');}
-  if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
-    const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
-  }
-  if(marked)hits+=1+rank('mark');
-  if(frames)recordFrame('formation',squad);
   const assists=[];
   if(plan.length&&troops>0&&r.field?.support?.length){
     const played={gear,moves,actions,cover,hasSquad,orderedAfterSquad,extra};
@@ -591,7 +601,7 @@ function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   const defeat=endTroops===0?'Your company ran out of troops.':!win&&b.turn>=b.limit?'Time ran out before you took the position.':'';
   const rival=rivalAt(r);
   const officer=rival?(troops>0&&intercept(rival,{hits,ground,cover})?'captured':win||b.turn>=2?'escaped':null):null;
-  return {assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
+  return {holding,assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
 function resolve(r,frames=null){
@@ -601,6 +611,7 @@ function resolve(r,frames=null){
   const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0,frames);r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.assists.map(a=>cards[a.id].name+' assist · +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)),...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
+  if(p.holding)r.receipts.unshift('Held position · +4 cover in place of the squad attack.'+(p.bank?' Kept the hand for next turn.':''));
   if(risk){
     const delta=p[risk.axis]-steady[risk.axis];
     p.chance={...risk,roll,success:roll<=risk.odds,delta};
@@ -633,7 +644,16 @@ function resolve(r,frames=null){
     if(r.step===9)r.phase='victory';
     else{r.phase='shop';r.offers=market(r);r.purchases=[];}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
-  else{b.discard.push(...b.hand);b.hand=[];if(r.field)b.push=false;b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
+  else{
+    if(r.field)b.push=false;
+    b.carried=p.bank;
+    b.turn++;
+    if(!p.holding){
+      b.discard.push(...b.hand);
+      b.hand=[];
+      draw(r,(b.twoOrders?6:5)+Math.min(2,p.extra));
+    }
+  }
   return p;
 }
 function market(r){
@@ -748,9 +768,10 @@ function valid(s){
     if(['victory','defeat'].includes(r.phase))return r.paid===true&&count(r.score,30);
     const b=r.b;
     if(!b||!card(b.squad)||(b.gear!==null&&!card(b.gear))||!cardList(b.hand)||!cardList(b.draw)||!cardList(b.discard)||!['def','defense','turn','limit','target','base','ground'].every(k=>count(b[k],200))||!['pasture','crossing','depot','ridge','battery'].includes(b.art)||!(b.side===null||member(missions,b.side)))return false;
+    if(b.twoOrders!==undefined&&b.twoOrders!==true)return false;
     const expected=spec(r);
     if(!['name','terrain','rule','art','boss','target','defense','limit','base'].every(k=>b[k]===expected[k])||JSON.stringify(b.variant)!==JSON.stringify(expected.variant))return false;
-    if(r.phase==='battle')return legal(r,b.plan)&&b.hand.length<=7;
+    if(r.phase==='battle')return legal(r,b.plan)&&b.hand.length<=(b.twoOrders?8:7);
     return r.phase==='shop'&&Array.isArray(r.purchases)&&Array.isArray(r.offers)&&r.offers.length<=12&&r.offers.every(o=>['card','rank','contract','heal','trim','rations','mod'].includes(o.kind)&&(o.kind!=='mod'||(r.field&&member(specializations,o.mod)&&specializations[o.mod].card===o.id))&&count(o.price,50)&&(!['card','contract','rank'].includes(o.kind)||card(o.id)));
   }catch{return false;}
 }
@@ -875,6 +896,7 @@ function fieldSteps(frames,outcome){
         if(frame.id==='volley'&&previous.marked)detail.push('Spotter bonus');
         if(frame.gear!==previous.gear)detail.push('Equipped');
         break;
+      case 'hold':title='Holding position';break;
       case 'formation':title=frame.gear?cards[frame.squad].name+' + '+cards[frame.gear].name:'Squad volley';break;
       case 'assist':title=cards[frame.id].name+' assist';break;
       case 'boss':title='Alpine defenses';break;
@@ -1013,7 +1035,7 @@ function home(){
   const r=data.r,active=r&&['shop','battle'].includes(r.phase),s=regions[data.sector];
   return '<section class="hero"><div class="heroInner"><div class="over">Normandy to the Bavarian Alps</div><h1>Western<br>Front</h1><p>Land in Normandy. Lead your company through France and into the Bavarian Alps.</p><div class="actions">'+
    (active?btn('resume','Resume '+esc(regions[r.sector].name),'primary')+'<span class="hint">Position '+(r.step+1)+' of 10 · '+r.troops+' troops · autosaved</span>':btn('start','Deploy to '+s.name,'primary'))+
-   btn('hq','Headquarters · '+data.hq.marks+' merits','quiet')+btn('practice','Play a practice turn','quiet')+btn('help','How to play','quiet')+'</div></div></section><div class="homeFoot"><span class="hint">5 operations · 50 positions · turn-based</span><a class="btn quiet small" href="raven-ridge.html">Earlier campaigns</a></div>';
+   btn('hq','Headquarters · '+data.hq.marks+' merits','quiet')+btn('practice','Practice battle','quiet')+btn('help','How to play','quiet')+'</div></div></section><div class="homeFoot"><span class="hint">5 operations · 50 positions · turn-based</span><a class="btn quiet small" href="raven-ridge.html">Earlier campaigns</a></div>';
 }
 function formations(){const h=data.hq;return ['rifle','scout',...(h.ranks.radio?['radio']:[]),...(h.ranks.motor?['driver']:[]),...(h.ranks.leader?['leader']:[])];}
 function regionalTraining(h,sector){
@@ -1056,7 +1078,8 @@ function officerLine(r){
   return '';
 }
 function resultSummary(r,p){
-  const verdict=p.win?'Position taken · no enemy reply':p.defeat?(p.endTroops===0?'Out of troops · operation lost':'Time runs out · operation lost'):p.losses?'Enemy reply costs '+p.losses+(p.losses===1?' troop':' troops'):'Cover prevents all troop losses';
+  const lossLabel=page==='practice'?'practice lost':'operation lost';
+  const verdict=p.win?'Position taken · no enemy reply':p.defeat?(p.endTroops===0?'Out of troops · '+lossLabel:'Time runs out · '+lossLabel):p.losses?'Enemy reply costs '+p.losses+(p.losses===1?' troop':' troops'):'Cover prevents all troop losses';
   return '<strong class="'+(p.win||(!p.losses&&!p.defeat)?'good':'bad')+'">'+verdict+'</strong> · '+p.endTroops+' troops left';
 }
 function turnForecast(r,p,risk){
@@ -1105,19 +1128,19 @@ function battle(r,practice=false){
   const details=(b.boss?'<p><b>Boss rule</b> · '+esc(b.rule)+' '+b.variant.name+' · '+b.variant.note+'</p>':'')+
     officerLine(r)+(r.contract?'<p><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</p>':'')+
     (side?'<p><b>Optional · '+side.name+'</b> · '+(b.sideDone?'Completed':side.text)+'</p>':'');
-  return '<div class="battleHead"><div><div class="over">'+(practice?'Practice · one turn':regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10'))+'</div><h1>'+esc(b.name)+'</h1></div><div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops left</div></div></div>'+
-    '<div class="battle" data-encounter="'+key+'" data-turn="'+b.turn+'"><div class="field">'+scene+'<div class="boardInfo"><div class="missionGoal"><div class="objective">Reach <b>0 defense</b> or <b>'+b.target+' ground</b> by turn '+b.limit+'.</div><span>'+(b.turn===b.limit?'Last turn':'Turn '+b.turn)+'</span></div>'+
+  return '<div class="battleHead"><div><div class="over">'+(practice?'Practice battle':regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10'))+'</div><h1>'+esc(b.name)+'</h1></div><div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops left</div></div></div>'+
+    '<div class="battle" data-encounter="'+key+'" data-turn="'+b.turn+'"><div class="field">'+scene+'<div class="boardInfo"><div class="missionGoal"><div class="objective">Reach <b>0 defense</b> or <b>'+b.target+' ground</b> by turn '+b.limit+'.</div><span>'+(b.turn===b.limit?'Last turn · '+b.limit+' of '+b.limit:'Turn '+b.turn+' of '+b.limit)+'</span></div>'+
     '<div class="meters">'+meter(symbol('hits')+' Defense',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter(symbol('ground')+' Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div>'+
     (r.field?.support?.length?btn('support','Support · '+r.field.support.length,'small quiet rosterButton'):'')+'</div>'+
     '<div class="threat"><strong>'+e.name+'</strong> · Enemy threatens <b>'+e.loss+'</b> troop'+(e.loss===1?'':'s')+(e.retreat?' and retakes '+e.retreat+' ground':'')+(e.repair?' and repairs '+e.repair+' defense':'')+'. Each cover protects 1 troop.</div>'+
     (details?'<details class="fieldDetail" '+(b.boss||rivalAt(r)||r.contract?'open':'')+'><summary>Position details'+(b.boss?' · Boss':rivalAt(r)?' · Officer':r.contract?' · Contract':' · Bonus objective')+'</summary>'+details+'</details>':'')+
     (r.receipts.length&&b.turn>1?turnReport(r):'')+'</div>'+
     '<div class="handPanel"><div class="handHead"><h2>Your hand <small>'+b.hand.length+' cards</small></h2>'+btn('intel','Card key & rules','small quiet')+'</div>'+
-    (practice?'<p class="guide">Queue up to 3 cards to take the position.</p>':early?'<p class="guide">'+(p.spent===0?'Tap cards in the order you want them played.':p.spent===1?'Add a second card to see how they work together.':'Tap a queued card to undo it.')+'</p>':'')+
+    ((practice||early)&&b.twoOrders?'<p class="guide">'+(b.carried?'You saved a point. Spend up to 3 this turn.':'Spend 2 points on cards, or save one for next turn.')+'</p>':'')+
     '<div class="cardGrid">'+b.hand.map((id,i)=>handCard(r,id,i,left)).join('')+'</div></div></div>'+
-    '<div class="planDock battleDock"><div class="planSummary"><div class="orders">'+p.spent+'/'+capacity(r)+' points</div><div class="queue">'+(selected.length>1?btn('order',esc(selected.join(' › '))+' <span>· Reorder</span>','queueOrder'):selected.length?esc(selected[0]):'Squad attacks automatically')+(p.bank?' · +1 point next turn':'')+'</div><div class="recap" aria-live="polite">'+
+    '<div class="planDock battleDock"><div class="planSummary"><div class="orders">'+p.spent+'/'+capacity(r)+' points</div><div class="queue">'+(selected.length>1?btn('order',esc(selected.join(' › '))+' <span>· Reorder</span>','queueOrder'):selected.length?esc(selected[0]):p.holding?(p.bank?'Keep hand · skip attack':'Skip attack'):'Squad attacks automatically')+(p.bank?(b.twoOrders&&!p.holding?' · fresh hand, ':' · ')+(b.twoOrders?3:4)+' points next turn':'')+'</div><div class="recap" aria-live="polite">'+
     (p.spent&&p.combos.length?'<div class="comboLine">'+esc(p.combos[p.combos.length-1])+'</div>':'')+(b.push?'':'<div class="turnTotals">'+effectChip('hits',p.hits)+effectChip('ground',p.ground)+effectChip('cover',p.cover)+'</div>')+turnForecast(r,p,risk)+(p.assists.length?'<div class="assistPreview">Assist · '+assistSummary(p.assists)+'</div>':'')+
-    '</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel risk':'Risk '+risk.axis+' · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',b.push?'Roll & play':'Play turn','primary')+'</div></div>';
+    '</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel risk':'Risk '+risk.axis+' · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',p.holding?'Hold position':b.push?'Roll & play':'Play turn','primary')+'</div></div>';
 }
 function turnReport(r){
   return '<details class="fieldDetail fieldReport"><summary>Last turn</summary><ol>'+r.receipts.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol></details>';
@@ -1130,15 +1153,15 @@ function practiceEnding(){
   else if(pos('scout')>=0&&played.slice(0,pos('scout')).some(id=>cards[id].type==='Move'))tip='A Move played before Scouts took the lead. Move Scouts earlier to gain extra ground.';
   else if(pos('smoke')>=0&&!p.win)tip='Smoke screen protects troops. Try leading with Scouts to make your movement cards take more ground.';
   const result=p.win?(p.struck===0?'You broke the defense':'You took the ground'):'The enemy held';
-  const reply=p.win?'You captured before the enemy could reply.':p.losses?'The enemy reply cost '+p.losses+' troops. Time ran out.':'Your cover kept everyone safe. Time ran out.';
+  const reply=p.win?'You captured before the enemy could reply.':p.defeat;
   const route=(key,name)=>'<span class="'+(practiceRoutes.has(key)?'good':'muted')+'">'+(practiceRoutes.has(key)?'✓ ':'○ ')+name+'</span>';
   return '<section class="endCard stack"><div class="over">Practice · Beach Exit</div><h1>'+result+'</h1><p>'+reply+'</p>'+
-    '<div class="practiceStats"><span>Defense <b>'+p.def+'</b></span><span>Ground <b>'+p.endGround+'/'+b.target+'</b></span><span>Troops <b>'+p.endTroops+'/6</b></span></div>'+
+    '<div class="practiceStats"><span>Defense <b>'+p.def+'</b></span><span>Ground <b>'+p.endGround+'/'+b.target+'</b></span><span>Troops <b>'+p.endTroops+'/'+drill.max+'</b></span></div>'+
     (played.length?'<p class="hint">You played '+esc(played.map(id=>cards[id].name).join(' › '))+'.</p>':'')+
     (p.combos.length?'<p class="feedback">'+esc(p.combos.join(' · '))+'</p>':'')+
     turnReport(drill)+'<div class="practiceRoutes">'+route('defense','Defense broken')+route('ground','Ground taken')+'</div>'+
     '<p class="hint">'+(practiceRoutes.size===2?'You found both ways to capture.':practiceRoutes.has('ground')?'Can you break the defense with the same hand?':practiceRoutes.has('defense')?'Can you take all the ground with the same hand?':tip)+'</p>'+
-    '<div class="buttons2">'+btn('practice','Retry this hand','quiet')+btn('leavePractice',practiceReturn==='run'?'Back to operation':'Back to title','primary')+'</div></section>';
+    '<div class="buttons2">'+btn('practice','Replay battle','quiet')+btn('leavePractice',practiceReturn==='run'?'Back to operation':'Back to title','primary')+'</div></section>';
 }
 function orderSheet(focusCard){
   const r=activeBattle(),before=preview(r),after=preview(r,orderDraft);
@@ -1238,12 +1261,13 @@ function help(active=false){
       (r.field?'<p><b>'+openings[turnOpening(r)]+'</b> · This turn, risking '+turnOpening(r)+' starts at 60% success. Other effects start at 40%. An earlier Spotter adds 15 percentage points for hits, Scouts for ground, or Engineers for cover. A success adds 4 to the effect. A miss removes up to 3.</p>':'')+
       (p.combos.length?'<p><b>Active combos</b> · '+esc(p.combos.join(' / '))+'</p>':'')+((r.field?.issued||r.field?.status==='captured')&&r.step>0?'<p>Your company starts each remaining position with '+cards[issuedGear[r.formation]].name+' equipped.</p>':'')+'</details>'+(page==='practice'?'':btn('deck','View company deck','quiet'));
   }
+  const handRules=r&&!r.b.twoOrders?'This saved position uses its original three-point budget. Leave one point unused to carry it. The next position uses the new two-point budget.':'Draw six cards and spend two command points. A two-point card uses the whole turn. Spend just one point to draw a fresh hand with a third point. Hold position to keep your hand and gain 4 cover. Your squad skips its attack and you spend a turn to get that third point.';
   const key=(id,meaning)=>'<div class="keyRow">'+familyTag(id)+'<span>'+meaning+'</span></div>';
   showDialog(active?'Card key & rules':'How to play','<div class="stack howTo"><p>Capture each position before the last turn ends. You lose the operation if time runs out or your troop count reaches zero.</p>'+
     '<div class="keyList">'+key('rifle','Leads until replaced. Your lead attacks for free every turn.')+key('boots','Stays with your lead until you equip another item.')+key('move','Moves and Orders work once, in the order you queue them.')+'</div>'+
     '<div class="keyList"><div class="keyRow">'+effectChip('hits',1)+'<span>Removes 1 enemy defense. Win at 0 defense.</span></div><div class="keyRow">'+effectChip('ground',1)+'<span>Advances 1 space. Win when the ground meter fills.</span></div><div class="keyRow">'+effectChip('cover',1)+'<span>Prevents 1 troop loss if the enemy replies this turn.</span></div></div>'+
     '<p><b>Try Scouts → Advance.</b> Scouts take 2 ground. Advance takes 3, plus 1 because Scouts lead. Together they take 6 ground before the enemy replies.</p>'+
-    '<details class="fieldDetail"><summary>Costs, bonuses &amp; chances</summary><p>Spend command points to queue cards. Leave a point unused and you carry one to next turn. Troops and equipment stay in play for this position. Your deck reshuffles at the next position.</p><p>A + adds the printed amount. Bonuses stack when their conditions are met. A percentage shows the chance of a successful risk. Tap Risk to compare both outcomes before playing.</p></details>'+position+(page==='practice'?'':btn('practice','Play a practice turn','quiet'))+'</div>');
+    '<details class="fieldDetail"><summary>Costs, bonuses &amp; chances</summary><p>'+handRules+' Troops and equipment stay in play for this position. Your deck reshuffles at the next position.</p><p>A + adds the printed amount. Bonuses stack when their conditions are met. A percentage shows the chance of a successful risk. Tap Risk to compare both outcomes before playing.</p></details>'+position+(page==='practice'?'':btn('practice','Practice battle','quiet'))+'</div>');
 }
 async function command(){
   const r=activeBattle(),b=r.b,practice=page==='practice',scene=document.querySelector('#scene');
@@ -1255,7 +1279,7 @@ async function command(){
     const p=resolve(r,frames),steps=fieldSteps(frames,p);
     r.receipts.push(...steps.filter(step=>step.frame.kind==='card').map(step=>step.title+' · '+step.detail));
     if(practice){
-      practiceResult={outcome:p,played};
+      if(p.win||p.defeat)practiceResult={outcome:p,played};
       if(p.win)practiceRoutes.add(p.struck===0?'defense':'ground');
     }else{settle(data.hq,r);save();shopNote='';}
     app.classList.add('resolving');
@@ -1264,7 +1288,7 @@ async function command(){
     if(practice||(page==='run'&&r===data.r))await playBattlefield(scene,before,steps,p);
     if(!practice&&page==='run'&&r===data.r){
       if(p.win)toast(r.phase==='victory'?'Operation won · merits banked':'Position secured · field shop open');
-      else if(r.phase==='battle')toast('Turn '+before.turn+' resolved · new hand drawn');
+      else if(r.phase==='battle')toast(p.holding?'Position held · same hand, 3 points':'Turn '+before.turn+' resolved · new hand drawn');
     }
   }finally{busy=false;render(true);}
 }
@@ -1338,7 +1362,15 @@ function handle(e){
     }
     return;
   }
-  if(act==='resolve'&&r.phase==='battle'){void command();return;}
+  if(act==='resolve'&&r.phase==='battle'){
+    const p=preview(r);
+    if(p.holding&&p.defeat){
+      const reason=p.endTroops===0?'The enemy will take your last troops even with the 4 cover from holding.':'This is your last turn. Holding spends it without taking the position.';
+      showDialog('Holding will lose this '+(page==='practice'?'battle':'operation'),'<p>'+reason+'</p><div class="buttons2">'+btn('close','Choose cards','primary')+btn('holdAnyway','Hold anyway','quiet')+'</div>');
+    }else void command();
+    return;
+  }
+  if(act==='holdAnyway'&&r.phase==='battle'&&preview(r).holding){close();void command();return;}
   if(act==='swap'&&r.phase==='shop'&&r.field){
     if(buyReason(r,i))return;
     const offer=r.offers[i],choices=[...new Set(r.deck)].filter(card=>card!==offer.id);

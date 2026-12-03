@@ -49,7 +49,7 @@ export const cards = {
   colors:{name:'Company colors',type:'Gear',art:'helmet',cost:1,desc:'Legendary. Gain 2 cover now. Playing a squad before an Order grants 6 hits and 3 ground each turn.'},
   atlas:{name:'Pathfinder atlas',type:'Gear',art:'map',cost:1,desc:'Legendary. Take 2 ground now. A Move played after marking takes 6 extra ground each turn.'}
 };
-export const starters=['rifle','scout','m1','move','move','volley','volley','smoke','brace','mark','sapper','boots'];
+export const starters=['rifle','scout','m1','move','rush','volley','volley','smoke','brace','mark','sapper','boots'];
 export const stock=['rifle','scout','sapper','m1','boots','scope','volley','mark','move','smoke','brace','rush','cable','rally','relay','twin'];
 export const hqItems=[
   {id:'reserve',name:'Reserve roster',desc:'Start each operation with 2 more troops per rank.',prices:[3,7,13],runs:0},

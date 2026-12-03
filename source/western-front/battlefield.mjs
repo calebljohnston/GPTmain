@@ -46,6 +46,7 @@ export function fieldSteps(frames,outcome){
         if(frame.id==='volley'&&previous.marked)detail.push('Spotter bonus');
         if(frame.gear!==previous.gear)detail.push('Equipped');
         break;
+      case 'hold':title='Holding position';break;
       case 'formation':title=frame.gear?cards[frame.squad].name+' + '+cards[frame.gear].name:'Squad volley';break;
       case 'assist':title=cards[frame.id].name+' assist';break;
       case 'boss':title='Alpine defenses';break;

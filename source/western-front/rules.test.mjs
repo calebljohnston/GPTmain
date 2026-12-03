@@ -7,29 +7,59 @@ import {blank,valid,decode,persist,load,saveKey} from './save.mjs';
 import {choose,plans} from './playtest.mjs';
 function game(seed=77){const d=blank();d.r=start(d.hq,0,seed,'rifle');return d;}
 function setup(ids){const r=game().r;r.b.hand=ids;return r;}
-function win(r){r.b.def=1;return resolve(r);}
-test('starter position has a discoverable order-dependent ground win',()=>{
- const r=game().r;
- const scoutFirst=preview(r,[1,2,4]),scoutLast=preview(r,[2,4,1]);
- assert.equal(scoutFirst.win,true);assert.equal(scoutFirst.ground,8);assert.equal(scoutFirst.losses,0);assert.equal(scoutLast.win,false);
+function win(r){
+  r.b.def=1;
+  if(!r.b.plan.length){
+    const safe=r.b.hand.findIndex(id=>id!=='rush');
+    assert.ok(safe>=0&&setPlan(r,[safe]));
+  }
+  return resolve(r);
+}
+test('six opening cards compete for two points and order changes ground gained',()=>{
+ const r=game().r;assert.equal(r.b.hand.length,6);assert.equal(new Set(r.b.hand).size,6);
+ assert.equal(preview(r,[1,2]).ground,6);assert.equal(preview(r,[2,1]).ground,5);
+ assert.equal(legal(r,[1,2,4]),false);assert.equal(preview(r,[5]).spent,2);assert.equal(preview(r,[5]).ground,7);assert.equal(preview(r,[5]).volunteers,-2);
 });
 test('queued moves can be undone and never consume the draw before resolution',()=>{
- const r=game().r,snapshot=JSON.stringify(r);assert.equal(setPlan(r,[1,1]),false);assert.equal(setPlan(r,[5]),false);assert.equal(setPlan(r,[1,2,3,4]),false);
+ const r=game().r,snapshot=JSON.stringify(r);assert.equal(setPlan(r,[1,1]),false);assert.equal(setPlan(r,[6]),false);assert.equal(setPlan(r,[1,2,3]),false);
  setPlan(r,[3,1]);setPlan(r,[]);assert.equal(JSON.stringify(r),snapshot);
 });
-test('unused orders carry once; four orders spend the reserve',()=>{
+test('one point redraws six and saves a third point, a two-point card spends both',()=>{
  const r=setup(['mark','brace','rifle','volley','m1']);r.b.def=50;r.b.defense=50;r.b.target=50;
- setPlan(r,[0]);assert.equal(resolve(r).bank,true);assert.equal(capacity(r),4);
- r.b.hand=['mark','brace','rifle','volley','m1'];assert.ok(setPlan(r,[0,1,2,3]));resolve(r);assert.equal(capacity(r),3);
+ const oldHand=[...r.b.hand];setPlan(r,[0]);assert.equal(resolve(r).bank,true);assert.equal(capacity(r),3);
+ assert.equal(r.b.hand.length,6);assert.notDeepEqual(r.b.hand,oldHand);
+ r.b.hand=['mark','brace','volley','m1'];assert.ok(setPlan(r,[0,1,2]));assert.equal(resolve(r).bank,false);assert.equal(capacity(r),2);
+ r.b.hand=['rush','move'];assert.ok(legal(r,[0]));assert.equal(legal(r,[0,1]),false);
+});
+test('two extra draws produce an eight-card hand which survives saving and holding',()=>{
+ const d=game(),r=d.r;
+ r.field.mods.mark='radioNet';r.b.hand=['mark','relay'];assert.ok(setPlan(r,[0,1]));
+ const p=resolve(r);assert.equal(p.extra,2);assert.equal(r.b.hand.length,8);
+ const restored=decode(JSON.stringify(d)).r;
+ assert.deepEqual(restored.b.hand,r.b.hand);resolve(restored);assert.deepEqual(restored.b.hand,r.b.hand);
+});
+test('a prior queued four-point turn restores, then adopts the new budget at the next position',()=>{
+ const d=game(),r=d.r;delete r.b.twoOrders;r.b.carried=true;r.b.hand.length=5;
+ assert.ok(setPlan(r,[0,1,2,3]));const copy=decode(JSON.stringify(d)).r;
+ assert.equal(capacity(copy),4);assert.deepEqual(copy.b.plan,[0,1,2,3]);assert.equal(preview(copy,[]).holding,false);
+ win(copy);march(copy);assert.equal(capacity(copy),2);assert.equal(copy.b.hand.length,6);
+});
+test('holding across opening seeds protects troops, preserves piles and costs time and all progress',()=>{
+ for(let seed=1;seed<=120;seed++){
+   const d=game(seed),r=d.r,b=r.b,hand=[...b.hand],draw=[...b.draw],discard=[...b.discard];
+   b.gear='boots';const p=resolve(r);assert.equal(r.phase,'battle');assert.ok(p.holding);assert.equal(p.ground,0);assert.equal(p.hits,0);
+   assert.equal(p.cover,4);assert.equal(p.losses,Math.max(0, intent({...r,b:{...b,turn:1}}).loss-4));
+   assert.equal(b.turn,2);assert.equal(capacity(r),3);assert.deepEqual([b.hand,b.draw,b.discard],[hand,draw,discard]);assert.ok(valid(d));
+ }
 });
 test('a squad and its gear remain in play, and gear can be replaced',()=>{
  const r=setup(['sapper','m1','brace']);r.b.def=60;r.b.defense=60;r.b.target=60;
- setPlan(r,[0,1,2]);resolve(r);assert.equal(r.b.squad,'sapper');assert.equal(r.b.gear,'m1');
+ r.b.carried=true;assert.ok(setPlan(r,[0,1,2]));resolve(r);assert.equal(r.b.squad,'sapper');assert.equal(r.b.gear,'m1');
  r.b.hand=['boots'];setPlan(r,[0]);assert.equal(preview(r).gear,'boots');assert.equal(preview(r).ground,3);
 });
 test('marking before Volley and playing gear before Double issue changes damage',()=>{
  let r=setup(['mark','volley']);assert.ok(preview(r,[0,1]).hits>preview(r,[1,0]).hits);
- r=setup(['m1','twin']);assert.ok(preview(r,[0,1]).hits>preview(r,[1,0]).hits);
+ r=setup(['m1','twin']);r.b.carried=true;assert.ok(preview(r,[0,1]).hits>preview(r,[1,0]).hits);
 });
 test('rare combo payoff needs the trigger and the correct order',()=>{
  const r=setup(['mark','move','rifle','volley']);r.b.gear='atlas';
@@ -89,7 +119,7 @@ test('every catalog card has a valid effect at every rank',()=>{
 test('save recovery preserves queued card order, shops, terminal payout and legacy keys',()=>{
  const db=new Map([['foothold.older','untouched']]),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
  const d=game();setPlan(d.r,[1,2]);let raw=persist(storage,d,null);assert.deepEqual(load(storage).data,d);
- setPlan(d.r,[1,2,4]);raw=persist(storage,d,raw);assert.throws(()=>persist(storage,d,'stale'));
+ setPlan(d.r,[2,4]);raw=persist(storage,d,raw);assert.throws(()=>persist(storage,d,'stale'));
  db.set(saveKey,'broken');const recovered=load(storage);assert.ok(recovered.recovered);assert.deepEqual(recovered.data.r.b.plan,[1,2]);
  resolve(d.r);assert.ok(decode(JSON.stringify(d)));d.r.phase='defeat';d.r.reason='Recalled';settle(d.hq,d.r);assert.ok(valid(d));assert.equal(db.get('foothold.older'),'untouched');
 });
@@ -126,7 +156,7 @@ test('rival needs simultaneous effects; the capture or escape persists through t
      r.field.officer=id;r.field.meet=2;for(let i=0;i<2;i++){win(r);march(r);}
      if(capture){
        r.b.hand=['smoke','volley','move','brace'];r.rank.move=3;r.rank.smoke=2;r.rank.volley=3;
-       setPlan(r,[0,1,2]);win(r);assert.equal(r.field.status,'captured');
+       r.b.carried=true;assert.ok(setPlan(r,[0,1,2]));win(r);assert.equal(r.field.status,'captured');
      }else{win(r);assert.equal(r.field.status,'escaped');}
      while(r.step<9){march(r,atFork(r)?'hospital':undefined);if(r.step<9)win(r);}
    }
@@ -191,7 +221,7 @@ test('every specialization executes its printed condition and effect in the fore
   reserve:[['rifle','move','brace'],'bank',1],pivot:[['move','brace'],'hits',4],aid:[['rifle','smoke'],'volunteers',2],slip:[['move','smoke'],'ground',3],
   radioNet:[['mark'],'extra',1],range:[['m1','mark'],'hits',4]};
  for(const [key,[hand,axis,gain]] of Object.entries(examples)){
-   const r=setup(hand);r.b.def=r.b.defense=65;r.b.target=65;r.troops=10;setPlan(r,hand.map((_,i)=>i));
+   const r=setup(hand);r.b.def=r.b.defense=65;r.b.target=65;r.troops=10;r.b.carried=hand.length===3;assert.ok(setPlan(r,hand.map((_,i)=>i)));
    const old=preview(r);r.field.mods[specializations[key].card]=key;const next=preview(r);
    assert.equal(Number(next[axis])-Number(old[axis]),gain,key);assert.ok(next.combos.includes(specializations[key].name));
  }
@@ -229,8 +259,8 @@ test('all seven support triggers are executable and Field medics can lead or ass
    const p=preview(r),role=supportRoles[id];assert.deepEqual(p.assists,[{id,axis:role.axis,amount:role.amount}],id);
    r.b.squad=id;r.b.hand=['move'];assert.deepEqual(preview(r,[0]).assists,[],id);
  }
- const r=setup(['medic','move','brace']);r.troops=10;setPlan(r,[0,1,2]);assert.equal(preview(r).volunteers,2);
- r.b.hand=['rifle','rush'];r.troops=2;r.field.support=['medic'];assert.equal(preview(r,[0,1]).endTroops,0);
+ const r=setup(['medic','move','brace']);r.troops=10;r.b.carried=true;assert.ok(setPlan(r,[0,1,2]));assert.equal(preview(r).volunteers,2);
+ r.b.hand=['rifle','rush'];r.b.carried=true;r.troops=2;r.field.support=['medic'];assert.equal(preview(r,[0,1]).endTroops,0);
 });
 test('every new field shop lists an affordable-tier or unlocked squad and older unpurchased shops remain loadable',()=>{
  const found=new Set();for(let i=0;i<90;i++){const d=game(i),r=d.r;win(r);const hires=r.offers.filter(o=>o.kind==='card'&&Object.hasOwn(supportRoles,o.id));assert.ok(hires.length);for(const o of hires)found.add(o.id);}
@@ -254,21 +284,14 @@ test('card key covers every playable card and describes cross-card rank bonuses'
   assert.match(cardFace('move',{scout:1})[1],/add 2 ground/);
 });
 
-test('the replayable practice hand has two captures and a survivable enemy reply, all sensitive to play order',()=>{
-  for(const [names,route,remaining] of [
-    [['mark','volley'],'Defense broken',6],
-    [['volley','mark'],null,2],
-    [['scout','move','smoke'],'Ground captured',6],
-    [['move','scout','smoke'],null,5]
-  ]){
-    const r=practicePosition();
-    assert.ok(setPlan(r,names.map(id=>r.b.hand.indexOf(id))));
-    const expected=preview(r),actual=resolve(r);
-    assert.equal(actual.win,!!route);
-    if(route)assert.equal(actual.route,route);
-    assert.equal(actual.endTroops,remaining);
-    assert.deepEqual(actual,expected);
-  }
+test('practice gives a real second turn after holding, moving or focusing fire',()=>{
+ const play=(r,names)=>{assert.ok(setPlan(r,names.map(name=>r.b.hand.indexOf(name))));const before=preview(r);const p=resolve(r);assert.deepEqual(p,before);return p;};
+ const defend=practicePosition();assert.equal(defend.b.turn,1);assert.equal(defend.b.limit,3);
+ assert.equal(play(defend,[]).losses,0);assert.equal(defend.phase,'battle');
+ assert.equal(play(defend,['scout','move','smoke']).route,'Ground captured');assert.equal(defend.phase,'shop');
+ const attack=practicePosition();const first=play(attack,['mark','volley']);assert.equal(first.def,3);assert.ok(first.losses>0);
+ assert.equal(play(attack,['m1']).win,true);assert.equal(attack.phase,'shop');
+ const stalled=practicePosition();play(stalled,[]);play(stalled,[]);assert.equal(stalled.phase,'battle');assert.match(play(stalled,[]).defeat,/Time/);
 });
 
 test('the side-view sequence separates queued cards, the squad volley, and the enemy reply',()=>{
@@ -278,15 +301,15 @@ test('the side-view sequence separates queued cards, the squad volley, and the e
   assert.deepEqual(frames.map(f=>[f.kind,f.id,f.hits,f.ground,f.marked]),[
     ['start',null,0,0,false],['card','mark',0,1,true],['card','volley',8,1,false],['formation','rifle',10,1,false]
   ]);
-  assert.ok(p.win);assert.equal(p.replied,false);
-  const other=practicePosition();other.troops=2;other.b.hand=['rush','volley'];other.b.plan=[0,1];
+  assert.equal(p.win,false);assert.equal(p.replied,true);
+  const other=practicePosition();other.b.carried=true;other.troops=2;other.b.hand=['rush','volley'];other.b.plan=[0,1];
   const stopped=[];assert.ok(resolve(other,stopped).defeat);
   assert.deepEqual(stopped.filter(f=>f.kind==='card').map(f=>f.id),['rush']);
 });
 test('recording side-view events leaves resolved saves, odds, totals and the next hand identical',()=>{
   for(let seed=1;seed<=60;seed++){
     const r=start(freshHQ(),0,seed),frames=[];
-    r.field.support=['scout'];r.b.hand=['m1','move','volley','smoke'];r.b.plan=[0,1,2];r.b.push=true;
+    r.b.carried=true;r.field.support=['scout'];r.b.hand=['m1','move','volley','smoke'];r.b.plan=[0,1,2];r.b.push=true;
     const clone=structuredClone(r),original=resolve(clone),recorded=resolve(r,frames),final=frames.at(-1);
     assert.deepEqual(r,clone);assert.deepEqual(recorded,original);
     assert.deepEqual([final.hits,final.ground,final.cover],[recorded.hits,recorded.ground,recorded.cover]);

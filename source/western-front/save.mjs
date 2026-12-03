@@ -35,9 +35,10 @@ export function valid(s){
     if(['victory','defeat'].includes(r.phase))return r.paid===true&&count(r.score,30);
     const b=r.b;
     if(!b||!card(b.squad)||(b.gear!==null&&!card(b.gear))||!cardList(b.hand)||!cardList(b.draw)||!cardList(b.discard)||!['def','defense','turn','limit','target','base','ground'].every(k=>count(b[k],200))||!['pasture','crossing','depot','ridge','battery'].includes(b.art)||!(b.side===null||member(missions,b.side)))return false;
+    if(b.twoOrders!==undefined&&b.twoOrders!==true)return false;
     const expected=spec(r);
     if(!['name','terrain','rule','art','boss','target','defense','limit','base'].every(k=>b[k]===expected[k])||JSON.stringify(b.variant)!==JSON.stringify(expected.variant))return false;
-    if(r.phase==='battle')return legal(r,b.plan)&&b.hand.length<=7;
+    if(r.phase==='battle')return legal(r,b.plan)&&b.hand.length<=(b.twoOrders?8:7);
     return r.phase==='shop'&&Array.isArray(r.purchases)&&Array.isArray(r.offers)&&r.offers.length<=12&&r.offers.every(o=>['card','rank','contract','heal','trim','rations','mod'].includes(o.kind)&&(o.kind!=='mod'||(r.field&&member(specializations,o.mod)&&specializations[o.mod].card===o.id))&&count(o.price,50)&&(!['card','contract','rank'].includes(o.kind)||card(o.id)));
   }catch{return false;}
 }

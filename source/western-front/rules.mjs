@@ -37,10 +37,13 @@ export function start(hq,sector,seed,formation='rifle'){
 export function practicePosition(){
   const r=start(freshHQ(),0,1);
   const b=r.b;
-  r.troops=6;
-  b.def=10;
-  b.turn=b.limit;
-  b.hand=['volley','move','mark','scout','smoke'];
+  r.max=r.troops=10;
+  b.defense=b.def=13;
+  b.limit=3;
+  b.base=5;
+  b.hand=['volley','move','mark','scout','smoke','rush'];
+  b.draw=[...r.deck];
+  for(const id of b.hand)b.draw.splice(b.draw.indexOf(id),1);
   r.route[0].order=['press','press','press','press'];
   delete r.field;
   return r;
@@ -48,7 +51,7 @@ export function practicePosition(){
 function draw(r,count,opening){
   const b=r.b;
   if(opening){
-    const fixed=['m1','scout','move','volley','smoke'];
+    const fixed=['m1','scout','move','volley','smoke','rush'];
     for(const id of fixed){const i=b.draw.indexOf(id);if(i>=0){b.hand.push(id);b.draw.splice(i,1);}}
   }
   while(b.hand.length<count){
@@ -72,19 +75,20 @@ function beginBattle(r,first=false){
   const s=spec(r),drawPile=shuffle(r,r.deck);
   if(r.priority){const i=drawPile.indexOf(r.priority);if(i>=0)drawPile.push(...drawPile.splice(i,1));r.priority=null;}
   r.phase='battle';
-  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  r.b={...s,twoOrders:true,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
   if(r.field)r.b.push=false;
-  draw(r,5,first&&r.step===0);
+  draw(r,6,first&&r.step===0);
 }
 export function intent(r){
   const b=r.b,route=r.route[r.step],key=route.order[(b.turn-1+route.offset)%4],p=patterns[key];
   const battery=b.boss&&r.sector===0&&b.turn%3===0;
   const bridge=!b.boss&&route.terrain==='bridge'&&b.turn===1;
-  return {name:p.name,loss:Math.max(1,(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
+  const relief=b.twoOrders?(r.step<3?1:2):0;
+  return {name:p.name,loss:Math.max(1,-relief+(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
     retreat:p.ground+(b.boss&&r.sector===1?2:0),repair:p.repair};
 }
 export function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.hand[i]].cost,0);}
-export function capacity(r){return r.b.carried?4:3;}
+export function capacity(r){return (r.b.twoOrders?2:3)+Number(!!r.b.carried);}
 export function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
 export function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
 export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
@@ -92,6 +96,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   const b=r.b,enemy=intent(r),rank=id=>r.rank[id]||0;
   let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=r.field?.level>=2?1:0,troops=r.troops,marked=false,spotted=false,
     movedAfterMark=false,hasSquad=false,orderedAfterSquad=false,moves=0,actions=0,extra=0;
+  const holding=!!b.twoOrders&&plan.length===0;
   const combos=[];let reserveOrder=false;
   // Only the committed turn records frames. Forecasts and simulations share the same math.
   function recordFrame(kind,id,index=null){
@@ -151,26 +156,31 @@ export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
     if(frames)recordFrame('card',id,i);
     if(troops===0)break;
   }
-  hits+=2+rank(squad);
-  if(gear==='m1'){
-    hits+=2+rank('m1');
-    if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1 · +2 hits');}
+  if(holding){
+    cover+=4;
+    if(frames)recordFrame('hold',null);
+  }else{
+    hits+=2+rank(squad);
+    if(gear==='m1'){
+      hits+=2+rank('m1');
+      if(squad==='rifle'){hits+=2;combos.push('Rifle section + M1 · +2 hits');}
+    }
+    if(gear==='boots')ground+=2+rank('boots');
+    if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter · +'+(3+rank('scope'))+' ground');}
+    if(gear==='halftrack'){hits+=3+rank(gear);cover+=2;}
+    if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Bridge kit · +'+(3+rank(gear))+' ground');}
+    if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Company colors · +6 hits, +3 ground');}
+    if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Pathfinder atlas · +6 ground');}
+    if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineers · +'+Math.min(3+rank(squad),cover)+' hits');}
+    if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio operator · +'+(4+rank(squad))+' hits');}
+    if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor section + Half-track · +'+(3+rank(squad))+' ground, +2 hits');}
+    if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Lt. Vale · +'+(3+rank(squad))+' ground, +3 cover');}
+    if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
+      const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
+    }
+    if(marked)hits+=1+rank('mark');
+    if(frames)recordFrame('formation',squad);
   }
-  if(gear==='boots')ground+=2+rank('boots');
-  if(gear==='scope'&&spotted){ground+=3+rank('scope');combos.push('Field glasses + Spotter · +'+(3+rank('scope'))+' ground');}
-  if(gear==='halftrack'){hits+=3+rank(gear);cover+=2;}
-  if(gear==='cable'&&cover>=3){ground+=3+rank(gear);combos.push('Bridge kit · +'+(3+rank(gear))+' ground');}
-  if(gear==='colors'&&orderedAfterSquad){hits+=6;ground+=3;combos.push('Company colors · +6 hits, +3 ground');}
-  if(gear==='atlas'&&movedAfterMark){ground+=6;combos.push('Pathfinder atlas · +6 ground');}
-  if(squad==='sapper'&&cover){hits+=Math.min(3+rank(squad),cover);combos.push('Engineers · +'+Math.min(3+rank(squad),cover)+' hits');}
-  if(squad==='radio'&&actions>=2){hits+=4+rank(squad);combos.push('Radio operator · +'+(4+rank(squad))+' hits');}
-  if(squad==='driver'&&gear==='halftrack'){hits+=2;ground+=3+rank(squad);combos.push('Motor section + Half-track · +'+(3+rank(squad))+' ground, +2 hits');}
-  if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Lt. Vale · +'+(3+rank(squad))+' ground, +3 cover');}
-  if(squad==='medic'&&moves&&actions&&troops>0&&troops<r.max){
-    const healed=Math.min(2,r.max-troops);troops+=healed;combos.push('Field medics recovered '+healed+' troops');
-  }
-  if(marked)hits+=1+rank('mark');
-  if(frames)recordFrame('formation',squad);
   const assists=[];
   if(plan.length&&troops>0&&r.field?.support?.length){
     const played={gear,moves,actions,cover,hasSquad,orderedAfterSquad,extra};
@@ -213,7 +223,7 @@ export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   const defeat=endTroops===0?'Your company ran out of troops.':!win&&b.turn>=b.limit?'Time ran out before you took the position.':'';
   const rival=rivalAt(r);
   const officer=rival?(troops>0&&intercept(rival,{hits,ground,cover})?'captured':win||b.turn>=2?'escaped':null):null;
-  return {assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
+  return {holding,assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
 export function resolve(r,frames=null){
@@ -223,6 +233,7 @@ export function resolve(r,frames=null){
   const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0,frames);r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.assists.map(a=>cards[a.id].name+' assist · +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)),...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
+  if(p.holding)r.receipts.unshift('Held position · +4 cover in place of the squad attack.'+(p.bank?' Kept the hand for next turn.':''));
   if(risk){
     const delta=p[risk.axis]-steady[risk.axis];
     p.chance={...risk,roll,success:roll<=risk.odds,delta};
@@ -255,7 +266,16 @@ export function resolve(r,frames=null){
     if(r.step===9)r.phase='victory';
     else{r.phase='shop';r.offers=market(r);r.purchases=[];}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
-  else{b.discard.push(...b.hand);b.hand=[];if(r.field)b.push=false;b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
+  else{
+    if(r.field)b.push=false;
+    b.carried=p.bank;
+    b.turn++;
+    if(!p.holding){
+      b.discard.push(...b.hand);
+      b.hand=[];
+      draw(r,(b.twoOrders?6:5)+Math.min(2,p.extra));
+    }
+  }
   return p;
 }
 function market(r){
