@@ -316,3 +316,48 @@ test('recording side-view events leaves resolved saves, odds, totals and the nex
     assert.ok(frames.some(x=>x.kind==='assist'));assert.equal(final.kind,'risk');
   }
 });
+
+test('a combat defeat records exactly the committed turn, including its roll, and replay cannot spend merits',async()=>{
+  const {reviewOutcome,openReview,escapePlan}=await import('./review.mjs');
+  for(const legacy of [false,true]){
+    const d=game(29),r=d.r;
+    r.b.turn=r.b.limit;r.b.def=4;r.b.ground=0;
+    if(legacy)delete r.b.twoOrders;
+    setPlan(r,[r.b.hand.indexOf('scout')]);togglePush(r);
+    const expected=structuredClone(r),loss=resolve(r);
+    assert.ok(loss.defeat);settle(d.hq,r);const saved=JSON.stringify(d);
+    assert.deepEqual(r.lastTurn,expected);assert.deepEqual(decode(saved),d);
+    const original=reviewOutcome(r.lastTurn);
+    for(const key of ['defeat','def','endGround','endTroops','hits','ground','cover'])assert.equal(original[key],loss[key]);
+    assert.equal(original.chance.roll,loss.chance.roll);
+    const choice=escapePlan(r.lastTurn);assert.ok(choice.result.win);
+    const replay=openReview(r.lastTurn);
+    assert.deepEqual(replay.b.plan,[]);assert.equal(replay.b.push,false);
+    setPlan(replay,choice.plan);if(choice.risk)togglePush(replay);
+    assert.equal(resolve(replay,null,false).win,true);
+    assert.equal(JSON.stringify(d),saved);
+  }
+});
+test('debrief distinguishes unavoidable losses, a survival play, and a risk-only capture',async()=>{
+  const {escapePlan}=await import('./review.mjs');
+  const r=setup(['brace','brace','brace']);r.b.turn=r.b.limit;
+  assert.equal(escapePlan(r),null);
+  r.b.turn=1;r.troops=1;const alive=escapePlan(r);
+  assert.ok(alive&&!alive.result.win&&!alive.result.defeat&&alive.result.endTroops>0);
+  let seen=false;
+  for(let seed=1;seed<100;seed++){
+    const q=game(seed).r;q.b.turn=q.b.limit;q.b.hand=['move'];q.b.ground=q.b.target-5;
+    if(pushRoll(q)>pushInfo(q,[0]).odds)continue;
+    const hint=escapePlan(q);assert.ok(hint.risk&&hint.result.win);assert.deepEqual(hint.plan,[0]);seen=true;break;
+  }
+  assert.ok(seen);
+});
+test('an older combat defeat can recover its exact last turn from the prior autosave',()=>{
+  const d=game(),r=d.r;r.b.turn=r.b.limit;setPlan(r,[]);
+  const before=JSON.stringify(d);resolve(r,null,false);settle(d.hq,r);
+  const old=JSON.stringify(d),storage={getItem:key=>key===saveKey?old:before};
+  assert.deepEqual(load(storage).data.r.lastTurn,JSON.parse(before).r);
+  const wrong=game(812);storage.getItem=key=>key===saveKey?old:JSON.stringify(wrong);
+  assert.equal(load(storage).data.r.lastTurn,undefined);
+  r.lastTurn=wrong.r;assert.equal(decode(JSON.stringify(d)).r.lastTurn,undefined);
+});

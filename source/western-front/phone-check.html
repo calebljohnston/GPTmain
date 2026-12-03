@@ -157,10 +157,32 @@ async function checkRecruit(){
   assert(doc().querySelector('#dialogBody').textContent.includes('Used here'),'spent support lost on reload');await click('close');
   write('Scouts recruited in the shop. Forecast, ground gained, spent assist, and reload passed.');
 }
+async function checkLossReplay(){
+  frame.width=375;frame.height=667;
+  const d=blank();d.r=start(d.hq,0,1);d.r.b.turn=d.r.b.limit;d.r.b.def=6;
+  localStorage.setItem(key,JSON.stringify(d));await open();await click('resume');
+  await click('resolve');await click('holdAnyway');doc().querySelector('.skipField:not([hidden])')?.click();
+  await screen('.endCard [data-act="review"]');
+  const saved=localStorage.getItem(key),prior=localStorage.getItem(key+'.previous');
+  assert(read().r.lastTurn.b.hand.length===6&&read().hq.runs===1,'loss and award not saved together');
+  await click('review');await click('card',1);await click('risk');
+  assert(doc().querySelectorAll('.rollRange').length===2,'replay risk forecast missing');
+  await click('resolve');doc().querySelector('.skipField:not([hidden])')?.click();await screen('.reviewStats');
+  assert(doc().querySelector('.reviewStats').textContent.includes('Rolled'),'missing replay roll');
+  await click('reviewHint');await click('tryHint');
+  assert(doc().querySelector('[aria-pressed="true"]'),'hint was not queued');
+  await click('resolve');doc().querySelector('.skipField:not([hidden])')?.click();await screen('.reviewStats');
+  assert(doc().querySelector('.endCard h1').textContent==='Position captured','hint failed to capture');
+  await layout('debrief');await click('retryReview');await click('leavePractice');await screen('.endCard');
+  assert(localStorage.getItem(key)===saved&&localStorage.getItem(key+'.previous')===prior,'replay wrote to either autosave');
+  await open();await click('review');assert(doc().querySelector('.guide').textContent.includes('Hold position'),'original plan lost on reload');
+  await click('leavePractice');assert(doc().querySelector('[data-act="start"]'),'failed to return to title');
+  write('Final-turn replay · original loss, fixed risk roll, winning alternative, reload and both untouched autosaves passed.');
+}
 async function run(){
   document.querySelector('#run').disabled=true;log.textContent='Running…';
   try{
-    await roadChecks();await checkPractice();await checkClarity();await checkRecruit();
+    await checkLossReplay();await roadChecks();await checkPractice();await checkClarity();await checkRecruit();
     const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
     for(const [width,height,seed,style] of configs){
       frame.width=width;frame.height=height;

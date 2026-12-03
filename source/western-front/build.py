@@ -6,7 +6,7 @@ src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]) if len(sys.argv)>1 else src.parent / 'dist'
 out.mkdir(parents=True, exist_ok=True)
 code = []
-for file in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','display.mjs','battlefield.mjs','ui.mjs'):
+for file in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','display.mjs','review.mjs','battlefield.mjs','ui.mjs'):
     text = (src / file).read_text()
     text = re.sub(r"^import .*?;\s*$", "", text, flags=re.M)
     text = re.sub(r"^export ", "", text, flags=re.M)

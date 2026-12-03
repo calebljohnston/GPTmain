@@ -1,14 +1,7 @@
 import {supportRoles,pushInfo,atFork} from './campaign.mjs';
-import {freshHQ,start,legal,preview,resolve,buy,buyReason,march} from './rules.mjs';
+import {freshHQ,start,plans,preview,resolve,buy,buyReason,march} from './rules.mjs';
 
-export function plans(r){
-  const result=[];
-  function visit(p){
-    result.push(p);
-    for(let i=0;i<r.b.hand.length;i++){const q=[...p,i];if(legal(r,q))visit(q);}
-  }
-  visit([]);return result;
-}
+export {plans};
 function dice(seed){let x=seed||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
 function value(r,style,a){
   const b=r.b,d=(b.def-a.def)/b.defense,g=(a.endGround-b.ground)/b.target;

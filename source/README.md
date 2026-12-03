@@ -2,6 +2,8 @@
 
 ## Western Front
 
+After a combat defeat, Replay the final turn restores the original hand, equipment, enemy intent and risk roll for one practice turn. Compare the two results, or reveal one legal way to capture or survive. If every legal sequence loses, the debrief says so. Replay is also available on the title screen until the next operation starts. Loading an older defeat can recover the turn when its matching prior autosave is available.
+
 The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. The Earlier campaigns link opens Road to Raven Ridge on the same browser origin.
 
 Choose Practice battle from the title or card key. Beach Exit starts on turn one of three with ten troops and the same six opening cards on every replay. Practice uses its own company and the normal combat rules. With two or more cards queued, tap Reorder to try moving a card earlier and compare the forecast before applying it.

@@ -90,6 +90,14 @@ export function intent(r){
 export function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.hand[i]].cost,0);}
 export function capacity(r){return (r.b.twoOrders?2:3)+Number(!!r.b.carried);}
 export function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
+export function plans(r){
+  const result=[];
+  function visit(p){
+    result.push(p);
+    for(let i=0;i<r.b.hand.length;i++){const q=[...p,i];if(legal(r,q))visit(q);}
+  }
+  visit([]);return result;
+}
 export function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
 export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   if(!legal(r,plan))throw Error('Invalid plan');
@@ -226,11 +234,13 @@ export function preview(r,plan=r.b.plan,pushOutcome=0,frames=null){
   return {holding,assists,officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
-export function resolve(r,frames=null){
+export function resolve(r,frames=null,rememberLoss=true){
   if(r.phase!=='battle')return null;
   const b=r.b,risk=b.push?pushInfo(r):null,roll=risk?pushRoll(r):0;
   const steady=risk?preview(r,b.plan):null;
-  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0,frames);r.turns++;
+  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0,frames);
+  if(p.defeat&&rememberLoss)r.lastTurn=structuredClone(r);
+  r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.assists.map(a=>cards[a.id].name+' assist · +'+a.amount+' '+(a.axis==='draw'?'next draw':a.axis)),...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
   if(p.holding)r.receipts.unshift('Held position · +4 cover in place of the squad attack.'+(p.bank?' Kept the hand for next turn.':''));

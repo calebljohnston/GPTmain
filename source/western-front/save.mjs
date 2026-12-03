@@ -1,6 +1,6 @@
 import {supportRoles,specializations,officers,depotIssues} from './campaign.mjs';
 import {cards,fronts,patterns,hqItems,missions} from './content.mjs';
-import {legal,spec} from './rules.mjs';
+import {legal,spec,resolve} from './rules.mjs';
 export const saveKey='foothold.western-front.v1';
 const previous=saveKey+'.previous';
 const count=(x,max=10000000)=>Number.isInteger(x)&&x>=0&&x<=max;
@@ -42,10 +42,32 @@ export function valid(s){
     return r.phase==='shop'&&Array.isArray(r.purchases)&&Array.isArray(r.offers)&&r.offers.length<=12&&r.offers.every(o=>['card','rank','contract','heal','trim','rations','mod'].includes(o.kind)&&(o.kind!=='mod'||(r.field&&member(specializations,o.mod)&&specializations[o.mod].card===o.id))&&count(o.price,50)&&(!['card','contract','rank'].includes(o.kind)||card(o.id)));
   }catch{return false;}
 }
-export function decode(raw){try{const s=JSON.parse(raw);return valid(s)?s:null;}catch{return null;}}
+function matchesLostTurn(ended,before){
+  if(ended?.phase!=='defeat'||before?.phase!=='battle'||before.lastTurn!==undefined||
+    before.seed!==ended.seed||before.sector!==ended.sector||before.step!==ended.step||before.turns+1!==ended.turns)return false;
+  try{
+    if(!valid({...blank(),r:before}))return false;
+    const copy=structuredClone(before),p=resolve(copy,null,false);
+    return !!p.defeat&&p.defeat===ended.reason&&p.endTroops===ended.troops&&p.def===ended.b.def&&p.endGround===ended.b.ground&&copy.b.turn===ended.b.turn;
+  }catch{return false;}
+}
+export function decode(raw){
+  try{
+    const s=JSON.parse(raw);
+    if(!valid(s))return null;
+    if(s.r?.lastTurn&&!matchesLostTurn(s.r,s.r.lastTurn))delete s.r.lastTurn;
+    return s;
+  }catch{return null;}
+}
 export function load(storage){
   const raw=storage.getItem(saveKey),s=decode(raw);
-  if(s)return {data:s,raw};
+  if(s){
+    if(s.r?.phase==='defeat'&&!s.r.lastTurn){
+      const before=decode(storage.getItem(previous))?.r;
+      if(matchesLostTurn(s.r,before))s.r.lastTurn=before;
+    }
+    return {data:s,raw};
+  }
   const old=decode(storage.getItem(previous));
   return {data:old||blank(),raw,recovered:!!old,broken:!!raw&&!old};
 }
