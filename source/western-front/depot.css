@@ -1,0 +1,76 @@
+/* The counter sits in the same field camp the company returns to between positions. */
+.rd-shop.diceGame {
+  --dp-pad:clamp(7px,1.8vmin,20px);
+  --dp-wood:#584831;
+  max-width:none;isolation:isolate;gap:0;
+  grid-template-rows:minmax(54px,.68fr) minmax(0,2.2fr) auto;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:#27362a url('art/camp.webp') center 52%/cover no-repeat;
+}
+.rd-shop.diceGame::before {
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#17291fcc,transparent 43%),linear-gradient(0deg,#19251ce6,transparent 72%);
+}
+.rd-shop .dpHead,.rd-shop .dpCounter,.rd-shop .dpFoot {min-width:0;padding-inline:max(var(--dp-pad),env(safe-area-inset-left)) max(var(--dp-pad),env(safe-area-inset-right))}
+.rd-shop .dpHead {display:flex;align-items:center;gap:clamp(6px,1.5vw,20px);padding-block:5px;min-height:0}
+.rd-shop .dpSign {flex:1;min-width:0;color:#fff3d4;text-shadow:0 2px 5px #172018,1px 1px 2px #172018}
+.rd-shop .dpSign small {font:750 clamp(11px,1.7vmin,16px)/1.15 var(--body);letter-spacing:.04em}
+.rd-shop .dpSign h1 {font:clamp(29px,7.3vmin,86px)/.99 var(--display);margin:2px 0 0;letter-spacing:.035em}
+.rd-shop .dpWallet {color:#352d1c;display:grid;grid-template-columns:auto auto;align-content:center;align-items:center;column-gap:.5em;position:relative;padding:5px 12px;border:1px solid #ecda9e;outline:1px dashed #8b713a;outline-offset:-4px;background:linear-gradient(110deg,#e9c782,#f4dda4 58%,#e4c586);box-shadow:2px 3px 0 #282a20a6;transform:rotate(-1.5deg)}
+.rd-shop .dpWallet i {grid-row:1/3;position:relative;display:block;width:clamp(16px,3.9vmin,34px);aspect-ratio:1.2;border:2px solid #665330;border-radius:50%;box-shadow:0 2px #c6a664,0 4px #665330,inset 0 0 0 2px #d8b979,inset 0 0 0 3px #887245;transform:rotate(-12deg)}
+.rd-shop .dpWallet span {font:750 clamp(10px,1.7vmin,15px)/1.05 var(--body);white-space:nowrap}
+.rd-shop .dpWallet b {font:clamp(23px,4.8vmin,48px)/.98 var(--display)}
+.rd-shop .dpControl {min-height:44px;padding:6px clamp(7px,1.1vw,20px);border:1px solid #93977a;border-bottom:3px solid #6e755d;border-radius:5px;color:#faf0cf;background:#2e4436;box-shadow:0 2px 0 #14201ab0;font:700 clamp(12px,1.7vmin,18px)/1.18 var(--body)}
+.rd-shop .dpControl:enabled:hover {background:#405a43;border-color:#c0c5a3}
+.rd-shop .dpControl:enabled:active,.rd-shop .dpItem:active {transform:translateY(2px);box-shadow:0 0 0 transparent}
+.rd-shop .dpControl:focus-visible,.rd-shop .dpItem:focus-visible {outline:3px solid #ffdf81;outline-offset:1px;z-index:2}
+.rd-shop .dpCounter {display:flex;flex-direction:column;min-height:0;margin-top:1px;padding-block:clamp(6px,1.4vmin,20px) clamp(8px,2.1vmin,24px);border-top:6px solid #a69767;border-bottom:4px solid #423b2d;box-shadow:inset 0 2px 0 #3d3326,0 -2px 0 #33372b;
+  background:repeating-linear-gradient(178deg,transparent 0 7px,#44382328 8px,transparent 10px 25px),repeating-linear-gradient(0deg,#6c5a3f 0 42px,#514632 43px,#574831 47px,#796546 48px 51px)}
+.rd-shop .dpShelf {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1.3vmin,18px);margin:auto;max-width:1470px;width:100%;height:100%;min-height:0}
+.rd-shop .dpItem {--dp-accent:#936e46;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:0;position:relative;isolation:isolate;min-width:0;min-height:0;overflow:hidden;text-align:left;padding:0;border:1px solid #c9b184;border-bottom:3px solid #95805c;border-radius:6px;background:#f0e6cb;color:#293328;box-shadow:0 3px 4px #29261d99;transition:transform .12s,box-shadow .12s,border-color .12s}
+.rd-shop .dp-troop {--dp-accent:#466742}.rd-shop .dp-weapon {--dp-accent:#3e636f}.rd-shop .dp-tactic {--dp-accent:#80602e}
+.rd-shop .dpItem:enabled:hover {background:#f9edce;border-color:#f4d797;box-shadow:0 0 0 2px #d2af6b,0 4px 7px #2a251d99}
+.rd-shop .dpPicture {display:grid;place-items:center;min-height:0;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 90%,#7b7357aa,transparent 59%),repeating-linear-gradient(0deg,#c3b58d 0 3px,#c6b992 4px 6px);border-bottom:1px solid #ac9e78}
+.rd-shop .dpProp {position:relative;display:block;height:93%;max-width:90%;min-height:0;aspect-ratio:1.2;filter:drop-shadow(0 3px 1px #4e463b6b)}
+.rd-shop .dpProp>.sprite:not(.rfGunCrate),.rd-shop .dpMedkit {position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;max-width:100%;aspect-ratio:1;display:block}
+.rd-shop .dpMedkit {background:url('art/kit.webp') 50% 100%/300% 200% no-repeat}
+.rd-shop .dpProp .rfGun {bottom:31%;height:32%}
+.rd-shop .dpFlag {position:absolute;left:27%;bottom:6%;height:83%;width:4px;background:#806443;box-shadow:-1px 0 #473c2d}
+.rd-shop .dpFlag::before {content:'';position:absolute;top:6%;left:3px;width:clamp(22px,4vmin,55px);height:47%;clip-path:polygon(0 0,100% 10%,85% 55%,100% 100%,0 91%);background:linear-gradient(100deg,#527b7e,#d0c494 47% 54%,#4a7075 62%);border-block:2px solid #ba9966}
+.rd-shop .dpLabel {padding:clamp(6px,1.25vmin,15px);display:grid;gap:clamp(2px,.6vmin,7px);align-content:start}
+.rd-shop .dpLabel small {color:var(--dp-accent);font:800 clamp(10px,1.6vmin,15px)/1.06 var(--body);letter-spacing:.035em;text-transform:uppercase}
+.rd-shop .dpLabel strong {font:clamp(19px,3.45vmin,39px)/.99 var(--display);color:#2f392d;overflow-wrap:anywhere}
+.rd-shop .dpEffect {font:590 clamp(12px,2.1vmin,19px)/1.23 var(--body);color:#393e31;overflow-wrap:anywhere}
+.rd-shop .dpItemFoot {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 4px;padding:clamp(4px,.9vmin,10px) clamp(5px,1.2vmin,14px);background:#e0d3ac;border-top:1px dashed #b6a882}
+.rd-shop .dpPrice {font:800 clamp(11px,1.95vmin,17px)/1.08 var(--body);color:#433c25;white-space:nowrap}
+.rd-shop .dpInspect {font:700 clamp(10px,1.55vmin,14px)/1.12 var(--body);color:#344a36;text-decoration:underline;text-underline-offset:2px}
+.rd-shop .dpSold .dpPicture {filter:saturate(.3)}.rd-shop .dpSold .dpInspect {text-decoration:none}
+.rd-shop .dpFoot {display:flex;min-height:0;align-items:center;gap:clamp(4px,1vw,18px);padding-block:clamp(3px,1vmin,10px);background:linear-gradient(110deg,#233b2e,#304135);border-top:1px solid #897f5a}
+.rd-shop .dpInventory {display:flex;align-items:center;gap:clamp(4px,1vw,14px);margin-right:auto}
+.rd-shop .dpTroops {color:#ebead2;font:650 clamp(11px,1.75vmin,16px)/1.1 var(--body);white-space:nowrap}
+.rd-shop .dpMarch {display:grid;align-content:center;gap:1px;text-align:center;padding-inline:clamp(9px,1.8vw,24px);background:#efc775;border-color:#f6d69b;border-bottom-color:#9f7e44;color:#2b3020}
+.rd-shop .dpMarch:enabled:hover {background:#ffe1a0;border-color:#ffdd91}
+.rd-shop .dpMarch small {font:650 clamp(9px,1.45vmin,13px)/1 var(--body)}
+.rd-shop .dpMarch b {font:clamp(19px,2.9vmin,28px)/1 var(--display)}
+.rd-shop .dpPages {display:flex;align-items:center;gap:4px;font-size:12px;font-weight:bold}.rd-shop .dpPages button {min-width:44px}
+@media (orientation:portrait) {
+  .rd-shop.diceGame {grid-template-rows:minmax(65px,.29fr) minmax(0,1.7fr) auto}
+  .rd-shop .dpShelf {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .rd-shop .dpInventory {display:grid;gap:0;text-align:center}.rd-shop .dpRoster {min-height:44px}
+  .rd-shop .dpTroops {font-size:10px}.rd-shop .dpPaged {flex-wrap:wrap}.rd-shop .dpPaged .dpPages {order:-1}
+  .rd-shop .dpPaged:has(.dpRefresh) .dpPages {flex-basis:100%;justify-content:center}
+}
+@media (max-width:360px) and (orientation:portrait) {
+  .rd-shop .dpHead {gap:5px}.rd-shop .dpSign small {display:block;font-size:10px}.rd-shop .dpWallet {padding:5px 8px}.rd-shop .dpWallet i {display:none}.rd-shop .dpWallet {grid-template-columns:auto}
+  .rd-shop .dpRefresh span,.rd-shop .dpRoster span {display:block}.rd-shop .dpPages {gap:2px}.rd-shop .dpPaged .dpRoster span {display:none}
+}
+@media (max-height:320px) and (orientation:landscape) {
+  .rd-shop.diceGame {grid-template-rows:48px minmax(0,1fr) auto}
+  .rd-shop .dpCounter {border-top-width:3px;border-bottom-width:2px;padding-block:3px 4px}
+  .rd-shop .dpHead,.rd-shop .dpFoot {padding-block:1px}
+  .rd-shop .dpSign h1 {font-size:26px}.rd-shop .dpWallet {padding-block:3px}
+  .rd-shop .dpShelf {gap:4px}.rd-shop .dpLabel {padding:4px;gap:2px}.rd-shop .dpLabel strong {font-size:17px}.rd-shop .dpEffect {font-size:11px;line-height:1.13}.rd-shop .dpItemFoot {padding:3px 4px}
+}
+@media (prefers-reduced-motion:reduce) { .rd-shop .dpControl,.rd-shop .dpItem {transition:none} }
+
+.rd-shop .dpMedkit{clip-path:inset(0 8% 0 2%)}

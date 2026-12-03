@@ -1,7 +1,7 @@
 import {regions,fronts,patterns,missions,variants} from './content.mjs';
 import {fieldStart,regionalRecord,atFork,rivalAt,intercept,officers} from './campaign.mjs';
 import {spec,intent,settle} from './rules.mjs';
-import {rollCards,rollDefault,rollKitOK,rollDeck,rollRankAxis,rollTrainingOffers,rollChoices} from './roll-catalog.mjs';
+import {rollCards,rollDefault,rollKitOK,rollDeck,rollRankAxis,rollTrainingOffers,rollChoices,rollLinks} from './roll-catalog.mjs';
 
 const rollDeckCap=14;
 function rollRandom(r){
@@ -105,6 +105,17 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     const reward=axis==='supply'||axis==='heal'?'cover':axis;
     totals[reward]+=bonus;combos.push((n>=4?'Four of a kind':n===3?'Three of a kind':'Pair')+' · '+rollCards[id].name+' +'+bonus+' '+reward);
   }
+  const links=[];
+  for(const recipe of rollLinks){
+    const members=recipe.ids.map(id=>faces.findIndex(f=>f.id===id&&f.active));
+    if(members.includes(-1))continue;
+    const source=faces[members[recipe.ids.indexOf(recipe.source)]];
+    const base=source[recipe.from],amount=Math.floor(base/recipe.divisor);
+    totals[recipe.axis]+=amount;
+    const text=recipe.name+' · +'+amount+' '+recipe.axis;
+    links.push({key:recipe.key,name:recipe.name,members,amount,axis:recipe.axis,base,text});
+    combos.push(text);
+  }
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else advance=Math.max(0,advance-3);}
@@ -114,7 +125,7 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
-  return {faces,combos,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  return {faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -141,20 +152,52 @@ export function rollCommit(r,heldOnly=false){
   }
   if(p.win){
     r.won++;r.lastPay=3+(b.turn<=2?1:0);r.supply+=r.lastPay;
-    if(r.step===5&&r.field.route==='depot'){const id=r.loadout.weapon;r.rank[id]=Math.min(3,(r.rank[id]||0)+1);p.combos.push('Depot secured · weapon upgraded');}
+    if(r.step===5&&r.field.route==='depot'){
+      const id=r.loadout.weapon;
+      if((r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
+      else{r.supply+=4;p.combos.push('Depot secured · +4 supply for a fully upgraded weapon');}
+    }
     if(r.step===9)r.phase='victory';else{r.phase='shop';r.offers=rollMarket(r);}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
   else{b.turn++;rollNewTurn(r);}
   r.report=p;return p;
 }
+// Supply shipments have their own random stream. Browsing never changes a future roll.
+function shipmentRandom(r,restocked){
+  const seed=(r.seed^Math.imul(r.step+1,0x9e3779b1)^Math.imul(r.sector+1,0x85ebca6b)^(restocked?0x67814da5:0))>>>0;
+  return {rng:seed||1};
+}
+function shipmentFaces(r,rng,previous=[]){
+  const people=['rifle','scout','sapper','medic'];
+  if(r.unlocks.includes('radio')||r.step>=2)people.push('radio');
+  if(r.unlocks.includes('motor')||r.step>=3)people.push('driver');
+  if(r.unlocks.includes('leader')&&r.step>=2)people.push('leader');
+  const kits=['mark','smoke','cache','m1','carbine','scope','bridge','relay'];
+  if(r.unlocks.includes('motor')||r.step>=3)kits.push('halftrack');
+  if(r.step>=2&&rollRandom(rng)<.24)kits.push('colors','atlas','colors','atlas');
+  return [people,kits].map((pool,n)=>{
+    const id=rollPick(rng,pool.filter(id=>id!==previous[n]?.id));
+    const rarity=rollCards[id].rarity;
+    return {kind:'face',id,price:rarity==='Unique'?6:rarity==='Rare'?4:3};
+  });
+}
 function rollMarket(r){
-  const basic=rollShuffle(r,Object.keys(rollCards).filter(id=>rollCards[id].rarity==='Basic'));
-  const rare=rollShuffle(r,['medic','bridge','scope','relay',...(r.unlocks.includes('radio')||r.step>=2?['radio']:[]),...(r.unlocks.includes('motor')||r.step>=3?['driver','halftrack']:[])]);
-  const rareId=r.step>=2&&rollRandom(r)<.18?rollPick(r,['colors','atlas',...(r.unlocks.includes('leader')?['leader']:[])]):rare[0];
-  const ranked=rollShuffle(r,[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3));
-  return [{kind:'heal',price:4},{kind:'ration',price:2},...basic.slice(0,3).map(id=>({kind:'face',id,price:3})),
-    {kind:'face',id:rareId,price:rollCards[rareId].rarity==='Unique'?7:5},...ranked.slice(0,3).map(id=>({kind:'rank',id,price:4+(r.rank[id]||0)})),
-    {kind:'face',id:rare.find(id=>id!==rareId),price:5}];
+  const rng=shipmentRandom(r,false),rankable=[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3);
+  const training=rankable.length?rollPick(rng,rankable):null;
+  r.shopRestock={price:1,used:false};
+  return [{kind:'heal',price:4},training?{kind:'rank',id:training,price:3+(r.rank[training]||0)}:{kind:'ration',price:2},...shipmentFaces(r,rng)];
+}
+export function rollRestockReason(r){
+  if(r.phase!=='shop'||!r.shopRestock)return 'Unavailable';
+  if(r.shopRestock.used)return 'Already restocked';
+  if(r.offers.slice(2).every(o=>o.sold))return 'Shelves empty';
+  return r.supply<1?'Need 1 supply':'';
+}
+export function rollRestock(r){
+  if(rollRestockReason(r))return false;
+  const rotating=r.offers.slice(2),fresh=shipmentFaces(r,shipmentRandom(r,true),rotating);
+  rotating.forEach((o,n)=>{if(!o.sold)r.offers[2+n]=fresh[n];});
+  r.shopRestock.used=true;r.supply--;return true;
 }
 export function rollBuyReason(r,i,swap){
   const o=r.offers?.[i];if(r.phase!=='shop'||!o)return 'Shop closed';
@@ -167,12 +210,13 @@ export function rollBuyReason(r,i,swap){
     if(swap===undefined&&r.deck.length>=rollDeckCap)return 'Choose a face to replace';
   }return '';
 }
+export function rollRecovery(r,kind){return kind==='heal'?(r.shopRestock?6:5):2;}
 export function rollBuy(r,i,swap){
   if(rollBuyReason(r,i,swap))return false;
   const o=r.offers[i];if(o.kind!=='face'&&swap!==undefined)return false;
   if(o.kind==='face'){if(swap===undefined)r.deck.push(o.id);else r.deck[swap]=o.id;}
   else if(o.kind==='rank')r.rank[o.id]=(r.rank[o.id]||0)+1;
-  else r.troops=Math.min(r.max,r.troops+(o.kind==='heal'?5:2));
+  else r.troops=Math.min(r.max,r.troops+rollRecovery(r,o.kind));
   r.supply-=o.price;o.sold=true;return true;
 }
 export function rollMarch(r,path){
@@ -181,7 +225,7 @@ export function rollMarch(r,path){
     if(!['depot','hospital'].includes(path))return false;
     r.field.route=path;if(path==='hospital')r.troops=Math.min(r.max,r.troops+5);
   }else if(path!==undefined)return false;
-  r.step++;delete r.offers;rollBegin(r);return true;
+  r.step++;delete r.offers;delete r.shopRestock;rollBegin(r);return true;
 }
 export function rollTrainingInfo(profile,id){
   const h=profile.hq,t=profile.diceTraining||{};

@@ -23,7 +23,7 @@ html = re.sub(r'<link rel="stylesheet"[^>]+><link rel="preload"[^>]+><script[^>]
 (out/'game.html').write_text(html.replace('</body>','<script>'+'\n'.join(modules)+'</script></body>'))
 for entry in ['index.html','play.html']:
     shutil.copyfile(root/'launcher.html',out/entry)
-for file in ['style.css','field-notes.html','foothold-source.zip']:
+for file in ['style.css','field-notes.html','roguelike-research.html','foothold-source.zip']:
     if (src/file).exists():
         shutil.copyfile(src/file,out/file)
 for folder in ['art','fonts']:

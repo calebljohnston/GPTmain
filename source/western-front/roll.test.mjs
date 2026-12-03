@@ -93,7 +93,7 @@ test('keeping is optional when committing; kept-only submission excludes every u
 });
 test('an offered face uses only supply and cannot be purchased again; the next roll uses the updated roster',()=>{
   const r=getShop();r.supply=40;
-  assert.ok(r.offers.length>=8&&r.offers.length<=12);
+  assert.equal(r.offers.length,4);
   const index=r.offers.findIndex(o=>o.kind==='face');
   assert.ok(index>=0);const offer=r.offers[index];
   const money=r.supply,length=r.deck.length,copies=r.deck.filter(id=>id===offer.id).length;

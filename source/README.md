@@ -8,6 +8,10 @@ Spend supply on recovery, ranks or new faces in the field shop. A run roster can
 
 Run `node --test tests/*.test.mjs western-front/*.test.mjs` and `node western-front/roll-audit.mjs` for rules and simulated balance checks. To exercise mobile gameplay, build with `python western-front/build.py dist --phone-check` and open `roll-check.html` from a local static server. It uses a separate test save.
 
+The field shop now shows four illustrated offers. Recovery and the training offer stay on the shelf. A single paid restock replaces the unsold recruit and equipment or tactic. Buy sheets compare power, remaining supply and per-die odds. Practice a combo on the title screen demonstrates the hold and reroll controls. Called shot, Covered advance and Supply crossing each add a bonus based on one of the three participating faces.
+
+See [the roguelike research and playtest notebook](dist/roguelike-research.html) for design comparisons, measured results and the prioritized backlog. Reproduce its matched Normandy audit with `node western-front/depot-audit.mjs 900 47220 all`.
+
 ## Earlier Western Front card campaign
 
 On a phone, the battlefield spans the screen. The hand fills one row in landscape and two in portrait. Tap a card to queue or undo it, Card info for the full rule, Plan for the forecast and play order, or Briefing for the objective and enemy reply. The field shop shows every offer and its price together. Tap an offer to inspect or buy it. Longer reference sheets have Previous and Next controls.

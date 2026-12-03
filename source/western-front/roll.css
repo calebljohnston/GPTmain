@@ -137,3 +137,15 @@
 }
 @media(orientation:portrait) and (max-width:350px){.rdDieName{font-size:16px}.rdDie{grid-template-columns:24px minmax(0,1fr);column-gap:4px}.rdDieEffect{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.rdDie.rolling .rdCube{animation:rdSpin .34s ease-out}@keyframes rdSpin{from{transform:rotate(-100deg) scale(.8)}to{transform:rotate(0) scale(1)}}}
+
+.rdDie.linked .rdDiePips{color:#80550d;font-size:1.1em}
+.rdDie.linked{outline:2px solid #e3bc64;outline-offset:-3px}
+.rdLinkNote{border-inline-start:3px solid #caa851;padding-inline-start:9px}
+.rfFriend[data-effect~="linked"] .rfFigure{filter:drop-shadow(0 0 4px #fff0a9) drop-shadow(0 0 7px #dfaa43)}
+@media(max-width:550px) and (orientation:portrait){.rdTrayHead{flex-wrap:wrap;row-gap:1px}.rdTrayHead b{font-size:11px}}
+
+@media(orientation:landscape) and (max-width:950px) and (min-height:351px){
+  .count5 .rdDie{grid-template-columns:26px minmax(0,1fr);column-gap:5px;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .count5 .rdDieName{font-size:17px;line-height:1;margin:1px 0}
+  .count5 .rdDieEffect{font-size:11px}
+}

@@ -131,10 +131,10 @@ export async function playRollField(scene,run,report,onBeat){
       const timer=setTimeout(finish,ms);finishWait=finish;
     });
   }
-  function beat(kind,title,detail,index=null){
+  function beat(kind,title,detail,index=null,members=[]){
     caption.children[0].textContent=title;caption.children[1].textContent=detail||'';
     scene.dataset.beat=kind;
-    onBeat?.({kind,title,detail,index,face:index===null?null:report.faces[index]});
+    onBeat?.({kind,title,detail,index,members,face:index===null?null:report.faces[index]});
   }
   function scrub(){
     world.querySelectorAll('[data-effect]').forEach(el=>el.removeAttribute('data-effect'));
@@ -173,9 +173,17 @@ export async function playRollField(scene,run,report,onBeat){
       scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
       beat('face',face.name,faceDetail(face,healed),index);await pause(395);
     }
-    if(!skipped&&report.combos?.length){
+    for(const link of report.links||[]){
+      if(skipped)break;
+      scrub();
+      actors.filter(a=>link.members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
+      beat('link',link.name,'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
+      await pause(770);
+    }
+    const otherBonuses=(report.combos||[]).filter(text=>!(report.links||[]).some(l=>l.text===text));
+    if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
-      beat('combo','Combination',report.combos.join(' · '));await pause(485);
+      beat('combo','Combination',otherBonuses.join(' · '));await pause(485);
       scene.classList.remove('rfCombo');
     }
     if(!skipped){

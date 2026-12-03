@@ -43,3 +43,10 @@ export const rollTrainingOffers=[
   {id:'reroll',name:'Third roll',rule:'Reroll loose dice a second time every turn.',prices:[16],runs:3,best:4},
   {id:'slot',name:'Fifth die',rule:'Roll and play five slots every turn.',prices:[28],runs:5,best:8,wins:1}
 ];
+
+// Every link uses one active copy of each named face, once per set.
+export const rollLinks=[
+  {key:'called',name:'Called shot',ids:['rifle','m1','mark'],source:'m1',from:'hits',axis:'hits',divisor:2,rule:'Add half the Garand’s hits again, rounded down.'},
+  {key:'trail',name:'Covered advance',ids:['scout','carbine','smoke'],source:'scout',from:'ground',axis:'ground',divisor:1,rule:'Count one Scout’s ground a second time.'},
+  {key:'crossing',name:'Supply crossing',ids:['sapper','bridge','cache'],source:'sapper',from:'cover',axis:'supply',divisor:2,rule:'Earn 1 extra supply per 2 cover on one Engineer.'}
+];

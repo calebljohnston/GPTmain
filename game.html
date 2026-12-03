@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-command-dice-10"><head>
+<html lang="en" data-foothold-build="western-front-depot-11"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -721,6 +721,95 @@
 }
 @media(orientation:portrait) and (max-width:350px){.rdDieName{font-size:16px}.rdDie{grid-template-columns:24px minmax(0,1fr);column-gap:4px}.rdDieEffect{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.rdDie.rolling .rdCube{animation:rdSpin .34s ease-out}@keyframes rdSpin{from{transform:rotate(-100deg) scale(.8)}to{transform:rotate(0) scale(1)}}}
+
+.rdDie.linked .rdDiePips{color:#80550d;font-size:1.1em}
+.rdDie.linked{outline:2px solid #e3bc64;outline-offset:-3px}
+.rdLinkNote{border-inline-start:3px solid #caa851;padding-inline-start:9px}
+.rfFriend[data-effect~="linked"] .rfFigure{filter:drop-shadow(0 0 4px #fff0a9) drop-shadow(0 0 7px #dfaa43)}
+@media(max-width:550px) and (orientation:portrait){.rdTrayHead{flex-wrap:wrap;row-gap:1px}.rdTrayHead b{font-size:11px}}
+
+@media(orientation:landscape) and (max-width:950px) and (min-height:351px){
+  .count5 .rdDie{grid-template-columns:26px minmax(0,1fr);column-gap:5px;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .count5 .rdDieName{font-size:17px;line-height:1;margin:1px 0}
+  .count5 .rdDieEffect{font-size:11px}
+}
+
+/* The counter sits in the same field camp the company returns to between positions. */
+.rd-shop.diceGame {
+  --dp-pad:clamp(7px,1.8vmin,20px);
+  --dp-wood:#584831;
+  max-width:none;isolation:isolate;gap:0;
+  grid-template-rows:minmax(54px,.68fr) minmax(0,2.2fr) auto;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:#27362a url('art/camp.webp') center 52%/cover no-repeat;
+}
+.rd-shop.diceGame::before {
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#17291fcc,transparent 43%),linear-gradient(0deg,#19251ce6,transparent 72%);
+}
+.rd-shop .dpHead,.rd-shop .dpCounter,.rd-shop .dpFoot {min-width:0;padding-inline:max(var(--dp-pad),env(safe-area-inset-left)) max(var(--dp-pad),env(safe-area-inset-right))}
+.rd-shop .dpHead {display:flex;align-items:center;gap:clamp(6px,1.5vw,20px);padding-block:5px;min-height:0}
+.rd-shop .dpSign {flex:1;min-width:0;color:#fff3d4;text-shadow:0 2px 5px #172018,1px 1px 2px #172018}
+.rd-shop .dpSign small {font:750 clamp(11px,1.7vmin,16px)/1.15 var(--body);letter-spacing:.04em}
+.rd-shop .dpSign h1 {font:clamp(29px,7.3vmin,86px)/.99 var(--display);margin:2px 0 0;letter-spacing:.035em}
+.rd-shop .dpWallet {color:#352d1c;display:grid;grid-template-columns:auto auto;align-content:center;align-items:center;column-gap:.5em;position:relative;padding:5px 12px;border:1px solid #ecda9e;outline:1px dashed #8b713a;outline-offset:-4px;background:linear-gradient(110deg,#e9c782,#f4dda4 58%,#e4c586);box-shadow:2px 3px 0 #282a20a6;transform:rotate(-1.5deg)}
+.rd-shop .dpWallet i {grid-row:1/3;position:relative;display:block;width:clamp(16px,3.9vmin,34px);aspect-ratio:1.2;border:2px solid #665330;border-radius:50%;box-shadow:0 2px #c6a664,0 4px #665330,inset 0 0 0 2px #d8b979,inset 0 0 0 3px #887245;transform:rotate(-12deg)}
+.rd-shop .dpWallet span {font:750 clamp(10px,1.7vmin,15px)/1.05 var(--body);white-space:nowrap}
+.rd-shop .dpWallet b {font:clamp(23px,4.8vmin,48px)/.98 var(--display)}
+.rd-shop .dpControl {min-height:44px;padding:6px clamp(7px,1.1vw,20px);border:1px solid #93977a;border-bottom:3px solid #6e755d;border-radius:5px;color:#faf0cf;background:#2e4436;box-shadow:0 2px 0 #14201ab0;font:700 clamp(12px,1.7vmin,18px)/1.18 var(--body)}
+.rd-shop .dpControl:enabled:hover {background:#405a43;border-color:#c0c5a3}
+.rd-shop .dpControl:enabled:active,.rd-shop .dpItem:active {transform:translateY(2px);box-shadow:0 0 0 transparent}
+.rd-shop .dpControl:focus-visible,.rd-shop .dpItem:focus-visible {outline:3px solid #ffdf81;outline-offset:1px;z-index:2}
+.rd-shop .dpCounter {display:flex;flex-direction:column;min-height:0;margin-top:1px;padding-block:clamp(6px,1.4vmin,20px) clamp(8px,2.1vmin,24px);border-top:6px solid #a69767;border-bottom:4px solid #423b2d;box-shadow:inset 0 2px 0 #3d3326,0 -2px 0 #33372b;
+  background:repeating-linear-gradient(178deg,transparent 0 7px,#44382328 8px,transparent 10px 25px),repeating-linear-gradient(0deg,#6c5a3f 0 42px,#514632 43px,#574831 47px,#796546 48px 51px)}
+.rd-shop .dpShelf {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1.3vmin,18px);margin:auto;max-width:1470px;width:100%;height:100%;min-height:0}
+.rd-shop .dpItem {--dp-accent:#936e46;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:0;position:relative;isolation:isolate;min-width:0;min-height:0;overflow:hidden;text-align:left;padding:0;border:1px solid #c9b184;border-bottom:3px solid #95805c;border-radius:6px;background:#f0e6cb;color:#293328;box-shadow:0 3px 4px #29261d99;transition:transform .12s,box-shadow .12s,border-color .12s}
+.rd-shop .dp-troop {--dp-accent:#466742}.rd-shop .dp-weapon {--dp-accent:#3e636f}.rd-shop .dp-tactic {--dp-accent:#80602e}
+.rd-shop .dpItem:enabled:hover {background:#f9edce;border-color:#f4d797;box-shadow:0 0 0 2px #d2af6b,0 4px 7px #2a251d99}
+.rd-shop .dpPicture {display:grid;place-items:center;min-height:0;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 90%,#7b7357aa,transparent 59%),repeating-linear-gradient(0deg,#c3b58d 0 3px,#c6b992 4px 6px);border-bottom:1px solid #ac9e78}
+.rd-shop .dpProp {position:relative;display:block;height:93%;max-width:90%;min-height:0;aspect-ratio:1.2;filter:drop-shadow(0 3px 1px #4e463b6b)}
+.rd-shop .dpProp>.sprite:not(.rfGunCrate),.rd-shop .dpMedkit {position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;max-width:100%;aspect-ratio:1;display:block}
+.rd-shop .dpMedkit {background:url('art/kit.webp') 50% 100%/300% 200% no-repeat}
+.rd-shop .dpProp .rfGun {bottom:31%;height:32%}
+.rd-shop .dpFlag {position:absolute;left:27%;bottom:6%;height:83%;width:4px;background:#806443;box-shadow:-1px 0 #473c2d}
+.rd-shop .dpFlag::before {content:'';position:absolute;top:6%;left:3px;width:clamp(22px,4vmin,55px);height:47%;clip-path:polygon(0 0,100% 10%,85% 55%,100% 100%,0 91%);background:linear-gradient(100deg,#527b7e,#d0c494 47% 54%,#4a7075 62%);border-block:2px solid #ba9966}
+.rd-shop .dpLabel {padding:clamp(6px,1.25vmin,15px);display:grid;gap:clamp(2px,.6vmin,7px);align-content:start}
+.rd-shop .dpLabel small {color:var(--dp-accent);font:800 clamp(10px,1.6vmin,15px)/1.06 var(--body);letter-spacing:.035em;text-transform:uppercase}
+.rd-shop .dpLabel strong {font:clamp(19px,3.45vmin,39px)/.99 var(--display);color:#2f392d;overflow-wrap:anywhere}
+.rd-shop .dpEffect {font:590 clamp(12px,2.1vmin,19px)/1.23 var(--body);color:#393e31;overflow-wrap:anywhere}
+.rd-shop .dpItemFoot {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 4px;padding:clamp(4px,.9vmin,10px) clamp(5px,1.2vmin,14px);background:#e0d3ac;border-top:1px dashed #b6a882}
+.rd-shop .dpPrice {font:800 clamp(11px,1.95vmin,17px)/1.08 var(--body);color:#433c25;white-space:nowrap}
+.rd-shop .dpInspect {font:700 clamp(10px,1.55vmin,14px)/1.12 var(--body);color:#344a36;text-decoration:underline;text-underline-offset:2px}
+.rd-shop .dpSold .dpPicture {filter:saturate(.3)}.rd-shop .dpSold .dpInspect {text-decoration:none}
+.rd-shop .dpFoot {display:flex;min-height:0;align-items:center;gap:clamp(4px,1vw,18px);padding-block:clamp(3px,1vmin,10px);background:linear-gradient(110deg,#233b2e,#304135);border-top:1px solid #897f5a}
+.rd-shop .dpInventory {display:flex;align-items:center;gap:clamp(4px,1vw,14px);margin-right:auto}
+.rd-shop .dpTroops {color:#ebead2;font:650 clamp(11px,1.75vmin,16px)/1.1 var(--body);white-space:nowrap}
+.rd-shop .dpMarch {display:grid;align-content:center;gap:1px;text-align:center;padding-inline:clamp(9px,1.8vw,24px);background:#efc775;border-color:#f6d69b;border-bottom-color:#9f7e44;color:#2b3020}
+.rd-shop .dpMarch:enabled:hover {background:#ffe1a0;border-color:#ffdd91}
+.rd-shop .dpMarch small {font:650 clamp(9px,1.45vmin,13px)/1 var(--body)}
+.rd-shop .dpMarch b {font:clamp(19px,2.9vmin,28px)/1 var(--display)}
+.rd-shop .dpPages {display:flex;align-items:center;gap:4px;font-size:12px;font-weight:bold}.rd-shop .dpPages button {min-width:44px}
+@media (orientation:portrait) {
+  .rd-shop.diceGame {grid-template-rows:minmax(65px,.29fr) minmax(0,1.7fr) auto}
+  .rd-shop .dpShelf {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .rd-shop .dpInventory {display:grid;gap:0;text-align:center}.rd-shop .dpRoster {min-height:44px}
+  .rd-shop .dpTroops {font-size:10px}.rd-shop .dpPaged {flex-wrap:wrap}.rd-shop .dpPaged .dpPages {order:-1}
+  .rd-shop .dpPaged:has(.dpRefresh) .dpPages {flex-basis:100%;justify-content:center}
+}
+@media (max-width:360px) and (orientation:portrait) {
+  .rd-shop .dpHead {gap:5px}.rd-shop .dpSign small {display:block;font-size:10px}.rd-shop .dpWallet {padding:5px 8px}.rd-shop .dpWallet i {display:none}.rd-shop .dpWallet {grid-template-columns:auto}
+  .rd-shop .dpRefresh span,.rd-shop .dpRoster span {display:block}.rd-shop .dpPages {gap:2px}.rd-shop .dpPaged .dpRoster span {display:none}
+}
+@media (max-height:320px) and (orientation:landscape) {
+  .rd-shop.diceGame {grid-template-rows:48px minmax(0,1fr) auto}
+  .rd-shop .dpCounter {border-top-width:3px;border-bottom-width:2px;padding-block:3px 4px}
+  .rd-shop .dpHead,.rd-shop .dpFoot {padding-block:1px}
+  .rd-shop .dpSign h1 {font-size:26px}.rd-shop .dpWallet {padding-block:3px}
+  .rd-shop .dpShelf {gap:4px}.rd-shop .dpLabel {padding:4px;gap:2px}.rd-shop .dpLabel strong {font-size:17px}.rd-shop .dpEffect {font-size:11px;line-height:1.13}.rd-shop .dpItemFoot {padding:3px 4px}
+}
+@media (prefers-reduced-motion:reduce) { .rd-shop .dpControl,.rd-shop .dpItem {transition:none} }
+
+.rd-shop .dpMedkit{clip-path:inset(0 8% 0 2%)}
 </style>
 </head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -1311,6 +1400,13 @@ const rollTrainingOffers=[
   {id:'slot',name:'Fifth die',rule:'Roll and play five slots every turn.',prices:[28],runs:5,best:8,wins:1}
 ];
 
+// Every link uses one active copy of each named face, once per set.
+const rollLinks=[
+  {key:'called',name:'Called shot',ids:['rifle','m1','mark'],source:'m1',from:'hits',axis:'hits',divisor:2,rule:'Add half the Garand’s hits again, rounded down.'},
+  {key:'trail',name:'Covered advance',ids:['scout','carbine','smoke'],source:'scout',from:'ground',axis:'ground',divisor:1,rule:'Count one Scout’s ground a second time.'},
+  {key:'crossing',name:'Supply crossing',ids:['sapper','bridge','cache'],source:'sapper',from:'cover',axis:'supply',divisor:2,rule:'Earn 1 extra supply per 2 cover on one Engineer.'}
+];
+
 
 
 
@@ -1417,6 +1513,17 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     const reward=axis==='supply'||axis==='heal'?'cover':axis;
     totals[reward]+=bonus;combos.push((n>=4?'Four of a kind':n===3?'Three of a kind':'Pair')+' · '+rollCards[id].name+' +'+bonus+' '+reward);
   }
+  const links=[];
+  for(const recipe of rollLinks){
+    const members=recipe.ids.map(id=>faces.findIndex(f=>f.id===id&&f.active));
+    if(members.includes(-1))continue;
+    const source=faces[members[recipe.ids.indexOf(recipe.source)]];
+    const base=source[recipe.from],amount=Math.floor(base/recipe.divisor);
+    totals[recipe.axis]+=amount;
+    const text=recipe.name+' · +'+amount+' '+recipe.axis;
+    links.push({key:recipe.key,name:recipe.name,members,amount,axis:recipe.axis,base,text});
+    combos.push(text);
+  }
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else advance=Math.max(0,advance-3);}
@@ -1426,7 +1533,7 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
-  return {faces,combos,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  return {faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -1453,20 +1560,52 @@ function rollCommit(r,heldOnly=false){
   }
   if(p.win){
     r.won++;r.lastPay=3+(b.turn<=2?1:0);r.supply+=r.lastPay;
-    if(r.step===5&&r.field.route==='depot'){const id=r.loadout.weapon;r.rank[id]=Math.min(3,(r.rank[id]||0)+1);p.combos.push('Depot secured · weapon upgraded');}
+    if(r.step===5&&r.field.route==='depot'){
+      const id=r.loadout.weapon;
+      if((r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
+      else{r.supply+=4;p.combos.push('Depot secured · +4 supply for a fully upgraded weapon');}
+    }
     if(r.step===9)r.phase='victory';else{r.phase='shop';r.offers=rollMarket(r);}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
   else{b.turn++;rollNewTurn(r);}
   r.report=p;return p;
 }
+// Supply shipments have their own random stream. Browsing never changes a future roll.
+function shipmentRandom(r,restocked){
+  const seed=(r.seed^Math.imul(r.step+1,0x9e3779b1)^Math.imul(r.sector+1,0x85ebca6b)^(restocked?0x67814da5:0))>>>0;
+  return {rng:seed||1};
+}
+function shipmentFaces(r,rng,previous=[]){
+  const people=['rifle','scout','sapper','medic'];
+  if(r.unlocks.includes('radio')||r.step>=2)people.push('radio');
+  if(r.unlocks.includes('motor')||r.step>=3)people.push('driver');
+  if(r.unlocks.includes('leader')&&r.step>=2)people.push('leader');
+  const kits=['mark','smoke','cache','m1','carbine','scope','bridge','relay'];
+  if(r.unlocks.includes('motor')||r.step>=3)kits.push('halftrack');
+  if(r.step>=2&&rollRandom(rng)<.24)kits.push('colors','atlas','colors','atlas');
+  return [people,kits].map((pool,n)=>{
+    const id=rollPick(rng,pool.filter(id=>id!==previous[n]?.id));
+    const rarity=rollCards[id].rarity;
+    return {kind:'face',id,price:rarity==='Unique'?6:rarity==='Rare'?4:3};
+  });
+}
 function rollMarket(r){
-  const basic=rollShuffle(r,Object.keys(rollCards).filter(id=>rollCards[id].rarity==='Basic'));
-  const rare=rollShuffle(r,['medic','bridge','scope','relay',...(r.unlocks.includes('radio')||r.step>=2?['radio']:[]),...(r.unlocks.includes('motor')||r.step>=3?['driver','halftrack']:[])]);
-  const rareId=r.step>=2&&rollRandom(r)<.18?rollPick(r,['colors','atlas',...(r.unlocks.includes('leader')?['leader']:[])]):rare[0];
-  const ranked=rollShuffle(r,[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3));
-  return [{kind:'heal',price:4},{kind:'ration',price:2},...basic.slice(0,3).map(id=>({kind:'face',id,price:3})),
-    {kind:'face',id:rareId,price:rollCards[rareId].rarity==='Unique'?7:5},...ranked.slice(0,3).map(id=>({kind:'rank',id,price:4+(r.rank[id]||0)})),
-    {kind:'face',id:rare.find(id=>id!==rareId),price:5}];
+  const rng=shipmentRandom(r,false),rankable=[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3);
+  const training=rankable.length?rollPick(rng,rankable):null;
+  r.shopRestock={price:1,used:false};
+  return [{kind:'heal',price:4},training?{kind:'rank',id:training,price:3+(r.rank[training]||0)}:{kind:'ration',price:2},...shipmentFaces(r,rng)];
+}
+function rollRestockReason(r){
+  if(r.phase!=='shop'||!r.shopRestock)return 'Unavailable';
+  if(r.shopRestock.used)return 'Already restocked';
+  if(r.offers.slice(2).every(o=>o.sold))return 'Shelves empty';
+  return r.supply<1?'Need 1 supply':'';
+}
+function rollRestock(r){
+  if(rollRestockReason(r))return false;
+  const rotating=r.offers.slice(2),fresh=shipmentFaces(r,shipmentRandom(r,true),rotating);
+  rotating.forEach((o,n)=>{if(!o.sold)r.offers[2+n]=fresh[n];});
+  r.shopRestock.used=true;r.supply--;return true;
 }
 function rollBuyReason(r,i,swap){
   const o=r.offers?.[i];if(r.phase!=='shop'||!o)return 'Shop closed';
@@ -1479,12 +1618,13 @@ function rollBuyReason(r,i,swap){
     if(swap===undefined&&r.deck.length>=rollDeckCap)return 'Choose a face to replace';
   }return '';
 }
+function rollRecovery(r,kind){return kind==='heal'?(r.shopRestock?6:5):2;}
 function rollBuy(r,i,swap){
   if(rollBuyReason(r,i,swap))return false;
   const o=r.offers[i];if(o.kind!=='face'&&swap!==undefined)return false;
   if(o.kind==='face'){if(swap===undefined)r.deck.push(o.id);else r.deck[swap]=o.id;}
   else if(o.kind==='rank')r.rank[o.id]=(r.rank[o.id]||0)+1;
-  else r.troops=Math.min(r.max,r.troops+(o.kind==='heal'?5:2));
+  else r.troops=Math.min(r.max,r.troops+rollRecovery(r,o.kind));
   r.supply-=o.price;o.sold=true;return true;
 }
 function rollMarch(r,path){
@@ -1493,7 +1633,7 @@ function rollMarch(r,path){
     if(!['depot','hospital'].includes(path))return false;
     r.field.route=path;if(path==='hospital')r.troops=Math.min(r.max,r.troops+5);
   }else if(path!==undefined)return false;
-  r.step++;delete r.offers;rollBegin(r);return true;
+  r.step++;delete r.offers;delete r.shopRestock;rollBegin(r);return true;
 }
 function rollTrainingInfo(profile,id){
   const h=profile.hq,t=profile.diceTraining||{};
@@ -1523,6 +1663,7 @@ function rollRanksOK(obj,max,ids=Object.keys(rollCards)){
 }
 function rollReportOK(p,width){
   return !p||(Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
+    (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
     Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
     ['endDef','endGround','endTroops','hits','ground','cover','heal','supply','losses','retreat','repair'].every(k=>rollNumberOK(p[k],200))&&
     typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
@@ -1544,6 +1685,7 @@ function rollRunOK(r,allowSnapshot=true){
   if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;
   if(r.phase==='battle'&&(!r.troops||!b.def||b.ground>=b.target||r.paid||r.won!==r.step))return false;
   if(r.phase==='shop'&&(r.won!==r.step+1||!Array.isArray(r.offers)||r.offers.length>12||!r.offers.every(o=>['face','rank','ration','heal'].includes(o.kind)&&rollNumberOK(o.price,20)&&(!['face','rank'].includes(o.kind)||rollID(o.id))&&(o.sold===undefined||o.sold===true))))return false;
+  if(r.shopRestock!==undefined&&(!r.shopRestock||r.shopRestock.price!==1||typeof r.shopRestock.used!=='boolean'||!Array.isArray(r.offers)||r.offers.length!==4))return false;
   if(['victory','defeat'].includes(r.phase)&&(!r.paid||!rollNumberOK(r.score,20)))return false;
   return rollReportOK(r.report,r.width)&&(!r.lastTurn||(allowSnapshot&&r.phase==='defeat'&&r.lastTurn.phase==='battle'&&rollRunOK(r.lastTurn,false)));
 }
@@ -1932,10 +2074,10 @@ async function playRollField(scene,run,report,onBeat){
       const timer=setTimeout(finish,ms);finishWait=finish;
     });
   }
-  function beat(kind,title,detail,index=null){
+  function beat(kind,title,detail,index=null,members=[]){
     caption.children[0].textContent=title;caption.children[1].textContent=detail||'';
     scene.dataset.beat=kind;
-    onBeat?.({kind,title,detail,index,face:index===null?null:report.faces[index]});
+    onBeat?.({kind,title,detail,index,members,face:index===null?null:report.faces[index]});
   }
   function scrub(){
     world.querySelectorAll('[data-effect]').forEach(el=>el.removeAttribute('data-effect'));
@@ -1974,9 +2116,17 @@ async function playRollField(scene,run,report,onBeat){
       scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
       beat('face',face.name,faceDetail(face,healed),index);await pause(395);
     }
-    if(!skipped&&report.combos?.length){
+    for(const link of report.links||[]){
+      if(skipped)break;
+      scrub();
+      actors.filter(a=>link.members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
+      beat('link',link.name,'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
+      await pause(770);
+    }
+    const otherBonuses=(report.combos||[]).filter(text=>!(report.links||[]).some(l=>l.text===text));
+    if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
-      beat('combo','Combination',report.combos.join(' · '));await pause(485);
+      beat('combo','Combination',otherBonuses.join(' · '));await pause(485);
       scene.classList.remove('rfCombo');
     }
     if(!skipped){
@@ -2005,6 +2155,106 @@ async function playRollField(scene,run,report,onBeat){
 
 
 
+const rankExamples={
+  m1:['rifle'],carbine:['scout'],halftrack:['rifle'],scope:['rifle'],bridge:['sapper'],
+  colors:['scout','rifle'],atlas:['scout','carbine'],mark:['rifle','m1']
+};
+const rankConditions={
+  m1:'With Rifle section',carbine:'When crewed',halftrack:'When crewed',scope:'When crewed',bridge:'When crewed',
+  colors:'With 2 troop types',atlas:'With Scouts + crewed weapon',mark:'With a crewed weapon',medic:'When wounded'
+};
+function shopOdds(r,id,swap){
+  const count=deck=>deck.filter(x=>x===id).length;
+  const people=deck=>deck.filter(x=>rollCards[x].family==='troop').length;
+  const pct=(n,d)=>Math.round(100*n/d)+'%';
+  const after=r.deck.slice();
+  if(swap===undefined)after.push(id);else after[swap]=id;
+  const odds=(fn,deck)=>pct(fn(deck),deck.length);
+  const frequency=odds(count,r.deck)+' → '+odds(count,after);
+  return {frequency,text:rollCards[id].name+' per die '+frequency+' ('+count(after)+'/'+after.length+'). Any troop '+odds(people,r.deck)+' → '+odds(people,after)+'.'};
+}
+function depotOffer(r,index){
+  const o=r.offers[index],reason=rollBuyReason(r,index),c=rollCards[o.id];
+  const common={...o,index,reason:reason==='Roster full'?'At full strength':reason==='Choose a face to replace'?'Swap available':reason,affordable:o.price<=r.supply};
+  if(o.kind==='heal'||o.kind==='ration'){
+    const n=rollRecovery(r,o.kind),after=Math.min(r.max,r.troops+n);
+    return {...common,title:o.kind==='heal'?'Replacements':'Field rations',tag:'Recovery · now',effect:r.troops===r.max?'Company at full strength':r.troops+' → '+after+' troops',
+      rule:'Restore up to '+n+' troops immediately. Your company has '+r.troops+' of '+r.max+' troops.'};
+  }
+  const copies=r.deck.filter(id=>id===o.id).length;
+  const axis=rollRankAxis[o.id],lineup=[...(rankExamples[o.id]||[]),o.id];
+  const current=rollPreview(r,lineup,null).faces.at(-1)[axis],label=axis==='heal'?'healing':axis;
+  const condition=rankConditions[o.id]||'On each active die';
+  if(o.kind==='rank'){
+    const before=o.sold?current-1:current;
+    const effect=before+' → '+(before+1)+' '+label;
+    const recipe=rollLinks.find(l=>l.source===o.id&&l.ids.every(id=>r.deck.includes(id)));
+    let rankLink='';
+    if(recipe){
+      const oldBonus=Math.floor(before/recipe.divisor),newBonus=Math.floor((before+1)/recipe.divisor);
+      rankLink=recipe.name+' '+(oldBonus===newBonus?'still earns +'+newBonus:'goes from +'+oldBonus+' to +'+newBonus)+' '+recipe.axis+' on a complete trio.';
+    }
+    return {...common,title:c.name,tag:'Upgrade · this run',family:c.family,art:c.art,effect:effect+(rankConditions[o.id]?' · '+condition.toLowerCase():''),
+      rule:condition+', '+effect+'. Upgrades all '+copies+' roster '+(copies===1?'entry':'entries')+' and any future copies this run. Roll odds stay the same.',rankLink};
+  }
+  const partner=rollLinks.find(link=>link.ids.includes(o.id)&&link.ids.filter(id=>id!==o.id).every(id=>r.deck.includes(id)));
+  return {...common,title:c.name,tag:c.rarity+' '+c.family,family:c.family,art:c.art,effect:r.rank[o.id]?current+' '+label+' · '+condition.toLowerCase():c.line,rule:c.rule+(r.rank[o.id]?' Current training adds '+r.rank[o.id]+' '+label+' whenever that effect activates.':''),partner};
+}
+
+// The shop host supplies the rules-derived effect, availability and price for each item.
+const depotSprites = {
+  rifle:'rifle', scout:'scout', sapper:'engineer', mark:'glasses', smoke:'smoke', cache:'crate',
+  medic:'medic', radio:'radio', driver:'engineer', leader:'scout', scope:'glasses', relay:'radio', atlas:'map'
+};
+const depotArtNames = new Set(['rifle','scout','engineer','glasses','smoke','crate','medic','radio','map','boots','helmet']);
+function depotEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function depotItemArt(o) {
+  if (o.kind === 'heal') return '<i class="dpMedkit"></i>';
+  if (o.kind === 'ration') return '<i class="sprite crate"></i>';
+  if (o.id === 'm1' || o.id === 'carbine') return '<i class="rfGunCrate sprite crate"></i><i class="rfGun '+(o.id === 'm1' ? 'longGun' : 'carbine')+'"></i>';
+  if (o.id === 'halftrack') return '<i class="rfVehicle"><i class="rfTracks"></i><i class="rfCab"></i><i class="rfHood"></i><i class="rfWheel"></i></i>';
+  if (o.id === 'bridge') return '<i class="rfBridge"><i></i><i></i><i></i></i>';
+  if (o.id === 'colors') return '<i class="dpFlag"></i>';
+  const sprite = depotSprites[o.id] || (depotArtNames.has(o.art) ? o.art : 'crate');
+  return '<i class="sprite '+sprite+'"></i>';
+}
+function depotItem(o, supply) {
+  const family = ['troop','weapon','tactic'].includes(o.family) ? o.family : 'service';
+  const shortfall = Math.max(0, o.price - supply);
+  const availability = o.reason === 'Choose a face to replace' ? 'Swap a face' : o.reason;
+  const status = o.sold ? 'Purchased' : shortfall ? 'Need '+shortfall+' more' : (availability || 'Inspect');
+  return `<button type="button" class="dpItem dp-${family}${o.sold?' dpSold':''}" data-do="offer" data-n="${depotEscape(o.index)}" aria-label="${depotEscape([o.title,o.tag,o.effect,o.price+' supply',status].join('. '))}">
+    <span class="dpPicture" aria-hidden="true"><span class="dpProp">${depotItemArt(o)}</span></span>
+    <span class="dpLabel"><small>${depotEscape(o.tag)}</small><strong>${depotEscape(o.title)}</strong><span class="dpEffect">${depotEscape(o.effect)}</span></span>
+    <span class="dpItemFoot"><span class="dpPrice">${depotEscape(o.price)} supply</span><span class="dpInspect">${depotEscape(status)}</span></span>
+  </button>`;
+}
+function depotScreen(r, offers, page = 0) {
+  const pageCount = Math.max(1, Math.ceil(offers.length / 4));
+  const selectedPage = Math.max(0, Math.min(pageCount - 1, Math.floor(Number(page) || 0)));
+  const slice = offers.slice(selectedPage * 4, (selectedPage + 1) * 4);
+  const arsenal = r.deck?.length ?? 0;
+  const price = r.shopRestock?.price ?? 1;
+  const shipmentSold = offers.filter(o=>o.kind==='face').every(o=>o.sold);
+  const restockLabel = r.shopRestock?.used ? 'Restocked' : shipmentSold ? 'Stock sold' : 'Restock <span>· '+depotEscape(price)+' supply</span>';
+  const restock = r.shopRestock ? `<button type="button" class="dpControl dpRefresh" data-do="restock" aria-label="${r.shopRestock.used?'Already restocked':shipmentSold?'Rotating stock sold':'Replace unsold faces for '+depotEscape(price)+' supply'}"${r.shopRestock.used || r.supply < price || shipmentSold ? ' disabled' : ''}>${restockLabel}</button>` : '';
+  const pages = pageCount > 1 ? `<nav class="dpPages" aria-label="Supply shelves"><button type="button" class="dpControl" data-do="shelfPrev" aria-label="Previous shelf"${selectedPage===0?' disabled':''}>Prev</button><span aria-live="polite">${selectedPage+1}/${pageCount}</span><button type="button" class="dpControl" data-do="shelfNext" aria-label="Next shelf"${selectedPage+1===pageCount?' disabled':''}>Next</button></nav>` : '';
+  const route = r.step === 4 && r.field && !r.field.route;
+  return `<header class="dpHead"><div class="dpSign"><small>Position ${depotEscape(r.won ?? (r.step+1))} secured${r.lastPay?' · +'+depotEscape(r.lastPay)+' supply':''}</small><h1>Field shop</h1></div>
+    <div class="dpWallet" aria-label="${depotEscape(r.supply)} supply available"><i aria-hidden="true"></i><span>Your supply</span><b>${depotEscape(r.supply)}</b></div>
+    <button type="button" class="dpControl dpMenu" data-do="menu">Menu</button></header>
+    <section class="dpCounter" aria-label="Field shop merchandise"><div class="dpShelf">${slice.map(item=>depotItem(item,r.supply)).join('')}</div></section>
+    <footer class="dpFoot${pages?' dpPaged':''}"><div class="dpInventory"><button type="button" class="dpControl dpRoster" data-do="roster">Roster <span>${depotEscape(arsenal)}/14</span></button><span class="dpTroops">${depotEscape(r.troops)}/${depotEscape(r.max)} troops</span></div>${pages}${restock}
+    <button type="button" class="dpControl dpMarch" data-do="march"><small>Keep unspent supply</small><b>${route?'Choose route':'Next position'}</b></button></footer>`;
+}
+
+
+
+
+
+
 
 
 
@@ -2020,7 +2270,7 @@ const familyIcon=f=>symbol(f==='weapon'?'equipment':f);
 const badge=(f)=>'<span class="rdBadge '+f+'">'+familyIcon(f)+familyName[f]+'</span>';
 const activePhase=r=>r&&['battle','shop'].includes(r.phase);
 let initial;try{initial=load(localStorage);}catch{initial={data:blank(),raw:null,broken:true};}
-let profile=initial.data,journal=initial.raw,view='home',lockedUI=false,drill=null,drillFrom='home',timer,receipt='',sheetName='',shopChoice=-1;
+let profile=initial.data,journal=initial.raw,view='home',lockedUI=false,drill=null,drillFrom='home',timer,receipt='',sheetName='',shopChoice=-1,shelfPage=0;
 let conflict=false;
 const runNow=()=>drill||profile.diceRun;
 const kitNow=()=>profile.diceKit||rollDefault;
@@ -2047,7 +2297,7 @@ function titleScreen(){
   const r=profile.diceRun,old=activePhase(profile.r);
   return '<section class="rdHome"><header><b>FOOTHOLD</b>'+ctl('menu','Menu','small quiet')+'</header><div class="rdHomeMain"><div><span class="rdKicker">Dice campaign · Western Europe</span><h1>Western<br>Front</h1><p>Roll your company. Keep the dice that work together. Take the position before time runs out.</p></div><div class="rdHomeActions">'+
     (activePhase(r)?ctl('resume','Continue '+safe(regions[r.sector].name),'primary')+'<small>Position '+(r.step+1)+' / 10 · '+r.troops+' troops · saved</small>':ctl('kit','Choose starting roster','primary'))+
-    ctl('hq','Headquarters · '+profile.hq.marks+' merits','quiet')+ctl('practice','Practice a roll','quiet')+(old?'<a class="btn quiet" href="card-front.html">Resume card campaign</a>':'')+
+    ctl('hq','Headquarters · '+profile.hq.marks+' merits','quiet')+ctl('lesson','Practice a combo','quiet')+(old?'<a class="btn quiet" href="card-front.html">Resume card campaign</a>':'')+
     (r?.phase==='defeat'&&r.lastTurn?ctl('replay','Replay final roll','quiet'):'')+'</div></div></section>';
 }
 function kitScreen(){
@@ -2068,13 +2318,13 @@ function crewOdds(r){
   if(!loose||!r.b.rollsLeft)return '';
   return Math.round(100*(1-(1-weight)**loose))+'% chance to roll at least one troop on '+fmt(loose,'loose die').replace('dies','dice')+'.';
 }
-function dieButton(r,f,i){
+function dieButton(r,f,i,linked){
   const c=rollCards[f.id],b=r.b,held=b.held[i];
   const detail=explainFace(f)||(f.family==='weapon'?'No free troop':f.id==='colors'?'Needs 2 troop types':'Needs a troop');
   const label=held?'✓ Held':'Hold die';
-  return ctl('keep',faceCube(f.id)+'<span class="rdDieTop">'+badge(c.family)+'<span class="rdDiePips" aria-hidden="true">'+('•'.repeat(i+1))+'</span></span><span class="rdDieName">'+c.name+'</span>'+
+  return ctl('keep',faceCube(f.id)+'<span class="rdDieTop">'+badge(c.family)+'<span class="rdDiePips" aria-hidden="true">'+(linked?'✦':('•'.repeat(i+1)))+'</span></span><span class="rdDieName">'+c.name+'</span>'+
     '<span class="rdDieEffect">'+safe(detail)+'</span><span class="rdDieBottom"><span>'+label+'</span>'+(f.family==='weapon'?'<small>'+(f.crew?'Crewed':'Idle')+'</small>':r.rank[f.id]?'<small>Rank '+(1+r.rank[f.id])+'</small>':'')+'</span>',
-    'rdDie '+c.family+(held?' held':'')+(!f.active?' idle':''),false,idx(i)+' aria-pressed="'+held+'" aria-label="'+safe(c.name+', '+familyName[c.family]+', '+detail+', '+(held?'held, tap to release':'tap to hold'))+'"');
+    'rdDie '+c.family+(linked?' linked':'')+(held?' held':'')+(!f.active?' idle':''),false,idx(i)+' aria-pressed="'+held+'" aria-label="'+safe(c.name+', '+familyName[c.family]+', '+detail+(linked?', named combo':'')+', '+(held?'held, tap to release':'tap to hold'))+'"');
 }
 function rdMeter(label,n,total,projected,unit){
   const v=unit==='hits'?total-n:n;
@@ -2082,24 +2332,49 @@ function rdMeter(label,n,total,projected,unit){
 }
 function fieldScreen(r){
   const b=r.b,p=rollPreview(r),e=b.enemy,held=b.held.filter(Boolean).length,free=r.width-held;
-  const next=p.win?'Capture this turn':p.defeat?p.defeat:p.losses?'Lose '+fmt(p.losses,'troop'):'Troops safe';
-  const summary=p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
+  const demo=drill&&receipt==='lesson'&&b.turn===1&&b.rollNumber===1;
+  const next=p.win?'Capture · no enemy reply':p.defeat?p.defeat:p.losses?'Lose '+fmt(p.losses,'troop'):'Troops safe';
+  const summary=p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
   return '<header class="rdBattleHead"><div><span class="rdKicker">'+(drill?'Practice':safe(regions[r.sector].name))+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</span><h1>'+safe(b.name)+'</h1></div><div class="rdHeaderStat"><b>'+r.troops+'</b> troops</div><div class="rdHeaderStat">Turn <b>'+b.turn+'/'+b.limit+'</b></div>'+ctl('brief','Briefing','quiet small')+ctl(drill?'leave':'menu',drill?'Leave':'Menu','quiet small')+'</header>'+
     rollField(r,p)+'<div class="rdBoard">'+rdMeter('Defense to 0',b.def,b.defense,p.endDef,'hits')+rdMeter('Ground',b.ground,b.target,p.endGround,'ground')+'<div class="rdThreat"><b>Enemy threatens '+fmt(e.loss,'troop')+'</b><span>'+safe(e.name)+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div></div>'+
-    '<div class="rdTray"><div class="rdTrayHead"><strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(b.rollsLeft?(held?held+' held · '+free+' loose':'Tap dice to hold'):'Final roll')+'</span><b>'+safe(summary)+'</b></div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+p.faces.map((f,i)=>dieButton(r,f,i)).join('')+'</div></div>'+
+    '<div class="rdTray"><div class="rdTrayHead"><strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(demo?(b.held[0]&&b.held[1]?'Reroll the loose dice':'Hold dice 1 and 2'):b.rollsLeft?(held?held+' held · '+free+' loose':'Tap dice to hold'):'Final roll')+'</span><b>'+safe(summary)+'</b></div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+p.faces.map((f,i)=>dieButton(r,f,i,p.links.some(l=>l.members.includes(i)))).join('')+'</div></div>'+
     '<footer class="rdBattleFoot"><div class="rdForecast"><b>'+safe(next)+'</b><span>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover'+(p.supply?' · +'+p.supply+' supply':'')+'</span></div><div class="rdBattleButtons">'+ctl('plan',p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'Set / crew':'Set details','quiet small')+
     ctl('reroll',b.rollsLeft?'Reroll '+free:'No rolls left','rdReroll',!b.rollsLeft||!free)+ctl('play','Play set','primary')+'</div></footer>';
 }
-function offerText(r,o){
-  if(o.kind==='heal'||o.kind==='ration'){const n=o.kind==='heal'?5:2;return {name:o.kind==='heal'?'Replacements':'Field rations',tag:'Recovery',rule:'Recover up to '+n+' troops now.'};}
-  const c=rollCards[o.id];
-  if(o.kind==='rank')return {name:c.name,tag:'Upgrade',rule:'All copies gain +1 '+rollRankAxis[o.id]+' when this effect activates. Lasts this run.'};
-  return {name:c.name,tag:c.rarity+' '+familyName[c.family].toLowerCase(),rule:c.rule};
-}
 function shopScreen(r){
-  return roomHead('Field shop','Position '+r.won+' secured · +'+r.lastPay+' supply')+'<div class="rdStock">'+r.offers.map((o,i)=>{const d=offerText(r,o);
-    return ctl('offer','<small>'+safe(d.tag)+'</small><strong>'+safe(d.name)+'</strong><span>'+(o.sold?'✓ Purchased':o.price+' supply')+'</span>','rdPick '+(rollCards[o.id]?.family||'')+(o.sold?' sold':''),false,idx(i));}).join('')+'</div>'+
-    '<footer class="rdRoomFoot"><b>'+r.supply+' supply <small>· '+r.troops+'/'+r.max+' troops</small></b>'+ctl('roster','Roster '+r.deck.length+'/14','quiet small')+ctl('march',atFork(r)?'Choose route':'Next position','primary')+'</footer>';
+  return depotScreen(r,r.offers.map((_,i)=>depotOffer(r,i)),shelfPage);
+}
+function linkGuide(recipe){
+  return recipe.ids.map(id=>rollCards[id].name).join(' + ')+'. '+recipe.rule;
+}
+function nearLink(r,p){
+  if(p.links.length||!r.b.rollsLeft||r.b.held.every(Boolean))return null;
+  for(const recipe of rollLinks){
+    const missing=recipe.ids.filter(id=>!p.faces.some(f=>f.id===id&&f.active));
+    if(missing.length===1&&r.deck.includes(missing[0])){
+      const compatible=p.faces.some((f,i)=>!r.b.held[i]&&(!recipe.ids.includes(f.id)||p.faces.some((g,j)=>j!==i&&f.id===g.id)));
+      if(compatible)return {recipe,missing:missing[0]};
+    }
+  }
+  return null;
+}
+function linkMath(l){
+  const recipe=rollLinks.find(x=>x.key===l.key);
+  return recipe.name+' · '+recipe.rule+' '+rollCards[recipe.source].name+' has '+l.base+' '+recipe.from+', earning +'+l.amount+' '+l.axis+'.';
+}
+function partnerNote(f,p){
+  const has=id=>p.faces.some(x=>x.id===id&&x.active);
+  if(f.id==='m1'&&f.crew&&has('rifle'))return 'Rifle section adds 1 of these hits.';
+  if(f.id==='scope'&&f.crew&&has('mark'))return 'Spotter call adds 3 of this ground.';
+  if(f.id==='mark'&&f.active&&p.faces.some(x=>x.crew))return 'The crewed weapon adds 2 of these hits.';
+  if(f.id==='carbine'&&f.crew&&has('scout'))return 'Scouts add 1 of this ground.';
+  if(f.id==='smoke'&&has('sapper'))return 'Engineers add 1 of this cover.';
+  if(f.id==='cache'&&has('sapper'))return 'Engineers add the cover on this drop.';
+  return '';
+}
+function setBonuses(p){
+  return (p.links||[]).map(l=>'<p class="rdLinkNote"><b>✦ '+safe(l.name)+'</b><br>'+safe(linkMath(l).split(' · ')[1])+'</p>').join('')+
+    p.combos.filter(s=>!(p.links||[]).some(l=>l.text===s)).map(s=>'<p>'+safe(s)+'</p>').join('');
 }
 function hqScreen(){
   const h=profile.hq;
@@ -2137,20 +2412,30 @@ function rosterSheet(deck,ranks={}){
 function planSheet(r){
   const b=r.b,p=rollPreview(r),kept=b.held.filter(Boolean).length;
   const crewChoices=p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'<p>Choose which weapon gets the first available troop.</p><div class="rdInline">'+p.faces.map((f,i)=>f.family==='weapon'?ctl('crew',(b.prefer===i?'✓ ':'')+f.name+' · die '+(i+1),'quiet small',false,idx(i)):'').join('')+'</div>':'';
-  const sub=p.faces.map(f=>'<p>'+badge(f.family)+' <b>'+f.name+'</b> · '+safe(explainFace(f)||'No effect this roll')+'<br><small>'+safe(rollCards[f.id].rule)+'</small></p>').join('');
+  const near=nearLink(r,p);
+  const sub=p.faces.map(f=>'<p>'+badge(f.family)+' <b>'+f.name+'</b> · '+safe(explainFace(f)||'No effect this roll')+'<br><small>'+safe(partnerNote(f,p)||rollCards[f.id].rule)+'</small></p>').join('');
   openSheet('Your set',(crewOdds(r)?'<p>'+safe(crewOdds(r))+'</p>':'')+'<p><b>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover</b> '+(p.supply?'· '+p.supply+' supply':'')+'</p>'+
-    (p.combos.length?p.combos.map(s=>'<p>'+safe(s)+'</p>').join(''):'<p>Pairs and triples score extra when the faces work. A troop, a crewed weapon and a working tactic add 2 ground and 1 cover.</p>')+crewChoices+
-    (kept>0&&kept<r.width?ctl('heldPreview','Compare held dice only ('+kept+')','quiet'):'')+sub,'plan');
+    (p.combos.length?setBonuses(p):'<p>Pairs and triples score extra when the faces work. A troop, a crewed weapon and a working tactic add 2 ground and 1 cover.</p>')+(near?'<p><b>One face away · '+safe(near.recipe.name)+'</b><br>Look for '+safe(rollCards[near.missing].name)+'. '+safe(near.recipe.rule)+'</p>':'')+crewChoices+
+    (kept>0&&kept<r.width?ctl('heldPreview','Compare held dice only ('+kept+')','quiet'):'')+sub+ctl('linkBook','See all three combinations','quiet'),'plan');
 }
 function offerSheet(r,i){
   const o=r.offers[i];if(!o)return;
-  shopChoice=i;const c=offerText(r,o),reason=rollBuyReason(r,i),swaps=[...new Set(r.deck)].filter(id=>id!==o.id);
+  shopChoice=i;const c=depotOffer(r,i),reason=rollBuyReason(r,i),swaps=[...new Set(r.deck)].filter(id=>id!==o.id);
   const full=r.deck.length>=14,canSwap=o.kind==='face'&&!o.sold&&r.supply>=o.price&&swaps.length>0;
-  openSheet(c.name,'<p><b>'+c.tag+' · '+o.price+' supply</b> · You have '+r.supply+'</p><p>'+safe(c.rule)+'</p>'+
-    (o.kind==='face'?'<p>'+r.deck.length+'/14 roster slots. Adding a copy makes it more likely to roll.</p>':'')+
-    ctl('buy',reason||(o.kind==='face'?'Add to roster':'Buy')+' · '+o.price+' supply','primary',!!reason,idx(i))+
-    (canSwap?'<label class="rdSwap">'+(full?'Roster full. Replace one entry.':'Or replace one roster entry.')+'<select id="rdReplace">'+swaps.map(id=>'<option value="'+r.deck.indexOf(id)+'">'+rollCards[id].name+'</option>').join('')+'</select></label>'+ctl('swap','Swap · '+o.price+' supply','quiet',false,idx(i)):''));
+  const balance=o.sold?'Purchased · '+r.supply+' supply left':r.supply>=o.price?'Wallet '+r.supply+' → '+(r.supply-o.price)+' supply':'Wallet '+r.supply+' · need '+(o.price-r.supply)+' more';
+  openSheet(c.title,'<p><b>'+safe(c.tag)+' · '+o.price+' supply</b><br>'+balance+'</p><p>'+safe(c.rule)+'</p>'+
+    (o.kind==='face'&&!full&&!o.sold?'<p><b>Add a copy</b> · '+safe(shopOdds(r,o.id).text)+'</p>':'')+
+    (c.rankLink?'<p class="rdLinkNote">✦ '+safe(c.rankLink)+'</p>':'')+
+    (c.partner?'<p class="rdLinkNote"><b>✦ '+safe(c.partner.name)+'</b> · '+safe(linkGuide(c.partner))+'</p>':'')+
+    ctl('buy',o.sold?'Purchased':reason||(o.kind==='face'?'Add to roster':'Buy')+' · '+o.price+' supply','primary',!!reason,idx(i))+
+    (canSwap?'<label class="rdSwap">'+(full?'Roster full. Swap one face.':'Or swap one face.')+'<select id="rdReplace">'+swaps.map(id=>'<option value="'+r.deck.indexOf(id)+'">'+rollCards[id].name+'</option>').join('')+'</select></label><p id="rdSwapOdds">'+safe(shopOdds(r,o.id,r.deck.indexOf(swaps[0])).text)+'</p>'+ctl('swap','Swap · '+o.price+' supply','quiet',false,idx(i)):''));
+
 }
+document.addEventListener('change',e=>{
+  if(e.target.id!=='rdReplace')return;
+  const r=runNow(),o=r?.offers?.[shopChoice],out=document.querySelector('#rdSwapOdds');
+  if(o&&out){out.textContent=shopOdds(r,o.id,Number(e.target.value)).text;fitSheet();}
+});
 function briefSheet(r){
   const b=r.b,e=b.enemy,o=rivalAt(r);
   openSheet(b.name,'<p><b>Win by turn '+b.limit+'.</b> Reduce defense to 0 or take '+b.target+' ground. Keep at least one troop alive.</p>'+
@@ -2165,7 +2450,7 @@ function trainingSheet(id){const t=rollTrainingInfo(profile,id);if(!t)return;
 }
 function showMenu(){
   const r=profile.diceRun;
-  openSheet('Command menu',ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('backup','Copy or restore save','quiet')+
+  openSheet('Command menu',ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
     (activePhase(r)?ctl('retire','End dice operation','quiet'):'')+'<a class="btn quiet" href="card-front.html">'+(activePhase(profile.r)?'Resume card campaign':'Earlier card campaign')+'</a>');
 }
 function backupSheet(){
@@ -2184,17 +2469,18 @@ async function submit(onlyHeld){
   if(!drill){rollSettle(profile,r);persistGame();}
   try{
     if(!conflict)await playRollField(oldScene,before,p,beat=>{
-      root.querySelectorAll('.rdDie').forEach((el,i)=>el.classList.toggle('acting',beat.kind==='face'&&i===submitted[beat.index]));
+      root.querySelectorAll('.rdDie').forEach((el,i)=>el.classList.toggle('acting',(beat.kind==='face'&&i===submitted[beat.index])||(beat.kind==='link'&&beat.members.some(n=>submitted[n]===i))));
     });
   }finally{
     lockedUI=false;if(drill&&(p.win||p.defeat))receipt='finished';
     drawScreen();if(!conflict&&!p.win&&!p.defeat)animateRoll();if(!conflict)notify(p.win?'Position taken · '+(drill?'practice complete':'+'+r.lastPay+' supply'):p.defeat?p.defeat:'Enemy replied · '+p.losses+' lost. New roll.');conflict=false;
   }
 }
-function practice(replay=false){
+function practice(replay=false,lesson=false){
   if(!drill)drillFrom=view;
-  drill=replay&&profile.diceRun?.lastTurn?structuredClone(profile.diceRun.lastTurn):rollStart(profile.hq,0,newSeed(),kitNow(),profile.diceTraining);
-  receipt='';go('run');if(!replay)animateRoll();
+  drill=lesson?rollStart(freshHQ(),0,769,rollDefault):replay&&profile.diceRun?.lastTurn?structuredClone(profile.diceRun.lastTurn):rollStart(profile.hq,0,newSeed(),kitNow(),profile.diceTraining);
+  receipt=lesson?'lesson':'';go('run');if(!replay)animateRoll();
+  if(lesson)openSheet('Try Called shot','<p>Hold the <b>Rifle section</b> and the <b>first Garand</b>, then reroll the other two dice. Watch what the Spotter adds.</p><p>This practice roll is repeatable. Your campaign uses its own rolls.</p>'+ctl('close','Try the roll','primary'));
 }
 async function onAction(event){
   const el=event.target.closest('[data-do]');if(!el||el.disabled||lockedUI)return;
@@ -2207,8 +2493,8 @@ async function onAction(event){
   if(a==='pick'){const family=rollCards[id]?.family;if(!rollChoices[family]?.includes(id))return;profile.diceKit={...kitNow(),[family]:id};persistGame();drawScreen();return;}
   if(a==='kitOdds'){rosterSheet(rollDeck(kitNow()),profile.diceTraining?.faces);return;}
   if(a==='deploy'){if(!activePhase(profile.diceRun)){profile.diceRun=rollStart(profile.hq,profile.sector,newSeed(),kitNow(),profile.diceTraining);persistGame();}go('run');animateRoll();return;}
-  if(a==='practice'||a==='replay'){practice(a==='replay');return;}
-  if(a==='help'){openSheet('How to play','<p>Four dice roll from your roster. Tap the faces you want to hold, then reroll the loose ones once. You can play the first roll immediately.</p><p>One troop can operate one weapon. Smoke and supply work even alone. Make active pairs or combine a troop, weapon and tactic for a bonus.</p><p>Hits reduce defense, ground advances the flag, and cover protects your troops. Either 0 defense or the ground target wins. Supply lasts one run. Merits pay for permanent training.</p>'+ctl('practice','Try a practice roll','primary'));return;}
+  if(a==='practice'||a==='replay'||a==='lesson'){practice(a==='replay',a==='lesson');return;}
+  if(a==='help'){openSheet('How to play','<p>Four dice roll from your roster. Tap the faces you want to hold, then reroll the loose ones once. You can play the first roll immediately.</p><p>One troop can operate one weapon. Smoke and supply work even alone. Make active pairs or combine a troop, weapon and tactic for a bonus.</p><p>Hits reduce defense, ground advances the flag, and cover protects your troops. Either 0 defense or the ground target wins. Supply lasts one run. Merits pay for permanent training.</p>'+ctl('linkBook','Three named combinations','quiet')+ctl('lesson','Practice a combo','primary'));return;}
   if(a==='backup'){backupSheet();return;}
   if(a==='copy'){const box=document.querySelector('#rdBackup');try{await navigator.clipboard.writeText(box.value);notify('Campaign copied');}catch{box.focus();box.select();notify('Save selected · use Copy');}return;}
   if(a==='restore'){const restored=decode(document.querySelector('#rdBackup').value);if(!restored){notify('This backup could not be read');return;}
@@ -2224,20 +2510,28 @@ async function onAction(event){
   if(a==='sector'&&regions[i]&&(!i||profile.hq.cleared.includes(i-1))&&!activePhase(profile.diceRun)){profile.sector=i;persistGame();shut();drawScreen();return;}
   if(!r)return;
   if(a==='roster'){rosterSheet(r.deck,r.rank);return;}if(a==='brief'){briefSheet(r);return;}
-  if(a==='last'&&r.report){const p=r.report;openSheet('Last turn',p.faces.map(f=>'<p><b>'+safe(rollCards[f.id].name)+'</b> · '+safe(explainFace(f)||'No effect')+'</p>').join('')+p.combos.map(s=>'<p>'+safe(s)+'</p>').join('')+'<p>'+p.losses+' troops lost · '+p.endTroops+' left.</p>');return;}
+  if(a==='last'&&r.report){const p=r.report;openSheet('Last turn',p.faces.map(f=>'<p><b>'+safe(rollCards[f.id].name)+'</b> · '+safe(explainFace(f)||'No effect')+' '+safe(partnerNote(f,p))+'</p>').join('')+setBonuses(p)+'<p>'+p.losses+' troops lost · '+p.endTroops+' left.</p>');return;}
   if(a==='keep'&&rollKeep(r,i)){saveCurrent();drawScreen();return;}
   if(a==='reroll'){const changed=r.b.held.map(k=>!k);if(rollAgain(r)){saveCurrent();drawScreen();animateRoll(changed);notify('Rolled '+fmt(changed.filter(Boolean).length,'die').replace('dies','dice'));}return;}
   if(a==='crew'&&rollSetCrew(r,i)){saveCurrent();drawScreen();planSheet(r);return;}
   if(a==='plan'){planSheet(r);return;}
   if(a==='heldPreview'){const kept=r.b.slots.map((_,n)=>n).filter(n=>r.b.held[n]);const p=rollPreview(r,kept.map(n=>r.b.slots[n]),kept.indexOf(r.b.prefer));openSheet('Play held dice only','<p>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply.</p><p>'+(p.win?'Position taken':p.defeat||p.losses+' troops lost')+'</p>'+ctl('heldPlay','Play '+kept.length+' held','primary')+ctl('plan','Back to full set','quiet'));return;}
   if(a==='play'||a==='heldPlay'){await submit(a==='heldPlay');return;}
+  if(a==='linkBook'){openSheet('Named combinations','<p>Play all three faces together. The weapon needs a free troop. Each named bonus scores once per set, on top of the normal effects.</p>'+rollLinks.map(l=>'<p><b>'+safe(l.name)+'</b><br>'+safe(linkGuide(l))+'</p>').join(''));return;}
+  if(a==='shelfPrev'||a==='shelfNext'){shelfPage=Math.max(0,Math.min(Math.ceil(r.offers.length/4)-1,shelfPage+(a==='shelfNext'?1:-1)));drawScreen();return;}
+  if(a==='restock'&&r.phase==='shop'){
+    const reason=rollRestockReason(r);if(reason){notify(reason);return;}
+    const num=r.offers.slice(2).filter(o=>!o.sold).length;
+    openSheet('Restock the counter?','<p>Replace '+num+' unsold '+(num===1?'offer':'offers')+' on the recruit and equipment shelves. Recovery, training and purchases stay put. Once per visit.</p><p>Wallet '+r.supply+' → '+(r.supply-1)+' supply.</p>'+ctl('restockBuy','Restock · 1 supply','primary'));return;
+  }
+  if(a==='restockBuy'&&rollRestock(r)){saveCurrent();shut();drawScreen();notify('New shipment · 1 supply spent');return;}
   if(a==='offer'){offerSheet(r,i);return;}
   if((a==='swap'||a==='buy')&&r.phase==='shop'&&shopChoice===i){
     const n=a==='swap'?Number(document.querySelector('#rdReplace').value):undefined;
-    if(rollBuy(r,i,n)){const o=r.offers[i];saveCurrent();shut();drawScreen();notify(offerText(r,o).name+' · '+o.price+' supply spent');}return;
+    if(rollBuy(r,i,n)){const o=r.offers[i];saveCurrent();shut();drawScreen();notify(depotOffer(r,i).title+' · '+o.price+' supply spent');}return;
   }
-  if(a==='march'&&atFork(r)){openSheet('Choose the next position','<p>Both roads rejoin at position seven.</p>'+ctl('path','Field hospital · recover up to 5 troops','quiet',false,idAttr('hospital'))+ctl('path','Guarded depot · harder fight, weapon upgrade','quiet',false,idAttr('depot')));return;}
-  if((a==='march'||a==='path')&&rollMarch(r,a==='path'?id:undefined)){saveCurrent();shut();drawScreen();animateRoll();notify('Position '+(r.step+1)+' · opening roll');}
+  if(a==='march'&&atFork(r)){openSheet('Choose the next position','<p>Both roads rejoin at position seven.</p>'+ctl('path','Field hospital · recover up to 5 troops','quiet',false,idAttr('hospital'))+ctl('path','Guarded depot · harder fight, '+((r.rank[r.loadout.weapon]||0)>=3?'4 supply':'upgrade '+rollCards[r.loadout.weapon].name),'quiet',false,idAttr('depot')));return;}
+  if((a==='march'||a==='path')&&rollMarch(r,a==='path'?id:undefined)){shelfPage=0;saveCurrent();shut();drawScreen();animateRoll();notify('Position '+(r.step+1)+' · opening roll');}
 }
 document.addEventListener('click',onAction);
 sheet.addEventListener('click',e=>{if(e.target===sheet)shut();});
