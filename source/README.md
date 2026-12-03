@@ -2,11 +2,17 @@
 
 ## Western Front
 
-The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. Earlier campaigns reopens Road to Raven Ridge on the same browser origin.
+The iPhone launcher opens a turn-based deckbuilder across five operations of ten positions each. A victory opens the next region, from Normandy to the Alpine Redoubt. The Earlier campaigns link opens Road to Raven Ridge on the same browser origin.
 
 Each battle starts with a deployed squad. Queue cards in order, preview the change, then resolve. Squads and gear stay on the field for the battle. End a turn with a spare order to carry one into the next hand. Break the defense or reach the ground target before the enemy reply. Supply buys cards, ranks, replacements, and deck thinning between positions. Some shops offer a legendary contract that strengthens the next enemy. Merits and unlocked formations stay at headquarters between operations.
 
-Run `node --test western-front/rules.test.mjs` for the rules, boss, shop, and save regressions. Run `node western-front/playtest.mjs 400 0 random,rifle,scout,adaptive` for matched Normandy campaigns, or `node western-front/playtest.mjs 220 0,1,2,3,4 rifle,scout,adaptive veteran` for the five-region comparison with permanent training.
+Risk the last queued card for +4 hits, ground or cover. The forecast gives both outcomes and the enemy reply. The turn's opening adds 20 percentage points to the base 40% chance, and a matching setup adds 15. A missed roll costs up to 3. Each turn keeps its roll through a reload. A veteran equipment issue after the first win can give the starting formation rank 2 and matched gear rank 3 for the rest of that operation.
+
+A rival officer appears at position three or four. Meet the officer's two conditions in one turn to earn supply, prevent the boss reinforcement, and start subsequent battles with the formation’s matched gear at rank 2 or better. After position five, choose the hospital for up to five troops on arrival or the harder depot for its advertised upgraded card on victory. Earned merits fund both general headquarters upgrades and three courses for each region. Saved mid-operation games from the prior release finish with their original battle rules.
+
+Shops let you add a card or swap it for one copy from the deck at the same price. The workshop offers two mutually exclusive specializations for one card in the deck. Either applies to every copy for the operation and can stack with ordinary ranks. Run `node western-front/diversity.mjs 200` to compare five buying strategies on matching routes with the same combat policy and starting formation, including the number of distinct turn outcomes and shop baskets.
+
+Run `node --test western-front/rules.test.mjs` for the rules and save checks. To reproduce the Normandy results, run `node western-front/pace.mjs cohort 800 0 entry,first-upgrade,trained learning 9000`. The limited-search policy samples eight multi-card plans each turn and can preview the two risk outcomes. It cleared Normandy on 64 of 800 fresh starts. It cleared the same region on 431 of 800 starts with all three local courses. To replay progression across all regions, run `node western-front/pace.mjs journey 240 0 entry learning 25000`. These campaigns purchase training from their own earnings and use fresh draws on each attempt.
 
 Run `python package_source.py`, then `python build_web.py` to reproduce the full release, including the original launcher and earlier campaigns. For phone-interface tests on a disposable local origin, run `python western-front/build.py web-release --phone-check` after the full build, serve web-release, then open phone-check.html and choose Run phone checks. The test uses a separate save namespace and exercises the same bundled client through its controls. Production uses game.html and loads all art and fonts from the release.
 

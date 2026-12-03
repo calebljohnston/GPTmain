@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-1"><head>
+<html lang="en" data-foothold-build="western-front-2"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -20,6 +20,14 @@
  .arena .threat{font-size:13px;padding:4px 8px;margin-top:4px}.arena .battle{gap:3px}.arena .handHead{margin-bottom:3px}.arena .handHead button{padding:5px 10px}.arena .guide{padding:3px 7px;margin-bottom:5px}
  .arena .card{min-height:87px;padding:6px 8px 5px}.arena .card .blurb{display:none}.arena .card .shortBlurb{display:block;font-size:13px;line-height:1.16;font-weight:590;flex:1}.arena .card .art{width:38px;right:-4px;top:11px;opacity:.23}.arena .card .name{font-size:21px;line-height:1.05;margin:2px 0}.arena .card .tap{margin-top:4px;padding-top:2px;font-size:11px}.arena .card .type{font-size:10px}.arena .cardGrid{gap:6px}.arena .receipt.details{font-size:12px;line-height:1.2}.arena .planDock{margin-top:6px}.meterHead em{font-size:12px}
 }
+.training{margin:10px 0;display:grid;gap:6px}.training button{justify-self:start}.dockActions{display:flex;align-items:center;gap:6px}.special{padding:7px 10px;border-left:3px solid var(--gold);background:#304234;border-radius:3px}.special{font-size:14px;margin-top:6px}.planDock .dockActions .quiet{color:#f2dfab}
+@media(max-width:720px){.dockActions{flex-direction:column;align-items:stretch;gap:3px}.dockActions .small,.dockActions .primary{min-height:44px;padding:5px 7px}.special{font-size:13px;padding:5px 7px}}
+
+.rollRange{margin:2px 0}.rollRange>b:first-child{white-space:nowrap}
+
+.openingHint{margin:3px 0 6px;color:var(--text);font-size:.78rem;line-height:1.25}.openingHint b{color:var(--gold)}
+
+.card .modText{font:600 .76rem/1.15 system-ui;color:#56430f;text-align:left;padding:2px 0}.card.picked .modText{color:inherit}
 </style>
 </head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -102,6 +110,86 @@ const contracts={
 };
 
 
+const fieldCourses=[
+  {name:'Reserve detail',cost:5,best:3,desc:'Start each operation here with 3 extra troops.'},
+  {name:'Prepared positions',cost:9,best:5,desc:'Start every turn here with 1 cover.'},
+  {name:'Opening orders',cost:14,best:7,desc:'Start each battle here with 4 orders.'}
+];
+// Additional pressure at each of the ten positions, in campaign order.
+const positionPressure=[
+  [0,1,2,4,4,4,3,3,3,1],
+  [1,2,3,4,4,4,4,4,4,2],
+  [1,2,3,4,4,4,3,4,4,2],
+  [0,1,2,3,3,3,3,3,3,1],
+  [-1,0,1,2,2,2,2,2,2,0]
+];
+const officers=[
+  {name:'Captain Adler',requirements:{hits:8,ground:3},escape:'adds 2 pressure on the first two boss turns'},
+  {name:'Major Falk',requirements:{ground:5,cover:4},escape:'adds 4 ground to the boss objective'},
+  {name:'Captain Weiss',requirements:{hits:8,cover:4},escape:'adds 6 defense to the boss'}
+];
+const depotIssues=['halftrack','twin','cable'];
+function regionalRecord(hq,sector){
+  if(hq.regions?.[sector])return hq.regions[sector];
+  const past=hq.history.filter(x=>x.sector===sector);
+  return {level:0,best:Math.max(hq.cleared.includes(sector)?10:0,...past.map(x=>x.won)),runs:past.length};
+}
+function trainRegion(hq,sector){
+  if(!regions[sector]||(sector>0&&!hq.cleared.includes(sector-1)))return false;
+  const record=regionalRecord(hq,sector),course=fieldCourses[record.level];
+  if(!course||hq.marks<course.cost||record.best<course.best)return false;
+  hq.marks-=course.cost;hq.regions??={};hq.regions[sector]={...record,level:record.level+1};return true;
+}
+// Independent seeded events keep previews, reloading and cosmetic actions from rerolling a turn.
+function eventNumber(seed,position,turn,salt){
+  let x=(seed^Math.imul(position+1,0x85ebca6b)^Math.imul(turn+1,0xc2b2ae35)^salt)>>>0;
+  x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
+  return (x^(x>>>16))>>>0;
+}
+const issuedGear={rifle:'m1',scout:'boots',radio:'cable',driver:'halftrack',leader:'boots'};
+function fieldStart(hq,sector,seed){
+  return {mods:{},issued:eventNumber(seed,sector,0,171)%100<(sector===0?20:8),level:regionalRecord(hq,sector).level,route:null,issue:depotIssues[eventNumber(seed,sector,0,6)%3],
+    officer:eventNumber(seed,sector,0,9)%3,meet:2+eventNumber(seed,sector,0,21)%2,status:'ahead'};
+}
+function atFork(r){return !!r.field&&r.phase==='shop'&&r.step===4&&!r.field.route;}
+function rivalAt(r){return r.field&&r.step===r.field.meet&&r.field.status==='ahead'?officers[r.field.officer]:null;}
+function rivalGoal(o){return Object.entries(o.requirements).map(([key,n])=>n+' '+key).join(' and ');}
+function intercept(o,stats){return !!o&&Object.entries(o.requirements).every(([key,n])=>stats[key]>=n);}
+const axes=['hits','ground','cover'];
+const riskAxis={rifle:'hits',scout:'ground',sapper:'cover',driver:'ground',leader:'hits',radio:'cover',m1:'hits',boots:'ground',scope:'ground',volley:'hits',mark:'hits',move:'ground',smoke:'cover',brace:'cover',rush:'ground',cable:'cover',rally:'cover',relay:'ground',halftrack:'cover',twin:'hits',colors:'cover',atlas:'ground'};
+const openings={hits:'Clear sightline',ground:'Open lane',cover:'Sheltered ground'};
+function turnOpening(r){return axes[eventNumber(r.seed,r.step,r.b.turn,43)%3];}
+function pushInfo(r,plan=r.b.plan){
+  if(!r.field||!plan.length)return null;
+  const card=r.b.hand[plan[plan.length-1]],axis=riskAxis[card],favored=turnOpening(r)===axis;
+  const setup=plan.slice(0,-1).some(i=>axis==='hits'?r.b.hand[i]==='mark':axis==='ground'?r.b.hand[i]==='scout':r.b.hand[i]==='sapper');
+  return {card,axis,odds:40+(favored?20:0)+(setup?15:0),favored,setup};
+}
+function pushRoll(r){return 1+eventNumber(r.seed,r.step,r.b.turn,97)%100;}
+function togglePush(r){if(r.phase!=='battle'||!pushInfo(r))return false;r.b.push=!r.b.push;return true;}
+
+const specializations={
+  follow:{card:'volley',name:'Follow through',text:'After Spotter, Volley also gains 4 ground.'},
+  screen:{card:'volley',name:'Covering fire',text:'Each Volley gives 2 cover.'},
+  leap:{card:'move',name:'Leapfrog',text:'Play a squad before Advance to gain 3 cover.'},
+  guide:{card:'move',name:'Trail guide',text:'Advance with gear equipped to gain 2 extra ground.'},
+  reserve:{card:'brace',name:'Reserve orders',text:'Finish with Dig in to carry an order into the next turn.'},
+  pivot:{card:'brace',name:'Countermove',text:'Play a Move before Dig in to gain 4 hits.'},
+  aid:{card:'smoke',name:'Aid station',text:'After a squad card, Smoke screen recovers 2 troops.'},
+  slip:{card:'smoke',name:'Slip through',text:'Play another Move before Smoke screen to gain 3 extra ground.'},
+  radioNet:{card:'mark',name:'Radio net',text:'Spotter draws an extra card next turn.'},
+  range:{card:'mark',name:'Range card',text:'Play Spotter with a weapon equipped for 4 extra hits.'}
+};
+function workshop(r){
+  if(!r.field)return [];
+  const eligible=[...new Set(r.deck)].filter(card=>!r.field.mods?.[card]&&Object.values(specializations).some(mod=>mod.card===card));
+  if(!eligible.length)return [];
+  const card=eligible[eventNumber(r.seed,r.step,0,237)%eligible.length];
+  return Object.entries(specializations).filter(([,v])=>v.card===card).map(([mod])=>({kind:'mod',id:card,mod,price:5}));
+}
+
+
+
 function freshHQ(){return {marks:0,runs:0,wins:0,best:0,cleared:[],ranks:{},history:[]};}
 function locked(item,hq){
   if((item.runs||0)>hq.runs)return 'Finish '+item.runs+' operations';
@@ -122,6 +210,8 @@ function start(hq,sector,seed,formation='rifle'){
   const rank=hq.ranks;
   const r={rng:(seed>>>0)||1,seed:seed>>>0,sector,step:0,won:0,troops:24+2*(rank.reserve||0),supply:3+2*(rank.fund||0),
     deck:[...starters],rank:{},pool:[...stock],phase:'battle',priority:null,contract:null,spoils:[],turns:0,receipts:[],paid:false,score:0};
+  r.field=fieldStart(hq,sector,r.seed);
+  if(r.field.level>=1)r.troops+=3;
   r.max=r.troops;
   const formations=['rifle','scout',...(rank.radio?['radio']:[]),...(rank.motor?['driver']:[]),...(rank.leader?['leader']:[])];
   r.formation=formations.includes(formation)?formation:'rifle';
@@ -146,42 +236,67 @@ function draw(r,count,opening){
 }
 function spec(r,step=r.step){
   const route=r.route[step],f=fronts[route.terrain],boss=step===9,s=r.sector,v=variants[r.variant];
-  return {name:regions[s].places[step],terrain:f.name,art:boss?regions[s].art:f.art,
+  const field=r.field,depot=step===5&&field?.route==='depot',hospital=step===5&&field?.route==='hospital';
+  const escaped=boss&&field?.status==='escaped'?field.officer:-1;
+  const depth=field&&s===0&&step>=4?2:0;
+  const extra=field?positionPressure[s][step]:0;
+  return {name:depot?'Guarded depot':hospital?'Field hospital':regions[s].places[step],terrain:f.name,art:depot?'depot':boss?regions[s].art:f.art,
     rule:boss?regions[s].rule:f.rule,boss,variant:boss?v:null,
-    defense:Math.max(6,13+step*1.85+s*.85+(boss?10+v.def:f.def))|0,
-    target:Math.max(6,10+step*1.27+s*.65+(boss?7+v.ground:f.ground))|0,
-    limit:boss?5:4,base:4+Math.floor((step+1)/2)+Math.floor(s/3)+(step>=6?1:0)+(boss?1+v.pressure:0)};
+    defense:Math.max(6,(depot?3:0)+(escaped===2?6:0)+13+step*1.85+s*.85+(boss?10+v.def:f.def))|0,
+    target:Math.max(6,depth+(depot?2:0)+(escaped===1?4:0)+10+step*1.27+s*.65+(boss?7+v.ground:f.ground))|0,
+    limit:boss?5:4,base:extra+(depot?1:0)+4+Math.floor((step+1)/2)+Math.floor(s/3)+(step>=6?1:0)+(boss?1+v.pressure:0)};
 }
 function beginBattle(r,first=false){
   const s=spec(r),drawPile=shuffle(r,r.deck);
   if(r.priority){const i=drawPile.indexOf(r.priority);if(i>=0)drawPile.push(...drawPile.splice(i,1));r.priority=null;}
   r.phase='battle';
-  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:null,draw:drawPile,discard:[],hand:[],plan:[],carried:false,contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  if(r.field)r.b.push=false;
   draw(r,5,first&&r.step===0);
 }
 function intent(r){
   const b=r.b,route=r.route[r.step],key=route.order[(b.turn-1+route.offset)%4],p=patterns[key];
   const battery=b.boss&&r.sector===0&&b.turn%3===0;
   const bridge=!b.boss&&route.terrain==='bridge'&&b.turn===1;
-  return {name:p.name,loss:Math.max(1,b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
+  return {name:p.name,loss:Math.max(1,(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
     retreat:p.ground+(b.boss&&r.sector===1?2:0),repair:p.repair};
 }
 function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.hand[i]].cost,0);}
 function capacity(r){return r.b.carried?4:3;}
 function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
-function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];return true;}
-function preview(r,plan=r.b.plan){
+function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
+function preview(r,plan=r.b.plan,pushOutcome=0){
   if(!legal(r,plan))throw Error('Invalid plan');
   const b=r.b,enemy=intent(r),rank=id=>r.rank[id]||0;
-  let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=0,troops=r.troops,marked=false,spotted=false,
+  let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=r.field?.level>=2?1:0,troops=r.troops,marked=false,spotted=false,
     movedAfterMark=false,hasSquad=false,orderedAfterSquad=false,moves=0,actions=0,extra=0;
-  const combos=[];
+  const combos=[];let reserveOrder=false;
   for(const i of plan){
     const id=b.hand[i],c=cards[id],level=rank(id);
     if(c.type==='Squad'){squad=id;hasSquad=true;}
     if(['Weapon','Vehicle','Gear'].includes(c.type))gear=id;
     if(c.type==='Order'){actions++;if(hasSquad)orderedAfterSquad=true;}
     if(c.type==='Move'){moves++;if(spotted)movedAfterMark=true;if(squad==='scout')ground+=1+rank('scout');}
+    const mod=r.field?.mods?.[id];
+    if(mod){
+      const active=(mod==='follow'&&marked)||mod==='screen'||(mod==='leap'&&hasSquad)||(mod==='guide'&&gear)||
+        (mod==='reserve'&&i===plan[plan.length-1])||(mod==='pivot'&&moves>0)||(mod==='aid'&&hasSquad)||
+        (mod==='slip'&&moves>1)||mod==='radioNet'||(mod==='range'&&gear==='m1');
+      if(active){
+        switch(mod){
+          case 'follow':ground+=4;break;
+          case 'screen':cover+=2;break;
+          case 'leap':cover+=3;break;
+          case 'guide':ground+=2;break;
+          case 'reserve':reserveOrder=true;break;
+          case 'pivot':case 'range':hits+=4;break;
+          case 'aid':troops=Math.min(r.max,troops+2);break;
+          case 'slip':ground+=3;break;
+          case 'radioNet':extra++;break;
+        }
+        combos.push(specializations[mod].name);
+      }
+    }
     switch(id){
       case 'rifle':case 'leader':hits+=2+level;break;
       case 'scout':case 'driver':ground+=2+level;break;
@@ -219,6 +334,12 @@ function preview(r,plan=r.b.plan){
   if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Vale’s mixed orders');}
   if(marked)hits+=1+rank('mark');
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else ground=Math.max(0,ground-3);}
+  if(pushOutcome){
+    const risk=pushInfo(r,plan),delta=pushOutcome>0?4:-3;
+    if(risk?.axis==='hits')hits=Math.max(0,hits+delta);
+    if(risk?.axis==='ground')ground=Math.max(0,ground+delta);
+    if(risk?.axis==='cover')cover=Math.max(0,cover+delta);
+  }
   const struck=Math.max(0,b.def-hits),advanced=Math.min(b.target,b.ground+ground);
   const win=troops>0&&(struck===0||advanced>=b.target);
   const replied=!win&&troops>0;
@@ -230,16 +351,30 @@ function preview(r,plan=r.b.plan){
   const side=!b.sideDone&&endTroops>0&&((b.side==='escort'&&ground>=4&&cover>=3)||(b.side==='courier'&&win&&squad==='scout')||(b.side==='stores'&&win&&cover>=4))?b.side:null;
   const finalTroops=side==='escort'?Math.min(r.max,endTroops+2):endTroops;
   const earnsContract=!!r.contract&&(b.contractMet||(r.contract==='colors'?orderedAfterSquad:movedAfterMark));
-  const bank=!win&&endTroops>0&&b.turn<b.limit&&capacity(r)-orders(r,plan)>=1;
+  const bank=!win&&endTroops>0&&b.turn<b.limit&&(reserveOrder||capacity(r)-orders(r,plan)>=1);
   const defeat=endTroops===0?'Your company ran out of troops.':!win&&b.turn>=b.limit?'Time ran out before you took the position.':'';
-  return {squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
+  const rival=rivalAt(r);
+  const officer=rival?(troops>0&&intercept(rival,{hits,ground,cover})?'captured':win||b.turn>=2?'escaped':null):null;
+  return {officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
 function resolve(r){
   if(r.phase!=='battle')return null;
-  const b=r.b,p=preview(r);r.turns++;
+  const b=r.b,risk=b.push?pushInfo(r):null,roll=risk?pushRoll(r):0;
+  const steady=risk?preview(r,b.plan):null;
+  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0);r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
+  if(risk){
+    const delta=p[risk.axis]-steady[risk.axis];
+    p.chance={...risk,roll,success:roll<=risk.odds,delta};
+    r.receipts.unshift('Pushed '+cards[risk.card].name+' · rolled '+roll+' against '+risk.odds+'% · '+(delta>0?'+':'')+delta+' '+risk.axis);
+  }
+  if(p.officer){
+    const rival=officers[r.field.officer];r.field.status=p.officer;
+    if(p.officer==='captured'){r.supply+=2;const gear=issuedGear[r.formation];r.rank[gear]=Math.max(1,r.rank[gear]||0);r.receipts.unshift(rival.name+' captured · +2 supply. '+cards[gear].name+' starts equipped at rank '+(r.rank[gear]+1)+' from the next position.');}
+    else r.receipts.unshift(rival.name+' escaped and '+rival.escape);
+  }
   if(r.contract&&p.earnsContract&&!b.contractMet){r.receipts.unshift('Contract sequence completed');b.contractMet=true;}
   if(p.side){b.sideDone=true;if(p.side!=='escort')r.supply+=2;r.receipts.unshift(missions[p.side].name+(p.side==='escort'?' · replacements arrived':' · +2 supply'));}
   r.troops=p.endTroops;b.ground=p.endGround;b.def=p.def;b.squad=p.squad;b.gear=p.gear;b.plan=[];
@@ -250,10 +385,18 @@ function resolve(r){
       else r.receipts.unshift('Contract missed · required sequence unplayed');
       r.contract=null;
     }
+    if(r.step===5&&r.field?.route==='depot'){
+      const id=r.field.issue;r.deck.push(id);r.rank[id]=Math.max(1,r.rank[id]||0);r.priority=id;
+      r.receipts.unshift('Depot secured · '+cards[id].name+' issued at rank '+(r.rank[id]+1));
+    }
+    if(r.step===0&&r.field?.issued){
+      const gear=issuedGear[r.formation];r.rank[gear]=Math.max(2,r.rank[gear]||0);r.rank[r.formation]=Math.max(1,r.rank[r.formation]||0);
+      r.receipts.unshift('Veteran issue · rank '+(r.rank[r.formation]+1)+' '+cards[r.formation].name+' with rank '+(r.rank[gear]+1)+' '+cards[gear].name+' starts each remaining battle');
+    }
     if(r.step===9)r.phase='victory';
     else{r.phase='shop';r.offers=market(r);r.purchases=[];}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
-  else{b.discard.push(...b.hand);b.hand=[];b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
+  else{b.discard.push(...b.hand);b.hand=[];if(r.field)b.push=false;b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
   return p;
 }
 function market(r){
@@ -266,38 +409,57 @@ function market(r){
   if(r.step>=1&&r.step<=7&&random(r)<.18){
     offers.push({kind:'contract',id:pick(r,['colors','atlas']),price:3});
   }else offers.push({kind:'rations',price:2});
-  return offers;
+  return offers.concat(workshop(r));
 }
 function buyReason(r,n,remove){
   if(r.phase!=='shop')return 'Shop closed';
-  const o=r.offers[n];if(!o)return 'Unavailable';if(o.sold)return 'Taken';if(r.supply<o.price)return 'Need '+(o.price-r.supply)+' supply';
+  const o=r.offers[n];if(!o)return 'Unavailable';if(o.sold)return 'Taken';
+  if(o.kind==='mod'&&r.field?.mods?.[o.id])return 'Other path chosen';
+  if(r.supply<o.price)return 'Need '+(o.price-r.supply)+' supply';
+  if(o.kind==='mod'&&!r.deck.includes(o.id))return 'Card retired';
   if(o.kind==='heal'&&r.troops===r.max)return 'Roster full';
   if(o.kind==='trim'&&(r.deck.length<=6||(remove!==undefined&&!r.deck.includes(remove))))return 'Keep at least 6 cards';
   if(o.kind==='rations'&&r.troops===r.max)return 'Roster full';
   return '';
 }
-function buy(r,n,remove){
+function buy(r,n,remove,swap){
   if(buyReason(r,n,remove))return false;
   const o=r.offers[n];if(o.kind==='trim'&&!r.deck.includes(remove))return false;
+  if(swap!==undefined&&(!r.field||o.kind!=='card'||swap===o.id||!r.deck.includes(swap)))return false;
   switch(o.kind){
     case 'heal':r.troops=Math.min(r.max,r.troops+5);break;
     case 'rations':r.troops=Math.min(r.max,r.troops+2);break;
     case 'trim':r.deck.splice(r.deck.indexOf(remove),1);if(r.priority===remove&&!r.deck.includes(remove))r.priority=null;break;
-    case 'card':r.deck.push(o.id);r.priority=o.id;break;
+    case 'card':
+      if(swap===undefined)r.deck.push(o.id);
+      else r.deck.splice(r.deck.indexOf(swap),1,o.id);
+      r.priority=o.id;break;
+    case 'mod':r.field.mods??={};r.field.mods[o.id]=o.mod;break;
     case 'rank':r.rank[o.id]=(r.rank[o.id]||0)+1;break;
     case 'contract':r.contract=o.id;break;
   }
   r.supply-=o.price;o.sold=true;r.purchases.push(o.kind);return true;
 }
-function march(r){if(r.phase!=='shop')return false;r.step++;beginBattle(r);return true;}
+function march(r,path){
+  if(r.phase!=='shop')return false;
+  if(atFork(r)){
+    if(path!=='hospital'&&path!=='depot')return false;
+    r.field.route=path;
+    if(path==='hospital')r.troops=Math.min(r.max,r.troops+5);
+  }else if(path!==undefined)return false;
+  r.step++;beginBattle(r);return true;
+}
 function payout(r){return r.won+Number(r.turns>=2)+Number(r.phase==='victory')*5;}
 function settle(hq,r){
   if(r.paid||!['defeat','victory'].includes(r.phase))return false;
+  const record=regionalRecord(hq,r.sector);
+  hq.regions??={};hq.regions[r.sector]={...record,best:Math.max(record.best,r.won),runs:record.runs+1};
   r.score=payout(r);hq.marks+=r.score;hq.runs++;hq.best=Math.max(hq.best,r.won);
   if(r.phase==='victory'){hq.wins++;if(!hq.cleared.includes(r.sector))hq.cleared.push(r.sector);}
   hq.history.unshift({sector:r.sector,won:r.won,marks:r.score,victory:r.phase==='victory'});hq.history=hq.history.slice(0,12);
   r.paid=true;return true;
 }
+
 
 
 
@@ -315,8 +477,16 @@ function valid(s){
     if(!s||s.version!==1||!count(s.sector,4)||!['rifle','scout','radio','driver','leader'].includes(s.formation))return false;
     const h=s.hq,r=s.r;
     if(!h||!['marks','runs','wins','best'].every(k=>count(h[k]))||!ints(h.cleared,4)||!h.ranks||Object.entries(h.ranks).some(([id,n])=>!hqItems.some(i=>i.id===id&&count(n,i.prices.length)))||!Array.isArray(h.history)||h.history.length>12||!h.history.every(x=>count(x.sector,4)&&count(x.won,10)&&count(x.marks)&&typeof x.victory==='boolean'))return false;
+    if(h.regions!==undefined&&(!h.regions||typeof h.regions!=='object'||Object.entries(h.regions).some(([s,v])=>!['0','1','2','3','4'].includes(s)||!v||!count(v.best,10)||!count(v.level,3)||!count(v.runs))))return false;
     if(r===null)return true;
     if(!r||!phases.includes(r.phase)||!count(r.sector,4)||!count(r.step,9)||!count(r.won,10)||!count(r.troops,r.max)||!count(r.max,60)||!count(r.supply)||!count(r.rng,0xffffffff)||!count(r.seed,0xffffffff)||!count(r.variant,2)||!count(r.turns)||!card(r.formation)||!cardList(r.deck)||r.deck.length<6||!cardList(r.pool)||!cardList(r.spoils)||!r.rank||!Object.entries(r.rank).every(([id,v])=>card(id)&&count(v,3))||!Array.isArray(r.receipts)||!r.receipts.every(x=>typeof x==='string'&&x.length<500)||!Array.isArray(r.route)||r.route.length!==10)return false;
+    if(r.field!==undefined){
+      const f=r.field;
+      if(!f||typeof f.issued!=='boolean'||!count(f.level,3)||!count(f.officer,officers.length-1)||![2,3].includes(f.meet)||!['ahead','captured','escaped'].includes(f.status)||!depotIssues.includes(f.issue)||![null,'depot','hospital'].includes(f.route))return false;
+      if(f.mods!==undefined&&(!f.mods||typeof f.mods!=='object'||Array.isArray(f.mods)||!Object.entries(f.mods).every(([card,id])=>specializations[id]?.card===card)))return false;
+      if((r.step>=5)!==(f.route!==null))return false;
+      if(typeof r.b?.push!=='boolean'||(r.phase==='battle'&&r.b.push&&!r.b.plan.length))return false;
+    }
     if(!r.route.every(x=>member(fronts,x.terrain)&&member(missions,x.mission)&&count(x.offset,3)&&Array.isArray(x.order)&&x.order.length===4&&x.order.every(y=>member(patterns,y))))return false;
     if(r.contract!==null&&!['colors','atlas'].includes(r.contract)||r.priority!==null&&!card(r.priority))return false;
     if(['victory','defeat'].includes(r.phase))return r.paid===true&&count(r.score,30);
@@ -325,7 +495,7 @@ function valid(s){
     const expected=spec(r);
     if(!['name','terrain','rule','art','boss','target','defense','limit','base'].every(k=>b[k]===expected[k])||JSON.stringify(b.variant)!==JSON.stringify(expected.variant))return false;
     if(r.phase==='battle')return legal(r,b.plan)&&b.hand.length<=7;
-    return r.phase==='shop'&&Array.isArray(r.purchases)&&Array.isArray(r.offers)&&r.offers.length<=12&&r.offers.every(o=>['card','rank','contract','heal','trim','rations'].includes(o.kind)&&count(o.price,50)&&(!['card','contract','rank'].includes(o.kind)||card(o.id)));
+    return r.phase==='shop'&&Array.isArray(r.purchases)&&Array.isArray(r.offers)&&r.offers.length<=12&&r.offers.every(o=>['card','rank','contract','heal','trim','rations','mod'].includes(o.kind)&&(o.kind!=='mod'||(r.field&&member(specializations,o.mod)&&specializations[o.mod].card===o.id))&&count(o.price,50)&&(!['card','contract','rank'].includes(o.kind)||card(o.id)));
   }catch{return false;}
 }
 function decode(raw){try{const s=JSON.parse(raw);return valid(s)?s:null;}catch{return null;}}
@@ -341,6 +511,7 @@ function persist(storage,data,expected){
   if(decode(expected))storage.setItem(previous,expected);
   storage.setItem(saveKey,raw);return raw;
 }
+
 
 
 
@@ -374,10 +545,18 @@ function home(){
    btn('hq','Headquarters · '+data.hq.marks+' merits','quiet')+'</div></div></section><div class="homeFoot"><span class="hint">5 operations · 50 positions · turn-based</span><a class="btn quiet small" href="raven-ridge.html">Earlier campaigns</a></div>';
 }
 function formations(){const h=data.hq;return ['rifle','scout',...(h.ranks.radio?['radio']:[]),...(h.ranks.motor?['driver']:[]),...(h.ranks.leader?['leader']:[])];}
+function regionalTraining(h,sector){
+  const record=regionalRecord(h,sector),course=fieldCourses[record.level],region=regions[sector].name;
+  const heading='<div class="spread"><div><span class="badge">'+region+' · permanent</span><h3>Regional training</h3></div><strong>'+record.level+'/3</strong></div>';
+  if(!course)return '<section class="panel training">'+heading+'<p class="hint">All three courses complete.</p></section>';
+  const locked=record.best<course.best,short=h.marks<course.cost;
+  const label=locked?'Clear '+course.best+' positions here':short?'Need '+(course.cost-h.marks)+' more merits':'Train · '+course.cost+' merits';
+  return '<section class="panel training">'+heading+'<p><b>'+course.name+'</b> · '+course.desc+'</p>'+btn('regionTrain',label,'small',locked||short)+'</section>';
+}
 function hq(){
   const h=data.hq,active=data.r&&['battle','shop'].includes(data.r.phase);
   return '<div class="sectionTitle"><div class="over">Between operations</div><h1 class="display" style="font-size:46px">Headquarters</h1><p class="muted">Merits buy permanent training. Earn one per cleared position, one for playing two turns, and five more for victory.</p></div>'+
-    '<div class="spread"><strong class="balance">'+h.marks+' merits</strong><span class="hint">'+h.runs+' completed · '+h.wins+' victories</span></div><div class="hqGrid">'+hqItems.map(x=>{
+    '<div class="spread"><strong class="balance">'+h.marks+' merits</strong><span class="hint">'+h.runs+' completed · '+h.wins+' victories</span></div>'+regionalTraining(h,data.sector)+'<div class="hqGrid">'+hqItems.map(x=>{
       const n=h.ranks[x.id]||0,cost=x.prices[n],lock=locked(x,h),unavailable=!cost||lock||h.marks<cost;
       return '<section class="offer"><span class="badge">Rank '+n+' / '+x.prices.length+'</span><h3>'+x.name+'</h3><p class="hint">'+x.desc+'</p>'+btn('train',!cost?'Fully trained':lock||(h.marks<cost?'Need '+(cost-h.marks)+' more merits':'Train · '+cost+' merits'),'',!!unavailable,'data-id="'+x.id+'"')+'</section>';}).join('')+'</div>'+
     '<div class="columns"><div class="panel"><h2>Operations</h2><ul class="routeList">'+regions.map((s,i)=>{const ok=i===0||h.cleared.includes(i-1);return '<li class="'+(data.sector===i?'selected':'')+'"><span><b>'+s.name+'</b><br><small class="muted">'+(h.cleared.includes(i)?'Liberated':ok?'10 positions':('Win '+regions[i-1].name+' to unlock'))+'</small></span>'+(ok?btn('sector',data.sector===i?'Selected':'Select','small',data.sector===i||active,'data-i="'+i+'"'):'')+'</li>';}).join('')+'</ul></div><div class="panel stack"><h2>Starting formation</h2><p class="hint">This squad is already deployed at the start of each battle.</p>'+formations().map(id=>btn('formation',cards[id].name+(data.formation===id?' · Selected':''),'',data.formation===id||active,'data-id="'+id+'"')).join('')+(h.history.length?'<h3>Recent operations</h3><ul class="history">'+h.history.slice(0,4).map(x=>'<li>'+regions[x.sector].name+' · '+x.won+'/10 · +'+x.marks+' merits</li>').join('')+'</ul>':'')+'</div></div>'+
@@ -396,6 +575,7 @@ function outcome(r,p){
   if(p.win)return '<span class="good resultWord">'+p.route+' · position won</span>';
   return 'Defense <b>'+p.def+'</b> · Ground <b>'+p.endGround+'/'+r.b.target+'</b>';
 }
+function cardMod(r,id){return specializations[r.field?.mods?.[id]];}
 function simpleCard(r,id){
   const n=rank(r,id)-1,desc={
     rifle:'2 hits now. M1 adds 2 more to each squad volley.',scout:'2 ground now. Every Move gains extra ground.',sapper:'3 cover now. Cover also deals up to 3 hits.',m1:'1 hit now. +2 hits each turn. Rifle section adds 2 more.',boots:'1 ground now, then 2 ground every turn.',scope:'1 ground now. Spotter adds 3 ground this turn.',volley:'4 hits. After Spotter, 8 hits.',mark:'1 ground. Boosts your next Volley by 4 hits.',move:'3 ground. Scouts add 1 more.',smoke:'3 cover and 1 ground. Scouts add 1 ground.',brace:'5 cover against the next enemy reply.',rush:'7 ground now. Costs 2 troops, even on victory.',cable:'2 cover now. With 3 cover, gain 3 ground each turn.',rally:'2 cover. After a squad card, recover 2 troops.',radio:'2 cover now. Two Orders in a turn add 4 hits.',relay:'2 ground. Draw an extra card next turn.',halftrack:'2 cover now. Each turn, +3 hits and +2 cover.',driver:'2 ground now. A vehicle adds 3 ground and 2 hits.',leader:'2 hits now. Move + Order adds 3 ground and 3 cover.',twin:'With M1, 9 hits. Otherwise 5 cover and 3 ground.',colors:'2 cover. Squad then Order adds 6 hits and 3 ground.',atlas:'2 ground. Spotter then Move adds 6 ground.'};
@@ -418,27 +598,47 @@ function meter(label,val,max,ground,projected){
   const shift=projected!==val;
   return '<div id="'+(ground?'groundMeter':'defMeter')+'"><div class="meterHead"><span>'+label+'</span><strong><span class="actual">'+val+'</span>'+(shift?'<em> to '+projected+'</em>':'')+(ground?' / '+max:'')+'</strong></div><div class="meter '+(ground?'ground':'')+'"><i style="width:'+Math.min(100,val/max*100)+'%"></i>'+(shift?'<s style="left:'+Math.min(val,projected)/max*100+'%;width:'+Math.abs(val-projected)/max*100+'%"></s>':'')+'</div></div>';
 }
+function officerLine(r){
+  if(!r.field)return '';
+  const o=officers[r.field.officer];
+  if(rivalAt(r))return '<div class="special"><b>'+o.name+'</b> · Get '+rivalGoal(o)+' together by turn 2 to capture him. Win 2 supply and start future battles with upgraded '+cards[issuedGear[r.formation]].name+'. If he gets away, he '+o.escape+'.</div>';
+  if(r.b.boss&&r.field.status==='escaped')return '<div class="special"><b>'+o.name+' returned</b> · He '+o.escape+'.</div>';
+  if(r.step===r.field.meet&&r.field.status==='captured')return '<div class="details hint good">'+o.name+' captured · boss reinforcement prevented.</div>';
+  return '';
+}
+function resultSummary(r,p){
+  const troops=p.endTroops===r.troops?'Troops safe':p.endTroops+' troops left';
+  return outcome(r,p)+' · <b class="'+(p.endTroops<r.troops?'bad':'good')+'">'+troops+'</b>'+(p.officer?' · Officer '+p.officer:'');
+}
+function turnForecast(r,p,risk){
+  if(!r.b.push||!risk)return resultSummary(r,p);
+  const loss=Math.min(p[risk.axis],3);
+  return '<div class="rollRange"><b class="good">'+risk.odds+'% · +4 '+risk.axis+'</b> '+resultSummary(r,preview(r,r.b.plan,1))+'</div>'+
+    '<div class="rollRange"><b class="bad">'+(100-risk.odds)+'% · '+(loss?'−'+loss:'0')+' '+risk.axis+'</b> '+resultSummary(r,preview(r,r.b.plan,-1))+'</div>';
+}
 function battle(){
-  const r=data.r,b=r.b,e=intent(r),p=preview(r),left=capacity(r)-p.spent;
+  const r=data.r,b=r.b,e=intent(r),p=preview(r),left=capacity(r)-p.spent,risk=pushInfo(r);
   const side=b.side?missions[b.side]:null;
   const early=r.step===0&&data.hq.runs===0&&b.turn===1;
   const selected=b.plan.map(i=>cards[b.hand[i]].name);
   const scene='<div id="scene" class="scene '+b.art+'" style="--position:'+(8+45*b.ground/b.target)+'%">'+art(sprite(b.squad),'unit')+art(b.boss?'bunker':'house','target')+'<b class="flag">Objective</b><span class="caption">'+esc(b.terrain)+'</span></div>';
   return '<div class="battleHead"><div><div class="over">'+regions[r.sector].name+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</div><h1>'+esc(b.name)+'</h1></div><div class="troops"><strong>'+r.troops+'</strong><div class="hint">troops</div></div></div>'+
-    '<div class="battle"><div class="field">'+scene+'<div class="boardInfo"><div class="meters">'+meter('Defense',b.def,b.defense,false,p.spent?p.def:b.def)+meter('Ground',b.ground,b.target,true,p.spent?p.endGround:b.ground)+'</div><div class="kitline"><b>In play</b> · '+cards[b.squad].name+(b.gear?' + '+cards[b.gear].name:' · No gear')+'</div></div>'+
+    '<div class="battle"><div class="field">'+scene+'<div class="boardInfo"><div class="meters">'+meter('Defense',b.def,b.defense,false,p.spent&&!b.push?p.def:b.def)+meter('Ground',b.ground,b.target,true,p.spent&&!b.push?p.endGround:b.ground)+'</div><div class="kitline"><b>In play</b> · '+cards[b.squad].name+(b.gear?' + '+cards[b.gear].name:' · No gear')+'</div></div>'+
     '<div class="threat"><strong>Turn '+b.turn+'/'+b.limit+' · '+e.name+'</strong><br>Enemy threatens <b>'+e.loss+' troops</b>'+(e.retreat?' · takes back '+e.retreat+' ground':'')+(e.repair?' · repairs '+e.repair+' defense':'')+'.</div>'+
     (b.boss?'<div class="feedback">'+esc(b.rule)+' '+b.variant.name+' · '+b.variant.note+'</div>':'')+
-    (r.contract?'<div class="details hint gold"><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</div>':'')+
+    officerLine(r)+(r.contract?'<div class="details hint gold"><b>'+cards[r.contract].name+' contract</b> · '+(b.contractMet?'Sequence complete. Win to claim it.':p.earnsContract?'This plan completes the sequence.':contracts[r.contract])+'</div>':'')+
     (side?'<div class="details hint"><b>'+side.name+(b.sideDone?' ✓':'')+'</b> · '+(b.sideDone?'Completed':side.text)+'</div>':'')+
     (r.receipts.length&&b.turn>1?'<div class="receipt details"><b>Last turn</b> · '+esc(r.receipts.join(' / '))+'</div>':'')+'</div>'+
     '<div class="handPanel"><div class="handHead"><h2>Your hand</h2>'+btn('intel','Field notes','small quiet')+'</div>'+
+    (r.field?'<p class="openingHint"><b>'+openings[turnOpening(r)]+'</b> · +20% when risking '+turnOpening(r)+' this turn.</p>':'')+
     (early?'<p class="guide">'+(p.spent===0?'Win at 0 defense or '+b.target+' ground. Tap cards to plan.':p.spent===1?'Add a card to see how the outcome changes.':'Tap a queued card to undo it.')+'</p>':'')+
-    '<div class="cardGrid">'+b.hand.map((id,i)=>{const c=cards[id],k=b.plan.indexOf(i),on=k>=0,no=!on&&c.cost>left;return '<button class="card '+(on?'picked ':'')+(['colors','atlas'].includes(id)?'isRare':'')+'" data-act="card" data-i="'+i+'" aria-pressed="'+on+'" '+(no?'disabled':'')+'>'+art(c.art,'art')+'<span class="type">'+c.type+(rank(r,id)>1?' · Rank '+rank(r,id):'')+'</span><span class="name">'+c.name+'</span><span class="blurb">'+simpleCard(r,id)+'</span><span class="shortBlurb">'+shorthand(r,id)+'</span><span class="tap"><span>'+(on?'✓ Queued '+(k+1)+' · Undo':no?'No orders left':'+ Add to plan')+'</span><span>'+c.cost+(c.cost===1?' order':' orders')+'</span></span></button>';}).join('')+'</div></div></div>'+
-    '<div class="planDock"><div><div class="orders">Your plan · '+p.spent+'/'+capacity(r)+' orders</div><div class="queue">'+(selected.length?esc(selected.join(' › ')):'Squad’s free volley')+(p.bank?' · Bank 1 order':'')+(p.combos.length&&selected.length?' · '+esc(p.combos[p.combos.length-1]):'')+'</div><div class="recap" aria-live="polite">'+outcome(r,p)+' · <b class="'+(p.endTroops<r.troops?'bad':'good')+'">'+(p.endTroops===r.troops?'Troops safe':p.endTroops+' troops left')+'</b></div></div>'+btn('resolve','Resolve turn','primary')+'</div>';
+    '<div class="cardGrid">'+b.hand.map((id,i)=>{const c=cards[id],k=b.plan.indexOf(i),on=k>=0,no=!on&&c.cost>left;return '<button class="card '+(on?'picked ':'')+(['colors','atlas'].includes(id)?'isRare':'')+'" data-act="card" data-i="'+i+'" aria-pressed="'+on+'" '+(no?'disabled':'')+'>'+art(c.art,'art')+'<span class="type">'+c.type+(rank(r,id)>1?' · Rank '+rank(r,id):'')+'</span><span class="name">'+c.name+'</span><span class="blurb">'+simpleCard(r,id)+'</span><span class="shortBlurb">'+shorthand(r,id)+'</span>'+(cardMod(r,id)?'<b class="modText">'+cardMod(r,id).text+'</b>':'')+'<span class="tap"><span>'+(on?'✓ Queued '+(k+1)+' · Undo':no?'No orders left':'+ Add to plan')+'</span><span>'+c.cost+(c.cost===1?' order':' orders')+'</span></span></button>';}).join('')+'</div></div></div>'+
+    '<div class="planDock"><div><div class="orders">Your plan · '+p.spent+'/'+capacity(r)+' orders</div><div class="queue">'+(selected.length?esc(selected.join(' › ')):'Squad’s free volley')+(p.bank?' · Bank 1 order':'')+(p.combos.length&&selected.length?' · '+esc(p.combos[p.combos.length-1]):'')+'</div><div class="recap" aria-live="polite">'+turnForecast(r,p,risk)+'</div></div><div class="dockActions">'+(risk?btn('risk',b.push?'Cancel push':'Risk card · '+risk.odds+'%','small quiet',false,'aria-pressed="'+!!b.push+'"'):'')+btn('resolve',b.push?'Roll & resolve':'Resolve turn','primary')+'</div></div>';
 }
 function offerInfo(r,o){
   const id=o.id,c=cards[id];
   switch(o.kind){
+    case 'mod':{const mod=specializations[o.mod];return [c.name+' · choose one path',mod.name,mod.text+' Applies to every copy this run.','Specialize'];}
     case 'heal':return ['Replacements','Recruit troops','Recover up to 5 troops. '+r.troops+'/'+r.max+' on the roster.','Recruit'];
     case 'rations':return ['Recovery','Field rations','Recover up to 2 troops.','Recover'];
     case 'trim':return ['Deck service','Retire a card','Choose one copy to remove. A smaller deck draws your best cards more often.','Choose card'];
@@ -448,7 +648,8 @@ function offerInfo(r,o){
   }
 }
 function offerOrder({o,i}){
-  if(o.kind==='contract')return -1;
+  if(o.kind==='contract')return -2;
+  if(o.kind==='mod')return -1;
   if(o.kind==='card')return (i-2)*2;
   if(o.kind==='rank')return (i-6)*2+1;
   if(o.kind==='heal'&&data.r.troops<data.r.max-3)return -0.5;
@@ -461,13 +662,19 @@ function shop(){
   const r=data.r,next=spec(r,r.step+1);
   return '<section class="shopHead"><div class="over">Position '+r.won+' secured · +'+r.lastPay+' supply</div><h1>'+esc(r.b.name)+'</h1><p class="receipt">'+esc(r.receipts.join(' / '))+'</p></section>'+
     positionTrack(r)+'<div class="sectionTitle"><div class="spread"><h2>Field shop</h2>'+btn('deck','View deck','small quiet')+'</div><p class="hint">The last card you buy starts in your next hand. '+r.troops+'/'+r.max+' troops remain.</p></div>'+
-    '<p class="guide"><b>Next · '+next.name+'</b> · '+esc(next.rule)+(next.variant?' '+next.variant.name+' · '+next.variant.note:'')+'</p>'+
-    '<div class="shopGrid">'+r.offers.map((o,i)=>({o,i})).sort((a,b)=>offerOrder(a)-offerOrder(b)).map(({o,i})=>{const [tag,title,desc,verb]=offerInfo(r,o),reason=buyReason(r,i);return '<section class="offer '+(o.sold?'sold ':'')+(o.kind==='contract'?'rare':'')+'"><span class="badge">'+tag+'</span><h3>'+title+'</h3><p class="hint">'+desc+'</p>'+btn('buy',o.sold?'✓ Purchased':reason?reason+' · '+o.price+' total':verb+' · '+o.price+' supply','',!!reason,'data-i="'+i+'"')+'</section>';}).join('')+'</div>'+
-    '<div class="planDock"><div><strong class="balance">'+r.supply+' supply</strong><div class="queue">'+esc(shopNote||'Unspent supply carries forward.')+'</div></div>'+btn('march','Enter '+next.name,'primary')+'</div>';
+    (atFork(r)?'<p class="guide"><b>Next · Route choice</b> · Recover at the field hospital or attempt the guarded depot for '+cards[r.field.issue].name+'.</p>':'<p class="guide"><b>Next · '+next.name+'</b> · '+esc(next.rule)+(next.variant?' '+next.variant.name+' · '+next.variant.note:'')+'</p>')+
+    '<div class="shopGrid">'+r.offers.map((o,i)=>({o,i})).sort((a,b)=>offerOrder(a)-offerOrder(b)).map(({o,i})=>{const [tag,title,desc,verb]=offerInfo(r,o),reason=buyReason(r,i);return '<section class="offer '+(o.sold?'sold ':'')+(o.kind==='contract'?'rare':'')+'"><span class="badge">'+tag+'</span><h3>'+title+'</h3><p class="hint">'+desc+'</p>'+btn('buy',o.sold?'✓ Purchased':reason?reason+(reason==='Other path chosen'?'':' · '+o.price+' total'):verb+' · '+o.price+' supply','',!!reason,'data-i="'+i+'"')+(r.field&&o.kind==='card'&&!o.sold?btn('swap','Swap in · '+o.price+' supply','quiet small',!!reason,'data-i="'+i+'"'):'')+'</section>';}).join('')+'</div>'+
+    '<div class="planDock"><div><strong class="balance">'+r.supply+' supply</strong><div class="queue">'+esc(shopNote||'Unspent supply carries forward.')+'</div></div>'+btn('march',atFork(r)?'Choose next route':'Enter '+next.name,'primary')+'</div>';
+}
+function chooseRoute(){
+  const r=data.r,id=r.field.issue;
+  showDialog('Choose position six','<div class="stack"><p>Both routes rejoin at position seven.</p><div class="panel"><h3>Field hospital</h3><p>Recover '+Math.min(5,r.max-r.troops)+' troops on arrival (up to 5). Face the regular defenders.</p>'+btn('path','Take hospital road','primary',false,'data-id="hospital"')+'</div>'+
+    '<div class="panel"><h3>Guarded depot</h3><p>+3 defense, +2 ground needed, +1 enemy pressure per turn. Win to issue <b>'+cards[id].name+'</b> at rank 2 or higher.</p><p class="hint">'+cards[id].desc+'</p>'+btn('path','Take depot road','',false,'data-id="depot"')+'</div></div>');
 }
 function ending(){
-  const r=data.r,win=r.phase==='victory',region=regions[r.sector];
-  return '<div class="endCard stack"><div class="over">'+region.name+' · Operation complete</div><h1>'+(!win?'Company recalled':r.sector===4?'The front is won':region.name+' liberated')+'</h1><p>'+(!win?esc(r.reason):r.sector===4?'Your company reached the Alpine headquarters.':'The route to '+regions[r.sector+1].name+' is open.')+'</p><div class="row"><b>'+r.won+' / 10 positions</b> · <b class="gold">+'+r.score+' merits</b></div><p class="receipt">'+esc(r.receipts.join(' / '))+'</p><div class="buttons2">'+btn('hq','Visit headquarters','primary')+btn('start','Replay '+regions[data.sector].name,'quiet')+'</div></div>';
+  const r=data.r,win=r.phase==='victory',region=regions[r.sector],record=regionalRecord(data.hq,r.sector),course=fieldCourses[record.level];
+  const nextLesson=course&&record.best>=course.best?'<p class="feedback"><b>'+course.name+'</b> · '+course.desc+' '+course.cost+' merits at headquarters.</p>':'';
+  return '<div class="endCard stack"><div class="over">'+region.name+' · Operation complete</div><h1>'+(!win?'Company recalled':r.sector===4?'The front is won':region.name+' liberated')+'</h1><p>'+(!win?esc(r.reason):r.sector===4?'Your company reached the Alpine headquarters.':'The route to '+regions[r.sector+1].name+' is open.')+'</p><div class="row"><b>'+r.won+' / 10 positions</b> · <b class="gold">+'+r.score+' merits</b></div><p class="receipt">'+esc(r.receipts.join(' / '))+'</p>'+nextLesson+'<div class="buttons2">'+btn('hq','Visit headquarters','primary')+(win&&r.sector<4?btn('advanceRegion','Deploy to '+regions[r.sector+1].name,'quiet'):btn('start','Replay '+regions[data.sector].name,'quiet'))+'</div></div>';
 }
 function render(scroll=false){
   const prev=app.querySelector(':focus'),f=prev?{act:prev.dataset.act,i:prev.dataset.i,id:prev.dataset.id}:null,x=window.scrollY;
@@ -481,17 +688,17 @@ function render(scroll=false){
 }
 function deckBody(){
   const r=data.r,counts={};for(const id of r.deck)counts[id]=(counts[id]||0)+1;
-  return '<p class="hint">'+r.deck.length+' cards · ranks and purchases last for this operation.</p><div class="deckRows">'+Object.entries(counts).map(([id,n])=>'<div><b>'+n+' × '+cards[id].name+'</b> · Rank '+rank(r,id)+'<br><span class="hint">'+simpleCard(r,id)+'</span></div>').join('')+'</div>';
+  return '<p class="hint">'+r.deck.length+' cards · ranks and purchases last for this operation.</p><div class="deckRows">'+Object.entries(counts).map(([id,n])=>'<div><b>'+n+' × '+cards[id].name+'</b> · Rank '+rank(r,id)+'<br><span class="hint">'+simpleCard(r,id)+(cardMod(r,id)?' '+cardMod(r,id).text:'')+'</span></div>').join('')+'</div>';
 }
 function intel(){
   const r=data.r,b=r.b,p=preview(r),s=regions[r.sector],v=variants[r.variant];
-  showDialog('Field notes','<div class="stack"><p>Win by reducing defense to zero or reaching '+b.target+' ground. If the enemy survives, cover absorbs pressure one for one. You have until turn '+b.limit+'.</p><p><b>Squad and gear</b><br>Your squad gives a free volley every turn. One squad and one piece of gear can stay deployed for this battle. Playing another replaces the one in that slot. Leave an order unused to get 4 orders next turn. You can carry one. The full deck reshuffles at the next position.</p><p><b>Current forecast</b><br>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover. '+(p.combos.length?esc(p.combos.join(' + '))+'. ':'')+(p.replied?'Enemy reply costs '+p.losses+' troops.':'You finish before the enemy reply.')+'</p><p><b>'+esc(b.terrain)+'</b><br>'+esc(b.rule)+'</p><p><b>Operation boss · '+s.boss+'</b><br>'+s.rule+' '+v.name+' · '+v.note+'</p>'+btn('deck','Inspect deck','quiet')+'</div>');
+  showDialog('Field notes','<div class="stack"><p>Win by reducing defense to zero or reaching '+b.target+' ground. If the enemy survives, cover absorbs pressure one for one. You have until turn '+b.limit+'.</p><p><b>Squad and gear</b><br>Your squad gives a free volley every turn. One squad and one piece of gear can stay deployed for this battle. Playing another replaces the one in that slot. Leave an order unused to get 4 orders next turn. You can carry one. The full deck reshuffles at the next position.</p><p><b>Steady forecast</b><br>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover. '+(p.combos.length?esc(p.combos.join(' + '))+'. ':'')+(p.replied?'Enemy reply costs '+p.losses+' troops.':'You finish before the enemy reply.')+'</p><p><b>'+esc(b.terrain)+'</b><br>'+esc(b.rule)+'</p><p><b>Operation boss · '+s.boss+'</b><br>'+s.rule+' '+v.name+' · '+v.note+'</p>'+(r.field?'<p><b>Risk the last card</b><br>The base chance is 40%. The turn’s opening adds 20 percentage points to a matching effect. An earlier Spotter adds 15 points for hits, Scouts for ground, or Engineers for cover. A success adds 4 to the turn total. A miss subtracts up to 3.</p>':'')+((r.field?.issued||r.field?.status==='captured')&&r.step>0?'<p><b>Company equipment</b><br>'+cards[issuedGear[r.formation]].name+' starts equipped in each remaining battle.</p>':'')+btn('deck','Inspect deck','quiet')+'</div>');
 }
 const sleep=ms=>new Promise(done=>setTimeout(done,ms));
 async function command(){
-  const r=data.r,old=r.b,oldTurn=old.turn,p=preview(r),scene=document.querySelector('#scene');
+  const r=data.r,old=r.b,oldTurn=old.turn,scene=document.querySelector('#scene');
   const steps=old.plan.map((id,i)=>({name:cards[old.hand[id]].name,change:effectChange(preview(r,old.plan.slice(0,i)),preview(r,old.plan.slice(0,i+1)))}));
-  busy=true;const resolution=resolve(r);settle(data.hq,r);save();shopNote='';
+  busy=true;const p=resolve(r);settle(data.hq,r);save();shopNote='';
   app.querySelectorAll('button').forEach(b=>b.disabled=true);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(scene&&!reduced){
@@ -499,6 +706,7 @@ async function command(){
     function signal(text,cls){scene.querySelector('.flash')?.remove();const f=document.createElement('b');f.className='flash';f.textContent=text;scene.append(f);scene.classList.remove('firing','reply');void scene.offsetWidth;scene.classList.add(cls);}
     for(const step of steps){signal(step.name+' · '+step.change,'firing');await sleep(330);}
     if(!steps.length){signal('Squad volley','firing');await sleep(250);}
+    if(p.chance){signal((p.chance.success?'Push succeeded':'Push missed')+' · rolled '+p.chance.roll+' / '+p.chance.odds,'reply');await sleep(470);}
     function boardMeter(id,value,max){const meter=document.querySelector(id);meter.querySelector('.actual').textContent=value;meter.querySelector('em')?.remove();meter.querySelector('s')?.remove();meter.querySelector('i').style.width=100*value/max+'%';}
     boardMeter('#defMeter',p.struck,old.defense);boardMeter('#groundMeter',p.advanced,old.target);
     const unit=scene.querySelector('.unit');unit.className='sprite '+sprite(p.squad)+' unit';unit.style.left=(8+45*p.advanced/old.target)+'%';
@@ -509,7 +717,7 @@ async function command(){
     signal(p.win?'Position secured':p.defeat?'Operation ended':p.losses?'Enemy reply · −'+p.losses+' troops':'Enemy reply · troops protected','reply');await sleep(440);
   }
   busy=false;render(true);
-  if(resolution.win)toast(r.phase==='victory'?'Operation won · merits banked':'Position secured · field shop open');
+  if(p.win)toast(r.phase==='victory'?'Operation won · merits banked':'Position secured · field shop open');
   else if(r.phase==='battle')toast('Turn '+oldTurn+' resolved · new hand drawn');
 }
 function menu(){
@@ -526,9 +734,9 @@ function newRun(){
   data.r=start(data.hq,data.sector,a[0],data.formation);save();page='run';shopNote='';render(true);
 }
 function menuPage(to){close();page=to;render(true);}
-function purchase(index,id){
+function purchase(index,id,swap){
   const r=data.r,o=r.offers[index],name=offerInfo(r,o)[1];
-  if(buy(r,index,id)){shopNote=name+' · '+o.price+' supply spent';save();close();render();toast(shopNote);}
+  if(buy(r,index,id,swap)){shopNote=(swap?cards[swap].name+' → ':'')+name+' · '+o.price+' supply spent';save();close();render();toast(shopNote);}
 }
 function handle(e){
   const el=e.target.closest('[data-act]');if(!el||busy||el.disabled)return;
@@ -536,6 +744,7 @@ function handle(e){
   if(act==='close'){close();return;}
   if(act==='menu'){menu();return;}
   if(act==='home'||act==='hq'){menuPage(act);return;}
+  if(act==='advanceRegion'&&r?.phase==='victory'&&r.sector<4){data.sector=r.sector+1;newRun();return;}
   if(act==='start'){newRun();return;}
   if(act==='resume'){menuPage('run');return;}
   if(act==='backup'){backup();return;}
@@ -548,6 +757,7 @@ function handle(e){
   if(act==='cancelImport'){close();return;}
   if(act==='formation'&&formations().includes(id)){data.formation=id;save();render();toast(cards[id].name+' selected');return;}
   if(act==='sector'&&(i===0||data.hq.cleared.includes(i-1))){data.sector=i;save();render();toast(regions[i].name+' selected');return;}
+  if(act==='regionTrain'){if(trainRegion(data.hq,data.sector)){save();render();toast('Regional training purchased for your next operation');}return;}
   if(act==='train'){if(train(data.hq,id)){save();render();toast('Permanent training purchased');}return;}
   if(!r)return;
   if(act==='deck'){showDialog('Company deck',deckBody());return;}
@@ -561,7 +771,21 @@ function handle(e){
     const previous=preview(r),at=r.b.plan.indexOf(i),next=at<0?[...r.b.plan,i]:r.b.plan.filter(k=>k!==i);
     if(setPlan(r,next)){save();render();toast((at<0?'Queued ':'Removed ')+cards[r.b.hand[i]].name+' · '+effectChange(previous,preview(r)));}return;
   }
+  if(act==='risk'&&r.phase==='battle'){
+    if(togglePush(r)){
+      save();render();const risk=pushInfo(r);
+      toast(r.b.push?cards[risk.card].name+' · '+openings[turnOpening(r)]+' · '+risk.odds+'% success':'Steady play selected');
+    }
+    return;
+  }
   if(act==='resolve'&&r.phase==='battle'){void command();return;}
+  if(act==='swap'&&r.phase==='shop'&&r.field){
+    if(buyReason(r,i))return;
+    const offer=r.offers[i],choices=[...new Set(r.deck)].filter(card=>card!==offer.id);
+    showDialog('Swap in '+cards[offer.id].name,'<p>Replace one card in your deck. '+cards[offer.id].name+' starts in your next hand.</p><label>Card to replace <select id="swapCard">'+choices.map(card=>'<option value="'+card+'">'+cards[card].name+' · '+r.deck.filter(x=>x===card).length+' copies</option>').join('')+'</select></label>'+btn('confirmSwap','Swap · '+offer.price+' supply','primary',!choices.length,'data-i="'+i+'"'));
+    return;
+  }
+  if(act==='confirmSwap'){purchase(i,undefined,document.querySelector('#swapCard').value);return;}
   if(act==='buy'&&r.phase==='shop'){
     if(buyReason(r,i))return;
     if(r.offers[i].kind==='trim'){
@@ -570,7 +794,8 @@ function handle(e){
     purchase(i);return;
   }
   if(act==='trim'){purchase(i,document.querySelector('#trim').value);return;}
-  if(act==='march'&&march(r)){shopNote='';save();render(true);toast('New position · '+r.b.name);}
+  if(act==='march'&&atFork(r)){chooseRoute();return;}
+  if((act==='march'||act==='path')&&march(r,act==='path'?id:undefined)){close();shopNote='';save();render(true);toast('New position · '+r.b.name);}
 }
 document.addEventListener('click',handle);
 dialog.addEventListener('click',e=>{if(e.target===dialog)close();});

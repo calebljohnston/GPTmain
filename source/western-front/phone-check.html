@@ -2,8 +2,9 @@
 <style>body{margin:0;background:#19251f;color:#f0eed4;font:15px system-ui;display:flex;align-items:flex-start;gap:16px;padding:12px}iframe{display:block;border:1px solid #929776;border-radius:14px;flex-shrink:0}pre{white-space:pre-wrap}button{padding:10px}</style>
 <iframe title="Phone game" width="390" height="844"></iframe><section><h2>Phone playtest</h2><button id="run">Run phone checks</button><pre id="result">Ready for the first operation.</pre></section>
 <script type="module">
-import {choose} from './source/playtest.mjs';
+import {decide} from './source/playtest.mjs';
 import {blank} from './source/save.mjs';
+import {atFork} from './source/campaign.mjs';
 import {start} from './source/rules.mjs';
 const frame=document.querySelector('iframe'),log=document.querySelector('pre'),key='foothold.qa.western-front';
 const source='./phone-client.html',write=t=>log.textContent+='\n'+t;
@@ -29,27 +30,40 @@ async function layout(tag){
 async function run(){
   document.querySelector('#run').disabled=true;log.textContent='Running…';
   try{
-    const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,961,'scout']];
+    const configs=[[375,667,215,'adaptive'],[390,844,616,'random'],[430,932,970,'scout']];
     for(const [width,height,seed,style] of configs){
       frame.width=width;frame.height=height;
       const d=blank();d.r=start(d.hq,0,seed);localStorage.setItem(key,JSON.stringify(d));await open();await click('resume');await layout('opening '+width);
       await click('card',1);await click('card',2);const before=localStorage.getItem(key);await open();await click('resume');assert(localStorage.getItem(key)===before,'reload changed save');assert(doc().querySelectorAll('[aria-pressed="true"]').length===2,'queued plan lost on reload');
-      await click('card',2);await click('card',1);let turns=0,shops=0,checks=0;
+      await click('risk');assert(doc().querySelectorAll('.rollRange').length===2,'missing outcome odds');
+      assert(read().r.b.push,'risk not saved');await open();await click('resume');assert(read().r.b.push,'risk lost on reload');
+      await click('risk');await click('card',2);await click('card',1);let turns=0,shops=0,checks=0,rolls=0;
       while(turns<75){
         const current=read(),r=current.r;
         if(r.phase==='battle'){
-          const p=choose(r,style,()=>.51);
-          for(const i of p)await click('card',i);
+          const choice=decide(r,style,()=>.51);
+          for(const i of choice.plan)await click('card',i);
+          if(choice.push){await click('risk');rolls++;}
           await layout('battle '+width);await click('resolve');turns++;
           await screen(r.won!==read().r.won?(read().r.phase==='victory'?'.endCard':'.shopGrid'):read().r.phase==='defeat'?'.endCard':'button[data-act="resolve"]:not(:disabled)');
         }else if(r.phase==='shop'){
           shops++;await layout('shop '+width);
           const i=r.offers.findIndex((o,i)=>o.kind===(r.troops<r.max-3?'heal':'rank')&&!doc().querySelector('[data-act="buy"][data-i="'+i+'"]').disabled);
-          if(i>=0){const money=r.supply;await click('buy',i);assert(read().r.supply===money-r.offers[i].price,'purchase mismatch');checks++;}
+          if(r.step===0&&width===375){
+            const idx=r.offers.findIndex(o=>o.kind==='mod'),mod=r.offers[idx];
+            await click('buy',idx);assert(read().r.field.mods[mod.id]===mod.mod,'field specialization missing');
+            assert(doc().querySelector('[data-act="buy"][data-i="'+(idx+1)+'"]').disabled,'second specialization still available');checks++;
+          }else if(r.step===0&&width===390){
+            const idx=r.offers.findIndex(o=>o.kind==='card'&&o.id!=='rifle');await click('swap',idx);
+            doc().querySelector('#swapCard').value='rifle';await click('confirmSwap',idx);
+            assert(read().r.deck.length===r.deck.length&&!read().r.deck.includes('rifle'),'swap did not replace the chosen card');checks++;
+          }else if(i>=0){const money=r.supply;await click('buy',i);assert(read().r.supply===money-r.offers[i].price,'purchase mismatch');checks++;}
           await click('march');
-        }else{assert(r.paid,'terminal merits not banked');await click('hq');assert(doc().querySelector('.hqGrid'),'HQ missing');await layout('headquarters '+width);
+          if(atFork(r)){const path=width===375?'hospital':'depot';doc().querySelector('[data-act="path"][data-id="'+path+'"]').click();assert(read().r.field.route===path,'route selection failed');}
+        }else{assert(r.paid,'terminal merits not banked');if(r.phase==='victory')assert(doc().querySelector('[data-act="advanceRegion"]'),'next region deployment missing');await click('hq');assert(doc().querySelector('.hqGrid'),'HQ missing');await layout('headquarters '+width);
+          if(r.won>=3&&read().hq.marks>=5){doc().querySelector('[data-act="regionTrain"]').click();assert(read().hq.regions[0].level===1,'regional training failed');}
           if(read().hq.marks>=3){const train=doc().querySelector('[data-act="train"][data-id="reserve"]');train.click();assert(read().hq.ranks.reserve===1,'training failed');}
-          write(width+' × '+height+' · '+style+' · '+r.won+'/10 · '+turns+' resolved turns · '+shops+' shops · '+checks+' purchases · save/reload and headquarters passed.');break;
+          write(width+' × '+height+' · '+style+' · '+r.won+'/10 · '+turns+' resolved turns · '+shops+' shops · '+checks+' purchases · '+rolls+' rolls · save/reload and headquarters passed.');break;
         }
       }
       assert(turns<75,'campaign stuck');

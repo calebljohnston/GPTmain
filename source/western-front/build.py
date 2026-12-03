@@ -6,7 +6,7 @@ src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]) if len(sys.argv)>1 else src.parent / 'dist'
 out.mkdir(parents=True, exist_ok=True)
 code = []
-for file in ('content.mjs','rules.mjs','save.mjs','ui.mjs'):
+for file in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','ui.mjs'):
     text = (src / file).read_text()
     text = re.sub(r"^import .*?;\s*$", "", text, flags=re.M)
     text = re.sub(r"^export ", "", text, flags=re.M)
@@ -20,5 +20,5 @@ if '--phone-check' in sys.argv[2:]:
     (out/'phone-client.html').write_text(html.replace('foothold.western-front.v1','foothold.qa.western-front'))
     copyfile(src/'phone-check.html',out/'phone-check.html')
     (out/'source').mkdir(exist_ok=True)
-    for name in ('content.mjs','rules.mjs','save.mjs','playtest.mjs'):
+    for name in ('content.mjs','campaign.mjs','rules.mjs','save.mjs','playtest.mjs'):
         copyfile(src/name,out/'source'/name)

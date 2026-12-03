@@ -15,3 +15,11 @@
  .arena .threat{font-size:13px;padding:4px 8px;margin-top:4px}.arena .battle{gap:3px}.arena .handHead{margin-bottom:3px}.arena .handHead button{padding:5px 10px}.arena .guide{padding:3px 7px;margin-bottom:5px}
  .arena .card{min-height:87px;padding:6px 8px 5px}.arena .card .blurb{display:none}.arena .card .shortBlurb{display:block;font-size:13px;line-height:1.16;font-weight:590;flex:1}.arena .card .art{width:38px;right:-4px;top:11px;opacity:.23}.arena .card .name{font-size:21px;line-height:1.05;margin:2px 0}.arena .card .tap{margin-top:4px;padding-top:2px;font-size:11px}.arena .card .type{font-size:10px}.arena .cardGrid{gap:6px}.arena .receipt.details{font-size:12px;line-height:1.2}.arena .planDock{margin-top:6px}.meterHead em{font-size:12px}
 }
+.training{margin:10px 0;display:grid;gap:6px}.training button{justify-self:start}.dockActions{display:flex;align-items:center;gap:6px}.special{padding:7px 10px;border-left:3px solid var(--gold);background:#304234;border-radius:3px}.special{font-size:14px;margin-top:6px}.planDock .dockActions .quiet{color:#f2dfab}
+@media(max-width:720px){.dockActions{flex-direction:column;align-items:stretch;gap:3px}.dockActions .small,.dockActions .primary{min-height:44px;padding:5px 7px}.special{font-size:13px;padding:5px 7px}}
+
+.rollRange{margin:2px 0}.rollRange>b:first-child{white-space:nowrap}
+
+.openingHint{margin:3px 0 6px;color:var(--text);font-size:.78rem;line-height:1.25}.openingHint b{color:var(--gold)}
+
+.card .modText{font:600 .76rem/1.15 system-ui;color:#56430f;text-align:left;padding:2px 0}.card.picked .modText{color:inherit}

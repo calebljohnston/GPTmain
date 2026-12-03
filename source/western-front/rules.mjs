@@ -1,3 +1,4 @@
+import {workshop,specializations,positionPressure,issuedGear,fieldStart,regionalRecord,atFork,officers,rivalAt,intercept,pushInfo,pushRoll} from './campaign.mjs';
 import {regions,fronts,patterns,variants,cards,starters,stock,hqItems,missions} from './content.mjs';
 
 export function freshHQ(){return {marks:0,runs:0,wins:0,best:0,cleared:[],ranks:{},history:[]};}
@@ -20,6 +21,8 @@ export function start(hq,sector,seed,formation='rifle'){
   const rank=hq.ranks;
   const r={rng:(seed>>>0)||1,seed:seed>>>0,sector,step:0,won:0,troops:24+2*(rank.reserve||0),supply:3+2*(rank.fund||0),
     deck:[...starters],rank:{},pool:[...stock],phase:'battle',priority:null,contract:null,spoils:[],turns:0,receipts:[],paid:false,score:0};
+  r.field=fieldStart(hq,sector,r.seed);
+  if(r.field.level>=1)r.troops+=3;
   r.max=r.troops;
   const formations=['rifle','scout',...(rank.radio?['radio']:[]),...(rank.motor?['driver']:[]),...(rank.leader?['leader']:[])];
   r.formation=formations.includes(formation)?formation:'rifle';
@@ -44,42 +47,67 @@ function draw(r,count,opening){
 }
 export function spec(r,step=r.step){
   const route=r.route[step],f=fronts[route.terrain],boss=step===9,s=r.sector,v=variants[r.variant];
-  return {name:regions[s].places[step],terrain:f.name,art:boss?regions[s].art:f.art,
+  const field=r.field,depot=step===5&&field?.route==='depot',hospital=step===5&&field?.route==='hospital';
+  const escaped=boss&&field?.status==='escaped'?field.officer:-1;
+  const depth=field&&s===0&&step>=4?2:0;
+  const extra=field?positionPressure[s][step]:0;
+  return {name:depot?'Guarded depot':hospital?'Field hospital':regions[s].places[step],terrain:f.name,art:depot?'depot':boss?regions[s].art:f.art,
     rule:boss?regions[s].rule:f.rule,boss,variant:boss?v:null,
-    defense:Math.max(6,13+step*1.85+s*.85+(boss?10+v.def:f.def))|0,
-    target:Math.max(6,10+step*1.27+s*.65+(boss?7+v.ground:f.ground))|0,
-    limit:boss?5:4,base:4+Math.floor((step+1)/2)+Math.floor(s/3)+(step>=6?1:0)+(boss?1+v.pressure:0)};
+    defense:Math.max(6,(depot?3:0)+(escaped===2?6:0)+13+step*1.85+s*.85+(boss?10+v.def:f.def))|0,
+    target:Math.max(6,depth+(depot?2:0)+(escaped===1?4:0)+10+step*1.27+s*.65+(boss?7+v.ground:f.ground))|0,
+    limit:boss?5:4,base:extra+(depot?1:0)+4+Math.floor((step+1)/2)+Math.floor(s/3)+(step>=6?1:0)+(boss?1+v.pressure:0)};
 }
 function beginBattle(r,first=false){
   const s=spec(r),drawPile=shuffle(r,r.deck);
   if(r.priority){const i=drawPile.indexOf(r.priority);if(i>=0)drawPile.push(...drawPile.splice(i,1));r.priority=null;}
   r.phase='battle';
-  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:null,draw:drawPile,discard:[],hand:[],plan:[],carried:false,contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  r.b={...s,def:s.defense,ground:0,turn:1,squad:r.formation,gear:r.step>0&&(r.field?.issued||r.field?.status==='captured')?issuedGear[r.formation]:null,draw:drawPile,discard:[],hand:[],plan:[],carried:(r.field?.level>=3),contractMet:false,side:!s.boss&&r.step>0?r.route[r.step].mission:null,sideDone:false};
+  if(r.field)r.b.push=false;
   draw(r,5,first&&r.step===0);
 }
 export function intent(r){
   const b=r.b,route=r.route[r.step],key=route.order[(b.turn-1+route.offset)%4],p=patterns[key];
   const battery=b.boss&&r.sector===0&&b.turn%3===0;
   const bridge=!b.boss&&route.terrain==='bridge'&&b.turn===1;
-  return {name:p.name,loss:Math.max(1,b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
+  return {name:p.name,loss:Math.max(1,(b.boss&&b.turn<=2&&r.field?.status==='escaped'&&r.field.officer===0?2:0)+b.base+p.pressure+(battery?3:0)+(bridge?2:0)+(r.contract?2:0)),
     retreat:p.ground+(b.boss&&r.sector===1?2:0),repair:p.repair};
 }
 export function orders(r,plan=r.b.plan){return plan.reduce((a,i)=>a+cards[r.b.hand[i]].cost,0);}
 export function capacity(r){return r.b.carried?4:3;}
 export function legal(r,plan){return r.phase==='battle'&&Array.isArray(plan)&&new Set(plan).size===plan.length&&plan.every(i=>Number.isInteger(i)&&i>=0&&i<r.b.hand.length)&&orders(r,plan)<=capacity(r);}
-export function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];return true;}
-export function preview(r,plan=r.b.plan){
+export function setPlan(r,plan){if(!legal(r,plan))return false;r.b.plan=[...plan];if(r.field)r.b.push=false;return true;}
+export function preview(r,plan=r.b.plan,pushOutcome=0){
   if(!legal(r,plan))throw Error('Invalid plan');
   const b=r.b,enemy=intent(r),rank=id=>r.rank[id]||0;
-  let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=0,troops=r.troops,marked=false,spotted=false,
+  let squad=b.squad,gear=b.gear,hits=0,ground=0,cover=r.field?.level>=2?1:0,troops=r.troops,marked=false,spotted=false,
     movedAfterMark=false,hasSquad=false,orderedAfterSquad=false,moves=0,actions=0,extra=0;
-  const combos=[];
+  const combos=[];let reserveOrder=false;
   for(const i of plan){
     const id=b.hand[i],c=cards[id],level=rank(id);
     if(c.type==='Squad'){squad=id;hasSquad=true;}
     if(['Weapon','Vehicle','Gear'].includes(c.type))gear=id;
     if(c.type==='Order'){actions++;if(hasSquad)orderedAfterSquad=true;}
     if(c.type==='Move'){moves++;if(spotted)movedAfterMark=true;if(squad==='scout')ground+=1+rank('scout');}
+    const mod=r.field?.mods?.[id];
+    if(mod){
+      const active=(mod==='follow'&&marked)||mod==='screen'||(mod==='leap'&&hasSquad)||(mod==='guide'&&gear)||
+        (mod==='reserve'&&i===plan[plan.length-1])||(mod==='pivot'&&moves>0)||(mod==='aid'&&hasSquad)||
+        (mod==='slip'&&moves>1)||mod==='radioNet'||(mod==='range'&&gear==='m1');
+      if(active){
+        switch(mod){
+          case 'follow':ground+=4;break;
+          case 'screen':cover+=2;break;
+          case 'leap':cover+=3;break;
+          case 'guide':ground+=2;break;
+          case 'reserve':reserveOrder=true;break;
+          case 'pivot':case 'range':hits+=4;break;
+          case 'aid':troops=Math.min(r.max,troops+2);break;
+          case 'slip':ground+=3;break;
+          case 'radioNet':extra++;break;
+        }
+        combos.push(specializations[mod].name);
+      }
+    }
     switch(id){
       case 'rifle':case 'leader':hits+=2+level;break;
       case 'scout':case 'driver':ground+=2+level;break;
@@ -117,6 +145,12 @@ export function preview(r,plan=r.b.plan){
   if(squad==='leader'&&moves&&actions){ground+=3+rank(squad);cover+=3;combos.push('Vale’s mixed orders');}
   if(marked)hits+=1+rank('mark');
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else ground=Math.max(0,ground-3);}
+  if(pushOutcome){
+    const risk=pushInfo(r,plan),delta=pushOutcome>0?4:-3;
+    if(risk?.axis==='hits')hits=Math.max(0,hits+delta);
+    if(risk?.axis==='ground')ground=Math.max(0,ground+delta);
+    if(risk?.axis==='cover')cover=Math.max(0,cover+delta);
+  }
   const struck=Math.max(0,b.def-hits),advanced=Math.min(b.target,b.ground+ground);
   const win=troops>0&&(struck===0||advanced>=b.target);
   const replied=!win&&troops>0;
@@ -128,16 +162,30 @@ export function preview(r,plan=r.b.plan){
   const side=!b.sideDone&&endTroops>0&&((b.side==='escort'&&ground>=4&&cover>=3)||(b.side==='courier'&&win&&squad==='scout')||(b.side==='stores'&&win&&cover>=4))?b.side:null;
   const finalTroops=side==='escort'?Math.min(r.max,endTroops+2):endTroops;
   const earnsContract=!!r.contract&&(b.contractMet||(r.contract==='colors'?orderedAfterSquad:movedAfterMark));
-  const bank=!win&&endTroops>0&&b.turn<b.limit&&capacity(r)-orders(r,plan)>=1;
+  const bank=!win&&endTroops>0&&b.turn<b.limit&&(reserveOrder||capacity(r)-orders(r,plan)>=1);
   const defeat=endTroops===0?'Your company ran out of troops.':!win&&b.turn>=b.limit?'Time ran out before you took the position.':'';
-  return {squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
+  const rival=rivalAt(r);
+  const officer=rival?(troops>0&&intercept(rival,{hits,ground,cover})?'captured':win||b.turn>=2?'escaped':null):null;
+  return {officer,squad,gear,hits,ground,cover,combos,extra,struck,advanced,win,route:struck===0?'Defense broken':'Ground captured',replied,losses,repair:def-struck,retreat:advanced-endGround,def,endGround,endTroops:finalTroops,side,defeat,bank,earnsContract,spent:orders(r,plan),volunteers:troops-r.troops};
 }
 function record(r,lines){r.receipts=lines;}
 export function resolve(r){
   if(r.phase!=='battle')return null;
-  const b=r.b,p=preview(r);r.turns++;
+  const b=r.b,risk=b.push?pushInfo(r):null,roll=risk?pushRoll(r):0;
+  const steady=risk?preview(r,b.plan):null;
+  const p=preview(r,b.plan,risk?(roll<=risk.odds?1:-1):0);r.turns++;
   const change=p.endTroops-r.troops;
   record(r,[...p.combos,p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover',p.win?p.route+' before the enemy could reply.':p.defeat||('Enemy replied. '+(change<0?-change+' troops lost.':change>0?change+' troops recovered.':'All troops safe.'))]);
+  if(risk){
+    const delta=p[risk.axis]-steady[risk.axis];
+    p.chance={...risk,roll,success:roll<=risk.odds,delta};
+    r.receipts.unshift('Pushed '+cards[risk.card].name+' · rolled '+roll+' against '+risk.odds+'% · '+(delta>0?'+':'')+delta+' '+risk.axis);
+  }
+  if(p.officer){
+    const rival=officers[r.field.officer];r.field.status=p.officer;
+    if(p.officer==='captured'){r.supply+=2;const gear=issuedGear[r.formation];r.rank[gear]=Math.max(1,r.rank[gear]||0);r.receipts.unshift(rival.name+' captured · +2 supply. '+cards[gear].name+' starts equipped at rank '+(r.rank[gear]+1)+' from the next position.');}
+    else r.receipts.unshift(rival.name+' escaped and '+rival.escape);
+  }
   if(r.contract&&p.earnsContract&&!b.contractMet){r.receipts.unshift('Contract sequence completed');b.contractMet=true;}
   if(p.side){b.sideDone=true;if(p.side!=='escort')r.supply+=2;r.receipts.unshift(missions[p.side].name+(p.side==='escort'?' · replacements arrived':' · +2 supply'));}
   r.troops=p.endTroops;b.ground=p.endGround;b.def=p.def;b.squad=p.squad;b.gear=p.gear;b.plan=[];
@@ -148,10 +196,18 @@ export function resolve(r){
       else r.receipts.unshift('Contract missed · required sequence unplayed');
       r.contract=null;
     }
+    if(r.step===5&&r.field?.route==='depot'){
+      const id=r.field.issue;r.deck.push(id);r.rank[id]=Math.max(1,r.rank[id]||0);r.priority=id;
+      r.receipts.unshift('Depot secured · '+cards[id].name+' issued at rank '+(r.rank[id]+1));
+    }
+    if(r.step===0&&r.field?.issued){
+      const gear=issuedGear[r.formation];r.rank[gear]=Math.max(2,r.rank[gear]||0);r.rank[r.formation]=Math.max(1,r.rank[r.formation]||0);
+      r.receipts.unshift('Veteran issue · rank '+(r.rank[r.formation]+1)+' '+cards[r.formation].name+' with rank '+(r.rank[gear]+1)+' '+cards[gear].name+' starts each remaining battle');
+    }
     if(r.step===9)r.phase='victory';
     else{r.phase='shop';r.offers=market(r);r.purchases=[];}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
-  else{b.discard.push(...b.hand);b.hand=[];b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
+  else{b.discard.push(...b.hand);b.hand=[];if(r.field)b.push=false;b.carried=p.bank;b.turn++;draw(r,5+Math.min(2,p.extra));}
   return p;
 }
 function market(r){
@@ -164,33 +220,51 @@ function market(r){
   if(r.step>=1&&r.step<=7&&random(r)<.18){
     offers.push({kind:'contract',id:pick(r,['colors','atlas']),price:3});
   }else offers.push({kind:'rations',price:2});
-  return offers;
+  return offers.concat(workshop(r));
 }
 export function buyReason(r,n,remove){
   if(r.phase!=='shop')return 'Shop closed';
-  const o=r.offers[n];if(!o)return 'Unavailable';if(o.sold)return 'Taken';if(r.supply<o.price)return 'Need '+(o.price-r.supply)+' supply';
+  const o=r.offers[n];if(!o)return 'Unavailable';if(o.sold)return 'Taken';
+  if(o.kind==='mod'&&r.field?.mods?.[o.id])return 'Other path chosen';
+  if(r.supply<o.price)return 'Need '+(o.price-r.supply)+' supply';
+  if(o.kind==='mod'&&!r.deck.includes(o.id))return 'Card retired';
   if(o.kind==='heal'&&r.troops===r.max)return 'Roster full';
   if(o.kind==='trim'&&(r.deck.length<=6||(remove!==undefined&&!r.deck.includes(remove))))return 'Keep at least 6 cards';
   if(o.kind==='rations'&&r.troops===r.max)return 'Roster full';
   return '';
 }
-export function buy(r,n,remove){
+export function buy(r,n,remove,swap){
   if(buyReason(r,n,remove))return false;
   const o=r.offers[n];if(o.kind==='trim'&&!r.deck.includes(remove))return false;
+  if(swap!==undefined&&(!r.field||o.kind!=='card'||swap===o.id||!r.deck.includes(swap)))return false;
   switch(o.kind){
     case 'heal':r.troops=Math.min(r.max,r.troops+5);break;
     case 'rations':r.troops=Math.min(r.max,r.troops+2);break;
     case 'trim':r.deck.splice(r.deck.indexOf(remove),1);if(r.priority===remove&&!r.deck.includes(remove))r.priority=null;break;
-    case 'card':r.deck.push(o.id);r.priority=o.id;break;
+    case 'card':
+      if(swap===undefined)r.deck.push(o.id);
+      else r.deck.splice(r.deck.indexOf(swap),1,o.id);
+      r.priority=o.id;break;
+    case 'mod':r.field.mods??={};r.field.mods[o.id]=o.mod;break;
     case 'rank':r.rank[o.id]=(r.rank[o.id]||0)+1;break;
     case 'contract':r.contract=o.id;break;
   }
   r.supply-=o.price;o.sold=true;r.purchases.push(o.kind);return true;
 }
-export function march(r){if(r.phase!=='shop')return false;r.step++;beginBattle(r);return true;}
+export function march(r,path){
+  if(r.phase!=='shop')return false;
+  if(atFork(r)){
+    if(path!=='hospital'&&path!=='depot')return false;
+    r.field.route=path;
+    if(path==='hospital')r.troops=Math.min(r.max,r.troops+5);
+  }else if(path!==undefined)return false;
+  r.step++;beginBattle(r);return true;
+}
 export function payout(r){return r.won+Number(r.turns>=2)+Number(r.phase==='victory')*5;}
 export function settle(hq,r){
   if(r.paid||!['defeat','victory'].includes(r.phase))return false;
+  const record=regionalRecord(hq,r.sector);
+  hq.regions??={};hq.regions[r.sector]={...record,best:Math.max(record.best,r.won),runs:record.runs+1};
   r.score=payout(r);hq.marks+=r.score;hq.runs++;hq.best=Math.max(hq.best,r.won);
   if(r.phase==='victory'){hq.wins++;if(!hq.cleared.includes(r.sector))hq.cleared.push(r.sector);}
   hq.history.unshift({sector:r.sector,won:r.won,marks:r.score,victory:r.phase==='victory'});hq.history=hq.history.slice(0,12);

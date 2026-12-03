@@ -1,3 +1,4 @@
+import {specializations,workshop,atFork,issuedGear,pushInfo,pushRoll,togglePush,regionalRecord,trainRegion,officers} from './campaign.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {regions,variants,cards} from './content.mjs';
@@ -54,7 +55,7 @@ test('a contract sequence achieved on an earlier turn survives saving until capt
  setPlan(r,[0,1]);resolve(r);assert.equal(r.b.contractMet,true);assert.ok(valid(d));win(r);assert.deepEqual(r.spoils,['atlas']);
 });
 test('shop transactions require funds and allow one deliberate removal per listing',()=>{
- const r=game().r;win(r);assert.equal(r.offers.length,10);const idx=r.offers.findIndex(o=>o.kind==='trim');
+ const r=game().r;win(r);assert.equal(r.offers.length,12);const idx=r.offers.findIndex(o=>o.kind==='trim');
  r.supply=2;assert.ok(buyReason(r,idx));assert.equal(buy(r,idx,'move'),false);r.supply=6;
  const length=r.deck.length;assert.equal(buy(r,idx,'strange'),false);assert.equal(buy(r,idx,'move'),true);assert.equal(r.deck.length,length-1);assert.equal(buy(r,idx,'move'),false);assert.equal(r.supply,3);
 });
@@ -63,7 +64,7 @@ test('headquarters gates training and does not mutate the current battle roster'
  h.best=5;assert.equal(train(h,'motor'),true);const m=start(h,0,12,'driver');assert.equal(m.b.squad,'driver');assert.ok(m.deck.includes('halftrack'));assert.ok(!r.deck.includes('halftrack'));
 });
 test('supplies, deck and field ranks reset while merits and liberated sectors persist',()=>{
- const d=game();for(let i=0;i<10;i++){win(d.r);if(i<9)march(d.r);}
+ const d=game();for(let i=0;i<10;i++){win(d.r);if(i<9)march(d.r,atFork(d.r)?'hospital':undefined);}
  assert.equal(d.r.phase,'victory');assert.equal(settle(d.hq,d.r),true);assert.equal(settle(d.hq,d.r),false);assert.equal(d.hq.marks,payout(d.r));assert.ok(d.hq.cleared.includes(0));assert.equal(d.hq.runs,1);
  const next=start(d.hq,1,22);assert.equal(next.supply,3);assert.equal(next.won,0);assert.equal(next.sector,1);assert.throws(()=>start(d.hq,3,44));
 });
@@ -71,7 +72,7 @@ test('five bosses have executable rules and each seeded variation appears',()=>{
  const h=freshHQ();h.cleared=[0,1,2,3];const seen=new Set();
  for(let seed=1;seed<130;seed++){const r=start(h,0,Math.imul(seed,2654435761));seen.add(r.variant);}assert.equal(seen.size,variants.length);
  for(let s=0;s<5;s++){
-   const r=start(h,s,123);for(let i=0;i<9;i++){win(r);march(r);}const b=r.b;assert.equal(b.name,regions[s].boss);assert.ok(b.boss);
+   const r=start(h,s,123);for(let i=0;i<9;i++){win(r);march(r,atFork(r)?'hospital':undefined);}const b=r.b;assert.equal(b.name,regions[s].boss);assert.ok(b.boss);
    b.hand=['brace','move'];b.ground=5;b.def=b.defense-9;
    if(s===0){b.turn=3;const before=intent(r).loss;b.boss=false;assert.equal(before-intent(r).loss,3);}
    if(s===1){const before=intent(r).retreat;b.boss=false;assert.equal(before-intent(r).retreat,2);}
@@ -97,7 +98,7 @@ test('matched campaign saves replay identically through each encounter and store
    const d=game(seed*8139);
    while(['shop','battle'].includes(d.r.phase)){
      const r=d.r;
-     if(r.phase==='shop'){const idx=r.offers.findIndex(o=>o.kind==='card'&&!buyReason(r,r.offers.indexOf(o)));if(idx!==-1)buy(r,idx);march(r);}
+     if(r.phase==='shop'){const idx=r.offers.findIndex(o=>o.kind==='card'&&!buyReason(r,r.offers.indexOf(o)));if(idx!==-1)buy(r,idx);march(r,atFork(r)?'hospital':undefined);}
      else{r.b.plan=choose(r,'adaptive',()=>.51);const before=decode(JSON.stringify(d));assert.ok(before);const pred=preview(r),actual=resolve(r);assert.deepEqual(actual,pred);resolve(before.r);assert.deepEqual(before.r,r);}
    }
    settle(d.hq,d.r);assert.ok(valid(d));
@@ -105,4 +106,100 @@ test('matched campaign saves replay identically through each encounter and store
 });
 test('backup validation rejects unknown IDs and untrusted displayed encounter metadata',()=>{
  const d=game();d.r.b.variant={name:'surprise',note:'invalid'};assert.equal(valid(d),false);d.r.b.variant=null;d.r.b.hand=['invalid'];assert.equal(valid(d),false);
+});
+
+test('the fork requires a choice, pays the hospital immediately and never duplicates it on retry',()=>{
+ const d=game(),r=d.r;for(let i=0;i<5;i++){win(r);if(i<4)march(r);}
+ r.troops=r.max-8;assert.ok(atFork(r));assert.ok(valid(d));assert.equal(march(r),false);
+ assert.equal(march(r,'hospital'),true);assert.equal(r.troops,r.max-3);assert.equal(march(r,'hospital'),false);assert.equal(r.b.name,'Field hospital');assert.ok(valid(d));
+});
+test('the depot really is harder and grants its advertised rank and card only on victory',()=>{
+ const d=game(),r=d.r;for(let i=0;i<5;i++){win(r);if(i<4)march(r);}
+ const regular=spec(r,5),id=r.field.issue,len=r.deck.length,troops=r.troops;
+ march(r,'depot');assert.equal(r.b.def,regular.defense+3);assert.equal(r.b.target,regular.target+2);assert.equal(r.b.base,regular.base+1);assert.equal(r.troops,troops);
+ assert.equal(r.deck.length,len);win(r);assert.equal(r.deck.length,len+1);assert.equal(r.rank[id],1);assert.ok(valid(d));march(r);assert.ok(r.b.hand.includes(id));
+});
+test('rival needs simultaneous effects; the capture or escape persists through the boss',()=>{
+ for(let id=0;id<officers.length;id++){
+   const caught=game().r,escaped=game().r;
+   for(const [r,capture] of [[caught,true],[escaped,false]]){
+     r.field.officer=id;r.field.meet=2;for(let i=0;i<2;i++){win(r);march(r);}
+     if(capture){
+       r.b.hand=['smoke','volley','move','brace'];r.rank.move=3;r.rank.smoke=2;r.rank.volley=3;
+       setPlan(r,[0,1,2]);win(r);assert.equal(r.field.status,'captured');
+     }else{win(r);assert.equal(r.field.status,'escaped');}
+     while(r.step<9){march(r,atFork(r)?'hospital':undefined);if(r.step<9)win(r);}
+   }
+   if(id===0)assert.equal(intent(escaped).loss-intent(caught).loss,2);
+   if(id===1)assert.equal(escaped.b.target-caught.b.target,4);
+   if(id===2)assert.equal(escaped.b.def-caught.b.def,6);
+ }
+});
+test('a rival flees on turn two even if the position is still contested',()=>{
+ const r=game().r;r.field.meet=2;for(let i=0;i<2;i++){win(r);march(r);}
+ resolve(r);assert.equal(r.field.status,'ahead');resolve(r);assert.equal(r.field.status,'escaped');
+});
+test('a committed roll always matches one published preview, across saves and repeated planning',()=>{
+ const rollKinds=new Set();
+ for(let seed=1;seed<=100;seed++){
+   const d=game(seed),r=d.r;setPlan(r,[2,3]);const risk=pushInfo(r),before=JSON.stringify(r);
+   const good=preview(r,r.b.plan,1),bad=preview(r,r.b.plan,-1);assert.equal(JSON.stringify(r),before);
+   assert.equal(good.hits-bad.hits,7);togglePush(r);const copy=decode(JSON.stringify(d));assert.ok(copy);const rolled=pushRoll(r);
+   togglePush(r);togglePush(r);assert.equal(pushRoll(r),rolled);
+   const p=resolve(r),p2=resolve(copy.r);assert.deepEqual(p,p2);const expected=rolled<=risk.odds?good:bad;
+   for(const k of ['win','hits','endTroops','def','endGround','defeat','officer'])assert.equal(p[k],expected[k]);
+   rollKinds.add(p.chance.success);assert.equal(r.b.push,false);
+ }
+ assert.equal(rollKinds.size,2);
+});
+test('a setup changes the displayed odds; editing a plan disarms the wager',()=>{
+ const r=setup(['volley','mark']);const solo=pushInfo(r,[0]),withSpotter=pushInfo(r,[1,0]);assert.equal(withSpotter.odds-solo.odds,15);
+ setPlan(r,[0]);togglePush(r);setPlan(r,[1,0]);assert.equal(r.b.push,false);
+});
+test('regional courses use real local achievements, survive defeat, and apply to new runs only',()=>{
+ const h=freshHQ();h.marks=90;
+ assert.equal(trainRegion(h,0),false);const r=start(h,0,7);for(let i=0;i<3;i++){win(r);march(r);}
+ r.phase='defeat';settle(h,r);const wallet=h.marks;assert.equal(regionalRecord(h,0).best,3);assert.ok(trainRegion(h,0));assert.equal(h.marks,wallet-5);
+ assert.equal(trainRegion(h,0),false);const trained=start(h,0,3);assert.equal(trained.max,r.max+3);h.cleared.push(0);assert.equal(start(h,1,7).field.level,0);
+});
+test('a prior-version battle and shop continue with their original rules and no forced fork',()=>{
+ const d=game(),r=d.r;delete r.field;delete r.b.push;assert.ok(decode(JSON.stringify(d)));
+ for(let i=0;i<10;i++){if(i)assert.ok(march(r));win(r);if(i<9)assert.ok(decode(JSON.stringify(d)));}
+ assert.equal(r.phase,'victory');settle(d.hq,r);assert.ok(valid(d));
+});
+
+test('matched veteran equipment arrives after the first win and persists between positions for this run',()=>{
+ const h=freshHQ();let issued=0;
+ for(let seed=1;seed<=100;seed++){
+   const r=start(h,0,seed,seed%2?'rifle':'scout'),gear=issuedGear[r.formation];
+   assert.equal(r.b.gear,null);win(r);
+   if(r.field.issued){issued++;assert.equal(r.rank[gear],2);assert.equal(r.rank[r.formation],1);}
+   march(r);assert.equal(r.b.gear,r.field.issued?gear:null);
+   win(r);march(r);assert.equal(r.b.gear,r.field.issued?gear:null);
+ }
+ assert.ok(issued>0&&issued<100);assert.deepEqual(h.ranks,{});
+});
+
+test('workshop offers two paths for a card in the deck and only one can be purchased',()=>{
+ const d=game(),r=d.r;win(r);const paths=r.offers.map((o,i)=>[o,i]).filter(([o])=>o.kind==='mod');assert.equal(paths.length,2);
+ const [[first,i],[second,j]]=paths;assert.equal(first.id,second.id);const invalid=structuredClone(d);delete invalid.r.offers[i].mod;delete invalid.r.offers[i].id;assert.equal(valid(invalid),false);assert.notEqual(first.mod,second.mod);assert.ok(r.deck.includes(first.id));
+ r.supply=12;assert.ok(buy(r,i));assert.equal(buy(r,j),false);assert.equal(r.supply,7);assert.ok(valid(d));assert.equal(r.field.mods[first.id],first.mod);
+ assert.ok(workshop(r).every(o=>o.id!==first.id));march(r);assert.ok(decode(JSON.stringify(d)));
+});
+test('every specialization executes its printed condition and effect in the forecast',()=>{
+ const examples={follow:[['mark','volley'],'ground',4],screen:[['volley'],'cover',2],leap:[['rifle','move'],'cover',3],guide:[['boots','move'],'ground',2],
+  reserve:[['rifle','move','brace'],'bank',1],pivot:[['move','brace'],'hits',4],aid:[['rifle','smoke'],'volunteers',2],slip:[['move','smoke'],'ground',3],
+  radioNet:[['mark'],'extra',1],range:[['m1','mark'],'hits',4]};
+ for(const [key,[hand,axis,gain]] of Object.entries(examples)){
+   const r=setup(hand);r.b.def=r.b.defense=65;r.b.target=65;r.troops=10;setPlan(r,hand.map((_,i)=>i));
+   const old=preview(r);r.field.mods[specializations[key].card]=key;const next=preview(r);
+   assert.equal(Number(next[axis])-Number(old[axis]),gain,key);assert.ok(next.combos.includes(specializations[key].name));
+ }
+});
+
+test('swapping a shop card preserves deck size and pays once, and drawing the purchase comes first',()=>{
+ const d=game(),r=d.r;win(r);const i=r.offers.findIndex(o=>o.kind==='card'&&o.id!=='scout'),o=r.offers[i];const len=r.deck.length,before=r.supply;
+ assert.equal(buy(r,i,undefined,'absent'),false);assert.equal(buy(r,i,undefined,o.id),false);
+ assert.ok(buy(r,i,undefined,'scout'));assert.equal(r.deck.length,len);assert.equal(r.deck.includes('scout'),false);
+ assert.equal(r.supply,before-o.price);assert.equal(buy(r,i,undefined,'move'),false);assert.ok(valid(d));march(r);assert.ok(r.b.hand.includes(o.id));
 });
