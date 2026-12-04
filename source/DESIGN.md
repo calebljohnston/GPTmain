@@ -1,3 +1,17 @@
+# Foothold — Two Hands
+
+The opening encounter has ten enemy troops with ten health apiece. Aim for 20–30 committed attacks per position during ordinary play. Count a hand when the player commits an attack. Spending another throw does not start a new hand.
+
+A hand gives the player five manual throws. They may roll three action dice (soldier, weapon, action), five standard number dice, or both groups for one throw. A single-group roll respects holds and leaves the other group untouched. Rolling both clears all holds. Once both groups have faces the player can attack early. The number dice form the best single matching set, multiplied into the attack. The optional Field modification replaces the Called shot side of the action die with a fixed six that can improve the best five scoring faces.
+
+Track wounds separately for each enemy. Shared armor absorbs incoming damage until spent. Bypass and aimed attacks let the player trade armor removal against eliminating a return die. Each survivor rolls exactly one die after player damage, including a survivor with only one health.
+
+## Ideas for later playtests
+
+- Explore a bag with multiple colors of number dice. Score sets within one color. An extra die in an existing color could cost more than a new color. A rarer universal die could join a set of any one color. Measure five-of-a-kind frequency as the bag expands.
+- Try vehicles, supplies, and equipment as action-hand additions. Decide which last one attack, one position, or a whole operation.
+- Try commanders that stay on the field and modify the squad. Keep the distinction between an ordinary action and an advanced tactic open until that choice changes play.
+
 # Foothold — combo-hand edition
 
 ## Current play and balance

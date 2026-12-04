@@ -1,0 +1,288 @@
+import {handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handNearPattern,handRecipes} from './hand-dice.mjs';
+import {handNew,handPreview,handAttack,handAdvance,handTarget,handRewards,handPositions,handFaceRule,handPipDivisor,handRegroup} from './hand-combat.mjs';
+import {handField,handAttackField,handFieldReceipt} from './hand-field.mjs';
+import {tdNormals,tdUpright,tdStamp} from './triad-dice.mjs';
+import {handLoad,handStore,handExport,handImport,handHasPrevious} from './hand-save.mjs';
+
+const huRoot=document.querySelector('#game'),huDialog=document.querySelector('#dialog'),huBody=document.querySelector('#dialogBody'),huNotice=document.querySelector('#notice');
+const huInitial=handLoad();
+let huRun=huInitial.run,huToken=huInitial.token,huScreen='home',huSelected=0,huBusy=false,huReward='',huRestore=null,huNoticeTimer;
+const huEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const huBtn=(key,html,cls='',attrs='')=>'<button type="button" data-do="'+key+'" class="'+cls+'" '+attrs+'>'+html+'</button>';
+const huName=(n,one,many)=>n+' '+(n===1?one:many);
+const huLiving=enemies=>enemies.filter(e=>e.hp>0);
+const huFinished=r=>r&&['victory','defeat'].includes(r.phase);
+const huGroups={action:[0,1,2],numbers:[3,4,5,6,7]};
+const huFamilies={person:'Soldier',weapon:'Weapon',tactic:'Action',number:'Number'};
+
+function huTell(text){
+  clearTimeout(huNoticeTimer);huNotice.textContent=text;huNotice.classList.add('triOn');
+  huNoticeTimer=setTimeout(()=>huNotice.classList.remove('triOn'),2400);
+}
+function huClose(){
+  if(huDialog.open)huDialog.close();
+}
+function huSheet(title,content,key=''){
+  huDialog.dataset.sheet=key;huBody.innerHTML='<header class="triSheetHeader"><h2>'+huEsc(title)+'</h2>'+huBtn('huClose','Done','triQuiet')+'</header><div class="triScroll">'+content+'</div>';
+  if(!huDialog.open)huDialog.showModal();
+  huBody.querySelector('.triScroll').scrollTop=0;
+}
+function huPersist(){
+  try{huToken=handStore(huRun,huToken);return true;}
+  catch(error){
+    if(error.code==='conflict'){
+      const saved=handLoad();huRun=saved.run;huToken=saved.token;huClose();huScreen='home';huRender();huTell('Another tab updated your operation. Continue to reopen it.');
+    }else huTell('Autosave unavailable. Copy a backup from Menu.');
+    return false;
+  }
+}
+function huNew(){
+  huRun=handNew(crypto.getRandomValues(new Uint32Array(1))[0]);huReward='';huSelected=0;huScreen='run';
+  huClose();huPersist();huRender();
+}
+function huHome(){
+  const active=huRun&&!huFinished(huRun);
+  return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
+    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Build your squad with three action dice. Five number dice set the power of their attack.</p></div><div class="triTitleActions">'+
+    (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>'+huBtn('huContinue','Continue operation','triPrimary'):huBtn('huStart','Start operation','triPrimary'))+
+    huBtn('huHelp','How to play','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
+}
+function huNav(run){
+  return '<header class="huNav triNav"><div><small>Western Front · '+(run.step+1)+' / '+handPositions.length+'</small><h1>'+huEsc(run.position.name)+'</h1></div>'+
+    '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / 5</small></span>'+huBtn('huMenu','Menu','triQuiet')+'</header>';
+}
+function huStatus(run,preview){
+  const living=huLiving(run.enemies);
+  return '<div class="huStatus"><div><small>Company</small><strong><span data-hu-troops>'+run.troops+'</span> troops</strong></div>'+
+    '<div><small>Enemy line</small><strong><span data-hu-enemies>'+living.length+'</span> alive</strong></div>'+
+    '<div><small>Enemy armor</small><strong data-hu-armor>'+run.armor+'</strong></div>'+
+    '<div><small>Ground</small><strong data-hu-ground>'+run.ground+'</strong></div></div>';
+}
+function huPatternModel(run){
+  const pattern=handPattern(run),near=pattern&&handNearPattern(run);
+  return {pattern,near};
+}
+function huDie(run,index,pattern,rolling){
+  const die=run.dice[index],kind=die.kind,sides=handSidesFor(run,index),id=die.face;
+  const face=id?handFaces[id]:null,side=face?sides.indexOf(id):-1,up=Math.max(0,side),matching=!!pattern&&pattern.slots.includes(index);
+  const label=face?(face.short||face.name):huFamilies[kind];
+  const support=face&&kind!=='number'?(face.kind==='number'?'Extra six':handFaceRule[id]?.cue||''):'';
+  const live=!!face&&run.phase==='battle',focused=live&&huSelected===index;
+  const state=!face?'Awaiting your roll':run.rollsUsed===5?'Tap for details':die.held?'Held. Tap to release':'Tap to hold';
+  const accessible=[huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,support,matching?'Scores in '+pattern.name:'',state].filter(Boolean).join('. ');
+  const panels=sides.map((symbol,n)=>'<i class="tdFace'+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+tdStamp(symbol,kind,!face)+'</i>').join('');
+  const classes='tdDie td-'+kind+(face?'':' tdPending')+(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(rolling&&face?' tdRolling':'')+(support?' tdScored':'');
+  const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
+    (live?'':' disabled')+(live&&run.rollsUsed<5?' aria-pressed="'+die.held+'"':'')+(focused?' aria-current="true" aria-describedby="huDiceInfo"':'')+
+    ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2][index]+'deg"';
+  const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
+    (die.held?'<span class="tdHoldMark">✓</span>':'')+'</span>';
+  return huBtn('huHold',dock+'<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>',classes,attrs);
+}
+function huNumberTitle(model){
+  const pattern=model.pattern;
+  if(!pattern)return huBtn('huPattern','<strong>Number hand</strong><small>Five dice · match a set</small>','huPattern');
+  const near=model.near;
+  const clue=near?'Die '+(near.slot-2)+' → '+near.faces.join('/')+' for ×'+near.multiplier:'';
+  return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+'</small>'+
+    (clue?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(clue)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+(near?near.text:'See all combinations.'))+'"');
+}
+function huHand(run,mode,model,rolling){
+  const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode],has=action?run.dice[0].face:run.dice[3].face;
+  const title=action?'<div class="huHandTitle"><strong>Action hand</strong><small>Soldier · weapon · action</small></div>':huNumberTitle(model);
+  const held=slots.filter(n=>run.dice[n].held).length;
+  const text=action?'Roll action':'Roll numbers';
+  const mustUseOther=run.rollsUsed===4&&!run.dice[action?3:0].face;
+  const detail=mustUseOther?(action?'Need numbers':'Need actions'):has?(held===slots.length?'All held':(slots.length-held)+' loose'):(slots.length+' dice');
+  return '<section class="huHand '+(action?'huActionHand':'huNumberHand')+'"><header>'+title+
+    huBtn(key,'<b>'+text+'</b><small>'+detail+'</small>','huRollOne',handCanRoll(run,mode)?'':'disabled')+'</header>'+
+    '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?'Three action dice':'Five number dice')+'">'+
+    slots.map(n=>huDie(run,n,model.pattern,rolling.includes(n))).join('')+'</div></section>';
+}
+function huTable(run,p,model,rolling){
+  const held=run.dice.filter(d=>d.held).length;
+  const detail=held?'Clears '+held+' held':'All 8 dice';
+  return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
+    '<footer class="huRollFooter">'+huBtn('huRollBoth','<b>Roll both</b><small>'+detail+'</small>','huRollBoth',handCanRoll(run,'both')?'':'disabled')+
+    huBtn('huAttack','Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
+}
+function huFaceInfo(run,p,model){
+  const die=run.dice[huSelected],face=die?.face&&handFaces[die.face];
+  if(!face)return '<div class="huOpening"><b>Form your attack</b><span>Roll either hand, or roll both together.</span></div>';
+  const number=face.kind==='number',pattern=model.pattern;
+  let rule;
+  if(number){
+    if(huSelected===2&&die.face==='pip6')rule=pattern?.usedAction?'This six replaces a number die to improve the set.':'No action effect. This six can improve the number set.';
+    else if(!pattern)rule='Roll the number hand to form a set.';
+    else if(pattern.replacedSlot===huSelected)rule='The action six replaces this die in the scoring five.';
+    else rule=(pattern.slots.includes(huSelected)?'Matches '+pattern.name+'. ':'')+face.value+' of the '+pattern.sum+' pips in this attack.';
+  }else rule=handFaceRule[die.face]?.description||'';
+  const title=number&&huSelected===2?'Action six':number?'Number '+face.value:face.name;
+  const state=run.rollsUsed>=5?'Final throw':die.held?'Held for this hand':'Loose · tap die to hold';
+  return huBtn('huFaceDetails','<span><b>'+huEsc(title)+'</b><small>'+huEsc(state)+'</small></span><span>'+huEsc(rule)+'</span>','huDiceInfo','id="huDiceInfo" data-n="'+huSelected+'"');
+}
+function huForecast(run,p){
+  const surge=p.surge&&!p.win?'Surge · hits on '+p.pressure.hitAt+'+':'';
+  if(!p.ready){
+    const pending=!run.dice[0].face&&!run.dice[3].face?'Roll your first hand':!run.dice[0].face?'Roll the action hand':'Roll the number hand';
+    return '<div class="huForecast huMissing"><span><strong>'+pending+'</strong><small>'+huLiving(run.enemies).length+' enemy reply dice</small></span><b>'+(surge||run.rollsUsed+' / 5 throws')+'</b></div>';
+  }
+  const chance=p.pressure;
+  const reply=p.win?'No reply':chance.dice+' reply '+(chance.dice===1?'die':'dice');
+  const equation='('+p.base+' base + '+p.numberBonus+' pip bonus) × '+p.multiplier+' = '+p.rolledDamage;
+  const effect=p.armorSpent+' armor · '+p.damage+' enemy HP';
+  return '<div class="huForecastRow">'+huBtn('huDetails','<span><strong>'+huEsc(effect)+'</strong><small class="huEquation">'+huEsc(equation)+'</small></span>'+
+    '<b>'+huEsc(reply)+'<small>'+huEsc(surge||'Breakdown')+'</small></b>','huForecast huAttackForecast','aria-label="'+huEsc('Attack spends '+p.armorSpent+' armor and removes '+p.damage+' enemy hit points. '+p.formula+'. '+reply+'. '+(surge?surge+'. ':'')+'See breakdown.')+'"')+
+    (p.canFocus?huBtn('huAim','<b>Aim</b><small>#'+(run.enemies.findIndex(e=>e.id===p.targetId)+1)+'</small>','huAim'):'')+'</div>';
+
+}
+function huBoard(run,p,model){
+  const last=run.report&&!run.rollsUsed;
+  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p)+'</div>'+
+    (last?huBtn('huLast',handFieldReceipt(run.report),'huReceipt','aria-label="Last attack and enemy dice"'):huFaceInfo(run,p,model))+
+    huForecast(run,p)+'</section>';
+}
+function huAfter(run){
+  const reward=run.phase==='reward',victory=run.phase==='victory';
+  const offers=handRewards.filter(r=>r.id!=='fieldSix'||!run.upgrades.fieldSix);
+  return huNav(run)+'<section class="triAfter huAfter"><div><span class="triOverline">'+(reward?'Position secured':victory?'Operation complete':'Operation ended')+'</span><h2>'+huEsc(reward?run.position.name:victory?'Front secured':'Company overrun')+'</h2>'+
+    '<p>'+huName(run.troops,'company troop','company troops')+' remaining.'+(reward?' Every reward restores '+handRegroup+' troops, up to capacity.':'')+'</p>'+
+    (run.report?huBtn('huLast','View last attack','triQuiet'):'')+'</div>'+
+    (reward?'<div class="triRewards"><h3>Choose a reward</h3>'+offers.map(r=>huBtn('huReward','<b>'+huEsc(r.name)+'</b><span>'+huEsc(r.description)+'</span>','triChoice','data-id="'+huEsc(r.id)+'" aria-pressed="'+(huReward===r.id)+'"')).join('')+'</div>':'')+
+    '<footer>'+(reward?huBtn('huAdvance','Next position','triPrimary',huReward?'':'disabled'):huBtn('huHome','Return to title','triPrimary'))+'</footer></section>';
+}
+function huRender(rolling=[]){
+  const active=huScreen==='run'&&huRun,battle=active&&huRun.phase==='battle';
+  huRoot.className='triRoot huRoot '+(battle?'arena huBattle':active?'warroom triDebrief':'titleLaunch triHome');
+  if(!active){huRoot.innerHTML=huHome();return;}
+  if(!battle){huRoot.innerHTML=huAfter(huRun);return;}
+  const p=handPreview(huRun),model=huPatternModel(huRun);
+  if(!huRun.dice[huSelected].face){
+    const first=huRun.dice.findIndex(d=>d.face);
+    huSelected=first<0?0:first;
+  }
+  huRoot.innerHTML=huNav(huRun)+huBoard(huRun,p,model)+huTable(huRun,p,model,rolling);
+}
+function huTargetLabel(run,id){
+  return 'Enemy '+(run.enemies.findIndex(e=>String(e.id)===String(id))+1);
+}
+function huTargetOptions(run,p){
+  if(!p.canFocus)return '<p>Hits scatter across the enemy line. A Spotter, Scoped rifle or Called shot lets you choose a target.</p>';
+  return '<section class="huTargets"><h3>Choose a target</h3><div>'+huLiving(run.enemies).map(e=>huBtn('huTarget','<b>'+huEsc(huTargetLabel(run,e.id))+'</b><small>'+e.hp+' / '+e.maxHp+' HP</small>','triChoice','data-id="'+huEsc(e.id)+'" aria-pressed="'+(String(p.targetId)===String(e.id))+'"')).join('')+'</div></section>';
+}
+function huReceiptDetail(report){
+  if(!report)return;
+  const reply=report.enemyDice||[];
+  huSheet('Last attack','<p><b>'+huEsc(report.formula)+'</b></p><p>'+report.damage+' damage reached the enemy. '+report.armorSpent+' armor spent.</p>'+
+    handFieldReceipt(report)+'<p>'+(!reply.length?'The enemy had no reply.':huName(reply.length,'survivor','survivors')+' rolled. '+huName(report.enemyHits,'hit','hits')+' before cover. '+huName(report.losses,'company troop','company troops')+' lost.')+'</p>');
+}
+function huPatterns(){
+  const run=huRun&&huScreen==='run'?huRun:null,pattern=run&&handPattern(run),near=pattern&&handNearPattern(run);
+  huSheet('Number combinations',(pattern?'<p><b>'+huEsc(pattern.name)+' ×'+pattern.multiplier+'</b> · '+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+' pips.</p>':'')+
+    (near?'<p><b>One die away</b> · '+huEsc(near.text)+'</p>':'')+
+    '<div class="huRecipeList">'+handRecipes.map(r=>'<div><b>'+huEsc(r.name)+'</b><strong>×'+r.multiplier+'</strong><span>'+huEsc(r.rule)+'</span></div>').join('')+'</div>');
+}
+function huDetails(){
+  const run=huRun,p=handPreview(run),pat=handPattern(run);
+  const chance=p.pressure;
+  const losses=chance.minLoss===chance.maxLoss?String(chance.minLoss):chance.minLoss+'–'+chance.maxLoss;
+  huSheet('Attack breakdown','<p><b>'+huEsc(p.formula)+'</b></p><p>'+huEsc(pat.name)+' counts '+huEsc(pat.values.join(' + '))+' = '+pat.sum+' pips. Every '+p.pipDivisor+' pips adds 1, giving +'+p.numberBonus+' before the ×'+p.multiplier+' multiplier.</p>'+
+    '<p><b>'+p.damage+' damage reaches the enemy.</b> '+p.armorSpent+' armor spent. '+p.endArmor+' remains. Ground '+p.beforeGround+' → '+p.endGround+'.'+(p.surge&&!p.win?' The surge pushes you back up to 2 ground after the shot ('+p.attackGround+' → '+p.endGround+').':'')+'</p>'+
+    huTargetOptions(run,p)+'<p>'+(p.win?'You clear the last enemy before it can reply.':huName(chance.dice,'surviving enemy rolls one die','surviving enemies roll one die each')+'. A '+chance.hitAt+(chance.hitAt<6?' or higher':'')+' hits. '+p.cover+' cover · '+p.heal+' healed · '+losses+' possible troop losses.')+'</p>'+
+    huBtn('huPattern','Number combinations','triQuiet'),'breakdown');
+}
+function huFaceDetails(){
+  const run=huRun,die=run.dice[huSelected],f=handFaces[die.face];
+  if(!f)return;
+  const p=handPreview(run);
+  const options=handSidesFor(run,huSelected).map(id=>handFaces[id].short||handFaces[id].name);
+  huSheet(f.name,'<p>'+huEsc(f.kind==='number'?'The five scoring dice determine the multiplier. Every '+handPipDivisor+' counted pips adds one damage before it.':handFaceRule[die.face]?.description||'')+'</p>'+
+    '<p><b>Six faces</b> · '+huEsc(options.join(' · '))+'</p>'+(p.ready?'<p><b>'+huEsc(p.formula)+'</b></p>':'')+
+    (f.kind==='number'?huBtn('huPattern','See number combinations','triQuiet'):p.ready?huBtn('huDetails','See attack breakdown','triQuiet'):''));
+}
+function huMenu(){
+  const active=huRun&&!huFinished(huRun);
+  huSheet('Command menu','<div class="triMenuList">'+huBtn('huHelp','How to play','triQuiet')+(huScreen==='run'?huBtn('huHome','Return to title','triQuiet'):'')+
+    (active?huBtn('huRestart','Start a new operation','triQuiet'):'')+(huRun?.report?huBtn('huLast','Last attack and enemy dice','triQuiet'):'')+
+    huBtn('huBackup','Copy or restore a save','triQuiet')+'<a class="triLink" data-do="huLegacy" href="triads.html">Earlier dice campaigns</a></div>');
+}
+function huHelp(){
+  huSheet('How to play','<p><b>Roll your two hands.</b> The action hand gives you a soldier, weapon and action. The five number dice form one set. You have five throws total per attack. Roll either hand by itself to leave the other hand untouched.</p>'+
+    '<p><b>Hold the faces you want.</b> Tap a rolled die to keep or release it. Roll both clears every hold and rerolls all eight dice.</p>'+
+    '<p><b>Choose when to attack.</b> Count your best number set, check the damage forecast, then attack. Each enemy left alive rolls one reply die, even if wounded. Only clearing the enemy troops takes the position.</p>'+huBtn('huPattern','See number combinations','triQuiet'));
+}
+function huBackup(){
+  huSheet('Save backup','<label for="huBackupText">Copy your save or paste a backup to restore.</label><textarea id="huBackupText" spellcheck="false"></textarea><div class="triTargets">'+(huRun?huBtn('huCopy','Copy save','triQuiet'):'')+huBtn('huSaveRead','Restore save','triQuiet')+'</div>');
+  huBody.querySelector('textarea').value=huRun?handExport(huRun):'';
+}
+async function huSubmit(){
+  if(huBusy||huRun?.phase!=='battle')return;
+  const run=huRun,field=huRoot.querySelector('.huFieldHost'),report=handAttack(run);
+  if(!report)return;
+  huBusy=true;huRoot.querySelectorAll('button[data-do]').forEach(b=>b.disabled=true);huPersist();huClose();
+  const beat=b=>{
+    if(!field?.isConnected)return;
+    const put=(key,value)=>{const el=huRoot.querySelector('[data-hu-'+key+']');if(el&&value!=null)el.textContent=String(value);};
+    put('troops',b.troops);put('ground',b.ground);put('armor',b.armor);if(b.enemies)put('enemies',huLiving(b.enemies).length);
+  };
+  try{if(run===huRun)await handAttackField(field,report,beat);}
+  finally{huBusy=false;huSelected=0;huReward='';huRender();}
+}
+function huRollGroup(mode){
+  const run=huRun,slots=mode==='both'?run.dice.map((_,i)=>i):huGroups[mode];
+  const changed=slots.filter(n=>mode==='both'||!run.dice[n].held);
+  if(!handRoll(run,mode))return;
+  if(!slots.includes(huSelected)||!run.dice[huSelected].face)huSelected=changed[0];
+  if(!huPersist()&&huScreen==='home')return;
+  huRender(changed);
+}
+async function huClick(event){
+  const el=event.target.closest('[data-do]');if(!el||el.disabled||huBusy)return;
+  const act=el.dataset.do,n=Number(el.dataset.n),run=huRun;
+  if(act==='huClose'){huClose();return;}
+  if(act==='huMenu'){huMenu();return;}
+  if(act==='huHome'){huClose();huScreen='home';huRender();return;}
+  if(act==='huHelp'){huHelp();return;}
+  if(act==='huLast'){huReceiptDetail(run?.report);return;}
+  if(act==='huPattern'){huPatterns();return;}
+  if(act==='huBackup'){huBackup();return;}
+  if(act==='huStart'){if(!run||huFinished(run))huNew();return;}
+  if(act==='huContinue'){huClose();huScreen='run';huRender();return;}
+  if(act==='huRestart'){huSheet('Start a new operation?','<p>This replaces your current two-hand campaign. Copy a backup from Menu to keep it.</p>'+huBtn('huReplace','Start new operation','triPrimary'));return;}
+  if(act==='huReplace'){huNew();return;}
+  if(act==='huCopy'){
+    const box=huBody.querySelector('textarea');box.value=handExport(run);
+    try{await navigator.clipboard.writeText(box.value);huTell('Save copied.');}catch{box.focus();box.select();huTell('Save selected. Tap Copy.');}return;
+  }
+  if(act==='huSaveRead'){
+    huRestore=handImport(huBody.querySelector('textarea').value);if(!huRestore){huTell('This save could not be read.');return;}
+    huSheet('Restore this operation?','<p>'+huEsc(huRestore.position.name)+' · '+huName(huRestore.troops,'company troop','company troops')+' remaining.</p>'+huBtn('huRestore','Restore operation','triPrimary'));return;
+  }
+  if(act==='huRestore'&&huRestore){huRun=huRestore;huRestore=null;huReward='';huSelected=0;huScreen='run';huClose();huPersist();huRender();return;}
+  if(!run||huScreen!=='run')return;
+  if(act==='huReward'&&run.phase==='reward'){huReward=el.dataset.id;huRender();return;}
+  if(act==='huAdvance'&&handAdvance(run,huReward)){huReward='';huSelected=0;huPersist();huRender();return;}
+  if(run.phase!=='battle')return;
+  if(act==='huRollAction'||act==='huRollNumbers'||act==='huRollBoth'){huRollGroup(act==='huRollBoth'?'both':act==='huRollAction'?'action':'numbers');return;}
+  if(act==='huHold'&&Number.isInteger(n)&&run.dice[n]?.face){
+    huSelected=n;if(run.rollsUsed<5&&handHold(run,n))huPersist();huRender();
+    huRoot.querySelector('[data-do="huHold"][data-n="'+n+'"]')?.focus({preventScroll:true});return;
+  }
+  if(act==='huTarget'){
+    const enemy=run.enemies.find(e=>String(e.id)===el.dataset.id&&e.hp>0);if(!enemy||!handTarget(run,enemy.id))return;
+    const opened=huDialog.open,fromDetails=huDialog.dataset.sheet==='breakdown';huPersist();huRender();if(opened&&huScreen==='run'){if(fromDetails)huDetails();else huClose();huTell('Aiming at '+huTargetLabel(run,enemy.id));}return;
+  }
+  if(act==='huAim'){const p=handPreview(run);if(p.canFocus)huSheet('Aim this attack',huTargetOptions(run,p));return;}
+  if(act==='huFaceDetails'){huFaceDetails();return;}
+  if(act==='huDetails'&&handPreview(run).ready){huDetails();return;}
+  if(act==='huAttack'){await huSubmit();}
+}
+huDialog.className='triDialog huDialog';
+document.addEventListener('click',huClick);
+huDialog.addEventListener('click',e=>{if(e.target===huDialog)huClose();});
+window.addEventListener('storage',()=>{
+  const next=handLoad();if(next.token===huToken)return;
+  huRun=next.run;huToken=next.token;huScreen='home';huClose();huRender();huTell('Your latest operation is ready.');
+});
+if(location.hash==='#hands'){if(huRun){huScreen='run';huRender();}else huNew();}else huRender();
+if(huInitial.broken||huInitial.recovered)huTell(huInitial.recovered?'Recovered the previous autosave.':'Save unavailable. Restore a backup from Menu.');

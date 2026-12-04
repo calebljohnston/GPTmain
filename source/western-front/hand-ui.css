@@ -1,0 +1,96 @@
+.huBattle{display:grid;grid-template:48px minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:5px 9px}
+.huNav{min-width:0}
+.huTurn{margin-left:auto;white-space:nowrap;font:650 13px var(--tri-body);color:var(--tri-muted)}
+.huBoard{display:grid;grid-template-rows:33px minmax(0,1fr) auto 44px;gap:4px;min-width:0;min-height:0}
+.huStatus{display:grid;grid-template-columns:1.2fr 1.15fr .7fr .7fr;align-items:center;gap:6px;font-size:12px}
+.huStatus>div{display:grid;gap:1px;min-width:0}
+.huStatus small{font:650 clamp(9px,1.5vmin,12px)/1.05 var(--tri-body);color:var(--tri-muted)}
+.huStatus strong{font:clamp(15px,2.6vmin,23px)/1 var(--tri-title);color:#f2ddb1}
+.huFieldHost{position:relative;min-height:0;min-width:0;overflow:hidden;border:1px solid #777a68;border-radius:6px;background:#4b5148}
+.huBoard .huOpening,.huRoot .huDiceInfo,.huBoard .huForecast,.huRoot .huReceipt{display:grid;align-content:center;gap:2px;min-width:0;background:#23372e;border:1px solid #576c5b;border-radius:5px;text-align:left;padding:5px 8px}
+.huRoot .huDiceInfo,.huRoot .huReceipt{border-left:3px solid #c3a674}
+.huDiceInfo>span:first-child,.huBoard .huForecast,.huHand>header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.huRoot .huDiceInfo b,.huOpening b,.huForecast strong{font:clamp(17px,2.45vmin,24px)/1.03 var(--tri-title);color:#ffe0a3}
+.huDiceInfo>span+span,.huOpening>span,.huForecast small{font:540 clamp(11px,1.6vmin,14px)/1.16 var(--tri-body);color:var(--tri-muted)}
+.huDiceInfo small,.huForecast>b{color:#d6c8a2;font-size:11px}
+.huForecast{grid-auto-flow:column}.huForecast>span,.huForecast>b{display:grid;gap:2px}
+.huForecast>b{text-align:right}.huForecast>b small{font-size:10px}
+.huBoard .huReceipt{padding:3px 6px}
+.huTable{display:grid;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr) 46px;gap:6px;min-width:0;min-height:0}
+.huHand{display:grid;grid-template-rows:44px minmax(0,1fr);min-height:0;min-width:0;padding:3px 5px 4px;border:1px solid #587163;border-radius:7px;background:radial-gradient(ellipse at 50% 22%,#304a3e,#243a30 72%)}
+.huNumberHand{border-color:#877552;background:radial-gradient(ellipse at 50% 20%,#484634,#33382b 77%)}
+.huHand>header{min-width:0;border-bottom:1px solid #72857263;padding:0 1px}
+.huNumberHand>header{border-color:#a296714f}
+.huHandTitle,.huRoot .huPattern{min-width:0}
+.huHandTitle strong,.huPattern strong{display:block;font:clamp(18px,3vmin,30px)/1 var(--tri-title);letter-spacing:.015em;color:#e5e5c7}
+.huHandTitle small,.huPattern small{font-size:clamp(10px,1.65vmin,14px);font-weight:560;color:#d1d6c4;line-height:1.08}
+.huRoot .huPattern{display:grid;gap:1px;align-content:center;border:0;background:none;box-shadow:none;padding:0 2px;min-height:44px;text-align:left}
+.huPattern strong,.huPattern b{color:#f4d290}
+.huRollFooter,.huTargets>div{display:flex;gap:5px}
+.huRollFooter button{flex:1;min-width:0}
+.huRoot .huRollOne,.huRoot .huRollBoth{display:grid;align-content:center;justify-items:center;gap:1px;background:#354e41;border:1px solid #89a18b;padding:3px 7px}
+.huRoot .huNumberHand .huRollOne{background:#4b4936;border-color:#9c8d68}
+.huRollOne b,.huRollBoth b{font-size:clamp(13px,2.1vmin,18px)}
+.huRollOne small,.huRollBoth small{font-size:10px;color:#d8decb;line-height:1}
+.huRoot .huRollOne:disabled,.huRoot .huRollBoth:disabled{border-color:#566354;background:#2d382e;color:#b0b7a5}
+.huRollFooter .triPrimary{font-size:clamp(16px,2.8vmin,24px)}
+.tdRack.huRack{grid-template-rows:minmax(0,1fr);container-type:size;min-width:0;min-height:0;display:grid;align-items:stretch;gap:2px}
+.huActionsRack{grid-template-columns:repeat(3,minmax(0,1fr))}
+.huNumbersRack{grid-template-columns:repeat(5,minmax(0,1fr))}
+.huRack button.tdDie{min-width:0;max-width:100%;height:100%;padding:1px 0;--td-proposed:68px}
+.huNumbersRack button.tdDie{--td-proposed:64px}
+.huRack .tdCue{font-size:clamp(9px,1.45vmin,13px)}
+.huRack .tdCaption{font-size:clamp(12px,1.9vmin,17px)}
+.huNumbersRack .tdLabel{line-height:1}
+.huRack [data-hu-match=true] .tdUp{border-color:#9d773d;box-shadow:inset 0 0 0 2px #e4be73,1px 1px 2px #eac98063}
+.huRack [data-hu-match=true] .tdCaption{color:#ffe0a0}
+.huNumberHand [data-hu-counted=false]:not(.tdPending) .tdLabel{opacity:.68}
+.huRack .tdHeld .tdHoldMark{color:#f8efc4}
+.huTargets>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}
+.huTargets .triChoice small{font-size:11px}
+.huRecipeList{display:grid;gap:5px}
+.huRecipeList>div{display:grid;grid-template-columns:1fr auto;gap:2px 6px;border-bottom:1px solid var(--tri-rule);padding:3px 0}
+.huRecipeList b{font-size:14px}.huRecipeList strong{color:var(--tri-gold)}.huRecipeList span{grid-column:1/-1;color:var(--tri-muted);font-size:12px}
+.huAfter>div:first-child button{margin-top:8px}
+@media(orientation:portrait){
+  .huBattle{grid-template:46px minmax(0,1fr) clamp(274px,38dvh,355px)/minmax(0,1fr);gap:4px}
+  .huBoard{grid-template-rows:27px minmax(0,1fr) auto 44px;gap:3px}
+  .huTable{grid-template-rows:minmax(0,1.12fr) minmax(0,1fr) 44px;gap:3px}
+  .huHand{padding:1px 4px;border-radius:5px}
+  .huFieldHost{border-radius:3px}
+  .huHandTitle strong,.huPattern strong{font-size:19px}
+}
+@media(orientation:landscape) and (max-height:430px){
+  .huBattle{grid-template-rows:44px minmax(0,1fr);gap:3px 6px}
+  .huBattle>.huNav{grid-column:1;grid-row:1}
+  .huBattle>.huBoard{grid-column:1;grid-row:2}
+  .huBattle>.huTable{grid-column:2;grid-row:1/3}
+  .huBoard{grid-template-rows:26px minmax(0,1fr) auto 44px;gap:3px}
+  .huTable{grid-template-rows:minmax(0,1.13fr) minmax(0,1fr) 44px;gap:3px}
+}
+@media(orientation:landscape) and (max-height:320px){
+  .huBattle{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 4px}
+  .huHand{padding:0 2px;border-radius:4px}
+  .huTable{gap:2px}
+  .huBoard{grid-template-rows:23px minmax(0,1fr) auto 44px;gap:2px}
+  .huRoot .huDiceInfo,.huRoot .huReceipt{padding:3px 5px}
+  .huHandTitle strong,.huPattern strong{font-size:16px}
+  .huActionsRack button.tdDie{--td-proposed:42px}
+  .huRack .tdCaption{font-size:10px}.huRack .tdCue{font-size:8px}
+  .huDiceInfo>span+span{font-size:10px}
+}
+.huTurn{display:grid;text-align:right;gap:1px}.huTurn small{font-size:10px;color:#d7bd86}
+.huNear{color:#f5d99c!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.huForecastRow{display:flex;min-width:0;gap:3px}
+.huBoard .huAttackForecast{flex:1;min-width:0}
+.huRoot .huAim{display:grid;justify-items:center;align-content:center;gap:2px;padding:3px 5px;min-width:44px}
+.huAim small{font-size:11px;color:#efcd8c}
+.huEquation{font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:320px){
+  .huBoard .huAttackForecast{padding:3px 4px}
+  .huForecast strong{font-size:15px}
+  .huForecast .huEquation,.huForecast>b,.huForecast>b small,.huNear{font-size:9px}
+}
+
+.huActionsRack .tdDock{--td-caption-room:30px}.huNumbersRack .tdDock{--td-caption-room:16px}
+@media(orientation:landscape) and (max-height:320px){.huActionsRack .tdDock{--td-caption-room:23px}}

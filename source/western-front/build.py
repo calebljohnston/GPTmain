@@ -29,7 +29,14 @@ triads = bundle(
 )
 # Older bookmarked practice encounters belong to the previous ruleset.
 redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script>"
-(out/'game.html').write_text(triads.replace('</head>',redirect + '</head>'))
+(out/'triads.html').write_text(triads.replace('</head>',redirect + '</head>'))
+hands = bundle(
+    ['triad-rules', 'triad-save', 'triad-dice', 'hand-dice', 'hand-combat', 'hand-save', 'hand-field', 'hand-ui'],
+    ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui'],
+    'western-front-hands-23',
+)
+legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
+(out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
 (out/'field-company.html').write_text(dice)
 (out/'card-front.html').write_text(classic)
 if '--phone-check' in sys.argv[2:]:

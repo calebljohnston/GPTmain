@@ -2,8 +2,8 @@ import {triFaces,triSides} from './triad-rules.mjs';
 
 // A roll rotates the actual six-face die. Each opposite pair stays together
 // as the selected face comes forward, including when a side repeats.
-const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
-const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
+export const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
+export const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
 const tdPortraits={rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
 const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
 const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
@@ -34,7 +34,7 @@ const tdSeal={
 function tdIcon(detail){
   return '<svg class="tdGlyph" viewBox="0 0 42 42" aria-hidden="true" focusable="false" fill="currentColor">'+detail+'</svg>';
 }
-function tdStamp(id,kind,blank){
+export function tdStamp(id,kind,blank){
   if(blank)return '<span class="tdBlankStamp">'+tdIcon(tdSeal[kind])+'</span>';
   const f=triFaces[id];
   if(f.kind==='number'){
