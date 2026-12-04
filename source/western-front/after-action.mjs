@@ -1,6 +1,6 @@
 import {turnDie} from './companies.mjs';
 import {dieFaces,rollCards} from './roll-catalog.mjs';
-import {rollPreview,rollSetCrew} from './roll-rules.mjs';
+import {barrageTurn,rollPreview,rollSetCrew} from './roll-rules.mjs';
 
 const outcomeOf = p => p.win ? 2 : p.defeat ? 0 : 1;
 
@@ -10,6 +10,14 @@ function battleCopy(r){
 }
 
 function bestPlay(r){
+  const current=bestTargetPlay(r);
+  if(!barrageTurn(r)||current?.outcome===2)return current;
+  const alternate=bestTargetPlay({...r,b:{...r.b,aimBattery:!r.b.aimBattery}});
+  if(alternate&&(!current||alternate.outcome>current.outcome))return {...alternate,targetChanged:true};
+  return current;
+}
+
+function bestTargetPlay(r){
   const b=r.b, standard=rollPreview(r);
   const crewChoices=[b.prefer];
   if(standard.idle && standard.faces.some(f=>f.crew)){
@@ -45,12 +53,13 @@ function fixedPlays(r){
     if(turn>=0)directions.push('Turn die '+(turn+1)+' to '+rollCards[copy.b.slots[turn]].name+' for 2 supply.');
     if(play.crewChanged)directions.push('Crew '+rollCards[copy.b.slots[play.crew]].name+' on die '+(play.crew+1)+'.');
     if(play.powerChanged)directions.push('Choose '+play.p.impact.name+'.');
+    if(play.targetChanged)directions.push(play.p.interrupted?'Aim at the battery.':'Aim at the position.');
     directions.push('Play all '+r.width+' dice.');
     const result=play.p.win
       ? play.p.endDef===0?'Defense falls to 0 before the enemy replies.':'Ground reaches '+r.b.target+' before the enemy replies.'
       : play.p.endTroops+' '+(play.p.endTroops===1?'troop survives':'troops survive')+' to roll again next turn.';
     best={kind:play.p.win?'capture':'survive',title:play.p.win?'A capture was on the table':'A play kept the company alive',
-      text:directions.join(' ')+' '+result,choice:{turn,crew:play.crew,power:play.power},outcome:play.outcome};
+      text:directions.join(' ')+' '+result,choice:{turn,crew:play.crew,power:play.power,...(play.targetChanged?{aim:!!play.p.interrupted}:{})},outcome:play.outcome};
     if(play.p.win)break; // Already prefer a free play to spending supply.
   }
   return best;
@@ -110,6 +119,7 @@ export function rescueReplay(ended,review=lastRollReview(ended)){
   if(turn>=0 && !turnDie(r,turn))return null;
   if(Number.isInteger(crew)&&!rollSetCrew(r,crew))return null;
   r.b.power=power;
+  if(review.choice.aim!==undefined)r.b.aimBattery=review.choice.aim;
   const forecast=rollPreview(r);
   return (review.kind==='capture'?forecast.win:!forecast.win&&!forecast.defeat)?r:null;
 }

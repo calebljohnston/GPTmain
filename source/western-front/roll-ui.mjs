@@ -7,7 +7,7 @@ import {freshHQ} from './rules.mjs';
 import {depotOffer,shopOdds} from './depot-offers.mjs';
 import {depotScreen} from './depot-view.mjs';
 import {rollCards,rollDefault,rollDeck,rollChoices,rollTrainingOffers,rollRankAxis,rollLinks,recipeFits,dieBases,dieFaces,issuedDice,damageTerm,baseSides,numberIds} from './roll-catalog.mjs';
-import {startMixedCompany,startFieldCompany,previewTurn,fitNumber,depotWeapon,damageLine,rollStart,rollScouting,rollSetIndices,rollSelected,rollKeep,rollAgain,rollSetCrew,rollPreview,rollCommit,rollBuy,rollBuyReason,rollRestock,rollRestockReason,rollMarch,rollTrainingInfo,rollTrain,rollSettle} from './roll-rules.mjs';
+import {barrageTurn,barragePractice,startMixedCompany,startFieldCompany,previewTurn,fitNumber,depotWeapon,damageLine,rollStart,rollScouting,rollSetIndices,rollSelected,rollKeep,rollAgain,rollSetCrew,rollPreview,rollCommit,rollBuy,rollBuyReason,rollRestock,rollRestockReason,rollMarch,rollTrainingInfo,rollTrain,rollSettle} from './roll-rules.mjs';
 import {regions,missions} from './content.mjs';
 import {rivalAt,rivalGoal,atFork} from './campaign.mjs';
 import {blank,load,persist,decode,saveKey,restartCampaign} from './save.mjs';
@@ -32,7 +32,7 @@ const runNow=()=>drill||profile.diceRun;
 const chosenCompany=()=>profile.company||'infantry';
 const baseKit=()=>profile.dieLoadout||companies[chosenCompany()].bases;
 const activeKit=()=>baseKit().slice(0,profile.diceTraining?.slot?5:4);
-let editingBase=0,mapReturn='run',mapPosition=0,decisionBefore=null;
+let editingBase=0,mapReturn='run',mapPosition=0;
 function carriedItem(r,p){
   const item=fieldGear[r.fieldGear];
   return item?'<p><b>'+safe(item.name)+(p.gear?' · active':r.b.gearUsed?' · used this position':' · ready')+'</b><br>'+safe(item.rule)+' Activates once per position.</p>':'';
@@ -129,7 +129,7 @@ function fieldScreen(r,guide){
   const next=p.win?'Capture · no enemy reply':p.defeat?(p.defeat==='Time ran out'?'Last turn · position lost':'Company overrun'):p.losses?'Lose '+fmt(p.losses,'troop'):'Troops safe';
   const summary=p.gear?fieldGear[p.gear].name+' · '+fieldGear[p.gear].bonus:p.specialty?p.specialty.name+' · '+p.specialty.text:p.impact&&!p.strikeout?p.impact.name:p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
   return '<header class="rdBattleHead"><div><span class="rdKicker">'+(drill?'Practice':safe(regions[r.sector].name))+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</span><h1>'+safe(b.name)+'</h1></div><div class="rdHeaderStat"><b>'+r.troops+'</b> troops</div><div class="rdHeaderStat">Turn <b>'+b.turn+'/'+b.limit+'</b></div>'+ctl(r.company?'orders':'brief',r.company&&!b.turned&&r.supply>=2?'Turn die · 2':r.company?'Field orders':guide?'Lesson goal':'Briefing','quiet small')+ctl(drill?'leave':'menu',drill?'Leave':'Menu','quiet small')+'</header>'+
-    rollField(trial?{...r,b:{...b,held:indices.map(i=>b.held[i])}}:r,p)+'<div class="rdBoard">'+rdMeter('Break defense',b.def,b.defense,p.endDef,'hits')+rdMeter('Or take ground',b.ground,b.target,p.endGround,'ground')+'<div class="rdThreat"><b>Enemy threatens '+fmt(e.loss,'troop')+'</b><span>'+safe(e.name)+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div></div>'+
+    rollField(trial?{...r,b:{...b,held:indices.map(i=>b.held[i])}}:r,p)+'<div class="rdBoard">'+rdMeter('Break defense',b.def,b.defense,p.endDef,'hits')+rdMeter('Or take ground',b.ground,b.target,p.endGround,'ground')+(barrageTurn(r)?ctl('aimSheet','<b>'+ (p.interrupted?'Barrage interrupted':'Barrage incoming')+'</b><span>Choose target ▸</span>','rdThreat aimTarget'):'<div class="rdThreat"><b>Enemy threatens '+fmt(e.loss,'troop')+'</b><span>'+safe(e.name)+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div>')+'</div>'+
     '<div class="rdTray"><div class="rdTrayHead">'+(guide?'<strong>'+(guide.decision?'Field decision':'Lesson '+guide.step+'/4')+'</strong><span class="lessonCue">'+safe(guide.cue)+'</span><b>Roll '+b.rollNumber+'/'+r.rolls+'</b>':'<strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(b.rollsLeft?(hint||(held?held+' held · '+free+' loose':'Tap a die to keep it')):'Final roll')+'</span><b>'+safe(summary)+'</b>')+'</div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+b.slots.map((id,i)=>{
       const n=indices.indexOf(i);
       return n<0?dieButton(r,{...rollCards[id],id,active:false},i,false,true):dieButton(r,p.faces[n],i,p.links.some(l=>l.members.includes(n)),false,p);
@@ -194,7 +194,7 @@ function reserveSheet(r){
     const p=rollSelected(r,rollSetIndices(r,false,i));
     const forecast=p.win?'Capture':p.defeat?p.defeat:p.losses+' lost';
     const extra=p.links.length?' · '+safe(p.links[0].name):'';
-    return ctl('bench',(practiceReserve===i?'✓ ':'')+'Reserve die '+(i+1)+' · '+safe(rollCards[id].name)+'<br><small>Play '+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply · '+forecast+extra+'</small>','quiet',false,idx(i));
+    return ctl('bench',(practiceReserve===i?'✓ ':'')+'Reserve die '+(i+1)+' · '+safe(rollCards[id].name)+'<br><small>Play '+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply · '+forecast+extra+'</small>','quiet',false,idx(i));
   }).join('')+(rollSelected(r,rollSetIndices(r,false,practiceReserve)).choices?.length>1?ctl('impact','Choose number effect','primary'):''));
 }
 function linkGuide(recipe,r=runNow()){
@@ -374,7 +374,7 @@ function trainingSheet(id){const t=rollTrainingInfo(profile,id);if(!t)return;
 }
 function showMenu(){
   const r=profile.diceRun;
-  openSheet('Command menu',(activePhase(r)&&!drill?ctl('operationMap','Operation map','primary'):'')+ctl('restart','Restart from scratch','danger')+ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
+  openSheet('Command menu',(activePhase(r)&&!drill?ctl('operationMap','Operation map','primary'):'')+ctl('restart','Restart from scratch','danger')+ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('bossDrill','Practice · stop the barrage','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
     (activePhase(r)?ctl('retire','End dice operation','quiet'):'')+'<a class="btn quiet" href="card-front.html">'+(activePhase(profile.r)?'Resume card campaign':'Earlier card campaign')+'</a>');
 }
 function backupSheet(){
@@ -492,6 +492,10 @@ async function onAction(event){
   if(a==='train'&&rollTrain(profile,id)){persistGame();shut();drawScreen();notify('Permanent training purchased');return;}
   if(a==='regions'){openSheet('Choose operation',regions.map((reg,n)=>ctl('sector',reg.name+(n===profile.sector?' · Selected':n&&!profile.hq.cleared.includes(n-1)?' · Locked':''),'quiet',!!(n&&!profile.hq.cleared.includes(n-1))||activePhase(profile.diceRun),idx(n))).join(''));return;}
   if(a==='sector'&&regions[i]&&(!i||profile.hq.cleared.includes(i-1))&&!activePhase(profile.diceRun)){profile.sector=i;persistGame();shut();drawScreen();return;}
+  if(a==='bossDrill'){
+    if(!drill)drillFrom=view;
+    practiceAgain='bossDrill';receipt='';drill=barragePractice();go('run');animateRoll();return;
+  }
   if(!r)return;
   if(a==='orders'&&r.company&&r.phase==='battle'){
     if(!r.b.turned&&r.supply>=2)turnSheet(r);else ordersSheet(r);return;
@@ -512,6 +516,18 @@ async function onAction(event){
   if(a==='bench'&&fourDrill()&&rollSetIndices(r,false,i).length===4){practiceReserve=i;shut();drawScreen();notify(rollCards[r.b.slots[i]].name+' in reserve');return;}
   if(a==='roster'){if(r.bases)diceSheet(r);else rosterSheet(r.deck,r.rank);return;}if(a==='brief'){if(drill&&receipt==='lesson')lessonGoal();else briefSheet(r);return;}
   if(a==='last'&&r.report){const p=r.report;openSheet('Last turn','<p><b>'+damageLine(p)+'</b></p>'+p.faces.map(f=>'<p><b>'+safe(rollCards[f.id].name)+'</b> · '+safe(explainFace(f)||'No effect')+' '+safe(partnerNote(f,p))+'</p>').join('')+setBonuses(p)+'<p>'+p.losses+' troops lost · '+p.endTroops+' left.</p>');return;}
+  if(a==='aimSheet'&&barrageTurn(r)){
+    const forecast=aim=>rollPreview({...r,b:{...r.b,aimBattery:aim}});
+    const direct=forecast(false),interrupt=forecast(true);
+    const result=p=>p.hits+' damage · '+p.ground+' ground · '+outcomeText(p);
+    openSheet('Choose your target','<p>The barrage threatens <b>3 extra troops</b> this turn. Divert 4 damage to stop it. The ordinary enemy reply still happens unless you capture.</p>'+
+      ctl('aimLine','Attack the position<br><small>'+safe(result(direct))+'</small>','quiet')+
+      ctl('aimGuns','Interrupt the barrage<br><small>'+safe(interrupt.interrupted?result(interrupt):'Roll at least 4 damage to interrupt')+'</small>','quiet',!interrupt.interrupted));
+    return;
+  }
+  if((a==='aimLine'||a==='aimGuns')&&barrageTurn(r)){
+    r.b.aimBattery=a==='aimGuns';saveCurrent();shut();drawScreen();notify(r.b.aimBattery?'Battery targeted · play dice to confirm':'Position targeted');return;
+  }
   if(a==='keep'&&rollKeep(r,i)){saveCurrent();drawScreen();return;}
   if(a==='reroll'){const changed=r.b.held.map(k=>!k);if(rollAgain(r)){saveCurrent();drawScreen();animateRoll(changed);if(drill&&receipt==='lesson'&&rollPreview(r).choices?.length>1){notify('Choose effect to compare outcomes');return;}notify('Rolled '+fmt(changed.filter(Boolean).length,'die').replace('dies','dice'));}return;}
   if(a==='crew'&&rollSetCrew(r,i)){saveCurrent();drawScreen();planSheet(r);return;}
@@ -522,7 +538,7 @@ async function onAction(event){
     if(pick){r.b.power=pick.key;saveCurrent();shut();drawScreen();notify(pick.name);}return;
   }
   if(a==='plan'){planSheet(r);return;}
-  if(a==='heldPreview'){const kept=r.b.slots.map((_,n)=>n).filter(n=>r.b.held[n]);const p=rollPreview(r,kept.map(n=>r.b.slots[n]),kept.indexOf(r.b.prefer));openSheet('Play held dice only','<p>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply.</p><p>'+(p.win?'Position taken':p.defeat||p.losses+' troops lost')+'</p>'+ctl('heldPlay','Play '+kept.length+' held','primary')+ctl('plan','Back to full set','quiet'));return;}
+  if(a==='heldPreview'){const kept=r.b.slots.map((_,n)=>n).filter(n=>r.b.held[n]);const p=rollPreview(r,kept.map(n=>r.b.slots[n]),kept.indexOf(r.b.prefer));openSheet('Play held dice only','<p>'+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply.</p><p>'+(p.win?'Position taken':p.defeat||p.losses+' troops lost')+'</p>'+ctl('heldPlay','Play '+kept.length+' held','primary')+ctl('plan','Back to full set','quiet'));return;}
   if(a==='play'||a==='heldPlay'){await submit(a==='heldPlay');return;}
   if(a==='linkBook'){openSheet('Named combinations','<p>Play all three faces together. The weapon needs a free troop. Each named bonus scores once per set, on top of the normal effects.</p>'+rollLinks.map(l=>'<p><b>'+safe(l.name)+'</b><br>'+safe(linkGuide(l))+'</p>').join(''));return;}
   if(a==='shelfPrev'||a==='shelfNext'){shelfPage=Math.max(0,Math.min(Math.ceil(r.offers.length/4)-1,shelfPage+(a==='shelfNext'?1:-1)));drawScreen();return;}

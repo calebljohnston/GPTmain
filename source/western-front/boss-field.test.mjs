@@ -65,3 +65,24 @@ test('The extra loss, retreat or repair shown in playback matches the actual dif
     assert(seenEffect,kind);
   }
 });
+
+test('Choosing the Normandy battery trades damage for three fewer troops threatened on turn three',async()=>{
+  const {barragePractice,rollCommit,damageLine}=await import('./roll-rules.mjs');
+  const r=barragePractice(),direct=rollPreview(r);
+  r.b.aimBattery=true;
+  const diverted=rollPreview(r);
+  assert.equal(direct.hits,9);
+  assert.equal(diverted.hits,5);
+  assert.equal(diverted.losses,direct.losses-3);
+  assert.equal(diverted.enemy.loss,r.b.enemy.loss-3);
+  assert.match(damageLine(diverted),/− 4 → 5 damage/);
+  assert.equal(rollPreview(r,['pip2']).interrupted,undefined);
+  const committed=rollCommit(r);
+  assert.equal(committed.endTroops,diverted.endTroops);
+  assert.equal(r.b.turn,4);
+  assert.equal(r.b.aimBattery,undefined);
+  const almost=barragePractice();almost.b.def=7;
+  assert.equal(rollPreview(almost).win,true);
+  almost.b.aimBattery=true;
+  assert.equal(rollPreview(almost).win,false);
+});

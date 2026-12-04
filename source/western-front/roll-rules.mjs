@@ -3,7 +3,7 @@ import {fieldGear,gearMatches,fieldGearOffer} from './field-gear.mjs';
 import {numberEffects} from './mixed-dice.mjs';
 import {regions,fronts,patterns,missions,variants} from './content.mjs';
 import {fieldStart,regionalRecord,atFork,rivalAt,intercept,officers} from './campaign.mjs';
-import {spec,intent,settle} from './rules.mjs';
+import {freshHQ,spec,intent,settle} from './rules.mjs';
 import {rollCards,rollDefault,rollKitOK,rollDeck,rollRankAxis,rollTrainingOffers,rollChoices,rollLinks,issuedDice,dieBases,validBases,damageTerm,baseSides,numberIds} from './roll-catalog.mjs';
 
 const rollDeckCap=14;
@@ -48,6 +48,7 @@ function rollSlot(r,i){
 function rollNewTurn(r){
   const b=r.b;
   if(r.bases)b.sides=[];
+  delete b.aimBattery;
   b.slots=Array.from({length:r.width},(_,i)=>rollSlot(r,i));
   if(r.mixed)b.power='high';
   b.held=Array(r.width).fill(false);b.prefer=null;
@@ -94,6 +95,7 @@ export function damageLine(p){
   if(d.flat&&(d.called>1||d.colors>1))expr='('+expr+')';
   if(d.called>1)expr+=' ×1.5';
   if(d.colors>1)expr+=' ×1.25';
+  if(p.interrupted)expr+=' − 4';
   if(d.blocked)expr+=' − '+d.blocked;
   return expr===String(p.hits)?p.hits+' damage':expr+' → '+p.hits+' damage';
 }
@@ -137,6 +139,15 @@ export function rollSetCrew(r,i){
 }
 function rollFace(id){
   const c=rollCards[id];return {id,name:c.name,family:c.family,hits:0,ground:0,cover:0,supply:0,heal:0,crew:false,active:false};
+}
+export function barrageTurn(r){
+  return r.phase==='battle'&&!!r.company&&r.b.boss&&r.sector===0&&r.b.turn%3===0;
+}
+export function barragePractice(){
+  const r=startFieldCompany(freshHQ(),0,47,{},'infantry');
+  r.step=9;r.won=9;rollBegin(r);
+  r.troops=13;r.b.turn=3;r.b.def=13;r.b.ground=r.b.target-8;r.b.enemy=intent(r);
+  return r;
 }
 export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.power){
   const b=r.b,e=b.enemy;
@@ -222,14 +233,17 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.pow
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else advance=Math.max(0,advance-3);}
+  const interrupted=!!b.aimBattery&&barrageTurn(r)&&hits>=4;
+  const threat=e.loss-(interrupted?3:0);
+  if(interrupted){hits-=4;combos.push('Barrage interrupted · 4 damage diverted');}
   const struck=Math.max(0,b.def-hits),advanced=Math.min(b.target,b.ground+advance),win=struck===0||advanced>=b.target;
-  const healed=Math.min(r.max-r.troops,heal),losses=win?0:Math.min(r.troops+healed,Math.max(0,e.loss-cover));
+  const healed=Math.min(r.max-r.troops,heal),losses=win?0:Math.min(r.troops+healed,Math.max(0,threat-cover));
   const repair=win?0:Math.min(b.defense-struck,e.repair+(advance===0?(b.boss&&r.sector===3?4:!b.boss&&r.route[r.step].terrain==='hill'?2:0):0));
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
-  const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits}:null;
-  return {...(gear?{gear:r.fieldGear}:{}),...(specialty?{specialty}:{}),...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits-(interrupted?4:0)}:null;
+  return {...(interrupted?{interrupted:true}:{}),...(gear?{gear:r.fieldGear}:{}),...(specialty?{specialty}:{}),...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e,loss:threat},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }

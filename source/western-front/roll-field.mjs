@@ -23,6 +23,7 @@ function fieldBossSignal(run,report){
   const b=run?.b;
   if(!b?.boss)return null;
   if(run.sector===0){
+    if(report?.interrupted)return {kind:'battery',title:'Barrage interrupted',detail:'4 damage diverted · 3 fewer troops threatened.'};
     const wait=(3-b.turn%3)%3;
     if(b.turn+wait>b.limit)return {kind:'battery',title:'Barrage spent',detail:'No more barrages this battle.'};
     return {kind:'battery',active:wait===0,title:wait?'Barrage on turn '+(b.turn+wait):'Barrage now',detail:wait?'Enemy will threaten 3 extra troops.':'Enemy threatens 3 extra troops.'};
@@ -50,7 +51,7 @@ function fieldBossSignal(run,report){
 // caps on casualties, retreat and repair. The enemy order can add its own.
 export function fieldBossReply(kind,report){
   const enemy=report.enemy;
-  if(!enemy||report.win)return '';
+  if(!enemy||report.win||report.interrupted)return '';
   let extra;
   if(kind==='battery'){
     extra=report.losses-Math.max(0,enemy.loss-3-report.cover);
@@ -333,7 +334,7 @@ export async function playRollField(scene,run,report,onBeat){
         if(extra){
           world.querySelector('.rfBossPiece')?.setAttribute('data-effect','reply');
           beat('reply',boss.title,extra+' · '+replyDetail);
-        }else beat('reply',reply.name||'Enemy reply',replyDetail);
+        }else beat('reply',report.interrupted?'Barrage interrupted':reply.name||'Enemy reply',replyDetail);
         await pause(640);
       }
     }
