@@ -1,9 +1,17 @@
 import {triFaces} from './triad-rules.mjs';
 
 const triFieldTerrains=['beach','pasture','crossing','depot','ridge','battery'];
-const triFieldArt=['rifle','scout','engineer','medic','operator','driver','officer','enemyRifle','enemyHeavy'];
-// Coordinates are registered to the 96px aim cels in field-company.webp.
-const triFieldMuzzles=[[93,31],[83,36],[94,31],[94,33],[94,31],[94,36],[94,31],[1,34],[1,29]];
+const triFieldArt=['rifle','scout','engineer','medic','operator','officer'];
+const triFieldKits=['none','rifle','carbine','marksman','automatic','bazooka','mortar'];
+// Muzzle positions in each person's 96px loadout cel, by row and issued kit.
+const triFieldMuzzles=[
+  [[0,0],[93,34],[90,32],[93,33],[93,34],[92,32],[62,55]],
+  [[0,0],[93,36],[87,34],[91,36],[91,36],[89,34],[59,63]],
+  [[0,0],[93,34],[91,32],[93,34],[93,34],[93,32],[62,58]],
+  [[0,0],[93,36],[91,34],[93,36],[93,34],[93,34],[60,59]],
+  [[0,0],[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
+  [[0,0],[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
+];
 const triFieldStations={
   beach:[24,13,36,74,86],pasture:[27,10,37,72,88],crossing:[19,32,10,73,87],
   depot:[29,15,39,71,84],ridge:[24,10,35,76,89],battery:[22,34,11,73,88]
@@ -16,15 +24,21 @@ const triFieldGuardCount=(hp,max)=>hp<=0?0:Math.max(1,Math.min(3,Math.ceil(3*hp/
 function triFieldPlacement(x,rank){
   return '--rf-x:'+x+'%;--rf-z:'+rank.z+';--rf-perspective:'+rank.scale+';--rf-layer:'+rank.layer;
 }
-function triFieldActor({id,art,x,rank,foe=false,held=false,supported=false,weaponHeld=false,weapon='',reserve=false}){
-  const index=Math.max(0,triFieldArt.indexOf(art));
-  const [mx,my]=triFieldMuzzles[index];
-  const classes=['rfActor',foe?'rfFoe':'rfFriend',rank.layer===2?'rfBack':'',held?'tfHeld':'',supported?'tfSupported':'',weaponHeld?'tfWeaponHeld':'',reserve?'tfReserve':''].filter(Boolean).join(' ');
-  const heavy=weapon==='mortar'?'<i class="tfMortar"><i></i></i>':weapon==='bazooka'?'<i class="tfLauncher"></i>':'';
-  return '<div class="'+classes+'" data-tf-actor="'+id+'" data-role="'+triFieldArt[index]+'" data-weapon="'+triFieldEscape(weapon)+'"'+
-    ' style="'+triFieldPlacement(x,rank)+';--rf-row-soldier:'+index*12.5+'%;--tf-mx:'+mx/96*100+'%;--tf-my:'+my/96*100+'%">'+
-    '<i class="rfShadow"></i><i class="rfCast rfSoldier"></i><span class="rfFigure"><i class="rfSoldier"></i>'+
-    heavy+'<i class="tfMuzzle"></i><i class="tfTarget"></i></span></div>';
+function triFieldActor({id,art,x,rank,foe=false,held=false,weaponHeld=false,weapon='',reserve=false}){
+  const person=Math.max(0,triFieldArt.indexOf(art));
+  const kit=foe?(art==='enemyHeavy'?'automatic':'rifle'):triFieldKits.includes(weapon)?weapon:'none';
+  const kitIndex=triFieldKits.indexOf(kit);
+  const [mx,my]=foe?[1,art==='enemyHeavy'?29:34]:triFieldMuzzles[person][kitIndex];
+  const classes=['rfActor',foe?'rfFoe':'rfFriend',rank.layer===2?'rfBack':'',held?'tfHeld':'',weaponHeld?'tfWeaponHeld':'',reserve?'tfReserve':''].filter(Boolean).join(' ');
+  const drawing=foe?'rfSoldier':'tfLoadout';
+  const frame=foe?'--rf-row-soldier:'+(art==='enemyHeavy'?100:87.5)+'%':
+    '--tf-kit-x:'+(kitIndex*100/6)+'%;--tf-person-y:'+(person*20)+'%';
+  const equipped=kit!=='none';
+  return '<div class="'+classes+'" data-tf-actor="'+id+'" data-role="'+triFieldEscape(art)+'"'+(equipped?' data-weapon="'+kit+'"':'')+
+    ' style="'+triFieldPlacement(x,rank)+';'+frame+';--tf-mx:'+mx/96*100+'%;--tf-my:'+my/96*100+'%">'+
+    '<i class="rfShadow"></i><i class="rfCast '+drawing+'"></i><i class="tfFocusMark"></i>'+
+    '<span class="rfFigure"><i class="tfPerson '+drawing+'" data-kit="'+kit+'"></i>'+
+    (equipped?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function triFieldObstacle(terrain,armor,x){
   // A fieldwork occupies the garrison's lane; the personnel remain distinct
@@ -46,7 +60,7 @@ function triFieldForces(run,preview,terrain){
     const rank=triFieldRanks[i%3];
     const held=Boolean(dice[row.index]?.held);
     const supported=Number.isInteger(row.weaponIndex)&&row.weaponIndex>=0;
-    return triFieldActor({id:'p'+row.index,art:row.art||triFaces[row.face]?.art,x:positions[i%3],rank,held,supported,
+    return triFieldActor({id:'p'+row.index,art:row.art||triFaces[row.face]?.art,x:positions[i%3],rank,held,
       weaponHeld:supported&&Boolean(dice[row.weaponIndex]?.held),weapon:row.weapon||''});
   }):[triFieldActor({id:'reserve',art:'rifle',x:9,rank:triFieldRanks[1],reserve:true})];
   const enemyCount=triFieldGuardCount(run.enemyTroops,run.maxEnemyTroops);
@@ -109,11 +123,20 @@ function triFieldClearBeat(world){
   world.querySelector('.tfFx').replaceChildren();
 }
 const triFieldRunning=new WeakMap();
+export function triadFocus(root,indices=[]){
+  const stage=root?.matches('.triField')?root:root?.querySelector('.triField');
+  if(!stage)return;
+  const people=new Set(indices.map(i=>'p'+i));
+  for(const actor of stage.querySelectorAll('.rfFriend:not(.tfReserve)')){
+    actor.classList.toggle('tfFocused',people.has(actor.dataset.tfActor));
+  }
+}
 export async function triadAttack(root,report,onBeat){
   const field=root?.matches('.triField')?root:root?.querySelector('.triField');
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('.tfSkip');
   if(!world||!skip)return;
+  triadFocus(field);
   triFieldRunning.get(field)?.();
   let skipped=false,wake=()=>{};
   const halt=()=>{skipped=true;wake();};
@@ -133,6 +156,13 @@ export async function triadAttack(root,report,onBeat){
   try{
     signal('start');
     world.dataset.tactic=report.tactic||'';
+    if(report.combo?.appliedBonus>0&&!skipped){
+      field.dataset.beat='combo';
+      triFieldReadout(field,report.combo.name+' ×'+report.combo.multiplier+' · +'+report.combo.appliedBonus+' damage','combo');
+      for(const index of report.combo.people||[])actorFor(index)?.classList.add('tfComboActor');
+      await pause(510);
+      for(const actor of actors)actor.classList.remove('tfComboActor');
+    }
     if(report.groundGain>0&&!skipped){
       field.dataset.beat='ground';triFieldReadout(field,'+'+report.groundGain+' ground','ground');
       for(const actor of actors)actor.setAttribute('data-effect','advance');
@@ -149,7 +179,7 @@ export async function triadAttack(root,report,onBeat){
       const blocked=triFieldValue(row.blocked);
       const armor=world.querySelector('.tfArmor');
       if(!hit&&!blocked)continue;
-      actor?.setAttribute('data-effect','firing');
+      actor?.setAttribute('data-effect',row.weapon?'firing':'support');
       const muzzle=actor?.querySelector('.tfMuzzle');
       if(blocked&&armor){
         triFieldShot(world,muzzle,armor.querySelector('.tfIntercept'),'block',0,row.weapon);
@@ -160,7 +190,8 @@ export async function triadAttack(root,report,onBeat){
         target?.setAttribute('data-effect','hit');
       }
       const result=[hit?'−'+hit+' enemy '+(hit===1?'troop':'troops'):'',blocked?blocked+' blocked':'',hit&&row.bypass?'bypass':''].filter(Boolean).join(' · ');
-      triFieldReadout(field,row.name+' · '+result,hit?'hit':'block');
+      const action=row.weapon?row.name:row.name+' supports squad';
+      triFieldReadout(field,action+' · '+result,hit?'hit':'block');
       remaining=Math.max(0,remaining-hit);signal('person',row.index);
       await pause(firstBlock&&blocked?560:445);
       if(blocked)firstBlock=false;

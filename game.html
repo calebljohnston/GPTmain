@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-triads-21"><head>
+<html lang="en" data-foothold-build="western-front-triads-22"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -625,7 +625,7 @@
   height:9%;bottom:0;border:1.5px solid #f4d472;box-shadow:0 1px 1px #3c3629;background:#675c4255
 }
 .triField .rfActor.tfWeaponHeld:not(.tfHeld) .rfShadow{border-style:dashed}
-.triField .tfSupported,.triField .rfFoe{--rf-pose:14.285714%}
+.triField .rfFoe{--rf-pose:14.285714%}
 .triField .rfFoe[data-tf-actor="e1"]{--rf-pose:85.714286%}
 .triField .rfFoe[data-tf-actor="e2"]{--rf-pose:0%}
 .triField .rfActor[data-effect="firing"]{--rf-pose:14.285714%}
@@ -652,17 +652,24 @@
 .triField .tfArmor-vehicle>.rfVehicle{inset:0;transform:scaleX(-1);filter:none}
 .tfArmor-bunker{aspect-ratio:1.52;width:calc(var(--rf-unit)*1.22);left:calc(var(--tf-emplacement-x) + 2%)}
 .triField .tfBunker{position:absolute;inset:0;background:url("art/miniatures.webp") 0 33.3333%/300% 400% no-repeat;image-rendering:pixelated}
-.triField .rfActor[data-weapon="mortar"]{--rf-pose:100%}
-.triField .rfActor[data-weapon="mortar"] .rfSoldier{animation:none}
-.triField .rfActor[data-weapon="mortar"] .tfMuzzle{left:102%;top:49%}
-.tfMortar{position:absolute;left:57%;bottom:4%;width:56%;height:50%;filter:drop-shadow(1px 1px 0 #302d26)}
-.tfMortar:before,.tfMortar:after,.tfMortar>i{content:"";position:absolute;display:block}
-.tfMortar:before{inset:0;background:linear-gradient(85deg,#363c35 0 35%,#7c8172 48%,#a4a18c 70%,#484e41 85%);clip-path:polygon(21% 89%,68% 9%,67% 5%,78% 0,87% 8%,85% 14%,79% 15%,34% 94%)}
-.tfMortar:after{inset:auto 0 0 9%;height:10%;background:linear-gradient(#9b9073,#3b4034 55%);clip-path:polygon(6% 0,72% 0,88% 76%,78% 96%,0 87%)}
-.tfMortar>i{inset:28% 5% 5% 28%;background:linear-gradient(100deg,#a69b80,#494e40 60%);clip-path:polygon(45% 1%,52% 0,94% 96%,80% 98%,50% 22%,15% 100%,2% 94%)}
-.tfLauncher{position:absolute;left:27%;top:calc(var(--tf-my) - 5%);width:73%;height:10%;border-radius:18% 6% 5% 19%;background:linear-gradient(#a9a58a,#797e60 27%,#515d45 56%,#354135 82%,#504a39 84%);box-shadow:0 1px #373b2f}
-.tfLauncher:after{content:"";position:absolute;right:-1%;top:-10%;height:120%;width:7%;background:linear-gradient(90deg,#a3997f,#3a4437 45%,#504b3c);border-radius:2px}
-.triField .rfActor[data-weapon="bazooka"] .tfMuzzle{left:100%}
+.triField .tfLoadout{
+  position:absolute;inset:0;background:url("art/field-loadouts.webp") var(--tf-kit-x) var(--tf-person-y) / 700% 600% no-repeat;
+  image-rendering:pixelated;
+}
+.triField .tfFocusMark{
+  position:absolute;left:18%;right:15%;bottom:1%;height:10%;border:2px solid #b6e8df;
+  border-radius:50%;opacity:0;box-shadow:0 1px 2px #1f4944;pointer-events:none;
+}
+.triField .tfFocusMark:after{content:"";position:absolute;top:100%;left:45%;width:7px;height:4px;background:#c4f6ed;clip-path:polygon(0 0,100% 0,50% 100%)}
+.triField .tfFocused .tfFocusMark{opacity:1}
+.triField .tfComboActor .tfFocusMark{opacity:1;border-color:#ffda84}
+.triField .rfActor.tfFocused:is(.tfHeld,.tfWeaponHeld) .rfShadow{width:40%;left:32%;bottom:3%;height:5%}
+.triField .rfFriend:not([data-weapon]):is([data-effect=advance],[data-effect=support],[data-effect=heal],[data-effect=cover],[data-effect=loss]) .tfLoadout{
+  background-image:url("art/field-support.webp");background-size:200% 600%;background-position-x:100%
+}
+.triField .rfFriend:not([data-weapon])[data-effect=advance] .tfLoadout{background-position-x:0%}
+.triField .rfFriend[data-effect="support"] .tfPerson{animation:tfSignal .32s ease-out;transform-origin:48% 94%}
+@keyframes tfSignal{42%{transform:rotate(3deg) translateY(-1%);filter:brightness(1.12)}}
 .triField .tfFx{position:absolute;inset:0;pointer-events:none;z-index:6}
 .tfRay{position:absolute;height:1px;transform:rotate(var(--tf-angle));transform-origin:0 50%;--tf-shot:#ffe8a2}
 .tfRay[data-tone=block]{--tf-shot:#c1e0e4}.tfRay[data-tone=reply]{--tf-shot:#ffbe99}
@@ -684,6 +691,7 @@
 @keyframes tfSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.25)}35%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .triField .tfCallout{position:absolute;z-index:8;left:50%;top:3px;transform:translateX(-50%);max-width:calc(100% - 112px);padding:3px 8px;line-height:1.12;border:1px solid #d8bd8f;border-radius:4px;color:#fff1d1;background:#29392feb;text-align:center;font:700 clamp(11px,2.7cqh,15px)/1.13 system-ui}
 .tfCallout[data-tone=reply]{background:#56382fea}.tfCallout[data-tone=ground]{background:#2a5144ec}.tfCallout[data-tone=block]{background:#294853ee}
+.tfCallout[data-tone=combo]{background:#57482deb;color:#ffdf97}
 .triField button.tfSkip{position:absolute;z-index:9;right:0;top:0;min-width:44px;min-height:44px;padding:0 6px;color:#fff1ce;background:#27382fd9;border:0;border-radius:0 0 0 5px;line-height:1;font-size:13px}
 .triField [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){
@@ -752,6 +760,11 @@
 .tdPips>i{width:92%;height:92%;place-self:center;border-radius:50%;background:radial-gradient(ellipse at 69% 80%,#463b32,#24282b 74%);box-shadow:inset 0 .5px 1px #111,0 .8px .6px #fff9}
 .tdBlankStamp{display:grid;place-items:center;width:74%;height:74%;opacity:.35}
 .tdPending .tdFace:not(.tdUp) .tdBlankStamp{opacity:.18}
+.tdScored{--td-label-room:31px}
+.tdLabel{display:grid;align-content:center;justify-items:center;gap:1px;width:100%;max-width:100%;min-width:0}
+.tdCue{color:#f4d68a;font:700 clamp(11px,1.55vmin,13px)/1.08 system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em}
+.tdDie.tdFocused .tdCaption{color:#fff3be;text-decoration:underline;text-decoration-color:#f3cf80;text-underline-offset:2px}
+.tdDie.tdFocused .tdUp{border-color:#fce19b;box-shadow:inset 0 0 0 1px #fff1b0,inset -1px -2px 1px #3e362e59}
 .tdCaption{display:block;min-width:0;max-width:100%;color:inherit;text-align:center;
   font-family:inherit;font-weight:650;
   font-size:clamp(13px,1.8vmin,16px);line-height:1.08;overflow-wrap:anywhere}
@@ -768,6 +781,12 @@
  box-shadow:0 1px 2px #1119;color:#fff5b0;font:800 12px/1 system-ui}
 @media(orientation:portrait){.tdRack button.tdDie{--td-proposed:clamp(32px,12vw,64px)}}
 @media(orientation:landscape) and (max-width:630px){.tdCaption{font-size:11px}}
+@container (max-height:70px){
+  .tdScored .tdDock{--td-label-room:26px}
+  .tdLabel{gap:0}
+  .tdLabel .tdCaption{font-size:11px}
+  .tdCue{font-size:10.5px}
+}
 @media(prefers-reduced-motion:no-preference){
   .tdRolling .tdThrow{animation:tdToss .52s cubic-bezier(.27,.18,.37,1) var(--td-delay) both}
   .tdRolling .tdShadow{animation:tdLand .52s ease-out var(--td-delay) both}
@@ -897,6 +916,39 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   .triBattle>.triBoard{grid-column:1;grid-row:2}
   .triBattle>.triTray{grid-column:2;grid-row:1/3}
 }
+.triBoard.triHasReadout{grid-template-rows:34px minmax(0,1fr) auto 44px}
+.triRoot .triReadout{display:grid;align-content:center;gap:2px;min-width:0;padding:5px 8px;text-align:left;background:#293c31;border:1px solid #65735b;border-left:3px solid #dbbd80}
+.triReadoutHeading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.triReadoutHeading b{font:clamp(16px,2.2vmin,21px)/1.05 var(--tri-title);color:#f7dfab}
+.triReadoutHeading small{color:#d2d9c6;font-size:10px;white-space:nowrap}
+.triReadoutSummary,.triReadoutFormula{display:block;overflow-wrap:anywhere}
+.triReadoutSummary{color:#f1eddd;font-size:clamp(12px,1.7vmin,15px);line-height:1.14}
+.triReadoutFormula{color:#e1d1ab;font-size:clamp(11px,1.55vmin,14px);line-height:1.16;font-variant-numeric:tabular-nums;font-weight:530}
+.triRouteRows{display:grid;gap:4px}.triChoice .triRouteRow{display:block;color:#f3ead5;font-feature-settings:"tnum"}
+.triRouteRow small{display:block;font-size:11px;font-weight:500;color:#d3d9c9}
+.triChoice .triRouteSummary{color:#efcd88;font-size:13px}
+.triChoice .triRouteSupport{color:#d4e0d0}
+.triTargetGrid .triChoice{align-content:start}
+@media(orientation:portrait){.triBoard.triHasReadout{grid-template-rows:28px minmax(0,1fr) auto 44px}}
+@media(orientation:landscape) and (max-height:360px){
+  .triBoard.triHasReadout{grid-template-rows:22px minmax(0,1fr) auto 44px;gap:2px}
+  .triRoot .triReadout{padding:3px 5px;gap:1px}
+  .triReadoutSummary,.triReadoutFormula{font-size:11px}
+}
+.triTrayHead>div{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 7px}
+.triTrayHead>div>strong{white-space:nowrap}
+.triCombo{display:flex;align-items:baseline;gap:1px 4px;flex-wrap:wrap;min-width:0;font-size:clamp(10px,1.5vmin,13px);line-height:1.1;color:var(--tri-muted)}
+.triComboFactor{color:#f6dca3;font-weight:730}
+.triCombo[data-state=active] .triComboFactor{font:clamp(16px,2.4vmin,25px)/1 var(--tri-title);color:#fff1b0}
+.triCombo[data-state=active]{color:#ffe2a4}
+.triComboHelp{display:grid;gap:4px}.triComboHelp h3{color:#f4d289}
+@media(max-width:760px) and (orientation:landscape),(max-width:360px) and (orientation:portrait){
+  .triTrayHead>div{display:block}
+  .triCombo{line-height:1.02;font-size:10px}
+  .triCombo[data-state=active] .triComboFactor{font-size:14px}
+}
+.triComboDie .tdCaption{color:#f0d192}
+.triFiring .triCombo[data-state=active]{background:#493e26;border-radius:4px;box-shadow:0 0 0 2px #c3a66d;padding:3px 4px}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -940,17 +992,63 @@ const triSides=[
 ];
 const triPositions=[
   {name:'Normandy Beach',art:'beach',enemy:44,armor:0,range:2,threat:5},
-  {name:'Hedgerow Lane',art:'pasture',enemy:52,armor:1,range:3,threat:6},
-  {name:'River Crossing',art:'crossing',enemy:63,armor:2,range:3,threat:8},
-  {name:'Rail Depot',art:'depot',enemy:74,armor:2,range:4,threat:9},
-  {name:'The Ridgeline',art:'ridge',enemy:86,armor:3,range:4,threat:11},
-  {name:'Hilltop Battery',art:'battery',enemy:92,armor:4,range:5,threat:11}
+  {name:'Hedgerow Lane',art:'pasture',enemy:54,armor:1,range:3,threat:6},
+  {name:'River Crossing',art:'crossing',enemy:67,armor:2,range:3,threat:8},
+  {name:'Rail Depot',art:'depot',enemy:82,armor:2,range:4,threat:9},
+  {name:'The Ridgeline',art:'ridge',enemy:99,armor:3,range:4,threat:11},
+  {name:'Hilltop Battery',art:'battery',enemy:111,armor:4,range:5,threat:11}
 ];
 const triRewards=[
   {id:'recruit',name:'Reinforcements',description:'Recover 7 troops now and increase company capacity by 2.'},
   {id:'training',name:'Weapons training',description:'Both issued weapons gain +1 damage on every later attack.'},
   {id:'scout',name:'Forward scouts',description:'Start every later position with 1 more ground and gain 1 permanent cover.'}
 ];
+const triComboRules=[
+  {key:'triple',name:'Three of a kind',multiplier:1.75,rule:'Three matching people multiply all three soldiers’ hits by 1.75.'},
+  {key:'doublePair',name:'Double pair',multiplier:1.5,rule:'A pair of matching people and a pair of matching numbers or weapons multiply the matching soldiers’ hits by 1.5.'},
+  {key:'mixed',name:'Mixed squad',multiplier:1.25,rule:'Three different people and two consecutive numbers multiply all three soldiers’ hits by 1.25.'}
+];
+
+function triPattern(faces){
+  const [a,b,c,w1,w2,n1,n2]=faces;
+  if(a===b&&a===c)return {...triComboRules[0],slots:[0,1,2],people:[0,1,2]};
+  const partners=a===b?[0,1]:a===c?[0,2]:b===c?[1,2]:null;
+  if(partners&&(n1===n2||w1===w2)){
+    return {...triComboRules[1],slots:[...partners,...(n1===n2?[5,6]:[3,4])],people:partners};
+  }
+  if(!partners&&Math.abs(triFaces[n1].value-triFaces[n2].value)===1){
+    return {...triComboRules[2],slots:[0,1,2,5,6],people:[0,1,2]};
+  }
+  return null;
+}
+
+function triPatternHint(run,faces,active){
+  if(run.rollsUsed>=5||active?.key==='triple')return null;
+  let best=null;
+  for(let slot=0;slot<7;slot++){
+    if(run.dice[slot].held)continue;
+    const original=faces[slot],offers=new Map();
+    for(const face of triSides[slot]){
+      if(face===original)continue;
+      faces[slot]=face;
+      const combo=triPattern(faces);
+      if(!combo||combo.multiplier<=(active?.multiplier||1))continue;
+      const keep=combo.slots.filter(i=>i!==slot),key=combo.key+'-'+keep.join('.');
+      const offer=offers.get(key)||{combo,keep,slot,names:new Set(),count:0};
+      offer.count++;offer.names.add(triFaces[face].short||triFaces[face].name);offers.set(key,offer);
+    }
+    faces[slot]=original;
+    for(const offer of offers.values()){
+      if(!best||offer.count>best.count||offer.count===best.count&&offer.combo.multiplier>best.combo.multiplier)best=offer;
+    }
+  }
+  if(!best)return null;
+  const {combo,keep,slot,names}=best;
+  const category=slot<3?'person '+(slot+1):slot<5?'weapon '+(slot-2):'number '+(slot-4);
+  const otherFaces=keep.map(i=>triFaces[faces[i]].short||triFaces[faces[i]].name);
+  return {key:combo.key,name:combo.name,multiplier:combo.multiplier,slots:keep,rollSlot:slot,
+    text:'Keep '+otherFaces.join(', ')+'. Reroll '+category+' for '+[...names].join(' or ')+'.'};
+}
 const triKinds=['person','person','person','weapon','weapon','number','number','tactic'];
 const triMatches={rifleman:['rifle','automatic'],scout:['carbine'],engineer:['bazooka'],medic:[],spotter:['marksman','mortar'],veteran:[]};
 const triEmptyDice=()=>triKinds.map(kind=>({kind,face:null,held:false}));
@@ -1040,10 +1138,11 @@ function triPreview(run){
   const start={ready,troopsBefore:run.troops,enemyBefore:run.enemyTroops,beforeGround:run.ground,armor:run.armor,
     targetGround:run.position.range,step:run.step,turn:run.turn,terrain:run.position.art,positionName:run.position.name};
   const threat=run.position.threat;
-  if(!ready)return {...start,soldiers:[],groundGain:0,endGround:run.ground,endEnemyTroops:run.enemyTroops,
+  if(!ready)return {...start,soldiers:[],combo:null,comboHint:null,groundGain:0,endGround:run.ground,endEnemyTroops:run.enemyTroops,
     damage:0,blocked:0,cover:0,threat,losses:0,heal:0,endTroops:run.troops,win:false,defeat:false,explanation:'Roll the eight dice to form your squad.'};
   const tactic=run.dice[7].face;
   const actors=[0,1,2].map(i=>triEffect(run,i));
+  const faces=run.dice.map(d=>d.face),combo=triPattern(faces),comboHint=triPatternHint(run,faces,combo);
   let groundGain=tactic==='advance'?2:Number(tactic==='flank');
   let cover=run.upgrades.scout+(tactic==='smoke'?4:tactic==='rally'?2:0);
   let healing=tactic==='rally'?2:0;
@@ -1074,7 +1173,10 @@ function triPreview(run){
     if(pair&&a.numbers.length===2)multipliers.push({name:'Matched numbers',value:1.5});
     if(tactic==='crossfire'&&weapon)multipliers.push({name:'Crossfire',value:1.25});
     if(tactic==='precision'&&a.mounted)multipliers.push({name:'Called shot',value:1.5});
-    const multiplier=multipliers.reduce((scale,term)=>scale*term.value,1);
+    const individualMultiplier=multipliers.reduce((scale,term)=>scale*term.value,1);
+    const handFactor=combo?.people.includes(index)?combo.multiplier:1;
+    if(handFactor>1)multipliers.push({name:combo.name,value:handFactor});
+    const multiplier=individualMultiplier*handFactor;
     let penetration=face==='engineer'?1+Number(a.personal):0;
     if(weapon==='mortar'&&a.mounted)penetration++;
     if(weapon==='marksman'&&goodGround)penetration+=2;
@@ -1083,6 +1185,7 @@ function triPreview(run){
     const rolledDamage=Math.floor(raw*multiplier);
     const blocked=Math.min(rolledDamage,run.armor-bypass);
     const damage=rolledDamage-blocked;
+    const beforeCombo=Math.max(0,Math.floor(raw*individualMultiplier)-(run.armor-bypass));
     const appliedDamage=Math.min(remaining,damage);
     remaining-=appliedDamage;
     const terms=[base+' base'];
@@ -1095,16 +1198,21 @@ function triPreview(run){
     const formula=expression+
       (blocked?' −'+blocked+' armor':'')+' = '+damage;
     return {index,face,name:who.name,art:who.art,weaponIndex,weapon,base,add,raw,weaponDamage,pips,sharedBonus,footing,
-      multiplier,multipliers,blocked,bypass,damage,appliedDamage,formula};
+      multiplier,multipliers,blocked,bypass,damage,appliedDamage,formula,beforeCombo,comboBonus:damage-beforeCombo};
   });
   const block=soldiers.reduce((sum,row)=>sum+row.blocked,0),damage=run.enemyTroops-remaining;
+  if(combo){
+    combo.bonus=soldiers.reduce((sum,row)=>sum+row.comboBonus,0);
+    const unboosted=soldiers.reduce((sum,row)=>sum+row.beforeCombo,0);
+    combo.appliedBonus=damage-Math.min(run.enemyTroops,unboosted);
+  }
   const heal=Math.min(run.maxTroops-run.troops,healing);
   const win=remaining===0;
   const losses=win?0:Math.min(run.troops+heal,Math.max(0,threat-cover));
   const endTroops=run.troops+heal-losses;
   const explanation=win?'The volley removes the last enemy troop before the reply.':
     triPlural(remaining,'enemy troop')+' left. Their reply threatens '+threat+' troops. '+cover+' cover prevents '+Math.min(cover,threat)+'.';
-  return {...start,soldiers,tactic,groundGain:endGround-run.ground,endGround,goodGround,
+  return {...start,soldiers,tactic,combo,comboHint,groundGain:endGround-run.ground,endGround,goodGround,
     endEnemyTroops:remaining,damage,blocked:block,cover,threat,losses,heal,endTroops,win,defeat:endTroops===0,explanation};
 }
 function triAttack(run){
@@ -1164,6 +1272,176 @@ function triValid(r){
   if((r.phase==='battle'&&(!r.troops||!r.enemyTroops))||(r.phase==='defeat'&&(r.troops!==0||!r.enemyTroops))||
     (['reward','victory'].includes(r.phase)&&(r.enemyTroops!==0||!r.troops||(r.phase==='victory')!==(r.step===triPositions.length-1))))return false;
   return triReportOK(r);
+}
+
+// All scored attacks and routing comparisons come from the live combat forecast.
+// The readouts name a die's ingredients; the final damage belongs to its soldier.
+
+
+const triMemberName=row=>row.name+' #'+(row.index+1);
+const triUnitWord=(n,s)=>n+' '+s+(n===1?'':'s');
+const triReadMount=(r,slot)=>[5,6].some(i=>r.assign[i]==='weapon:'+slot);
+const triReadPersonal=(r,index)=>[5,6].some(i=>r.assign[i]==='person:'+index);
+const triHasMultiplier=(row,name)=>row.multipliers.some(m=>m.name===name);
+
+function triReadRow(row){
+  return {index:row.index,name:triMemberName(row),formula:row.formula,damage:row.damage,applied:row.appliedDamage};
+}
+function triOneEquation(row){
+  const summands=[[row.base,'base'],[row.weaponDamage,'weapon'],[row.pips,'pips'],[row.sharedBonus,'shared'],[row.footing,'ground']].filter(([value])=>value);
+  const additions=summands.map(([value,source])=>value+' '+source).join(' + ');
+  const shortNames={'Weapon mastery':'mastery','Matched numbers':'pair','Called shot':'called shot'};
+  const factors=row.multipliers.map(m=>' ×'+m.value+' '+(shortNames[m.name]||m.name.toLowerCase())).join('');
+  const base=summands.length>1&&factors?'('+additions+')':additions;
+  const scaled=row.raw*row.multiplier;
+  let formula=base+factors;
+  if(!Number.isInteger(scaled))formula+=' → '+Math.floor(scaled)+' rounded down';
+  if(row.blocked)formula+=' − '+row.blocked+' armor';
+  formula+=' = '+row.damage+' damage';
+  if(row.appliedDamage<row.damage)formula+=' · '+row.appliedDamage+' reaches the enemy';
+  return formula;
+}
+function triSquadEquation(p){
+  const raw=p.soldiers.reduce((n,s)=>n+s.damage,0);
+  const total=p.soldiers.map(s=>s.damage).join(' + ')+' = '+raw+' damage';
+  return raw===p.damage?total:total+' · '+p.damage+' reaches the enemy';
+}
+function triActualSupport(p,types){
+  const bits=[];
+  if(types.includes('ground')){
+    bits.push('Ground '+p.beforeGround+' → '+p.endGround+'. '+(p.goodGround?'Weapon range active.':'Weapon range needs '+p.targetGround+'.'));
+    const buffs=p.soldiers.filter(s=>s.footing>0).map(s=>triFaces[s.weapon].name+' +'+s.footing+' damage');
+    if(p.goodGround&&p.armor&&p.soldiers.some(s=>s.weapon==='marksman'))buffs.push('Scoped rifle skips up to 2 armor');
+    if(buffs.length)bits.push(buffs.join(' · ')+'.');
+  }
+  if(types.includes('cover')){
+    bits.push(p.win?'Capture prevents the enemy reply.':p.cover+' total cover blocks '+Math.min(p.threat,p.cover)+' of '+p.threat+' incoming.');
+  }
+  if(types.includes('heal')){
+    bits.push(p.heal?'Squad recovers '+triUnitWord(p.heal,'troop')+'.':'Company is at full strength before the reply.');
+  }
+  return bits.join(' ');
+}
+function triReadPerson(r,p,row){
+  const face=triFaces[row.face],bits=[row.base+' base damage'],types=[];
+  const personal=triReadPersonal(r,row.index);
+  switch(row.face){
+    case 'scout':bits.push('+'+(personal?2:1)+' ground');types.push('ground');break;
+    case 'spotter':bits.push('+1 ground');types.push('ground');break;
+    case 'engineer':
+      bits.push('+1 cover');types.push('cover');
+      if(p.armor)bits.push('skips up to '+(personal?2:1)+' armor');
+      break;
+    case 'medic':bits.push('heals up to '+triUnitWord(personal?2:1,'troop'));types.push('heal');break;
+  }
+  if(triHasMultiplier(row,'Weapon mastery'))bits.push('mastery ×1.5');
+  else{
+    const mastery={rifleman:'Rifle or support gun',scout:'Carbine',engineer:'Launcher',spotter:'Scope or mortar'}[row.face];
+    if(mastery)bits.push(mastery+' unlocks ×1.5');
+  }
+  if(row.face==='veteran')bits.push(triHasMultiplier(row,'Veteran')?'unarmed ×1.25':'Unarmed + personal number unlocks ×1.25');
+  return {title:triMemberName(row),badge:row.base+' damage',summary:bits.join(' · '),detail:face.description,
+    support:triActualSupport(p,types),formula:triOneEquation(row),rows:[triReadRow(row)]};
+}
+function triReadWeapon(r,p,slot,row){
+  const face=triFaces[row.weapon],mount=triReadMount(r,slot),bits=['+'+row.weaponDamage+' damage to '+triMemberName(row)],types=[];
+  if(row.weapon==='carbine'){bits.push('+1 ground');types.push('ground');}
+  if(row.footing)bits.push('+'+row.footing+' from range');
+  if(row.weapon==='bazooka'&&p.armor)bits.push('bypasses all '+p.armor+' armor');
+  if(row.weapon==='marksman'&&p.goodGround&&p.armor)bits.push('skips up to 2 armor');
+  if(row.weapon==='automatic'&&mount){bits.push('+2 cover');types.push('cover');}
+  if(row.weapon==='mortar'&&mount&&p.armor)bits.push('skips 1 armor');
+  if(triHasMultiplier(row,'Weapon mastery'))bits.push('mastery ×1.5');
+  if(triHasMultiplier(row,'Called shot'))bits.push('Called shot ×1.5');
+  return {title:face.name,badge:'+'+row.weaponDamage+' damage',summary:bits.join(' · '),detail:face.description,
+    support:triActualSupport(p,types),formula:triOneEquation(row),rows:[triReadRow(row)]};
+}
+function triReadNumber(r,p,slot){
+  const value=triFaces[r.dice[slot].face].value,target=r.assign[slot],title='Number '+value;
+  if(target==='unit'){
+    const each=Math.floor(value/2);
+    return {title,badge:'+'+each+' each',summary:'+'+each+' to all three soldiers',
+      detail:value+' ÷ 2 = '+(value/2)+(value%2?', rounded down to '+each:'')+' per soldier.',
+      support:'',formula:triSquadEquation(p),rows:p.soldiers.map(triReadRow)};
+  }
+  const mount=target.startsWith('weapon:'),index=Number(target.slice(-1));
+  const row=p.soldiers[mount?r.assign[index]:index],who=triMemberName(row);
+  const recipient=mount?triFaces[row.weapon].name+' on '+who:who;
+  const bits=['+'+value+' to '+recipient],types=[];
+  if(triHasMultiplier(row,'Matched numbers'))bits.push('matching pair ×1.5');
+  if(mount&&triHasMultiplier(row,'Called shot'))bits.push('Called shot ×1.5');
+  if(mount&&row.weapon==='automatic'){bits.push('gun grants 2 cover');types.push('cover');}
+  if(mount&&row.weapon==='mortar'&&p.armor)bits.push('mortar skips 1 armor');
+  if(!mount&&row.face==='scout'){bits.push('scout takes 2 ground');types.push('ground');}
+  if(!mount&&row.face==='medic'){bits.push('medic can heal 2');types.push('heal');}
+  if(!mount&&row.face==='engineer'&&p.armor)bits.push('engineer skips up to 2 armor');
+  if(!mount&&triHasMultiplier(row,'Veteran'))bits.push('unarmed ×1.25');
+  return {title,badge:'+'+value+' damage',summary:bits.join(' · '),detail:'Full value feeds '+who+' before multipliers. Sharing would give each soldier +'+Math.floor(value/2)+'.',
+    support:triActualSupport(p,types),formula:triOneEquation(row),rows:[triReadRow(row)]};
+}
+function triReadTactic(r,p){
+  const face=triFaces[p.tactic],all=p.soldiers;
+  let rows=all,summary='',badge='',types=[];
+  switch(p.tactic){
+    case 'smoke':
+      badge='+4 cover';summary='Squad gains 4 cover';types=['cover'];break;
+    case 'advance':
+      badge='+2 ground';summary='Squad advances up to 2 extra ground';types=['ground'];break;
+    case 'crossfire':
+      rows=all.filter(s=>triHasMultiplier(s,'Crossfire'));badge='×1.25';
+      summary=rows.map(triMemberName).join(' and ')+' fire at ×1.25';break;
+    case 'flank':
+      badge=p.goodGround&&p.armor?'Skip armor':'+1 ground';types=['ground'];
+      summary=p.goodGround&&p.armor?'The squad bypasses all '+p.armor+' armor':p.goodGround?'Squad takes up to 1 ground · enemy has no armor':'Squad takes up to 1 ground · armor bypass needs '+p.targetGround;
+      break;
+    case 'rally':
+      badge='+2 cover';summary='Squad gains 2 cover and can recover 2 troops';types=['heal','cover'];break;
+    case 'precision':
+      rows=all.filter(s=>triHasMultiplier(s,'Called shot'));badge=rows.length?'×1.5':'Needs pips';
+      summary=rows.length?rows.map(triMemberName).join(' and ')+(rows.length===1?' fires':' fire')+' at ×1.5':'Assign a number to a weapon to activate Called shot';
+      break;
+  }
+  return {title:face.name,badge,summary,detail:face.description,support:triActualSupport(p,types),
+    formula:rows.length===1?triOneEquation(rows[0]):triSquadEquation(p),rows:rows.map(triReadRow)};
+}
+
+function triDieReadout(run,index,forecast=triPreview(run)){
+  const p=forecast;
+  if(!p.ready||!Number.isInteger(index)||index<0||index>=8)return {title:'Unrolled',badge:'',summary:'Roll to reveal this face.',detail:'',formula:'',support:'',rows:[]};
+  let readout;
+  if(index<3)readout=triReadPerson(run,p,p.soldiers[index]);
+  else if(index<5)readout=triReadWeapon(run,p,index,p.soldiers.find(s=>s.weaponIndex===index));
+  else if(index<7)readout=triReadNumber(run,p,index);
+  else readout=triReadTactic(run,p);
+  if(p.combo?.slots.includes(index)){
+    const c=p.combo;
+    readout.comboLine='Part of '+c.name+' ×'+c.multiplier+' · +'+c.bonus+' squad damage before the enemy troop cap.';
+    readout.support=[readout.comboLine,readout.support].filter(Boolean).join(' ');
+  }
+  return readout;
+}
+
+function triRouteReadout(run,index,target,forecast=triPreview(run)){
+  const next={...run,assign:run.assign.slice()};
+  if(!forecast.ready||!triAssign(next,index,target))return null;
+  const p=triPreview(next),before=forecast;
+  const rows=[];
+  for(const s of p.soldiers){
+    const a=before.soldiers[s.index];
+    if(a.weaponIndex!==s.weaponIndex||a.formula!==s.formula||a.appliedDamage!==s.appliedDamage||a.bypass!==s.bypass){
+      rows.push({...triReadRow(s),before:a.damage,previousDamage:a.damage,beforeApplied:a.appliedDamage,change:s.damage-a.damage});
+    }
+  }
+  const summary='Attack '+(before.damage===p.damage?p.damage+' damage':before.damage+' → '+p.damage+' damage');
+  const delta=[];
+  if(before.endGround!==p.endGround)delta.push('Ground '+before.endGround+' → '+p.endGround);
+  if(before.cover!==p.cover)delta.push('Cover '+before.cover+' → '+p.cover);
+  if(before.heal!==p.heal)delta.push('Healing '+before.heal+' → '+p.heal);
+  if(before.losses!==p.losses)delta.push('Losses '+before.losses+' → '+p.losses);
+  if(before.win!==p.win)delta.push(p.win?'Captures before the reply':'Enemy survives');
+  if(before.defeat!==p.defeat)delta.push(p.defeat?'Company overrun':'Company survives');
+  const scores=rows.map(s=>s.name+' '+s.before+' → '+s.damage);
+  return {summary,detail:[...delta,...scores].join(' · '),rows,forecast:p};
 }
 
 
@@ -1281,30 +1559,38 @@ function tdStamp(id,kind,blank){
   return tdIcon((f.kind==='weapon'?tdEquipment:tdTactics)[id]||tdSeal[kind]);
 }
 
-function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignment='',assignmentLabel=''}={}){
+function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignment='',assignmentLabel='',cue='',focused=false}={}){
   const faces=triSides[index],kind=die.kind,label=tdFamilyNames[kind];
   const side=die.face===null?-1:faces.indexOf(die.face);
   const blank=side<0,up=Math.max(side,0),face=blank?null:triFaces[die.face];
   const caption=blank?label+' die':face.kind==='number'?String(face.value):face.short||face.name;
   const action=blank?'Awaiting roll':inspect?'Inspect die':canHold?(die.held?'Held. Release die':'Hold die'):'Set';
-  const name=[label+' die '+(index+1),face?.name,assignmentLabel||assignment,action].filter(Boolean).join('. ');
+  const name=[label+' die '+(index+1),face?.name,cue,assignmentLabel||assignment,action].filter(Boolean).join('. ');
   const panels=faces.map((id,k)=>'<i class="tdFace'+(k===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[k]+'">'+tdStamp(id,kind,blank)+'</i>').join('');
-  const state=die.held?' tdHeld':'';
+  const state=(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(!blank&&cue?' tdScored':'');
   const slot=String(assignment).match(/#([123])/);
   const badge=assignment?'<span class="tdAssign" data-slot="'+(slot?slot[1]:'unit')+'">'+tdEsc(assignment)+'</span>':'';
   const anchor=die.held?'<span class="tdHoldMark" aria-hidden="true">✓</span>':'';
   return '<button type="button" class="tdDie td-'+kind+state+(blank?' tdPending':'')+(rolling&&!die.held&&!blank?' tdRolling':'')+'" data-do="triadHold" data-n="'+index+'" aria-label="'+tdEsc(name)+'"'+
-    (!inspect?' aria-pressed="'+Boolean(die.held)+'"':'')+(!canHold&&!inspect?' disabled':'')+' style="--td-delay:'+(index%4)*26+'ms;--td-lean:'+[-3,2,-1,3,-2,2,1,-2][index]+'deg">'+
+    (focused?' aria-current="true"':'')+(!inspect?' aria-pressed="'+Boolean(die.held)+'"':'')+(!canHold&&!inspect?' disabled':'')+' style="--td-delay:'+(index%4)*26+'ms;--td-lean:'+[-3,2,-1,3,-2,2,1,-2][index]+'deg">'+
     '<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+badge+anchor+'</span>'+
-    '<span class="tdCaption">'+tdEsc(caption)+'</span></button>';
+    '<span class="tdLabel"><span class="tdCaption">'+tdEsc(caption)+'</span>'+(!blank&&cue?'<span class="tdCue">'+tdEsc(cue)+'</span>':'')+'</span></button>';
 }
 
 
 
 const triFieldTerrains=['beach','pasture','crossing','depot','ridge','battery'];
-const triFieldArt=['rifle','scout','engineer','medic','operator','driver','officer','enemyRifle','enemyHeavy'];
-// Coordinates are registered to the 96px aim cels in field-company.webp.
-const triFieldMuzzles=[[93,31],[83,36],[94,31],[94,33],[94,31],[94,36],[94,31],[1,34],[1,29]];
+const triFieldArt=['rifle','scout','engineer','medic','operator','officer'];
+const triFieldKits=['none','rifle','carbine','marksman','automatic','bazooka','mortar'];
+// Muzzle positions in each person's 96px loadout cel, by row and issued kit.
+const triFieldMuzzles=[
+  [[0,0],[93,34],[90,32],[93,33],[93,34],[92,32],[62,55]],
+  [[0,0],[93,36],[87,34],[91,36],[91,36],[89,34],[59,63]],
+  [[0,0],[93,34],[91,32],[93,34],[93,34],[93,32],[62,58]],
+  [[0,0],[93,36],[91,34],[93,36],[93,34],[93,34],[60,59]],
+  [[0,0],[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
+  [[0,0],[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
+];
 const triFieldStations={
   beach:[24,13,36,74,86],pasture:[27,10,37,72,88],crossing:[19,32,10,73,87],
   depot:[29,15,39,71,84],ridge:[24,10,35,76,89],battery:[22,34,11,73,88]
@@ -1317,15 +1603,21 @@ const triFieldGuardCount=(hp,max)=>hp<=0?0:Math.max(1,Math.min(3,Math.ceil(3*hp/
 function triFieldPlacement(x,rank){
   return '--rf-x:'+x+'%;--rf-z:'+rank.z+';--rf-perspective:'+rank.scale+';--rf-layer:'+rank.layer;
 }
-function triFieldActor({id,art,x,rank,foe=false,held=false,supported=false,weaponHeld=false,weapon='',reserve=false}){
-  const index=Math.max(0,triFieldArt.indexOf(art));
-  const [mx,my]=triFieldMuzzles[index];
-  const classes=['rfActor',foe?'rfFoe':'rfFriend',rank.layer===2?'rfBack':'',held?'tfHeld':'',supported?'tfSupported':'',weaponHeld?'tfWeaponHeld':'',reserve?'tfReserve':''].filter(Boolean).join(' ');
-  const heavy=weapon==='mortar'?'<i class="tfMortar"><i></i></i>':weapon==='bazooka'?'<i class="tfLauncher"></i>':'';
-  return '<div class="'+classes+'" data-tf-actor="'+id+'" data-role="'+triFieldArt[index]+'" data-weapon="'+triFieldEscape(weapon)+'"'+
-    ' style="'+triFieldPlacement(x,rank)+';--rf-row-soldier:'+index*12.5+'%;--tf-mx:'+mx/96*100+'%;--tf-my:'+my/96*100+'%">'+
-    '<i class="rfShadow"></i><i class="rfCast rfSoldier"></i><span class="rfFigure"><i class="rfSoldier"></i>'+
-    heavy+'<i class="tfMuzzle"></i><i class="tfTarget"></i></span></div>';
+function triFieldActor({id,art,x,rank,foe=false,held=false,weaponHeld=false,weapon='',reserve=false}){
+  const person=Math.max(0,triFieldArt.indexOf(art));
+  const kit=foe?(art==='enemyHeavy'?'automatic':'rifle'):triFieldKits.includes(weapon)?weapon:'none';
+  const kitIndex=triFieldKits.indexOf(kit);
+  const [mx,my]=foe?[1,art==='enemyHeavy'?29:34]:triFieldMuzzles[person][kitIndex];
+  const classes=['rfActor',foe?'rfFoe':'rfFriend',rank.layer===2?'rfBack':'',held?'tfHeld':'',weaponHeld?'tfWeaponHeld':'',reserve?'tfReserve':''].filter(Boolean).join(' ');
+  const drawing=foe?'rfSoldier':'tfLoadout';
+  const frame=foe?'--rf-row-soldier:'+(art==='enemyHeavy'?100:87.5)+'%':
+    '--tf-kit-x:'+(kitIndex*100/6)+'%;--tf-person-y:'+(person*20)+'%';
+  const equipped=kit!=='none';
+  return '<div class="'+classes+'" data-tf-actor="'+id+'" data-role="'+triFieldEscape(art)+'"'+(equipped?' data-weapon="'+kit+'"':'')+
+    ' style="'+triFieldPlacement(x,rank)+';'+frame+';--tf-mx:'+mx/96*100+'%;--tf-my:'+my/96*100+'%">'+
+    '<i class="rfShadow"></i><i class="rfCast '+drawing+'"></i><i class="tfFocusMark"></i>'+
+    '<span class="rfFigure"><i class="tfPerson '+drawing+'" data-kit="'+kit+'"></i>'+
+    (equipped?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function triFieldObstacle(terrain,armor,x){
   // A fieldwork occupies the garrison's lane; the personnel remain distinct
@@ -1347,7 +1639,7 @@ function triFieldForces(run,preview,terrain){
     const rank=triFieldRanks[i%3];
     const held=Boolean(dice[row.index]?.held);
     const supported=Number.isInteger(row.weaponIndex)&&row.weaponIndex>=0;
-    return triFieldActor({id:'p'+row.index,art:row.art||triFaces[row.face]?.art,x:positions[i%3],rank,held,supported,
+    return triFieldActor({id:'p'+row.index,art:row.art||triFaces[row.face]?.art,x:positions[i%3],rank,held,
       weaponHeld:supported&&Boolean(dice[row.weaponIndex]?.held),weapon:row.weapon||''});
   }):[triFieldActor({id:'reserve',art:'rifle',x:9,rank:triFieldRanks[1],reserve:true})];
   const enemyCount=triFieldGuardCount(run.enemyTroops,run.maxEnemyTroops);
@@ -1410,11 +1702,20 @@ function triFieldClearBeat(world){
   world.querySelector('.tfFx').replaceChildren();
 }
 const triFieldRunning=new WeakMap();
+function triadFocus(root,indices=[]){
+  const stage=root?.matches('.triField')?root:root?.querySelector('.triField');
+  if(!stage)return;
+  const people=new Set(indices.map(i=>'p'+i));
+  for(const actor of stage.querySelectorAll('.rfFriend:not(.tfReserve)')){
+    actor.classList.toggle('tfFocused',people.has(actor.dataset.tfActor));
+  }
+}
 async function triadAttack(root,report,onBeat){
   const field=root?.matches('.triField')?root:root?.querySelector('.triField');
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('.tfSkip');
   if(!world||!skip)return;
+  triadFocus(field);
   triFieldRunning.get(field)?.();
   let skipped=false,wake=()=>{};
   const halt=()=>{skipped=true;wake();};
@@ -1434,6 +1735,13 @@ async function triadAttack(root,report,onBeat){
   try{
     signal('start');
     world.dataset.tactic=report.tactic||'';
+    if(report.combo?.appliedBonus>0&&!skipped){
+      field.dataset.beat='combo';
+      triFieldReadout(field,report.combo.name+' ×'+report.combo.multiplier+' · +'+report.combo.appliedBonus+' damage','combo');
+      for(const index of report.combo.people||[])actorFor(index)?.classList.add('tfComboActor');
+      await pause(510);
+      for(const actor of actors)actor.classList.remove('tfComboActor');
+    }
     if(report.groundGain>0&&!skipped){
       field.dataset.beat='ground';triFieldReadout(field,'+'+report.groundGain+' ground','ground');
       for(const actor of actors)actor.setAttribute('data-effect','advance');
@@ -1450,7 +1758,7 @@ async function triadAttack(root,report,onBeat){
       const blocked=triFieldValue(row.blocked);
       const armor=world.querySelector('.tfArmor');
       if(!hit&&!blocked)continue;
-      actor?.setAttribute('data-effect','firing');
+      actor?.setAttribute('data-effect',row.weapon?'firing':'support');
       const muzzle=actor?.querySelector('.tfMuzzle');
       if(blocked&&armor){
         triFieldShot(world,muzzle,armor.querySelector('.tfIntercept'),'block',0,row.weapon);
@@ -1461,7 +1769,8 @@ async function triadAttack(root,report,onBeat){
         target?.setAttribute('data-effect','hit');
       }
       const result=[hit?'−'+hit+' enemy '+(hit===1?'troop':'troops'):'',blocked?blocked+' blocked':'',hit&&row.bypass?'bypass':''].filter(Boolean).join(' · ');
-      triFieldReadout(field,row.name+' · '+result,hit?'hit':'block');
+      const action=row.weapon?row.name:row.name+' supports squad';
+      triFieldReadout(field,action+' · '+result,hit?'hit':'block');
       remaining=Math.max(0,remaining-hit);signal('person',row.index);
       await pause(firstBlock&&blocked?560:445);
       if(blocked)firstBlock=false;
@@ -1514,9 +1823,10 @@ async function triadAttack(root,report,onBeat){
 
 
 
+
 const triRoot=document.querySelector('#game'),triDialog=document.querySelector('#dialog'),triBody=document.querySelector('#dialogBody'),triNotice=document.querySelector('#notice');
 const triSnapshot=triLoad();
-let triRun=triSnapshot.run,triToken=triSnapshot.token,triView='home',triSheet='',triSlot=3,triRewardId='',triAnimation=false,triNoticeTimer,triRollingTimer,triRestore=null;
+let triRun=triSnapshot.run,triToken=triSnapshot.token,triView='home',triSheet='',triSlot=3,triFocus=0,triRewardId='',triAnimation=false,triNoticeTimer,triRollingTimer,triRestore=null;
 const triEsc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const triButton=(action,label,cls='',attributes='')=>'<button type="button" data-do="'+action+'" class="'+cls+'" '+attributes+'>'+label+'</button>';
 const triFace=(run,n)=>triFaces[run.dice[n].face];
@@ -1552,7 +1862,7 @@ function triSheetBody(title,body,kind){
 }
 function triStartNew(){
   triRun=triNew(crypto.getRandomValues(new Uint32Array(1))[0]);
-  triRewardId='';triView='run';triCloseSheet();triSave();triRender();
+  triFocus=0;triRewardId='';triView='run';triCloseSheet();triSave();triRender();
 }
 function triNav(run){
   return '<header class="triNav"><div><small>Western Front · Position '+(run.step+1)+' / '+triPositions.length+'</small><h1>'+triEsc(run.position.name)+'</h1></div>'+
@@ -1575,11 +1885,29 @@ function triForecast(run,p){
   const terrain=triTerrain(run,run.ground,p?.endGround??run.ground);
   if(!p?.ready)return '<div class="triOpening"><strong>'+triEsc(terrain)+'</strong><span>Incoming '+run.position.threat+'</span></div>';
   const result=p.win?'Position cleared':p.defeat?'Company overrun':p.losses?triQty(p.losses,'troop')+' at risk':'All troops safe';
-  return triButton('triDetails','<span><strong>'+p.damage+' damage</strong><small>'+triEsc(result)+'</small></span><b><span data-tri-terrain>'+triEsc(terrain)+'</span>Breakdown</b>','triForecast','aria-label="'+triEsc(p.damage+' damage. '+result+'. '+terrain+'. Show attack breakdown')+'"');
+  return triButton('triDetails','<span><strong>'+p.damage+' damage</strong><small>Full attack · '+triEsc(result)+'</small></span><b><span data-tri-terrain>'+triEsc(terrain)+'</span>Breakdown</b>','triForecast','aria-label="'+triEsc(p.damage+' damage. '+result+'. '+terrain+'. Show attack breakdown')+'"');
 }
-function triBoard(run,p){
-  return '<section class="triBoard"><div class="triMeters">'+triBar('Your troops',run.troops,run.maxTroops,'ally')+triBar('Enemy troops',run.enemyTroops,run.maxEnemyTroops,'enemy')+'</div>'+
-    '<div class="triFieldHost">'+triadField(run,p)+'</div>'+triForecast(run,p)+'</section>';
+function triFocusState(run,index){
+  if(run.rollsUsed>=5)return 'Final throw';
+  return run.dice[index].held?'Held for next roll':'Loose · will reroll';
+}
+function triFocusPanel(run,p,readout){
+  if(!readout)return '';
+  const state=triFocusState(run,triFocus);
+  const row=readout.rows.length===1?readout.rows[0]:null;
+  let equation=row?row.formula+(row.applied<row.damage?' · '+row.applied+' dealt':''):readout.formula;
+  if(triFocus===7&&['smoke','rally'].includes(p.tactic)){
+    const reply=p.win?'Capture prevents the enemy reply':p.threat+' incoming − '+Math.min(p.cover,p.threat)+' cover = '+p.losses+' lost';
+    equation=reply+(p.tactic==='rally'?' · '+p.heal+' healed':'');
+  }else if(triFocus===7&&['advance','flank'].includes(p.tactic)){
+    equation=readout.support+' '+readout.formula;
+  }
+  return triButton('triDieDetails','<span class="triReadoutHeading"><b>'+triEsc(readout.title)+'</b><small class="triReadoutState">'+triEsc(state)+'</small></span>'+
+    '<span class="triReadoutSummary">'+triEsc(readout.summary)+'</span><span class="triReadoutFormula">'+triEsc(equation)+'</span>','triReadout','id="triSelection" data-slot="'+triFocus+'"');
+}
+function triBoard(run,p,readout){
+  return '<section class="triBoard'+(p.ready?' triHasReadout':'')+'"><div class="triMeters">'+triBar('Your troops',run.troops,run.maxTroops,'ally')+triBar('Enemy troops',run.enemyTroops,run.maxEnemyTroops,'enemy')+'</div>'+
+    '<div class="triFieldHost">'+triadField(run,p)+'</div>'+triFocusPanel(run,p,readout)+triForecast(run,p)+'</section>';
 }
 function triDieAssignment(run,index){
   if(!run.rollsUsed)return {};
@@ -1591,14 +1919,37 @@ function triDieAssignment(run,index){
   const [kind,n]=target.split(':'),slot=Number(n),weapon=kind==='weapon',person=weapon?run.assign[slot]:slot;
   return {assignment:(weapon?'Gun #':'→ #')+(person+1),assignmentLabel:'Number assigned to '+(weapon?triDieName(run,slot)+' carried by ':'')+triCrewName(run,person)};
 }
-function triTray(run,p,rolling){
+function triHandBonus(run,p){
+  const hand=p.combo,hint=p.comboHint,canReroll=run.rollsUsed<5;
+  if(hand){
+    const boost='×'+hand.multiplier;
+    const gain=hand.appliedBonus?'+'+hand.appliedBonus+' damage':p.win?'already lethal':'+0 after armor';
+    const message=hand.name+' · '+gain;
+    const next=hint&&canReroll?'<small class="triComboNext">Chase ×'+hint.multiplier+'</small>':'';
+    return '<span class="triCombo" data-state="active"><b class="triComboFactor">'+boost+'</b><span>'+triEsc(message)+'</span>'+next+'</span>';
+  }
+  if(hint&&canReroll){
+    const slot=hint.rollSlot;
+    const die=slot<3?'soldier '+(slot+1):slot<5?'weapon '+(slot-2):'number '+(slot-4);
+    const targets=hint.text.split(' for ').at(-1).replace(/\.$/,'').split(' or ');
+    const advice=targets.length===1?'Roll '+targets[0]+' on '+die:'Reroll '+die;
+    return '<span class="triCombo" data-state="near" title="'+triEsc(hint.text)+'"><b class="triComboFactor">'+triEsc(hint.name)+' ×'+hint.multiplier+'</b><span>'+triEsc(advice)+'</span></span>';
+  }
+  return '<span class="triCombo" data-state="none">'+(p.ready?(canReroll?'Match three people for ×1.75':'No set bonus'):'Pairs, runs and trios earn bonuses')+'</span>';
+}
+function triComboNotes(p){
+  const h=p?.combo,near=p?.comboHint;
+  const title=h?h.name+' ×'+h.multiplier:near?'One die from '+near.name:'Combination bonuses';
+  const explanation=h?h.rule+' Counts on '+h.people.map(i=>p.soldiers[i].name+' #'+(i+1)).join(', ')+'. Adds '+h.bonus+' damage after armor'+(h.appliedBonus<h.bonus?' ('+h.appliedBonus+' reaches the enemy)':'')+'.':near?near.text:'The strongest matching set applies to this attack.';
+  return '<section class="triComboHelp"><h3>'+triEsc(title)+'</h3><p>'+triEsc(explanation)+'</p>'+(h&&near?'<p><b>Next · '+triEsc(near.name)+' ×'+near.multiplier+'</b> '+triEsc(near.text)+'</p>':'')+'<details class="triRulesList"><summary>All dice combinations</summary>'+triComboRules.map(c=>'<p><b>'+triEsc(c.name)+' ×'+c.multiplier+'</b> · '+triEsc(c.rule)+'</p>').join('')+'<p>Only the strongest set applies. Its multiplier stacks with soldier and equipment effects before armor.</p></details></section>';
+}
+function triTray(run,p,rolling,readouts){
   const used=run.rollsUsed,hasLoose=run.dice.some(d=>!d.held),canThrow=used<5&&hasLoose;
-  const hint=!used?'Roll to reveal your squad':used<5?'Tap dice to hold or release':'Tap a die to inspect';
   const roller=used===0?'Roll dice':used===5?'Throws used':hasLoose?'Reroll '+run.dice.filter(d=>!d.held).length:'All held';
   const order=[0,1,2,7,3,4,5,6];
-  return '<section class="triTray"><div class="triTrayHead"><div><strong>Throw '+used+' / 5</strong><small>'+hint+'</small></div>'+
+  return '<section class="triTray"><div class="triTrayHead"><div><strong>Throw '+used+' / 5</strong>'+triHandBonus(run,p)+'</div>'+
     triButton('triAssign','Assign dice','triQuiet',used?'':'disabled')+'</div><div class="tdRack" aria-label="Your eight dice">'+
-    order.map(n=>triadDie(run.dice[n],n,{rolling:rolling.includes(n),canHold:used>0&&used<5,inspect:used===5,...triDieAssignment(run,n)})).join('')+'</div>'+
+    order.map(n=>triadDie(run.dice[n],n,{rolling:rolling.includes(n),canHold:used>0&&used<5,inspect:used===5,focused:used>0&&n===triFocus,cue:readouts[n]?.badge,...triDieAssignment(run,n)})).join('')+'</div>'+
     '<footer class="triActions">'+triButton('triRoll',roller,used?'triSecondary':'triPrimary',canThrow?'':'disabled')+
     triButton('triAttack','Attack',used?'triPrimary':'triSecondary',p?.ready?'':'disabled')+'</footer></section>';
 }
@@ -1615,7 +1966,19 @@ function triRender(rolling=[]){
   if(!screen){triRoot.innerHTML=triHome();return;}
   if(!battle){triRoot.innerHTML=triAfter(triRun);return;}
   const p=triPreview(triRun);
-  triRoot.innerHTML=triNav(triRun)+triBoard(triRun,p)+triTray(triRun,p,rolling);
+  const reads=p.ready?triRun.dice.map((die,index)=>triDieReadout(triRun,index,p)):[];
+  triRoot.innerHTML=triNav(triRun)+triBoard(triRun,p,reads[triFocus])+triTray(triRun,p,rolling,reads);
+  if(p.ready){
+    triRoot.querySelector('[data-do="triadHold"][data-n="'+triFocus+'"]')?.setAttribute('aria-describedby','triSelection');
+    if(p.combo){
+      for(const slot of p.combo.slots){
+        const die=triRoot.querySelector('[data-do="triadHold"][data-n="'+slot+'"]');
+        if(die){die.classList.add('triComboDie');die.setAttribute('aria-label',die.getAttribute('aria-label')+'. '+p.combo.name+' ×'+p.combo.multiplier);}
+      }
+    }
+    const people=reads[triFocus].rows.map(row=>row.index);
+    triadFocus(triRoot.querySelector('.triFieldHost'),triFocus===7&&!people.length?[0,1,2]:people);
+  }
 }
 function triTargetText(run,target){
   if(target==='unit')return 'Whole squad';
@@ -1627,11 +1990,18 @@ function triAssignment(){
   const run=triRun,p=triPreview(run),isWeapon=triSlot<5;
   const targets=isWeapon?[0,1,2]:['person:0','person:1','person:2','weapon:3','weapon:4','unit'];
   const targetOptions=targets.map(target=>{
-    const draft=structuredClone(run);
-    triAssign(draft,triSlot,target);
-    const next=triPreview(draft),selected=run.assign[triSlot]===target;
-    const outcome=next.win?'Capture':next.losses?triQty(next.losses,'troop')+' lost':'Troops safe';
-    return triButton('triTarget','<b>'+triEsc(triTargetText(run,target))+'</b><span>'+next.damage+' damage · '+triEsc(outcome)+'</span>','triChoice','data-target="'+target+'" aria-pressed="'+selected+'"');
+    const comparison=triRouteReadout(run,triSlot,target,p),selected=run.assign[triSlot]===target;
+    const next=comparison.forecast;
+    const rows=comparison.rows.map(row=>{
+      const changed=row.change!==0,amount=changed?row.before+' → '+row.damage:String(row.damage);
+      return '<span class="triRouteRow"><strong>'+triEsc(row.name)+'</strong> '+amount+' damage'+
+        '<small>'+triEsc(row.formula)+'</small></span>';
+    }).join('');
+    const outcome=next.win?'Position clears':next.losses?triQty(next.losses,'troop')+' lost':'Troops safe';
+    const price=next.losses===p.losses?outcome:('Losses '+p.losses+' → '+next.losses);
+    return triButton('triTarget','<b>'+triEsc(triTargetText(run,target))+(selected?' · Equipped':'')+'</b>'+
+      '<span class="triRouteSummary">'+triEsc(comparison.summary)+' · '+triEsc(price)+'</span>'+
+      '<span class="triRouteRows">'+rows+'</span>'+(!rows||next.endGround!==p.endGround||next.cover!==p.cover||next.heal!==p.heal?'<span class="triRouteSupport">'+triEsc(comparison.detail)+'</span>':''),'triChoice','data-target="'+target+'" aria-pressed="'+selected+'"');
   }).join('');
   triSheetBody('Assign your dice','<div class="triAssignmentPicker" aria-label="Choose a die">'+[3,4,5,6].map(n=>triButton('triPickSlot','<small>'+(n<5?'Weapon':'Number')+' '+(n<5?n-2:n-4)+'</small><b>'+triEsc(triDieName(run,n))+'</b>','triSlot','data-n="'+n+'" aria-pressed="'+(triSlot===n)+'"')).join('')+'</div>'+
     '<h3>'+triEsc(isWeapon?'Who carries '+triDieName(run,triSlot)+'?':'Where does '+triDieName(run,triSlot)+' apply?')+'</h3>'+
@@ -1644,13 +2014,16 @@ function triBreakdown(){
   triSheetBody('Attack breakdown','<p><b>'+triEsc(triFace(run,7).name)+'</b> · '+triEsc(triFace(run,7).description)+'</p><ul class="triMath">'+rows+'</ul>'+
     '<p>Ground <b>'+run.ground+' → '+p.endGround+'</b>. Weapon range activates at '+run.position.range+' ground. Enemy armor <b>'+run.armor+'</b> · '+p.blocked+' damage blocked.</p>'+
     '<p><b>'+p.damage+' damage</b> takes the enemy from '+run.enemyTroops+' to '+p.endEnemyTroops+' troops. '+(p.win?'Position captured.':('Incoming '+p.threat+' · '+p.cover+' cover · '+triQty(p.losses,'troop')+' lost.'))+'</p>'+
+    triComboNotes(p)+
     '<details class="triRulesList"><summary>What these faces do</summary>'+[...new Set(run.dice.map(d=>d.face))].map(id=>'<p><b>'+triEsc(triFaces[id].name)+'</b> · '+triEsc(triFaces[id].description)+'</p>').join('')+'</details>'+
     triButton('triAssign','Change assignments','triQuiet'),'details');
 }
 function triInspect(index){
-  if(index>=3&&index<=6){triSlot=index;triAssignment();return;}
-  const f=triFace(triRun,index),p=triPreview(triRun),s=p.soldiers[index];
-  triSheetBody(f.name,'<p>'+triEsc(f.description)+'</p>'+(s?'<p><b>'+triEsc(s.formula)+'</b> · '+s.damage+' damage.</p>':'')+triButton('triAssign','Assign weapons and numbers','triQuiet'),'inspect');
+  const p=triPreview(triRun),f=triFace(triRun,index),read=triDieReadout(triRun,index,p);
+  const rows=read.rows.map(row=>'<li><div><b>'+triEsc(row.name)+'</b></div><span>'+triEsc(row.formula)+'</span><strong>'+row.damage+'</strong></li>').join('');
+  triSheetBody(read.title,'<p><b>'+triEsc(read.summary)+'</b></p><p>'+triEsc(f.description)+'</p>'+
+    (rows?'<ul class="triMath">'+rows+'</ul>':'')+(read.support?'<p>'+triEsc(read.support)+'</p>':'')+
+    (index>=3&&index<=6?triButton('triAssign','Change assignment','triQuiet'):triButton('triDetails','Full attack breakdown','triQuiet')),'inspect');
 }
 function triMenu(){
   const live=triRun&&!triEnd(triRun),inGame=triView==='run';
@@ -1661,7 +2034,7 @@ function triMenu(){
 function triHelp(){
   triSheetBody('How to play','<p><b>Clear the enemy troops.</b> Every throw is yours to make. Roll once to reveal eight dice. Tap the faces you want to hold, then reroll the others up to four times.</p>'+
     '<p><b>Build your attack.</b> Assign the two weapons to different soldiers. Each number can help a soldier, boost a weapon, or give the whole squad a smaller bonus. The tactic applies across the squad.</p>'+
-    '<p><b>Choose when to attack.</b> Check Breakdown to see each soldier’s damage after armor. Ground improves weapons at range. Clear the enemy troops to take the position before they can reply.</p>','help');
+    '<p><b>Choose when to attack.</b> Check Breakdown to see each soldier’s damage after armor. Ground improves weapons at range. Clear the enemy troops to take the position before they can reply.</p>'+triComboNotes(null),'help');
 }
 function triBackup(){
   triSheetBody('Save backup','<label for="triBackupText">Copy your current save or paste one to restore.</label><textarea id="triBackupText" spellcheck="false"></textarea><div class="triTargets">'+(triRun?triButton('triCopy','Copy save','triQuiet'):'')+triButton('triRead','Restore save','triQuiet')+'</div>','backup');
@@ -1671,7 +2044,7 @@ async function triSubmit(){
   if(triRun?.phase!=='battle'||!triRun.rollsUsed||triAnimation)return;
   const field=triRoot.querySelector('.triFieldHost'),r=triRun,assign=r.assign.slice();
   const report=triAttack(r);if(!report)return;
-  triAnimation=true;triRoot.querySelectorAll('[data-do]').forEach(el=>{if('disabled' in el)el.disabled=true;});
+  triAnimation=true;triRoot.classList.add('triFiring');triRoot.querySelectorAll('[data-do]').forEach(el=>{if('disabled' in el)el.disabled=true;});
   triSave();triCloseSheet();
   const sync=beat=>{
     if(!field?.isConnected)return;
@@ -1691,8 +2064,8 @@ async function triSubmit(){
   };
   try{if(r===triRun)await triadAttack(field,report,sync);}
   finally{
-    triAnimation=false;triRewardId='';triRender();
-    if(r===triRun&&r.phase==='battle'&&triView==='run')triTell(report.damage+' damage · '+triQty(report.losses,'troop')+' lost');
+    triAnimation=false;triFocus=0;triRewardId='';triRender();
+    if(r===triRun&&r.phase==='battle'&&triView==='run')triTell((report.combo?report.combo.name+' ×'+report.combo.multiplier+' · ':'')+report.damage+' damage · '+triQty(report.losses,'troop')+' lost');
   }
 }
 async function triClick(event){
@@ -1726,15 +2099,18 @@ async function triClick(event){
     if(triRoll(run)){triSave();triRender(changed);clearTimeout(triRollingTimer);triRollingTimer=setTimeout(()=>triRoot.querySelectorAll('.tdRolling').forEach(el=>el.classList.remove('tdRolling')),700);}return;
   }
   if(action==='triadHold'&&Number.isInteger(index)&&run.dice[index]){
-    if(run.rollsUsed===5){triInspect(index);return;}
-    if(triHold(run,index)){triSave();triRender();triRoot.querySelector('[data-do="triadHold"][data-n="'+index+'"]')?.focus({preventScroll:true});}return;
+    triFocus=index;
+    if(run.rollsUsed<5&&triHold(run,index))triSave();
+    triRender();
+    triRoot.querySelector('[data-do="triadHold"][data-n="'+index+'"]')?.focus({preventScroll:true});return;
   }
   if(!run.rollsUsed)return;
-  if(action==='triAssign'){triSlot=3;triAssignment();return;}
+  if(action==='triDieDetails'){triInspect(triFocus);return;}
+  if(action==='triAssign'){triSlot=triFocus>=3&&triFocus<=6?triFocus:3;triAssignment();return;}
   if(action==='triPickSlot'&&index>=3&&index<=6){triSlot=index;triAssignment();return;}
   if(action==='triTarget'){
     const target=triSlot<5?Number(button.dataset.target):button.dataset.target;
-    if(triAssign(run,triSlot,target)){triSave();if(triView==='run'){triRender();triAssignment();}}return;
+    if(triAssign(run,triSlot,target)){triFocus=triSlot;triSave();if(triView==='run'){triRender();triAssignment();}}return;
   }
   if(action==='triDetails'){triBreakdown();return;}
   if(action==='triAttack'){await triSubmit();}

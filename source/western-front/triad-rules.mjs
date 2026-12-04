@@ -36,17 +36,63 @@ export const triSides=[
 ];
 export const triPositions=[
   {name:'Normandy Beach',art:'beach',enemy:44,armor:0,range:2,threat:5},
-  {name:'Hedgerow Lane',art:'pasture',enemy:52,armor:1,range:3,threat:6},
-  {name:'River Crossing',art:'crossing',enemy:63,armor:2,range:3,threat:8},
-  {name:'Rail Depot',art:'depot',enemy:74,armor:2,range:4,threat:9},
-  {name:'The Ridgeline',art:'ridge',enemy:86,armor:3,range:4,threat:11},
-  {name:'Hilltop Battery',art:'battery',enemy:92,armor:4,range:5,threat:11}
+  {name:'Hedgerow Lane',art:'pasture',enemy:54,armor:1,range:3,threat:6},
+  {name:'River Crossing',art:'crossing',enemy:67,armor:2,range:3,threat:8},
+  {name:'Rail Depot',art:'depot',enemy:82,armor:2,range:4,threat:9},
+  {name:'The Ridgeline',art:'ridge',enemy:99,armor:3,range:4,threat:11},
+  {name:'Hilltop Battery',art:'battery',enemy:111,armor:4,range:5,threat:11}
 ];
 export const triRewards=[
   {id:'recruit',name:'Reinforcements',description:'Recover 7 troops now and increase company capacity by 2.'},
   {id:'training',name:'Weapons training',description:'Both issued weapons gain +1 damage on every later attack.'},
   {id:'scout',name:'Forward scouts',description:'Start every later position with 1 more ground and gain 1 permanent cover.'}
 ];
+export const triComboRules=[
+  {key:'triple',name:'Three of a kind',multiplier:1.75,rule:'Three matching people multiply all three soldiers’ hits by 1.75.'},
+  {key:'doublePair',name:'Double pair',multiplier:1.5,rule:'A pair of matching people and a pair of matching numbers or weapons multiply the matching soldiers’ hits by 1.5.'},
+  {key:'mixed',name:'Mixed squad',multiplier:1.25,rule:'Three different people and two consecutive numbers multiply all three soldiers’ hits by 1.25.'}
+];
+
+function triPattern(faces){
+  const [a,b,c,w1,w2,n1,n2]=faces;
+  if(a===b&&a===c)return {...triComboRules[0],slots:[0,1,2],people:[0,1,2]};
+  const partners=a===b?[0,1]:a===c?[0,2]:b===c?[1,2]:null;
+  if(partners&&(n1===n2||w1===w2)){
+    return {...triComboRules[1],slots:[...partners,...(n1===n2?[5,6]:[3,4])],people:partners};
+  }
+  if(!partners&&Math.abs(triFaces[n1].value-triFaces[n2].value)===1){
+    return {...triComboRules[2],slots:[0,1,2,5,6],people:[0,1,2]};
+  }
+  return null;
+}
+
+function triPatternHint(run,faces,active){
+  if(run.rollsUsed>=5||active?.key==='triple')return null;
+  let best=null;
+  for(let slot=0;slot<7;slot++){
+    if(run.dice[slot].held)continue;
+    const original=faces[slot],offers=new Map();
+    for(const face of triSides[slot]){
+      if(face===original)continue;
+      faces[slot]=face;
+      const combo=triPattern(faces);
+      if(!combo||combo.multiplier<=(active?.multiplier||1))continue;
+      const keep=combo.slots.filter(i=>i!==slot),key=combo.key+'-'+keep.join('.');
+      const offer=offers.get(key)||{combo,keep,slot,names:new Set(),count:0};
+      offer.count++;offer.names.add(triFaces[face].short||triFaces[face].name);offers.set(key,offer);
+    }
+    faces[slot]=original;
+    for(const offer of offers.values()){
+      if(!best||offer.count>best.count||offer.count===best.count&&offer.combo.multiplier>best.combo.multiplier)best=offer;
+    }
+  }
+  if(!best)return null;
+  const {combo,keep,slot,names}=best;
+  const category=slot<3?'person '+(slot+1):slot<5?'weapon '+(slot-2):'number '+(slot-4);
+  const otherFaces=keep.map(i=>triFaces[faces[i]].short||triFaces[faces[i]].name);
+  return {key:combo.key,name:combo.name,multiplier:combo.multiplier,slots:keep,rollSlot:slot,
+    text:'Keep '+otherFaces.join(', ')+'. Reroll '+category+' for '+[...names].join(' or ')+'.'};
+}
 const triKinds=['person','person','person','weapon','weapon','number','number','tactic'];
 const triMatches={rifleman:['rifle','automatic'],scout:['carbine'],engineer:['bazooka'],medic:[],spotter:['marksman','mortar'],veteran:[]};
 const triEmptyDice=()=>triKinds.map(kind=>({kind,face:null,held:false}));
@@ -136,10 +182,11 @@ export function triPreview(run){
   const start={ready,troopsBefore:run.troops,enemyBefore:run.enemyTroops,beforeGround:run.ground,armor:run.armor,
     targetGround:run.position.range,step:run.step,turn:run.turn,terrain:run.position.art,positionName:run.position.name};
   const threat=run.position.threat;
-  if(!ready)return {...start,soldiers:[],groundGain:0,endGround:run.ground,endEnemyTroops:run.enemyTroops,
+  if(!ready)return {...start,soldiers:[],combo:null,comboHint:null,groundGain:0,endGround:run.ground,endEnemyTroops:run.enemyTroops,
     damage:0,blocked:0,cover:0,threat,losses:0,heal:0,endTroops:run.troops,win:false,defeat:false,explanation:'Roll the eight dice to form your squad.'};
   const tactic=run.dice[7].face;
   const actors=[0,1,2].map(i=>triEffect(run,i));
+  const faces=run.dice.map(d=>d.face),combo=triPattern(faces),comboHint=triPatternHint(run,faces,combo);
   let groundGain=tactic==='advance'?2:Number(tactic==='flank');
   let cover=run.upgrades.scout+(tactic==='smoke'?4:tactic==='rally'?2:0);
   let healing=tactic==='rally'?2:0;
@@ -170,7 +217,10 @@ export function triPreview(run){
     if(pair&&a.numbers.length===2)multipliers.push({name:'Matched numbers',value:1.5});
     if(tactic==='crossfire'&&weapon)multipliers.push({name:'Crossfire',value:1.25});
     if(tactic==='precision'&&a.mounted)multipliers.push({name:'Called shot',value:1.5});
-    const multiplier=multipliers.reduce((scale,term)=>scale*term.value,1);
+    const individualMultiplier=multipliers.reduce((scale,term)=>scale*term.value,1);
+    const handFactor=combo?.people.includes(index)?combo.multiplier:1;
+    if(handFactor>1)multipliers.push({name:combo.name,value:handFactor});
+    const multiplier=individualMultiplier*handFactor;
     let penetration=face==='engineer'?1+Number(a.personal):0;
     if(weapon==='mortar'&&a.mounted)penetration++;
     if(weapon==='marksman'&&goodGround)penetration+=2;
@@ -179,6 +229,7 @@ export function triPreview(run){
     const rolledDamage=Math.floor(raw*multiplier);
     const blocked=Math.min(rolledDamage,run.armor-bypass);
     const damage=rolledDamage-blocked;
+    const beforeCombo=Math.max(0,Math.floor(raw*individualMultiplier)-(run.armor-bypass));
     const appliedDamage=Math.min(remaining,damage);
     remaining-=appliedDamage;
     const terms=[base+' base'];
@@ -191,16 +242,21 @@ export function triPreview(run){
     const formula=expression+
       (blocked?' −'+blocked+' armor':'')+' = '+damage;
     return {index,face,name:who.name,art:who.art,weaponIndex,weapon,base,add,raw,weaponDamage,pips,sharedBonus,footing,
-      multiplier,multipliers,blocked,bypass,damage,appliedDamage,formula};
+      multiplier,multipliers,blocked,bypass,damage,appliedDamage,formula,beforeCombo,comboBonus:damage-beforeCombo};
   });
   const block=soldiers.reduce((sum,row)=>sum+row.blocked,0),damage=run.enemyTroops-remaining;
+  if(combo){
+    combo.bonus=soldiers.reduce((sum,row)=>sum+row.comboBonus,0);
+    const unboosted=soldiers.reduce((sum,row)=>sum+row.beforeCombo,0);
+    combo.appliedBonus=damage-Math.min(run.enemyTroops,unboosted);
+  }
   const heal=Math.min(run.maxTroops-run.troops,healing);
   const win=remaining===0;
   const losses=win?0:Math.min(run.troops+heal,Math.max(0,threat-cover));
   const endTroops=run.troops+heal-losses;
   const explanation=win?'The volley removes the last enemy troop before the reply.':
     triPlural(remaining,'enemy troop')+' left. Their reply threatens '+threat+' troops. '+cover+' cover prevents '+Math.min(cover,threat)+'.';
-  return {...start,soldiers,tactic,groundGain:endGround-run.ground,endGround,goodGround,
+  return {...start,soldiers,tactic,combo,comboHint,groundGain:endGround-run.ground,endGround,goodGround,
     endEnemyTroops:remaining,damage,blocked:block,cover,threat,losses,heal,endTroops,win,defeat:endTroops===0,explanation};
 }
 export function triAttack(run){

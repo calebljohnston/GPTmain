@@ -13,7 +13,7 @@
   height:9%;bottom:0;border:1.5px solid #f4d472;box-shadow:0 1px 1px #3c3629;background:#675c4255
 }
 .triField .rfActor.tfWeaponHeld:not(.tfHeld) .rfShadow{border-style:dashed}
-.triField .tfSupported,.triField .rfFoe{--rf-pose:14.285714%}
+.triField .rfFoe{--rf-pose:14.285714%}
 .triField .rfFoe[data-tf-actor="e1"]{--rf-pose:85.714286%}
 .triField .rfFoe[data-tf-actor="e2"]{--rf-pose:0%}
 .triField .rfActor[data-effect="firing"]{--rf-pose:14.285714%}
@@ -40,17 +40,24 @@
 .triField .tfArmor-vehicle>.rfVehicle{inset:0;transform:scaleX(-1);filter:none}
 .tfArmor-bunker{aspect-ratio:1.52;width:calc(var(--rf-unit)*1.22);left:calc(var(--tf-emplacement-x) + 2%)}
 .triField .tfBunker{position:absolute;inset:0;background:url("art/miniatures.webp") 0 33.3333%/300% 400% no-repeat;image-rendering:pixelated}
-.triField .rfActor[data-weapon="mortar"]{--rf-pose:100%}
-.triField .rfActor[data-weapon="mortar"] .rfSoldier{animation:none}
-.triField .rfActor[data-weapon="mortar"] .tfMuzzle{left:102%;top:49%}
-.tfMortar{position:absolute;left:57%;bottom:4%;width:56%;height:50%;filter:drop-shadow(1px 1px 0 #302d26)}
-.tfMortar:before,.tfMortar:after,.tfMortar>i{content:"";position:absolute;display:block}
-.tfMortar:before{inset:0;background:linear-gradient(85deg,#363c35 0 35%,#7c8172 48%,#a4a18c 70%,#484e41 85%);clip-path:polygon(21% 89%,68% 9%,67% 5%,78% 0,87% 8%,85% 14%,79% 15%,34% 94%)}
-.tfMortar:after{inset:auto 0 0 9%;height:10%;background:linear-gradient(#9b9073,#3b4034 55%);clip-path:polygon(6% 0,72% 0,88% 76%,78% 96%,0 87%)}
-.tfMortar>i{inset:28% 5% 5% 28%;background:linear-gradient(100deg,#a69b80,#494e40 60%);clip-path:polygon(45% 1%,52% 0,94% 96%,80% 98%,50% 22%,15% 100%,2% 94%)}
-.tfLauncher{position:absolute;left:27%;top:calc(var(--tf-my) - 5%);width:73%;height:10%;border-radius:18% 6% 5% 19%;background:linear-gradient(#a9a58a,#797e60 27%,#515d45 56%,#354135 82%,#504a39 84%);box-shadow:0 1px #373b2f}
-.tfLauncher:after{content:"";position:absolute;right:-1%;top:-10%;height:120%;width:7%;background:linear-gradient(90deg,#a3997f,#3a4437 45%,#504b3c);border-radius:2px}
-.triField .rfActor[data-weapon="bazooka"] .tfMuzzle{left:100%}
+.triField .tfLoadout{
+  position:absolute;inset:0;background:url("art/field-loadouts.webp") var(--tf-kit-x) var(--tf-person-y) / 700% 600% no-repeat;
+  image-rendering:pixelated;
+}
+.triField .tfFocusMark{
+  position:absolute;left:18%;right:15%;bottom:1%;height:10%;border:2px solid #b6e8df;
+  border-radius:50%;opacity:0;box-shadow:0 1px 2px #1f4944;pointer-events:none;
+}
+.triField .tfFocusMark:after{content:"";position:absolute;top:100%;left:45%;width:7px;height:4px;background:#c4f6ed;clip-path:polygon(0 0,100% 0,50% 100%)}
+.triField .tfFocused .tfFocusMark{opacity:1}
+.triField .tfComboActor .tfFocusMark{opacity:1;border-color:#ffda84}
+.triField .rfActor.tfFocused:is(.tfHeld,.tfWeaponHeld) .rfShadow{width:40%;left:32%;bottom:3%;height:5%}
+.triField .rfFriend:not([data-weapon]):is([data-effect=advance],[data-effect=support],[data-effect=heal],[data-effect=cover],[data-effect=loss]) .tfLoadout{
+  background-image:url("art/field-support.webp");background-size:200% 600%;background-position-x:100%
+}
+.triField .rfFriend:not([data-weapon])[data-effect=advance] .tfLoadout{background-position-x:0%}
+.triField .rfFriend[data-effect="support"] .tfPerson{animation:tfSignal .32s ease-out;transform-origin:48% 94%}
+@keyframes tfSignal{42%{transform:rotate(3deg) translateY(-1%);filter:brightness(1.12)}}
 .triField .tfFx{position:absolute;inset:0;pointer-events:none;z-index:6}
 .tfRay{position:absolute;height:1px;transform:rotate(var(--tf-angle));transform-origin:0 50%;--tf-shot:#ffe8a2}
 .tfRay[data-tone=block]{--tf-shot:#c1e0e4}.tfRay[data-tone=reply]{--tf-shot:#ffbe99}
@@ -72,6 +79,7 @@
 @keyframes tfSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.25)}35%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .triField .tfCallout{position:absolute;z-index:8;left:50%;top:3px;transform:translateX(-50%);max-width:calc(100% - 112px);padding:3px 8px;line-height:1.12;border:1px solid #d8bd8f;border-radius:4px;color:#fff1d1;background:#29392feb;text-align:center;font:700 clamp(11px,2.7cqh,15px)/1.13 system-ui}
 .tfCallout[data-tone=reply]{background:#56382fea}.tfCallout[data-tone=ground]{background:#2a5144ec}.tfCallout[data-tone=block]{background:#294853ee}
+.tfCallout[data-tone=combo]{background:#57482deb;color:#ffdf97}
 .triField button.tfSkip{position:absolute;z-index:9;right:0;top:0;min-width:44px;min-height:44px;padding:0 6px;color:#fff1ce;background:#27382fd9;border:0;border-radius:0 0 0 5px;line-height:1;font-size:13px}
 .triField [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){

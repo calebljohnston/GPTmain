@@ -23,9 +23,9 @@ def bundle(scripts, styles, version):
 dice = bundle(common + ['field-atmosphere', 'field-direct', 'roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'operation-map', 'after-action', 'lesson', 'order-forecast', 'turn-tally', 'field-meters', 'roll-ui'], base_styles + ['roll-field', 'field-atmosphere', 'roll', 'depot', 'die-workshop', 'operation-map', 'lesson', 'arcade-field', 'depth-stage', 'field-direct', 'company-table'], 'western-front-field-orders-20')
 classic = bundle(common + ['review', 'battlefield', 'ui'], base_styles, 'western-front-cards-9')
 triads = bundle(
-    ['triad-rules', 'triad-save', 'triad-dice', 'triad-field', 'triad-ui'],
+    ['triad-rules', 'triad-readout', 'triad-save', 'triad-dice', 'triad-field', 'triad-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui'],
-    'western-front-triads-21',
+    'western-front-triads-22',
 )
 # Older bookmarked practice encounters belong to the previous ruleset.
 redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script>"

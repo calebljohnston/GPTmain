@@ -46,20 +46,20 @@ function tdStamp(id,kind,blank){
   return tdIcon((f.kind==='weapon'?tdEquipment:tdTactics)[id]||tdSeal[kind]);
 }
 
-export function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignment='',assignmentLabel=''}={}){
+export function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignment='',assignmentLabel='',cue='',focused=false}={}){
   const faces=triSides[index],kind=die.kind,label=tdFamilyNames[kind];
   const side=die.face===null?-1:faces.indexOf(die.face);
   const blank=side<0,up=Math.max(side,0),face=blank?null:triFaces[die.face];
   const caption=blank?label+' die':face.kind==='number'?String(face.value):face.short||face.name;
   const action=blank?'Awaiting roll':inspect?'Inspect die':canHold?(die.held?'Held. Release die':'Hold die'):'Set';
-  const name=[label+' die '+(index+1),face?.name,assignmentLabel||assignment,action].filter(Boolean).join('. ');
+  const name=[label+' die '+(index+1),face?.name,cue,assignmentLabel||assignment,action].filter(Boolean).join('. ');
   const panels=faces.map((id,k)=>'<i class="tdFace'+(k===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[k]+'">'+tdStamp(id,kind,blank)+'</i>').join('');
-  const state=die.held?' tdHeld':'';
+  const state=(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(!blank&&cue?' tdScored':'');
   const slot=String(assignment).match(/#([123])/);
   const badge=assignment?'<span class="tdAssign" data-slot="'+(slot?slot[1]:'unit')+'">'+tdEsc(assignment)+'</span>':'';
   const anchor=die.held?'<span class="tdHoldMark" aria-hidden="true">✓</span>':'';
   return '<button type="button" class="tdDie td-'+kind+state+(blank?' tdPending':'')+(rolling&&!die.held&&!blank?' tdRolling':'')+'" data-do="triadHold" data-n="'+index+'" aria-label="'+tdEsc(name)+'"'+
-    (!inspect?' aria-pressed="'+Boolean(die.held)+'"':'')+(!canHold&&!inspect?' disabled':'')+' style="--td-delay:'+(index%4)*26+'ms;--td-lean:'+[-3,2,-1,3,-2,2,1,-2][index]+'deg">'+
+    (focused?' aria-current="true"':'')+(!inspect?' aria-pressed="'+Boolean(die.held)+'"':'')+(!canHold&&!inspect?' disabled':'')+' style="--td-delay:'+(index%4)*26+'ms;--td-lean:'+[-3,2,-1,3,-2,2,1,-2][index]+'deg">'+
     '<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+badge+anchor+'</span>'+
-    '<span class="tdCaption">'+tdEsc(caption)+'</span></button>';
+    '<span class="tdLabel"><span class="tdCaption">'+tdEsc(caption)+'</span>'+(!blank&&cue?'<span class="tdCue">'+tdEsc(cue)+'</span>':'')+'</span></button>';
 }
