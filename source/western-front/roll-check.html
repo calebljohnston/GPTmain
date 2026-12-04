@@ -28,6 +28,13 @@ async function check(){
  document.querySelector('#run').disabled=true;log.textContent='Running';
  try{
  localStorage.removeItem(key);localStorage.removeItem(key+'.previous');await open();
+ const journal=localStorage.getItem(key);
+ await tap('menu');await tap('trial');await tap('close');await tap('reserve');await tap('bench',1);
+ assert(d().querySelectorAll('.rdDie')[1].textContent.includes('In reserve'),'reserve selection missing');
+ await tap('keep',0);await tap('reroll');assert(d().querySelectorAll('.rfFriend').length===4,'reserved die on battlefield');
+ await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await sleep(120);
+ if(d().querySelector('[data-do=leave]'))await tap('leave');
+ assert(localStorage.getItem(key)===journal,'trial wrote to campaign');
  await tap('lesson');await tap('close');await tap('keep',0);await tap('keep',1);await tap('reroll');assert(d().querySelector('.rdTrayHead').textContent.includes('Called shot'),'practice combo failed');await tap('leave');
  await tap('kit');
  for(const [w,h] of [[568,245],[844,390],[320,568],[390,844]]){await size(w,h);bounds('roster '+w);}
@@ -49,6 +56,7 @@ async function check(){
  assert(hits.some(([c,t])=>c.includes('rfOutgoing')&&Math.abs(parseFloat(t.slice(7)))<1),'no rightward shot');
  for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('shop '+w);}
  r=stored().diceRun;assert(d().querySelector('.dpWallet').textContent.includes(String(r.supply)),'wallet missing');assert(d().querySelectorAll('.dpItem').length===4,'shelf count');
+ await tap('scouting');assert(d().querySelector('dialog').textContent.includes('First reply'),'missing scouting');await tap('close');
  const stock=r.offers.map(o=>o.id),wallet=r.supply;await tap('restock');await tap('restockBuy');r=stored().diceRun;
  assert(r.supply===wallet-1&&r.offers[1].id===stock[1]&&r.offers.slice(2).every((o,n)=>o.id!==stock[n+2]),'bad restock');
  await open();await tap('resume');assert(d().querySelector('[data-do=restock]').disabled,'reload revived restock');

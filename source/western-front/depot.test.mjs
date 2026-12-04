@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blank,decode} from './save.mjs';
 import {rollCards,rollLinks} from './roll-catalog.mjs';
-import {rollStart,rollCommit,rollPreview,rollBuy,rollRestock,rollMarch} from './roll-rules.mjs';
+import {rollStart,rollCommit,rollPreview,rollScouting,rollSelected,rollSetIndices,rollBuy,rollRestock,rollMarch} from './roll-rules.mjs';
 import {depotOffer,shopOdds} from './depot-offers.mjs';
 function company(seed=37){return rollStart(blank().hq,0,seed);}
 function visit(seed){
@@ -87,4 +87,38 @@ test('buying training quotes the exact effect on an owned signature and trained 
   const r=visit();r.offers[1]={kind:'rank',id:'m1',price:3};r.offers[3]={kind:'face',id:'m1',price:3};
   assert.match(depotOffer(r,1).rankLink,/from \+2 to \+3 hits/);rollBuy(r,1);
   assert.match(depotOffer(r,3).effect,/6 hits/);assert.match(depotOffer(r,3).rule,/training adds 1/);
+});
+
+test('the shop forecasts the actual next position and opening reply, including both routes and every regional boss',()=>{
+  for(let sector=0;sector<5;sector++){
+    const h=blank().hq;h.cleared=Array.from({length:sector},(_,i)=>i);
+    const r=rollStart(h,sector,12345+sector);
+    for(let step=0;step<9;step++){
+      r.b.def=1;r.b.slots.fill('rifle');rollCommit(r);
+      const bytes=JSON.stringify(r),reports=rollScouting(r);
+      assert.equal(JSON.stringify(r),bytes);
+      const paths=step===4?['hospital','depot']:[undefined];
+      assert.equal(reports.length,paths.length);
+      for(const [i,path] of paths.entries()){
+        const copy=structuredClone(r);assert.ok(rollMarch(copy,path));
+        const scout=reports[i];
+        for(const key of ['name','defense','target','limit','rule','boss'])assert.equal(scout[key],copy.b[key]);
+        assert.deepEqual(scout.opening,copy.b.enemy);
+      }
+      rollMarch(r,paths[0]);
+    }
+  }
+});
+test('each reserve choice previews precisely the four resolved dice and reassigns the crew',()=>{
+  const five=rollStart(blank().hq,0,123,undefined,{slot:1});
+  five.b.slots=['rifle','m1','mark','smoke','scout'];five.b.prefer=1;
+  for(let i=0;i<5;i++){
+    const r=structuredClone(five),indices=rollSetIndices(r,false,i);
+    const p=rollSelected(r,indices);assert.deepEqual(rollCommit(r,false,i),p);
+    assert.deepEqual(p.faces.map(f=>f.id),five.b.slots.filter((_,n)=>n!==i));
+    assert.equal(p.links.length,i>=3?1:0);
+  }
+  const before=JSON.stringify(five);
+  for(const i of [-1,6,2.1])assert.equal(rollCommit(five,false,i),null);
+  assert.equal(JSON.stringify(five),before);
 });

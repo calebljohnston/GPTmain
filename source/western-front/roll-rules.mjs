@@ -36,6 +36,23 @@ export function rollSpec(r){
   }
   return s;
 }
+export function rollScouting(r){
+  if(r.phase!=='shop'||r.step>=9)return [];
+  const paths=atFork(r)?['hospital','depot']:[r.field.route];
+  return paths.map(route=>{
+    const next={...r,step:r.step+1,field:{...r.field,route}};
+    const position=rollSpec(next);
+    next.b={...position,turn:1,twoOrders:true};
+    return {...position,opening:intent(next)};
+  });
+}
+export function rollSetIndices(r,heldOnly=false,reserve=null){
+  if(reserve!==null&&(r.width!==5||!Number.isInteger(reserve)||reserve<0||reserve>=5))return [];
+  return r.b.slots.map((_,i)=>i).filter(i=>i!==reserve&&(!heldOnly||r.b.held[i]));
+}
+export function rollSelected(r,indices){
+  return rollPreview(r,indices.map(i=>r.b.slots[i]),indices.indexOf(r.b.prefer));
+}
 function rollBegin(r){
   const s=rollSpec(r);r.phase='battle';
   r.b={...s,def:s.defense,ground:0,turn:1,twoOrders:true,sideDone:false};
@@ -129,11 +146,11 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
-export function rollCommit(r,heldOnly=false){
+export function rollCommit(r,heldOnly=false,reserve=null){
   if(r.phase!=='battle')return null;
-  const b=r.b,indices=b.slots.map((_,i)=>i).filter(i=>!heldOnly||b.held[i]);
+  const b=r.b,indices=rollSetIndices(r,heldOnly,reserve);
   if(!indices.length)return null;
-  const p=rollPreview(r,indices.map(i=>b.slots[i]),indices.indexOf(b.prefer));
+  const p=rollSelected(r,indices);
   if(p.defeat){const snap={...r,report:null};delete snap.lastTurn;r.lastTurn=structuredClone(snap);}
   r.turns++;r.troops=p.endTroops;r.supply+=p.supply;b.def=p.endDef;b.ground=p.endGround;
   const rival=rivalAt(r);
