@@ -1,19 +1,23 @@
 import {handCampaignValid} from './hand-combat.mjs';
 import {triLoad,triLegacyAvailable} from './triad-save.mjs';
+import {handRecordFor,handRecordValid} from './hand-record.mjs';
 
 export const handSaveKey = 'foothold.western-front.hands.v1';
 const handBackupKey = handSaveKey + '.previous';
 
 export function handExport(run) {
-  if (!handCampaignValid(run)) throw new Error('This operation could not be saved.');
+  if (!handCampaignValid(run) || !handRecordValid(run)) throw new Error('This operation could not be saved.');
   return JSON.stringify({edition:'foothold-hands', version:1, run});
 }
 
 export function handImport(text) {
-  if (typeof text !== 'string' || !text.trim() || text.length > 250000) return null;
+  if (typeof text !== 'string' || !text.trim() || (text.length>250000&&!text.includes('"operationRecord"'))) return null;
   try {
     const backup = JSON.parse(text);
-    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run)) return backup.run;
+    // Preserve the game-state size limit as a long-lived operation record grows.
+    if(text.length>250000 && (!backup?.run?.operationRecord ||
+      JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
+    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run)) return backup.run;
   } catch { /* A truncated or foreign backup cannot replace the current operation. */ }
   return null;
 }
@@ -32,14 +36,23 @@ export function handLoad(storage) {
 }
 
 export function handStore(run, expectedToken, storage) {
-  const text = handExport(run);
   try {
     storage ??= window.localStorage;
     const current = storage.getItem(handSaveKey);
     if (current !== expectedToken) throw Object.assign(new Error('Another tab saved this operation.'), {code:'conflict'});
-    if (current === text) return current;
-    if (handImport(current)) storage.setItem(handBackupKey, current);
+    const active=handImport(current);
+    const prior=active||(current?handImport(storage.getItem(handBackupKey)):null);
+    if (!handRecordValid(run)) throw new Error('Invalid operation record.');
+    const operationRecord=handRecordFor(run,prior?handRecordFor(prior):null);
+    const keepRecord=operationRecord.best>0||Object.keys(operationRecord.finished).length>0;
+    const text=handExport(keepRecord?{...run,operationRecord}:run);
+    if (current === text) {
+      if(keepRecord)run.operationRecord=operationRecord;
+      return current;
+    }
+    if (active) storage.setItem(handBackupKey, current);
     storage.setItem(handSaveKey, text);
+    if(keepRecord)run.operationRecord=operationRecord;
     return text;
   } catch (error) {
     if (error.code === 'conflict') throw error;

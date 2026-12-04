@@ -6,6 +6,20 @@ A hand gives the player five manual throws. They may roll three action dice (sol
 
 Track wounds separately for each enemy. Shared armor absorbs incoming damage until spent. Bypass and aimed attacks let the player trade armor removal against eliminating a return die. Each survivor rolls exactly one die after player damage, including a survivor with only one health.
 
+## Six-position playtest
+
+In a v24 playthrough with five manually chosen rewards and assisted combat, Normandy took 23 hands. The company chose Field modification, Weapons drill, Reinforcements, Forward scouts and Reinforcements. River Crossing ended with 17 troops. Recruiting brought 31 to Rail Depot, while either fitting would have brought 22. The company cleared Hilltop Battery after 137 hands with 19 troops left. A separate survival-focused clear took Reinforcements at every stop and finished with six troops. Both reached the same six positions.
+
+Keep the 20–30-hand target for a position. Give the first company-defining decision during the fight. After five attacks, Hunter section and Support section offer different reasons to stop rolling. A Hunter with an aimed Pair can finish a wounded enemy with up to three direct damage before ordinary fire. A Support gun or Field mortar with a Straight preserves the company's ground during a surge. Both use the existing eight dice. Later rewards still include recovery. The company kit, attack breakdown and debrief explain which effects a player earned.
+
+The first Support prototype also granted two cover. On 1,200 matched campaign seeds, a policy deliberately pursuing that bonus won 72.3% of operations. The baseline with the same reward routes won 24.4%. We confined Support to ground retention and raised Hunter's cap to three. On 1,250 fresh matched seeds, ordinary play won 25.2% without a specialty, 28.0% with Hunter and 29.2% with Support. With policies that pursued the specialty when appropriate, Hunter won 28.5% and Support won 35.0%. Those two policies cleared the positions in median lengths of 20, 20, 21, 22, 23 and 24 hands. These comparisons describe the tested strategies. Human play may produce different results.
+
+## Next refinements to test
+
+- Give the next position one visible enemy role. An enemy signaler could call the next surge. Show its countdown and let the player delay the surge by eliminating that enemy. Test whether a player chooses the signaler over another already-wounded target.
+- Put a route decision after the first position. Show projected arrival troops for a recovery route and the enemy rule and guaranteed fitting for a harder depot. Test whether players with two different company specialties pick different routes from the same campaign state.
+- Let a milestone unlock an alternative starting die face for future companies. Preview the actual face it replaces. The purpose is to give the player an experiment to try on the next run, including after a defeat.
+
 ## Ideas for later playtests
 
 - Explore a bag with multiple colors of number dice. Score sets within one color. An extra die in an existing color could cost more than a new color. A rarer universal die could join a set of any one color. Measure five-of-a-kind frequency as the bag expands.

@@ -1,8 +1,16 @@
 # Foothold
 
-## Western Front attack dice
+## Two Hands
 
-The branch launcher opens `game.html`. A new attack starts with eight unrolled dice. Press Roll to throw them, tap dice to hold them, and press Roll again to throw the loose dice. Each attack allows five throws including the first. You can attack earlier.
+Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and five number dice. Roll both to throw all eight, or keep dice and reroll just one hand. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
+
+After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Pair against a wounded enemy adds up to three direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
+
+Between positions, compare the troop count each reward gives you after regrouping. Field modification changes one face of your action die. A six that improves your number set joins the best five. Otherwise it acts as Called shot and lets you aim. The title tracks your operation record. Use **Menu** to copy or restore your campaign save.
+
+## Earlier Western Front triads
+
+Open `triads.html` for this edition. A new attack starts with eight unrolled dice. Press Roll to throw them, tap dice to hold them, and press Roll again to throw the loose dice. Each attack allows five throws including the first. You can attack earlier.
 
 Build a set around three soldiers, two weapons, two numbers and a squad tactic. Assign each weapon to a soldier. A number can strengthen one person or weapon at full value, or give each soldier half its value rounded down. Inspect the attack forecast to see how additions, multipliers and enemy armor change the damage each soldier deals. The fight ends in victory when enemy troops reach zero. Ground improves subsequent attacks. Surviving enemies can reduce your troop count.
 

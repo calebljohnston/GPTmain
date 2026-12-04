@@ -31,9 +31,9 @@ triads = bundle(
 redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script>"
 (out/'triads.html').write_text(triads.replace('</head>',redirect + '</head>'))
 hands = bundle(
-    ['triad-rules', 'triad-save', 'triad-dice', 'hand-dice', 'hand-combat', 'hand-hint', 'hand-save', 'hand-field', 'hand-ui'],
+    ['triad-rules', 'triad-save', 'triad-dice', 'hand-dice', 'hand-combat', 'hand-hint', 'hand-record', 'hand-save', 'hand-field', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui'],
-    'western-front-hands-24',
+    'western-front-hands-25',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))

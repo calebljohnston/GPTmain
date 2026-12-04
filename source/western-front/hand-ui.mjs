@@ -1,9 +1,10 @@
 import {handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handRecipes} from './hand-dice.mjs';
-import {handNew,handPreview,handAttack,handAdvance,handTarget,handRewards,handPositions,handFaceRule,handPipDivisor,handRegroup} from './hand-combat.mjs';
+import {handNew,handPreview,handAttack,handAdvance,handTarget,handRewards,handRewardPreview,handPositions,handFaceRule,handPipDivisor,handRegroup,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
 import {handTacticalHint} from './hand-hint.mjs';
 import {handField,handAttackField,handFieldReceipt,handReceiptOutcome} from './hand-field.mjs';
 import {tdNormals,tdUpright,tdStamp} from './triad-dice.mjs';
 import {handLoad,handStore,handExport,handImport,handHasPrevious} from './hand-save.mjs';
+import {handBeginRecord,handRecordDebrief,handRecordTitle} from './hand-record.mjs';
 
 const huRoot=document.querySelector('#game'),huDialog=document.querySelector('#dialog'),huBody=document.querySelector('#dialogBody'),huNotice=document.querySelector('#notice');
 const huInitial=handLoad();
@@ -38,7 +39,7 @@ function huPersist(){
   }
 }
 function huNew(){
-  huRun=handNew(crypto.getRandomValues(new Uint32Array(1))[0]);huReward='';huSelected=0;huScreen='run';
+  huRun=handBeginRecord(handNew(crypto.getRandomValues(new Uint32Array(1))[0]),huRun);huReward='';huSelected=0;huScreen='run';
   huClose();huPersist();huRender();
 }
 function huHome(){
@@ -46,10 +47,12 @@ function huHome(){
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
     '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Build your squad with three action dice. Five number dice set the power of their attack.</p></div><div class="triTitleActions">'+
     (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>'+huBtn('huContinue','Continue operation','triPrimary'):huBtn('huStart','Start operation','triPrimary'))+
-    huBtn('huHelp','How to play','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
+    handRecordTitle(huRun)+huBtn('huHelp','How to play','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
 }
 function huNav(run){
-  return '<header class="huNav triNav"><div><small>Western Front · '+(run.step+1)+' / '+handPositions.length+'</small><h1>'+huEsc(run.position.name)+'</h1></div>'+
+  const position=(run.step+1)+' / '+handPositions.length;
+  return '<header class="huNav triNav"><div class="huPosition"><h1>'+huEsc(run.position.name)+'</h1>'+
+    huBtn('huKit','<span>'+position+' · <u>Company kit</u> ›</span>','huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc('Company kit for '+run.position.name+', position '+(run.step+1)+' of '+handPositions.length)+'"')+'</div>'+
     '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / 5</small></span>'+huBtn('huMenu','Menu','triQuiet')+'</header>';
 }
 function huStatus(run,preview){
@@ -61,13 +64,20 @@ function huStatus(run,preview){
 }
 function huPatternModel(run,preview){
   const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
-  return {pattern,near};
+  return {pattern,near,fieldSixMode:preview.fieldSixMode};
 }
-function huDie(run,index,pattern,rolling){
+const huSixCues={pending:'Six or Aim',aim:'Aim',number:'Scoring six'};
+function huSixExplanation(mode,pattern){
+  if(mode==='number')return 'The six improves your set to '+pattern.name+' ×'+pattern.multiplier+' and counts in your five.';
+  if(mode==='aim')return 'Your five numbers keep their set. The action six gives you Aim to choose an enemy.';
+  return 'Roll your numbers. The six joins a stronger set or gives you Aim.';
+}
+function huDie(run,index,model,rolling){
+  const pattern=model.pattern;
   const die=run.dice[index],kind=die.kind,sides=handSidesFor(run,index),id=die.face;
   const face=id?handFaces[id]:null,side=face?sides.indexOf(id):-1,up=Math.max(0,side),matching=!!pattern&&pattern.slots.includes(index);
   const label=face?(face.short||face.name):huFamilies[kind];
-  const support=face&&kind!=='number'?(face.kind==='number'?'Extra six':handFaceRule[id]?.cue||''):'';
+  const support=face&&kind!=='number'?(face.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue||''):'';
   const live=!!face&&run.phase==='battle',focused=live&&huSelected===index;
   const state=!face?'Awaiting your roll':run.rollsUsed===5?'Tap for details':die.held?'Held. Tap to release':'Tap to hold';
   const accessible=[huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,support,matching?'Scores in '+pattern.name:'',state].filter(Boolean).join('. ');
@@ -97,7 +107,7 @@ function huHand(run,mode,model,rolling){
   return '<section class="huHand '+(action?'huActionHand':'huNumberHand')+'"><header>'+title+
     huBtn(key,'<b>'+text+'</b><small>'+detail+'</small>','huRollOne',handCanRoll(run,mode)?'':'disabled')+'</header>'+
     '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?'Three action dice':'Five number dice')+'">'+
-    slots.map(n=>huDie(run,n,model.pattern,rolling.includes(n))).join('')+'</div></section>';
+    slots.map(n=>huDie(run,n,model,rolling.includes(n))).join('')+'</div></section>';
 }
 function huTable(run,p,model,rolling){
   const held=run.dice.filter(d=>d.held).length;
@@ -112,7 +122,7 @@ function huFaceInfo(run,p,model){
   const number=face.kind==='number',pattern=model.pattern;
   let rule;
   if(number){
-    if(huSelected===2&&die.face==='pip6')rule=pattern?.usedAction?'This six replaces a number die to improve the set.':'No action effect. This six can improve the number set.';
+    if(huSelected===2&&die.face==='pip6')rule=huSixExplanation(p.fieldSixMode,pattern);
     else if(!pattern)rule='Roll the number hand to form a set.';
     else if(pattern.replacedSlot===huSelected)rule='The action six replaces this die in the scoring five.';
     else rule=(pattern.slots.includes(huSelected)?'Matches '+pattern.name+'. ':'')+face.value+' of the '+pattern.sum+' pips in this attack.';
@@ -124,6 +134,7 @@ function huFaceInfo(run,p,model){
 function huForecast(run,p){
   const surge=p.surge&&!p.win?'Surge · hits on '+p.pressure.hitAt+'+':'';
   if(!p.ready){
+    if(!run.rollsUsed&&handCanSpecialize(run))return huBtn('huSpecialty','<span><strong>Choose company specialty</strong><small>'+huEsc(surge||huName(p.pressure.dice,'enemy reply die','enemy reply dice'))+'</small></span><b aria-hidden="true">›</b>','huForecast huSpecialtyPrompt','aria-haspopup="dialog"');
     const pending=!run.dice[0].face&&!run.dice[3].face?'Roll your first hand':!run.dice[0].face?'Roll the action hand':'Roll the number hand';
     return '<div class="huForecast huMissing"><span><strong>'+pending+'</strong><small>'+huLiving(run.enemies).length+' enemy reply dice</small></span><b>'+(surge||run.rollsUsed+' / 5 throws')+'</b></div>';
   }
@@ -131,8 +142,10 @@ function huForecast(run,p){
   const reply=p.win?(run.step===handPositions.length-1?'Wins operation':'Secures position'):chance.dice+' reply '+(chance.dice===1?'die':'dice');
   const equation='('+p.base+' base + '+p.numberBonus+' pip bonus) × '+p.multiplier+' = '+p.rolledDamage;
   const effect=p.armorSpent+' armor · '+p.damage+' enemy HP';
+  const bonus=p.directBonus?'Hunter +'+p.directBonus+' direct HP':p.retreatPrevented?'Support saves '+p.retreatPrevented+' ground':'';
+  const trigger=bonus?'<small class="huTriggered" data-hu-trigger="'+huEsc(p.specialty)+'">'+huEsc(bonus)+'</small>':'';
   return '<div class="huForecastRow">'+huBtn('huDetails','<span><strong>'+huEsc(effect)+'</strong><small class="huEquation">'+huEsc(equation)+'</small></span>'+
-    '<b>'+huEsc(reply)+'<small>'+huEsc(p.win?'No enemy reply':surge||'Breakdown')+'</small></b>','huForecast huAttackForecast','data-hu-win="'+p.win+'" aria-label="'+huEsc('Attack spends '+p.armorSpent+' armor and removes '+p.damage+' enemy hit points. '+p.formula+'. '+reply+'. '+(p.win?'No enemy reply. ':surge?surge+'. ':'')+'See breakdown.')+'"')+
+    '<b>'+huEsc(reply)+trigger+'<small>'+huEsc(p.win?'No enemy reply':surge||'Breakdown')+'</small></b>','huForecast huAttackForecast','data-hu-win="'+p.win+'" aria-label="'+huEsc('Attack spends '+p.armorSpent+' armor and removes '+p.damage+' enemy hit points. '+p.formula+'. '+(bonus?bonus+'. ':'')+reply+'. '+(p.win?'No enemy reply. ':surge?surge+'. ':'')+'See breakdown.')+'"')+
     (p.canFocus?huBtn('huAim','<b>Aim</b><small>#'+(run.enemies.findIndex(e=>e.id===p.targetId)+1)+'</small>','huAim'):'')+'</div>';
 
 }
@@ -147,13 +160,43 @@ function huBoard(run,p,model){
     (last?huReceiptButton(run.report):huFaceInfo(run,p,model))+
     huForecast(run,p)+'</section>';
 }
+function huOwnedEffect(run,reward){
+  const rank=Number(run.upgrades[reward.id]);
+  switch(reward.id){
+    case 'recruit':return 'Troop capacity is '+run.maxTroops+'.';
+    case 'training':return '+'+rank+' base damage on attack 1 and every fourth attack at each position.';
+    case 'scout':return 'Start each position with '+rank+' ground. Gain '+rank+' cover on its first three attacks.';
+    default:return reward.description;
+  }
+}
+function huKit(){
+  const run=huRun,owned=handRewards.filter(r=>run.upgrades[r.id]);
+  const specialty=handSpecialties.find(s=>s.id===run.specialty);
+  const section=specialty?'<section class="huKitSpecialty" data-hu-specialty="'+specialty.id+'"><h3>'+huEsc(specialty.name)+'</h3><p>'+huEsc(specialty.description)+'</p></section>':handCanSpecialize(run)?huBtn('huSpecialty','Choose company specialty','triPrimary','aria-haspopup="dialog"'):run.phase==='battle'?'<p>Choose a company specialty after your fifth attack.</p>':'';
+  const rows=owned.map(r=>'<div data-upgrade="'+r.id+'"><dt>'+huEsc(r.name)+'<small>'+(r.once?'Fitted':'Rank '+run.upgrades[r.id])+'</small></dt><dd>'+huEsc(huOwnedEffect(run,r))+'</dd></div>').join('');
+  const preview=run.step===0&&run.phase==='battle'?'<section class="huKitPreview"><h3>First reward</h3><p>Secure '+huEsc(run.position.name)+' to choose one upgrade. Every choice regroups up to '+handRegroup+' troops.</p><dl>'+handRewards.map(r=>'<div><dt>'+huEsc(r.name)+'</dt><dd>'+huEsc(r.description)+'</dd></div>').join('')+'</dl></section>':'';
+  huSheet('Company kit','<section class="huKitOwned"><h3>'+huEsc(run.position.name)+'</h3><p>'+run.troops+' / '+run.maxTroops+' troops'+(owned.length||specialty?'':' · Standard issue')+'</p>'+(rows?'<dl>'+rows+'</dl>':'')+'</section>'+section+preview,'kit');
+}
+function huSpecialty(){
+  huSheet('Choose company specialty','<p>Choose one for this operation. It takes effect immediately and lasts until the operation ends.</p><div class="huSpecialtyChoices">'+handSpecialties.map(s=>huBtn('huSpecialize','<b>'+huEsc(s.name)+'</b><span>'+huEsc(s.description)+'</span>','triChoice','data-id="'+s.id+'"')).join('')+'</div>','specialty');
+}
+function huSpecialtyEffect(p){
+  if(p.directBonus)return '<p class="huSpecialtyEffect"><b>Hunter section</b> deals '+p.directBonus+' direct damage to enemy '+(p.targetId+1)+' before the normal attack. This damage is included in enemy HP lost.</p>';
+  if(p.retreatPrevented)return '<p class="huSpecialtyEffect"><b>Support section</b> saves '+p.retreatPrevented+' ground during the surge. The company finishes with '+p.endGround+' ground.</p>';
+  return '';
+}
+function huRewardChoice(run,reward){
+  const next=handRewardPreview(run,reward.id);
+  if(!next)return '';
+  return huBtn('huReward','<b>'+huEsc(reward.name)+'</b><span>'+huEsc(reward.description)+'</span>'+
+    '<span class="huTroopAfter">Troops '+run.troops+' → '+next.troops+' / '+next.maxTroops+'</span>','triChoice','data-id="'+reward.id+'" aria-pressed="'+(huReward===reward.id)+'"');
+}
 function huAfter(run){
   const reward=run.phase==='reward',victory=run.phase==='victory';
-  const offers=handRewards.filter(r=>r.id!=='fieldSix'||!run.upgrades.fieldSix);
   return huNav(run)+'<section class="triAfter huAfter"><div><span class="triOverline">'+(reward?'Position secured':victory?'Operation complete':'Operation ended')+'</span><h2>'+huEsc(reward?run.position.name:victory?'Front secured':'Company overrun')+'</h2>'+
     '<p>'+huName(run.troops,'company troop','company troops')+' remaining.'+(reward?' Every reward restores '+handRegroup+' troops, up to capacity.':'')+'</p>'+
-    (run.report?huReceiptButton(run.report):'')+'</div>'+
-    (reward?'<div class="triRewards"><h3>Choose a reward</h3>'+offers.map(r=>huBtn('huReward','<b>'+huEsc(r.name)+'</b><span>'+huEsc(r.description)+'</span>','triChoice','data-id="'+huEsc(r.id)+'" aria-pressed="'+(huReward===r.id)+'"')).join('')+'</div>':'')+
+    (reward?'':handRecordDebrief(run))+(run.report?huReceiptButton(run.report):'')+'</div>'+
+    (reward?'<div class="triRewards"><h3>Choose a reward</h3>'+handRewards.map(r=>huRewardChoice(run,r)).join('')+'</div>':'')+
     '<footer>'+(reward?huBtn('huAdvance','Next position','triPrimary',huReward?'':'disabled'):huBtn('huHome','Return to title','triPrimary'))+'</footer></section>';
 }
 function huRender(rolling=[]){
@@ -178,7 +221,7 @@ function huTargetOptions(run,p){
 function huReceiptDetail(report){
   if(!report)return;
   const totalHP=enemies=>enemies.reduce((n,e)=>n+e.hp,0);
-  huSheet('Last attack',handFieldReceipt(report)+'<p><b>'+huEsc(report.formula)+'</b></p>'+
+  huSheet('Last attack',handFieldReceipt(report)+huSpecialtyEffect(report)+'<p><b>'+huEsc(report.formula)+'</b></p>'+
     '<p>Enemy HP '+totalHP(report.beforeEnemies)+' → '+totalHP(report.afterEnemies)+'. Armor '+report.beforeArmor+' → '+report.endArmor+'. '+huName(report.remainingEnemies,'enemy remains','enemies remain')+'.</p>');
 }
 function huPatterns(){
@@ -192,8 +235,8 @@ function huDetails(){
   const run=huRun,p=handPreview(run),pat=handPattern(run);
   const chance=p.pressure;
   const losses=chance.minLoss===chance.maxLoss?String(chance.minLoss):chance.minLoss+'–'+chance.maxLoss;
-  huSheet('Attack breakdown','<p><b>'+huEsc(p.formula)+'</b></p><p>'+huEsc(pat.name)+' counts '+huEsc(pat.values.join(' + '))+' = '+pat.sum+' pips. Every '+p.pipDivisor+' pips adds 1, giving +'+p.numberBonus+' before the ×'+p.multiplier+' multiplier.</p>'+
-    '<p><b>'+p.damage+' damage reaches the enemy.</b> '+p.armorSpent+' armor spent. '+p.endArmor+' remains. Ground '+p.beforeGround+' → '+p.endGround+'.'+(p.surge&&!p.win?' The surge pushes you back up to 2 ground after the shot ('+p.attackGround+' → '+p.endGround+').':'')+'</p>'+
+  huSheet('Attack breakdown','<p><b>'+huEsc(p.formula)+'</b></p>'+huSpecialtyEffect(p)+'<p class="huBaseSources"><b>Base damage '+p.base+'</b> · '+p.baseTerms.map(t=>huEsc(t.name)+' +'+t.value).join(' · ')+'</p><p>'+huEsc(pat.name)+' counts '+huEsc(pat.values.join(' + '))+' = '+pat.sum+' pips. Every '+p.pipDivisor+' pips adds 1, giving +'+p.numberBonus+' before the ×'+p.multiplier+' multiplier.</p>'+
+    '<p><b>'+p.damage+' damage reaches the enemy.</b> '+p.armorSpent+' armor spent. '+p.endArmor+' remains. Ground '+p.beforeGround+' → '+p.endGround+'.'+(p.retreat?' The surge pushes you back '+p.retreat+' ground after the shot ('+p.attackGround+' → '+p.endGround+').':'')+'</p>'+
     huTargetOptions(run,p)+'<p>'+(p.win?'You clear the last enemy before it can reply.':huName(chance.dice,'surviving enemy rolls one die','surviving enemies roll one die each')+'. A '+chance.hitAt+(chance.hitAt<6?' or higher':'')+' hits. '+p.cover+' cover · '+p.heal+' healed · '+losses+' possible troop losses.')+'</p>'+
     huBtn('huPattern','Number combinations','triQuiet'),'breakdown');
 }
@@ -201,8 +244,10 @@ function huFaceDetails(){
   const run=huRun,die=run.dice[huSelected],f=handFaces[die.face];
   if(!f)return;
   const p=handPreview(run);
+  const six=huSelected===2&&p.fieldSixMode;
   const options=handSidesFor(run,huSelected).map(id=>handFaces[id].short||handFaces[id].name);
-  huSheet(f.name,'<p>'+huEsc(f.kind==='number'?'The five scoring dice determine the multiplier. Every '+handPipDivisor+' counted pips adds one damage before it.':handFaceRule[die.face]?.description||'')+'</p>'+
+  const description=six?huSixExplanation(p.fieldSixMode,p.pattern):f.kind==='number'?'The five scoring dice determine the multiplier. Every '+handPipDivisor+' counted pips adds one damage before it.':handFaceRule[die.face]?.description||'';
+  huSheet(six?'Action six':f.name,'<p>'+huEsc(description)+'</p>'+
     '<p><b>Six faces</b> · '+huEsc(options.join(' · '))+'</p>'+(p.ready?'<p><b>'+huEsc(p.formula)+'</b></p>':'')+
     (f.kind==='number'?huBtn('huPattern','See number combinations','triQuiet'):p.ready?huBtn('huDetails','See attack breakdown','triQuiet'):''));
 }
@@ -266,6 +311,13 @@ async function huClick(event){
   }
   if(act==='huRestore'&&huRestore){huRun=huRestore;huRestore=null;huReward='';huSelected=0;huScreen='run';huClose();huPersist();huRender();return;}
   if(!run||huScreen!=='run')return;
+  if(act==='huKit'){huKit();return;}
+  if(act==='huSpecialty'&&handCanSpecialize(run)){huSpecialty();return;}
+  if(act==='huSpecialize'&&handSpecialize(run,el.dataset.id)){
+    huClose();huPersist();huRender();
+    if(huScreen==='run'){huTell(handSpecialties.find(s=>s.id===run.specialty).name+' joined the company.');huRoot.querySelector('[data-do=huKit]')?.focus({preventScroll:true});}
+    return;
+  }
   if(act==='huReward'&&run.phase==='reward'){huReward=el.dataset.id;huRender();return;}
   if(act==='huAdvance'&&handAdvance(run,huReward)){huReward='';huSelected=0;huPersist();huRender();return;}
   if(run.phase!=='battle')return;
