@@ -1,6 +1,14 @@
 # Foothold
 
-## Western Front dice campaign
+## Western Front attack dice
+
+The branch launcher opens `game.html`. A new attack starts with eight unrolled dice. Press Roll to throw them, tap dice to hold them, and press Roll again to throw the loose dice. Each attack allows five throws including the first. You can attack earlier.
+
+Build a set around three soldiers, two weapons, two numbers and a squad tactic. Assign each weapon to a soldier. A number can strengthen one person or weapon at full value, or give each soldier half its value rounded down. Inspect the attack forecast to see how additions, multipliers and enemy armor change the damage each soldier deals. The fight ends in victory when enemy troops reach zero. Ground improves subsequent attacks. Surviving enemies can reduce your troop count.
+
+The new campaign and its copyable backup have a separate save slot. The previous dice campaign opens in `field-company.html` and the earlier card campaign opens in `card-front.html`. Both use their existing save keys.
+
+## Earlier Western Front dice campaign
 
 ### Field guide release
 

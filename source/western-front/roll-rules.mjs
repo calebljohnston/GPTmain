@@ -1,3 +1,4 @@
+import {fieldOrdersFor} from './field-order.mjs';
 import {companies,viableCompany,companyBonus,turnDie} from './companies.mjs';
 import {fieldGear,gearMatches,fieldGearOffer} from './field-gear.mjs';
 import {numberEffects} from './mixed-dice.mjs';
@@ -49,6 +50,7 @@ function rollNewTurn(r){
   const b=r.b;
   if(r.bases)b.sides=[];
   delete b.aimBattery;
+  delete b.order;
   b.slots=Array.from({length:r.width},(_,i)=>rollSlot(r,i));
   if(r.mixed)b.power='high';
   b.held=Array(r.width).fill(false);b.prefer=null;
@@ -113,8 +115,8 @@ export function rollSetIndices(r,heldOnly=false,reserve=null){
   if(reserve!==null&&(r.width!==5||!Number.isInteger(reserve)||reserve<0||reserve>=5))return [];
   return r.b.slots.map((_,i)=>i).filter(i=>i!==reserve&&(!heldOnly||r.b.held[i]));
 }
-export function rollSelected(r,indices){
-  return rollPreview(r,indices.map(i=>r.b.slots[i]),indices.indexOf(r.b.prefer));
+export function rollSelected(r,indices,order=r.b.order){
+  return rollPreview(r,indices.map(i=>r.b.slots[i]),indices.indexOf(r.b.prefer),r.b.power,order);
 }
 function rollBegin(r){
   const s=rollSpec(r);r.phase='battle';
@@ -131,6 +133,7 @@ export function rollAgain(r){
   if(b.prefer!==null&&!b.held[b.prefer])b.prefer=null;
   b.slots=b.slots.map((id,i)=>b.held[i]?id:rollSlot(r,i));
   if(r.mixed)b.power='high';
+  delete b.order;
   b.rollsLeft--;b.rollNumber++;return true;
 }
 export function rollSetCrew(r,i){
@@ -149,7 +152,7 @@ export function barragePractice(){
   r.troops=13;r.b.turn=3;r.b.def=13;r.b.ground=r.b.target-8;r.b.enemy=intent(r);
   return r;
 }
-export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.power){
+export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.power,orderKey=r.b.order){
   const b=r.b,e=b.enemy;
   const faces=slots.map(rollFace),troops=faces.filter(f=>f.family==='troop'),weapons=faces.filter(f=>f.family==='weapon'),tactics=faces.filter(f=>f.family==='tactic');
   const available=slots.includes('mark')?{scope:9,halftrack:8,m1:6,carbine:5,bridge:4}:{halftrack:8,m1:6,carbine:5,bridge:4,scope:3};
@@ -230,6 +233,12 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.pow
     const added=Math.floor(totals.hits/4);
     totals.hits+=added;combos.push('Company colors · ×1.25 damage');
   }
+  const orders=fieldOrdersFor(r,faces);
+  const order=orders.find(option=>option.key===orderKey);
+  if(order){
+    totals.ground+=order.ground;
+    totals.cover+=order.cover;
+  }
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
   if(b.boss&&r.sector===4){if(b.turn%2)hits=Math.max(0,hits-3);else advance=Math.max(0,advance-3);}
@@ -240,10 +249,15 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.pow
   const healed=Math.min(r.max-r.troops,heal),losses=win?0:Math.min(r.troops+healed,Math.max(0,threat-cover));
   const repair=win?0:Math.min(b.defense-struck,e.repair+(advance===0?(b.boss&&r.sector===3?4:!b.boss&&r.route[r.step].terrain==='hill'?2:0):0));
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
-  const endTroops=r.troops+healed-losses;
+  const survivors=r.troops+healed-losses;
+  const mission=survivors>0&&!b.sideDone&&r.step>0&&!b.boss?r.route[r.step].mission:null;
+  const side=mission==='escort'&&advance>=4&&cover>=3 || mission==='stores'&&win&&cover>=4 ||
+    mission==='courier'&&win&&slots.includes('scout') ? mission : null;
+  const replacements=side==='escort'?Math.min(2,r.max-survivors):0;
+  const endTroops=survivors+replacements;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
   const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits-(interrupted?4:0)}:null;
-  return {...(interrupted?{interrupted:true}:{}),...(gear?{gear:r.fieldGear}:{}),...(specialty?{specialty}:{}),...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e,loss:threat},target:b.target,
+  return {...(orders.length?{orders}:{}),...(order?{order}:{}),...(side?{side,replacements}:{}),...(interrupted?{interrupted:true}:{}),...(gear?{gear:r.fieldGear}:{}),...(specialty?{specialty}:{}),...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e,loss:threat},target:b.target,
     beforeProtection:{hits:totals.hits,ground,cover},openingCover:r.field.level>=2?1:0,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
@@ -255,20 +269,17 @@ export function rollCommit(r,heldOnly=false,reserve=null){
   const p=rollSelected(r,indices);
   if(p.defeat){const snap={...r,report:null};delete snap.lastTurn;r.lastTurn=structuredClone(snap);}
   if(p.gear)b.gearUsed=true;
-  r.turns++;r.troops=p.endTroops;r.supply+=p.supply;b.def=p.endDef;b.ground=p.endGround;
+  r.turns++;r.troops=p.endTroops;r.supply+=p.supply-(p.order?.cost||0);b.def=p.endDef;b.ground=p.endGround;
   const rival=rivalAt(r);
   if(rival){
     if(intercept(rival,p)){
       r.field.status='captured';r.supply+=2;p.combos.push(rival.name+' captured · +2 supply');
     }else if(p.win||b.turn>=2){r.field.status='escaped';p.combos.push(rival.name+' escaped');}
   }
-  if(!b.sideDone&&r.step>0&&!b.boss){
-    const m=r.route[r.step].mission;
-    const goal=m==='courier'?p.win&&p.faces.some(f=>f.id==='scout'):m==='stores'?p.win&&p.cover>=4:p.ground>=4&&p.cover>=3;
-    if(goal&&r.troops){b.sideDone=true;
-      if(m==='escort'){r.troops=Math.min(r.max,r.troops+2);p.endTroops=r.troops;p.combos.push('Escort complete · replacements arrived');}
-      else{r.supply+=2;p.combos.push(missions[m].name+' · +2 supply');}
-    }
+  if(p.side){
+    b.sideDone=true;
+    if(p.side==='escort')p.combos.push(p.replacements?'Escort complete · +'+p.replacements+(p.replacements===1?' troop':' troops'):'Escort complete · roster full');
+    else{r.supply+=2;p.combos.push(missions[p.side].name+' · +2 supply');}
   }
   if(p.win){
     r.won++;r.lastPay=3+(b.turn<=2?1:0);r.supply+=r.lastPay;

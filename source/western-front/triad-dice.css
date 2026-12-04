@@ -1,0 +1,77 @@
+/* The dock is a transparent hit target. Every die is a six-sided solid. */
+.tdRack button.tdDie {
+  --td-proposed:clamp(34px,min(6vw,13.3dvh),72px);
+  --td-cream:#d5dfb9;--td-mid:#9fae86;--td-edge:#63705b;--td-mark:#2e462d;
+  container-type:size;appearance:none;box-sizing:border-box;display:grid;grid-template-rows:auto auto;
+  justify-items:center;align-content:center;align-items:center;gap:1px;min-width:44px;
+  min-height:44px;max-width:100%;width:100%;margin:0;padding:1px 0 3px;
+  color:inherit;background:none;border:0;border-radius:8px;box-shadow:none;
+  text-transform:none;letter-spacing:normal;font-family:inherit;line-height:1;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;
+}
+.tdRack button.tdDie.td-weapon{--td-cream:#ced7dc;--td-mid:#8ca3b3;--td-edge:#566c7c;--td-mark:#283a43}
+.tdRack button.tdDie.td-number{--td-cream:#f9eacd;--td-mid:#d3b98a;--td-edge:#927856;--td-mark:#2e2925}
+.tdRack button.tdDie.td-tactic{--td-cream:#f2c4a1;--td-mid:#c78a6e;--td-edge:#8d594a;--td-mark:#773d30}
+.tdRack button.tdDie:disabled{opacity:1;filter:none;cursor:default;background:none;border:0;box-shadow:none;color:inherit}
+.tdRack button.tdDie:focus-visible{outline:2px solid #f9db91;outline-offset:-2px}
+.tdRack button.tdDie:hover,.tdRack button.tdDie:active{background:none;color:inherit}
+.tdRack button.tdDie:not(:disabled):active .tdPose{translate:0 2px}
+.tdDock{--td-size:clamp(16px,min(var(--td-proposed),calc((100cqh - var(--td-caption-room,17px))*.675),64cqw),80px);position:relative;display:grid;place-items:center;width:calc(var(--td-size)*1.50);height:calc(var(--td-size)*1.48);max-width:100%;isolation:isolate}
+/* A narrow die can wrap names such as “Support gun” onto two lines. */
+@container (max-width:88px){.tdDock{--td-caption-room:32px}}
+.tdDock *{box-sizing:border-box;pointer-events:none}
+.tdShadow{position:absolute;left:8%;right:1%;bottom:0;height:27%;border-radius:50%;background:radial-gradient(ellipse closest-side,#191b18ab 0%,#1a211a65 51%,transparent 100%);transform:rotate(-6deg)}
+.tdThrow,.tdPose,.tdCore{position:relative;display:block;width:var(--td-size);height:var(--td-size);transform-style:preserve-3d}
+.tdThrow{perspective:calc(var(--td-size)*16)}
+.tdPose{transform:rotateZ(var(--td-lean)) rotateX(-17deg) rotateY(-22deg);transition:translate .12s ease}
+.tdCore{transform:var(--td-up)}
+.tdFace{
+  display:flex;align-items:center;justify-content:center;position:absolute;inset:0;overflow:hidden;
+  transform:var(--td-normal) translateZ(calc(var(--td-size)*.498));
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border:1px solid var(--td-edge);border-radius:15%;
+  background:radial-gradient(ellipse at 18% 8%,#ffffff57,transparent 55%),
+    linear-gradient(142deg,var(--td-cream),var(--td-mid) 90%);
+  box-shadow:inset 1px 1px 1px #fff8,inset -1px -2px 1px #3e362e59;
+  color:var(--td-mark);font-style:normal;
+}
+.tdFace:not(.tdUp){background:linear-gradient(145deg,var(--td-mid),var(--td-edge));box-shadow:inset 1px 1px 1px #fff5,inset -1px -1px 1px #1e25234d}
+.tdFace:not(.tdUp)>*{opacity:.78}
+.tdUp:after{content:"";position:absolute;inset:4%;border:1px solid #fff4;border-bottom-color:#5445312c;border-radius:12%;pointer-events:none}
+.tdPortrait{position:absolute;inset:1% -1% -1%;background:url("art/field-portraits.webp") var(--td-portrait) 100%/900% 100% no-repeat;image-rendering:pixelated}
+.tdGlyph{display:block;width:89%;height:89%;filter:drop-shadow(0 1px 0 #faf0cd85)}
+.tdGlyph .tdSteel{fill:#354850}.tdGlyph .tdFine{fill:none;stroke:#d2c8a4;stroke-width:1.8;stroke-linecap:round}
+.td-weapon .tdUp{color:#654939}
+.tdPips{position:absolute;inset:16%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4%}
+.tdPips>i{width:92%;height:92%;place-self:center;border-radius:50%;background:radial-gradient(ellipse at 69% 80%,#463b32,#24282b 74%);box-shadow:inset 0 .5px 1px #111,0 .8px .6px #fff9}
+.tdBlankStamp{display:grid;place-items:center;width:74%;height:74%;opacity:.35}
+.tdPending .tdFace:not(.tdUp) .tdBlankStamp{opacity:.18}
+.tdCaption{display:block;min-width:0;max-width:100%;color:inherit;text-align:center;
+  font-family:inherit;font-weight:650;
+  font-size:clamp(13px,1.8vmin,16px);line-height:1.08;overflow-wrap:anywhere}
+.tdPending .tdCaption{opacity:.72}
+.tdHeld .tdShadow{background:radial-gradient(ellipse closest-side,#b08c4140 59%,#e4bd7399 72%,#d8ab4c7a 81%,transparent 92%)}
+.tdAssign{position:absolute;left:0;bottom:1%;display:grid;place-items:center;min-width:1.75em;
+  max-width:100%;padding:1px 4px 2px;border:1px solid #d5c89b;border-radius:5px;
+  color:#fcf4d8;background:#28392d;box-shadow:0 1px 2px #18221c99;font:750 clamp(10px,1.45vmin,12px)/1 system-ui;white-space:nowrap}
+.tdAssign[data-slot="1"]{border-color:#b7d6a1;background:#2d4530}
+.tdAssign[data-slot="2"]{border-color:#b0d5e3;background:#34485a}
+.tdAssign[data-slot="3"]{border-color:#e9b69b;background:#624234}
+.tdHoldMark{position:absolute;right:4%;top:2%;display:grid;place-items:center;
+ width:1.05em;height:1.05em;border-radius:50%;border:1px solid #fff0b1;background:#506342;
+ box-shadow:0 1px 2px #1119;color:#fff5b0;font:800 12px/1 system-ui}
+@media(orientation:portrait){.tdRack button.tdDie{--td-proposed:clamp(32px,12vw,64px)}}
+@media(orientation:landscape) and (max-width:630px){.tdCaption{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){
+  .tdRolling .tdThrow{animation:tdToss .52s cubic-bezier(.27,.18,.37,1) var(--td-delay) both}
+  .tdRolling .tdShadow{animation:tdLand .52s ease-out var(--td-delay) both}
+  @keyframes tdToss{
+    0%{transform:translateY(0) scale(.94) rotateX(0deg) rotateZ(calc(var(--td-lean)*-2))}
+    32%{transform:translateY(-19%) scale(1.04) rotateX(148deg) rotateZ(12deg)}
+    67%{transform:translateY(-4%) scale(1.01) rotateX(312deg) rotateZ(-7deg)}
+    82%{transform:translateY(3%) scale(.98) rotateX(368deg) rotateZ(4deg)}
+    100%{transform:translateY(0) scale(1) rotateX(360deg) rotateZ(0deg)}
+  }
+  @keyframes tdLand{0%,83%,100%{opacity:1;scale:1}35%{opacity:.43;scale:.73}}
+}
+@media(prefers-reduced-motion:reduce){.tdPose{transition:none}}

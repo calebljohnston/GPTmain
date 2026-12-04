@@ -1,0 +1,93 @@
+.triField{
+  --rf-caption-height:0px;isolation:isolate;position:relative;
+  height:100%;width:100%;min-height:0;min-width:0;background:#74817b;
+}
+.triField *{box-sizing:border-box}
+.triField .rfWorld{
+  inset:0;--rf-camera-height:max(100cqh,23.9cqw);--rf-unit:clamp(22px,min(9cqw,40cqh),114px);
+  --rf-step-time:.36s;
+}
+.triField .rfFriend{left:calc(var(--rf-x) + var(--rf-advance)*var(--rf-perspective))}
+.triField .rfActor{margin:0}
+.triField .rfActor.tfHeld .rfShadow,.triField .rfActor.tfWeaponHeld .rfShadow{
+  height:9%;bottom:0;border:1.5px solid #f4d472;box-shadow:0 1px 1px #3c3629;background:#675c4255
+}
+.triField .rfActor.tfWeaponHeld:not(.tfHeld) .rfShadow{border-style:dashed}
+.triField .tfSupported,.triField .rfFoe{--rf-pose:14.285714%}
+.triField .rfFoe[data-tf-actor="e1"]{--rf-pose:85.714286%}
+.triField .rfFoe[data-tf-actor="e2"]{--rf-pose:0%}
+.triField .rfActor[data-effect="firing"]{--rf-pose:14.285714%}
+.triField .rfActor[data-effect="hit"],.triField .rfActor[data-effect="loss"],.triField .rfActor[data-effect="cover"]{--rf-pose:85.714286%}
+.triField .tfReserve{opacity:.86;--rf-pose:85.714286%}
+.triField .tfTarget,.triField .tfMuzzle,.triField .tfIntercept{position:absolute;width:1px;height:1px;pointer-events:none}
+.triField .tfTarget{left:45%;top:49%}
+.triField .tfMuzzle{left:var(--tf-mx);top:var(--tf-my)}
+.triField .rfFoe.tfGone{opacity:0;visibility:hidden}
+.tfArmor{
+  position:absolute;left:var(--tf-emplacement-x);bottom:calc(var(--rf-camera-height)*.051);z-index:4;
+  width:calc(var(--rf-unit)*.77);aspect-ratio:1.98;transform:translateX(-50%);
+  filter:var(--rf-sun);pointer-events:none;
+}
+.tfArmor>.tfDefenseShade{
+  position:absolute;bottom:-1%;left:-6%;right:1%;height:13%;background:radial-gradient(ellipse,#25272180,transparent 72%);
+}
+.triField .tfWall{position:absolute;inset:0;background:url("art/field-cover.webp") 0 100% / 300% 200% no-repeat;image-rendering:pixelated}
+.triField .tfIntercept{left:38%;top:43%}
+.tfArmor-vehicle,.tfArmor-bunker{
+  bottom:calc(var(--rf-camera-height)*.148);width:calc(var(--rf-unit)*1.63);z-index:2;
+  left:calc(var(--tf-emplacement-x) + 3%);aspect-ratio:2.26
+}
+.triField .tfArmor-vehicle>.rfVehicle{inset:0;transform:scaleX(-1);filter:none}
+.tfArmor-bunker{aspect-ratio:1.52;width:calc(var(--rf-unit)*1.22);left:calc(var(--tf-emplacement-x) + 2%)}
+.triField .tfBunker{position:absolute;inset:0;background:url("art/miniatures.webp") 0 33.3333%/300% 400% no-repeat;image-rendering:pixelated}
+.triField .rfActor[data-weapon="mortar"]{--rf-pose:100%}
+.triField .rfActor[data-weapon="mortar"] .rfSoldier{animation:none}
+.triField .rfActor[data-weapon="mortar"] .tfMuzzle{left:102%;top:49%}
+.tfMortar{position:absolute;left:57%;bottom:4%;width:56%;height:50%;filter:drop-shadow(1px 1px 0 #302d26)}
+.tfMortar:before,.tfMortar:after,.tfMortar>i{content:"";position:absolute;display:block}
+.tfMortar:before{inset:0;background:linear-gradient(85deg,#363c35 0 35%,#7c8172 48%,#a4a18c 70%,#484e41 85%);clip-path:polygon(21% 89%,68% 9%,67% 5%,78% 0,87% 8%,85% 14%,79% 15%,34% 94%)}
+.tfMortar:after{inset:auto 0 0 9%;height:10%;background:linear-gradient(#9b9073,#3b4034 55%);clip-path:polygon(6% 0,72% 0,88% 76%,78% 96%,0 87%)}
+.tfMortar>i{inset:28% 5% 5% 28%;background:linear-gradient(100deg,#a69b80,#494e40 60%);clip-path:polygon(45% 1%,52% 0,94% 96%,80% 98%,50% 22%,15% 100%,2% 94%)}
+.tfLauncher{position:absolute;left:27%;top:calc(var(--tf-my) - 5%);width:73%;height:10%;border-radius:18% 6% 5% 19%;background:linear-gradient(#a9a58a,#797e60 27%,#515d45 56%,#354135 82%,#504a39 84%);box-shadow:0 1px #373b2f}
+.tfLauncher:after{content:"";position:absolute;right:-1%;top:-10%;height:120%;width:7%;background:linear-gradient(90deg,#a3997f,#3a4437 45%,#504b3c);border-radius:2px}
+.triField .rfActor[data-weapon="bazooka"] .tfMuzzle{left:100%}
+.triField .tfFx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.tfRay{position:absolute;height:1px;transform:rotate(var(--tf-angle));transform-origin:0 50%;--tf-shot:#ffe8a2}
+.tfRay[data-tone=block]{--tf-shot:#c1e0e4}.tfRay[data-tone=reply]{--tf-shot:#ffbe99}
+.tfRay[data-tone=bypass]{--tf-shot:#f9e6ae}
+.tfRay>i{position:absolute;display:block;pointer-events:none}
+.tfTracer{inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent 75%,var(--tf-shot) 98%,#fff7c8);transform-origin:0 50%;animation:tfTravel .18s var(--tf-delay) linear both}
+.tfFlash,.tfImpact{width:clamp(6px,2cqw,20px);aspect-ratio:1;left:0;top:50%;background:var(--tf-shot);clip-path:polygon(47% 0,58% 34%,95% 19%,77% 49%,100% 69%,65% 63%,53% 100%,44% 66%,6% 80%,27% 52%,1% 32%,39% 37%);animation:tfSpark .13s var(--tf-delay) both}
+.tfImpact{left:100%;width:clamp(8px,2cqw,22px);animation:tfSpark .3s calc(.13s + var(--tf-delay)) both}
+.tfRay[data-tone=block] .tfImpact{clip-path:polygon(54% 44%,74% 0,67% 39%,100% 34%,72% 54%,85% 87%,59% 65%,28% 100%,44% 61%,1% 67%,34% 51%,0 20%)}
+.tfRay[data-weapon=mortar] .tfTracer{display:none}
+.tfRay:is([data-weapon=mortar],[data-weapon=bazooka]) .tfImpact{width:clamp(15px,3.7cqw,35px)}
+.tfRay[data-weapon=mortar] .tfImpact{animation-delay:calc(.23s + var(--tf-delay))}
+.tfArcingRound{position:absolute;left:0;top:0;width:5px;height:3px;background:#f8dca2;box-shadow:-2px 0 3px #b8915a;border-radius:50%;offset-distance:0%;animation:tfLob .25s ease-in both}
+@keyframes tfLob{0%{offset-distance:0%;opacity:0}10%{opacity:1}95%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.tfScreen{position:absolute;z-index:4;bottom:calc(var(--rf-camera-height)*.05);left:calc(21% + var(--rf-advance));width:calc(var(--rf-unit)*1.62);height:calc(var(--rf-unit)*.84);opacity:0;pointer-events:none;background:radial-gradient(ellipse at 38% 63%,#d9ddd1ac,transparent 52%),radial-gradient(ellipse at 66% 40%,#bbc7b7b5,transparent 50%)}
+.triField [data-tactic=smoke] .tfScreen{opacity:.82;transition:opacity .32s ease}
+.triField [data-effect=heal] .rfFigure:after{content:"+";position:absolute;right:6%;top:9%;color:#e7f3c2;font:bold clamp(14px,3.8cqw,27px)/1 system-ui;text-shadow:1px 1px 2px #314832}
+@keyframes tfTravel{0%{opacity:0;scale:.02 1}9%{opacity:1}90%{opacity:.9}100%{opacity:0;scale:1 1}}
+@keyframes tfSpark{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.25)}35%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.triField .tfCallout{position:absolute;z-index:8;left:50%;top:3px;transform:translateX(-50%);max-width:calc(100% - 112px);padding:3px 8px;line-height:1.12;border:1px solid #d8bd8f;border-radius:4px;color:#fff1d1;background:#29392feb;text-align:center;font:700 clamp(11px,2.7cqh,15px)/1.13 system-ui}
+.tfCallout[data-tone=reply]{background:#56382fea}.tfCallout[data-tone=ground]{background:#2a5144ec}.tfCallout[data-tone=block]{background:#294853ee}
+.triField button.tfSkip{position:absolute;z-index:9;right:0;top:0;min-width:44px;min-height:44px;padding:0 6px;color:#fff1ce;background:#27382fd9;border:0;border-radius:0 0 0 5px;line-height:1;font-size:13px}
+.triField [hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  .triField .rfFoe{transition:opacity .22s,visibility .22s,translate .22s}
+  .triField .rfFoe.tfGone{translate:2cqw 0}
+  .triField .tfArmor[data-effect=block]{animation:tfRicochet .32s .09s ease-out}
+  .triField .tfBreakthrough .rfFriend{left:calc(var(--rf-x) + var(--rf-advance)*var(--rf-perspective) + 6cqw)}
+  @keyframes tfRicochet{32%{filter:var(--rf-sun) brightness(1.32)}}
+}
+/* On a sideways phone the dice can sit beside the scene. Frame the camera
+   against its own window, so this narrow stage also gets the tall paintings. */
+@container(max-aspect-ratio:12/5){
+  .triField .rfWorld{--rf-camera-height:max(100cqh,43cqw);--rf-camera-aspect:2.38;--rf-unit:clamp(26px,min(18cqw,40cqh),94px)}
+  .triField .rfFarPlane .rfPanorama{background-image:url("art/frontline-terrain-portrait.webp")}
+  .triField .rfNearPlane .rfPanorama{background-image:url("art/frontline-verge-portrait.webp")}
+  .triField .rfSkyPlane .rfPanorama{background-image:url("art/frontline-terrain-portrait.webp");height:var(--rf-camera-height);
+    transform:translateX(calc(-1 * var(--rf-frame-anchor))) scaleY(-1)}
+}
+@media(prefers-reduced-motion:reduce){.triField *,.triField *:before,.triField *:after{animation:none!important;transition:none!important}}

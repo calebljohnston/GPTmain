@@ -94,7 +94,7 @@
 @media(orientation:landscape) and (max-height:330px){.kitHead .rdKicker{display:none}.kitHead p{font-size:12px}}
 
 .diePlane:has(.diePerson){overflow:hidden}
-.diePerson{position:absolute;left:-35%;top:-12%;width:165%;height:165%;background:url('art/field-company.webp') 0 var(--portrait-row)/800% 900% no-repeat;image-rendering:pixelated}
+.diePerson{position:absolute;inset:2% 2% -1%;background:url('art/field-portraits.webp') var(--portrait-x) bottom/900% 100% no-repeat;image-rendering:pixelated}
 .rdDie:not(.rolling) .dieCore{transform:none!important}
 .rdDie:not(.rolling) .dieSolid{transform:rotate(-3deg)}
 .rdDie:not(.rolling) .diePlane{display:none}

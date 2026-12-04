@@ -1,0 +1,115 @@
+@font-face{font-family:TriField;src:url("fonts/field-condensed.woff") format("woff");font-display:swap}
+:root{--tri-dark:#14241f;--tri-panel:#253b32;--tri-rule:#597062;--tri-paper:#f4eed9;--tri-muted:#c7d0bb;--tri-gold:#efc373;--tri-title:TriField,"Arial Narrow",system-ui,sans-serif;--tri-body:system-ui,-apple-system,sans-serif;background:#14241f;color:var(--tri-paper);font-family:var(--tri-body);color-scheme:dark}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+*,*:before,*:after{box-sizing:border-box}
+button,a,textarea{-webkit-tap-highlight-color:transparent}
+.triRoot,.triDialog,.triRoot button,.triDialog button{font-family:var(--tri-body)}
+.triRoot{margin:0 auto;width:100%;max-width:1600px;height:100vh;height:100dvh;overflow:hidden;min-height:0;color:var(--tri-paper);background:var(--tri-dark);padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.triRoot h1,.triRoot h2,.triRoot h3,.triDialog h2,.triDialog h3,.triRoot p,.triDialog p{margin:0}
+.triRoot h1,.triRoot h2,.triDialog h2{font-family:var(--tri-title);font-weight:400;line-height:1}
+:where(.triRoot) button:where(:not(.tdDie,.tfSkip)),:where(.triDialog) button,.triLink{border:1px solid var(--tri-rule);border-radius:6px;min-height:44px;background:var(--tri-panel);color:var(--tri-paper);padding:6px 10px;font:650 14px/1.13 var(--tri-body);cursor:pointer;touch-action:manipulation}
+.triRoot button:focus-visible,.triDialog button:focus-visible,.triLink:focus-visible{outline:2px solid #ffda87;outline-offset:-3px}
+.triRoot button:disabled:not(.tdDie,.tfSkip),.triDialog button:disabled{color:#9ca99f;border-color:#3d5046;background:#20312a;cursor:default;opacity:.75}
+.triRoot .triPrimary,.triDialog .triPrimary{background:var(--tri-gold);color:#25271d;border-color:#ffe4aa;box-shadow:inset 0 -2px #b38743}
+.triRoot .triSecondary,.triDialog .triSecondary{background:#345145;border-color:#8eaa91}
+.triQuiet{background:#243a31}.triLink{display:grid;place-content:center;text-decoration:none;text-align:center}
+.triOverline,.triNav small{letter-spacing:.12em;text-transform:uppercase;color:#e7ca90;font-size:clamp(10px,1.4vmin,13px);font-weight:750}
+.triRoot.triHome{padding:0;max-width:none}
+.triTitle{height:100%;display:grid;grid-template-rows:54px 1fr;padding:max(5px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradient(0deg,#14271ff5,transparent 70%),url("art/dawn.webp") 56% 45%/cover}
+.triTitle>header,.triNav,.triSheetHeader,.triTrayHead,.triOpening,.triForecast,.triAssignmentTotal,.triTitleActions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.triTitle header>b{font:25px var(--tri-title);letter-spacing:.16em;text-transform:uppercase}
+.triTitleContent{width:min(100%,1000px);margin:auto 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(160px,.7fr);gap:clamp(20px,6vw,80px);align-items:end}
+.triTitleContent h1{font-size:clamp(68px,14vw,176px);letter-spacing:.015em}
+.triTitleContent .triOverline{font-size:clamp(16px,2.2vw,32px);letter-spacing:.2em}
+.triTitleContent p{font-size:clamp(15px,2.1vmin,21px);color:#e3e7d7;line-height:1.4;max-width:35ch}
+.triTitleActions{flex-direction:column;align-items:stretch;gap:8px}
+.triTitleActions small{color:var(--tri-muted)}
+.triBattle{display:grid;grid-template:48px minmax(0,1fr) / minmax(0,1.15fr) minmax(0,1fr);gap:6px 9px}
+.triNav{grid-column:1/-1;min-height:0;border-bottom:1px solid var(--tri-rule);padding-bottom:3px}
+.triNav>div{min-width:0}
+.triNav small{display:block}
+.triNav h1{font-size:clamp(21px,4.3vmin,36px);text-transform:uppercase;letter-spacing:.015em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.triNav .triTurn{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--tri-muted)}
+.triBoard,.triTray{min-width:0;min-height:0;display:grid;gap:4px}
+.triBoard{grid-template-rows:34px minmax(0,1fr) 44px}
+.triMeters{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-self:center}
+.triBar{display:grid;gap:2px;min-width:0}
+.triBar>div{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:clamp(11px,2vmin,15px);font-weight:600}
+.triBar strong{color:#f6eccf}
+.triBar>i{height:5px;background:#33443a;overflow:hidden;border-radius:2px}
+.triBar>i>b{display:block;height:100%;background:#b4c696}
+.triBar.enemy>i>b{background:#ce8b73}
+.triFieldHost{min-height:0;min-width:0;overflow:hidden;position:relative;border:1px solid #717565;border-radius:6px;background:#444b3f}
+.triOpening,.triRoot .triForecast{width:100%;text-align:left;background:#243931;border:1px solid #526959;border-radius:6px;padding:4px 8px;gap:4px}
+.triForecast>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px}.triForecast strong,.triOpening strong{color:#f5d28d;font-size:14px}
+.triForecast small,.triOpening span{color:#d4dbcb;font-size:12px}
+.triForecast b{font-size:11px;color:#d9dfd2}
+.triTray{grid-template-rows:44px minmax(0,1fr) 44px}
+.triTrayHead>div{min-width:0}
+.triTrayHead strong,.triTrayHead small{display:block}
+.triTrayHead strong{font:clamp(17px,3vmin,25px)/1 var(--tri-title);color:#efdeb1;text-transform:uppercase}
+.triTrayHead small{font-size:clamp(10px,1.8vmin,13px);color:var(--tri-muted)}
+.triTrayHead button{white-space:nowrap}
+.tdRack{display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:4px;min-height:0;min-width:0}
+.triActions,.triTargets{display:flex;gap:6px}
+.triActions>*{flex:1;min-width:0}
+.triActions button{font-size:clamp(15px,2.5vmin,21px)}
+.triDebrief{display:grid;grid-template-rows:48px minmax(0,1fr);background:linear-gradient(105deg,#192e27ed,#172c24f0),url("art/camp.webp") center/cover}
+.triAfter{width:min(680px,100%);margin:auto;max-height:100%;overflow:auto;display:grid;gap:13px;padding:12px 0;scrollbar-width:thin}
+.triAfter h2{font-size:clamp(36px,8vmin,72px);text-transform:uppercase;color:#f4dfb1}.triAfter p{color:var(--tri-muted);font-size:14px}
+.triRewards{display:grid;gap:6px}
+.triAfter footer button{width:100%}
+.triDialog{color:var(--tri-paper);background:#1d3028;border:1px solid #91a190;border-radius:12px;width:min(94vw,570px);padding:0;max-height:calc(100dvh - 12px);overflow:hidden;margin:auto;box-shadow:0 9px 38px #09150fc2}
+.triDialog::backdrop{background:#0c1b15ba}
+.triDialog #dialogBody{padding:0;display:flex;flex-direction:column;max-height:calc(100dvh - 16px)}
+.triSheetHeader{padding:6px 12px;border-bottom:1px solid var(--tri-rule);flex:none}
+.triSheetHeader h2{font-size:clamp(24px,4vmin,32px);letter-spacing:.02em;text-transform:uppercase}
+.triScroll{display:grid;gap:12px;overflow:auto;overscroll-behavior:contain;padding:12px;min-height:0;scrollbar-width:thin}
+.triScroll p,.triScroll label{font-size:14px;line-height:1.4;color:#d8e0ce}
+.triScroll p>b{color:#f7e4b3}
+.triScroll h3,.triRewards h3{font:22px/1.1 var(--tri-title);color:#f2ddb1}
+.triScroll textarea{min-height:96px;width:100%;padding:8px;background:#10231a;color:var(--tri-paper);border:1px solid #718675;font:14px monospace;resize:vertical}
+.triAssignmentPicker,.triTargetGrid{display:grid;gap:5px}
+.triAssignmentPicker{grid-template-columns:repeat(4,minmax(0,1fr))}
+.triTargetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.triDialog .triSlot,.triDialog .triChoice,.triRoot .triChoice{min-width:0;display:grid;gap:3px;align-content:center;text-align:left}
+.triDialog .triSlot{padding:4px 6px}
+.triSlot small,.triChoice span{font-size:11px;line-height:1.15;color:#d4ddcc}
+.triSlot b,.triChoice b{font-size:14px;overflow-wrap:anywhere;color:var(--tri-paper)}
+.triChoice[aria-pressed=true],.triSlot[aria-pressed=true]{border-color:#f1d18e;box-shadow:inset 3px 0 #ebba67;background:#3b4936}
+.triAssignmentTotal{display:block;background:#293b2e;border-radius:4px;padding:6px 8px}
+.triMath,.triMenuList{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.triMath li{display:grid;grid-template-columns:minmax(68px,1fr) minmax(0,1.6fr) auto;align-items:center;gap:8px;padding:6px;border-bottom:1px solid var(--tri-rule)}
+.triMath li div{display:grid;gap:2px}.triMath li b{font-size:14px}.triMath li small,.triMath li span{color:#d5decb;font-size:12px}.triMath li strong{color:var(--tri-gold)}
+#notice{pointer-events:none;position:fixed;z-index:30;inset:max(9px,env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%);max-width:94vw;width:max-content;opacity:0;border-radius:6px;background:#efdaaa;color:#203325;padding:7px 11px;font:650 13px/1.2 var(--tri-body);transition:opacity .15s}
+#notice.triOn{opacity:1}
+@media(orientation:portrait){
+  .triTitleContent{grid-template-columns:1fr;gap:24px;align-items:center}
+  .triBattle{grid-template:46px minmax(0,1fr) minmax(216px,33dvh)/minmax(0,1fr);gap:4px}
+  .triFieldHost{border-inline-width:0;border-radius:3px}
+  .triBoard{grid-template-rows:28px minmax(0,1fr) 44px;gap:3px}
+  .triTray{grid-template-rows:44px minmax(0,1fr) 44px;gap:4px}
+  .triOpening span{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:360px){
+  .triBattle{grid-template-rows:44px minmax(0,1fr);gap:2px 6px}
+  .triBoard{grid-template-rows:22px minmax(0,1fr) 44px;gap:3px}
+  .triTray{gap:2px}
+  .triNav h1{font-size:20px}.triTrayHead small{font-size:10px}
+  .triDialog .triScroll{gap:8px;padding:8px}
+  .triAfter{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:4px 12px}
+  .triAfter footer{grid-column:1}
+  .triAfter .triRewards{grid-column:2;grid-row:1/3;gap:3px}
+  .triAfter .triRewards h3{font-size:16px}
+}
+
+.triForecast>b{display:grid;gap:2px;text-align:right}.triForecast>b span{color:#d7c7a4;font-weight:500;font-size:10px}
+
+.triRoot .tdDie.triActing{background:#a3ac6c24;box-shadow:inset 0 0 0 1px #d0b978}.triRulesList summary{cursor:pointer;min-height:44px;align-content:center;color:var(--tri-gold)}.triRulesList p{padding:6px 0;border-top:1px solid var(--tri-rule)}
+@media(orientation:portrait){.triBattle{grid-template-rows:46px minmax(0,1fr) minmax(242px,35dvh)}}
+@media(orientation:landscape) and (max-height:320px){
+  .triBattle>.triNav{grid-column:1;grid-row:1}
+  .triBattle>.triBoard{grid-column:1;grid-row:2}
+  .triBattle>.triTray{grid-column:2;grid-row:1/3}
+}

@@ -1,0 +1,58 @@
+/* Both parent elements share the field's coordinate origin. rfOrderPlaces
+   remains in the world so the bag intercept and actor meet at the same feet. */
+.rfOrderPlaces{display:contents}
+.rfOrderSite,.rfOrderTarget{left:var(--rf-order-x);bottom:calc(var(--rf-camera-height,100cqh)*var(--rf-order-depth))}
+.rfOrderSite{position:absolute;width:0;height:0;z-index:4;pointer-events:none}
+.rfCompanyBags{position:absolute;bottom:-2px;left:0;transform:translateX(-38%);width:calc(var(--rf-unit,var(--rf-figure))*.74);aspect-ratio:2.45;background:url("art/frontline-props.webp") 0 0/300% 200% no-repeat;image-rendering:pixelated;filter:var(--rf-sun,none)}
+.rfCoverIntercept{position:absolute;right:27%;top:39%;width:1px;height:1px}
+.rfTrailStakes{position:absolute;bottom:-1px;left:-2px;width:calc(var(--rf-unit,var(--rf-figure))*.56);height:calc(var(--rf-unit,var(--rf-figure))*.23);filter:var(--rf-sun,none)}
+.rfTrailStakes>i{position:absolute;right:12%;bottom:0;height:96%;width:4px;transform:rotate(8deg);background:linear-gradient(90deg,#53452c 0 26%,transparent 26%),linear-gradient(#ece3b6 0 23%,#b37b48 24% 43%,#55482f 44% 49%,#827158 50%);box-shadow:1px 1px #423c30}
+.rfTrailStakes>i+i{right:77%;height:69%;bottom:18%;transform:rotate(-4deg);filter:brightness(.91)}
+.rfOrderView{position:absolute;inset:0 0 var(--rf-caption-height);z-index:7;pointer-events:none;container-type:size}
+.diceGame button.rfOrderTarget{position:absolute;display:grid;align-content:start;justify-items:center;transform:translateX(-50%);box-sizing:border-box;width:54px;height:clamp(44px,11cqh,56px);min-height:44px;padding:0;margin:0;pointer-events:auto;border:0;box-shadow:none;background:transparent;border-radius:4px;overflow:visible;color:#fff0ba;touch-action:manipulation}
+.rfOrderTarget:before{content:"";position:absolute;height:87%;bottom:0;width:3px;background:linear-gradient(90deg,#574a40 28%,#ac9974 30% 67%,#6b5a45 67%);transform:rotate(-4deg);transform-origin:bottom;box-shadow:1px 0 #56443780}
+.rfOrderSign{position:relative;z-index:1;display:grid;gap:0;min-width:46px;box-sizing:border-box;justify-items:center;align-content:center;padding:2px 4px 3px;background:linear-gradient(164deg,#435447,#273930 70%);border:1px solid #e7d4a2;border-radius:2px;box-shadow:1px 2px 0 #493e2de8,inset 0 1px #ffffff26;transform:rotate(-3deg);font:700 12px/1 var(--body);white-space:nowrap}
+.rfOrderTarget[data-id=push] .rfOrderSign{border-radius:2px 7px 7px 2px;transform:rotate(2deg);color:#ebf2ca}
+.rfOrderSign small{font:600 9px/1.1 var(--body);color:#e4e2ce}
+.rfOrderTarget[aria-pressed=true] .rfOrderSign{color:#fff5be;background:linear-gradient(#655b36,#493b25);box-shadow:0 0 0 1px #fff1a3,1px 3px 0 #4c3c27}
+.rfOrderTarget[aria-pressed=true] .rfOrderSign b:before{content:"✓ "}
+.rfOrderTarget:focus-visible .rfOrderSign,.rfOrderTarget:hover .rfOrderSign{outline:2px solid #fff4c5;outline-offset:1px}
+.rfOrderTarget:active .rfOrderSign{translate:0 2px}
+.rfPlaying .rfOrderView,.rdResolving .rfOrderView{display:none}
+.rfWorld .rfDirected{z-index:3;left:var(--rf-direct-x);bottom:var(--rf-direct-y);width:calc(var(--rf-unit,var(--rf-figure))*var(--rf-direct-scale,.97));transform:translateX(-50%);translate:0 0}
+.rfWorld .rfDirected[data-directive=cover]:not(.rfCrossingRoad){--rf-pose:85.714286%}
+.rfWorld .rfDirected[data-directive=push]:not(.rfCrossingRoad){--rf-pose:14.285714%}
+@media(prefers-reduced-motion:no-preference){
+  .rfWorld .rfDirected.rfCrossingRoad{animation:rfGoToStation .54s cubic-bezier(.18,.42,.66,1) both}
+  .rfWorld .rfDirected.rfCrossingRoad .rfSoldier{animation:rfWalkPose .24s steps(1,end) infinite}
+}
+@keyframes rfGoToStation{from{left:var(--rf-direct-x0);bottom:var(--rf-direct-y0);width:var(--rf-direct-w0)}to{left:var(--rf-direct-x);bottom:var(--rf-direct-y);width:calc(var(--rf-unit,var(--rf-figure))*var(--rf-direct-scale,.97))}}
+
+
+/* Securing by ground carries the runner through the marker. Breaking
+   defense sends the guards off the line before our nearest soldier claims it. */
+.rfWorld[data-securing] .rfFlag{z-index:4;translate:0 0;filter:none}
+.rfWorld[data-securing] .rfFlag:after{content:"";position:absolute;inset:0;clip-path:polygon(38% 12%,100% 26%,100% 43%,74% 45%,59% 55%,34% 60%);background:inherit;image-rendering:pixelated;filter:hue-rotate(110deg) saturate(1.5) brightness(1.42)}
+.rfWorld[data-securing] .rfFriend:not(.rfCrossingRoad) .rfSoldier{animation:none}
+.rfWorld[data-securing] .rfFriend[data-directive=secure]:not(.rfCrossingRoad){--rf-pose:100%}
+.rfWorld[data-securing] .rfOrderSite{opacity:.78}
+@media(prefers-reduced-motion:no-preference){
+  .rfWorld[data-securing] .rfFlag:after{animation:rfClaimBanner .66s ease-out both}
+  .rfWorld[data-securing] .rfFoe{animation:rfLeavePosition .66s cubic-bezier(.28,.1,.69,.59) var(--rf-exit-delay) both}
+  .rfWorld[data-securing] .rfFoe .rfFigure{animation:none;transform:scaleX(-1)}
+  .rfWorld[data-securing] .rfFoe .rfSoldier{animation:rfWalkPose .23s steps(1,end) infinite}
+  .rfWorld[data-securing=ground] .rfFoe{animation-duration:.52s}
+  .rfWorld[data-securing] .rfDirected.rfCrossingRoad{animation-duration:.63s}
+}
+@keyframes rfClaimBanner{0%,42%{opacity:0}65%{opacity:1;transform:scaleY(.68)}100%{opacity:1;transform:none}}
+@keyframes rfLeavePosition{0%,12%{opacity:1;translate:0 0}82%{opacity:.89}100%{opacity:0;translate:15cqw -1.3cqh}}
+@media(orientation:landscape) and (max-height:315px){
+  .diceGame button.rfOrderTarget{align-content:center}
+  .rfOrderTarget:before{height:62%}
+  .rfOrderSign{min-width:36px;padding:1px 3px 2px;font-size:10px}
+  .rfOrderSign small{font-size:8px}
+}
+.rfWorld .rfDirected{transition:none}
+.rfWorld .rfRouteActor:after{content:"";position:absolute;z-index:-1;left:21%;width:59%;height:9%;bottom:1%;border:1.5px solid #f2d283;border-radius:50%;background:#8d704a42;box-shadow:0 1px #4a4130ab}
+.rfPlanStep{position:absolute;z-index:2;pointer-events:none;left:var(--rf-step-x);bottom:calc(var(--rf-camera-height)*var(--rf-step-z));width:clamp(4px,calc(var(--rf-unit)*.093),10px);height:clamp(2px,calc(var(--rf-unit)*.036),4px);border-radius:30% 45% 35% 25%;background:linear-gradient(90deg,#716246 0 24%,transparent 24% 41%,#716246 41% 100%);transform:translate(-50%,0) rotate(var(--rf-step-turn));box-shadow:0 1px 0 #e8d193cf;opacity:.9}
+.rdResolving .rfPlanStep,.rfPlaying .rfPlanStep,.rfPlaying .rfRouteActor:after{display:none}

@@ -7,8 +7,8 @@ function workshopArt(id){
     return '<span class="dieDots">'+positions.map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
   }
   if(c.family==='troop'){
-    const row=['rifle','scout','sapper','medic','radio','driver','leader'].indexOf(id);
-    return '<i class="diePerson" style="--portrait-row:'+row*12.5+'%"></i>';
+    const portrait=['rifle','scout','sapper','medic','radio','driver','leader'].indexOf(id);
+    return '<i class="diePerson" style="--portrait-x:'+portrait*12.5+'%"></i>';
   }
   if(['halftrack','bridge','cache','colors'].includes(id))return '<i class="dieProp" data-item="'+id+'"></i>';
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';

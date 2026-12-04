@@ -1,0 +1,80 @@
+/* The horizon continues upward behind the set while the camera-side road
+   furniture crosses the picture faster than the distant objects. */
+.rfSkyPlane .rfPanorama{background-image:url("art/frontline-sky.webp")}
+.rfMidDress,.rfNearDress{position:absolute;inset:0;display:block;pointer-events:none}
+.rfMidDress{z-index:1;transform:translateX(calc(var(--rf-advance)*-.15))}
+.rfNearDress{z-index:5;transform:translateX(calc(var(--rf-advance)*-.33))}
+.rfMidDress>i,.rfNearDress>i{
+  display:block;position:absolute;aspect-ratio:4/3;translate:-50% 0;
+  background-image:url("art/frontline-dressing.webp");background-size:400% 300%;background-repeat:no-repeat;image-rendering:pixelated;
+}
+.rfMidDress>i{
+  left:var(--mid-x);bottom:calc(var(--rf-camera-height,100cqh)*var(--mid-y,.23));
+  width:calc(var(--rf-figure)*var(--mid-scale,.70));background-position:var(--mid-col) var(--mid-row);
+  filter:saturate(.82) contrast(.84) brightness(.99);
+}
+.rfNearDress>i{
+  left:var(--near-x);bottom:calc(var(--rf-camera-height,100cqh)*var(--near-y,-.042));
+  width:calc(var(--rf-figure)*var(--near-scale,1.3));background-position:var(--near-col) var(--near-row);
+  filter:saturate(.83) contrast(1.05) brightness(.83);
+}
+.rfTerrain-beach{
+  --mid-x:46%;--mid-scale:.78;--mid-col:33.3333%;--mid-row:0%;
+  --near-x:8%;--near-scale:1.35;--near-col:0%;--near-row:0%;
+}
+.rfTerrain-pasture{
+  --mid-x:48%;--mid-scale:.95;--mid-col:66.6667%;--mid-row:0%;
+  --near-x:17%;--near-y:-.11;--near-scale:1.42;--near-col:100%;--near-row:0%;
+}
+.rfTerrain-crossing{
+  --mid-x:43%;--mid-scale:.84;--mid-col:33.3333%;--mid-row:50%;
+  --near-x:10%;--near-y:-.13;--near-scale:1.54;--near-col:0%;--near-row:50%;
+}
+.rfTerrain-depot{
+  --mid-x:52%;--mid-scale:.87;--mid-col:66.6667%;--mid-row:50%;
+  --near-x:23%;--near-y:-.085;--near-scale:1.66;--near-col:100%;--near-row:50%;
+}
+.rfTerrain-ridge{
+  --mid-x:53%;--mid-scale:.80;--mid-col:0%;--mid-row:100%;
+  --near-x:18%;--near-y:-.11;--near-scale:1.44;--near-col:33.3333%;--near-row:100%;
+}
+.rfTerrain-battery{
+  --mid-x:43%;--mid-scale:.86;--mid-col:66.6667%;--mid-row:100%;
+  --near-x:9%;--near-y:-.12;--near-scale:1.33;--near-col:100%;--near-row:100%;
+}
+@media(prefers-reduced-motion:no-preference){
+  .rfMidDress,.rfNearDress{transition:transform var(--rf-step-time,.38s) linear}
+}
+
+/* The near embankment is independently illustrated and can slide past the
+   lens without tearing the shoreline or masonry in the main painting. */
+.rfWorld .rfNearPlane{transform:translateX(calc(var(--rf-advance)*-.24))}
+.rfNearPlane .rfPanorama{width:calc(var(--rf-camera-height)*var(--rf-camera-aspect)*1.06)}
+.rfMidDress::before,.rfNearDress::before{
+  content:"";position:absolute;translate:-50% 24%;border-radius:50%;
+  background:radial-gradient(ellipse closest-side,#211d1a76,transparent);pointer-events:none;
+}
+.rfMidDress::before{left:var(--mid-x);bottom:calc(var(--rf-camera-height)*var(--mid-y,.23));width:calc(var(--rf-figure)*var(--mid-scale)*1.07);height:calc(var(--rf-figure)*.11)}
+.rfNearDress::before{left:var(--near-x);bottom:calc(var(--rf-camera-height)*var(--near-y,-.042));width:calc(var(--rf-figure)*var(--near-scale)*1.08);height:calc(var(--rf-figure)*.18)}
+
+/* The defensive line physically breaks down as its defense meter falls.
+   The player's order sandbags are a separate piece of cover. */
+.rfWorld .rfDressing[data-kind]{
+  --rf-cover-frame:0%;
+  background-image:url("art/field-cover.webp");background-size:300% 200%;
+  background-position:var(--rf-cover-frame) 0%;aspect-ratio:2.05;
+}
+.rfWorld .rfDressing[data-kind=wall]{background-position-y:100%}
+.rfWorld[data-wear="2"] .rfDressing{--rf-cover-frame:50%}
+.rfWorld[data-wear="3"] .rfDressing{--rf-cover-frame:100%}
+
+@media(orientation:portrait){
+  /* Portrait has the complete skyline in one painting. Continue its sky
+     above the camera edge on phones with extra vertical space. */
+  .rfSkyPlane .rfPanorama{
+    background-image:url("art/frontline-terrain-portrait.webp");height:var(--rf-camera-height);
+    transform:translateX(calc(-1 * var(--rf-frame-anchor))) scaleY(-1);
+  }
+  .rfPanorama>.rfBoss-battery,.rfPanorama>.rfBoss-redoubt{left:71.8%;top:57.9%}
+  .rfPanorama>.rfBoss-gate{left:57.9%;top:47.8%}
+}

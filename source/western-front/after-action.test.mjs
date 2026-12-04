@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blank} from './save.mjs';
-import {startFieldCompany,rollCommit} from './roll-rules.mjs';
+import {blank,decode} from './save.mjs';
+import {startFieldCompany,rollCommit,rollSettle} from './roll-rules.mjs';
 import {lastRollReview,rescueReplay} from './after-action.mjs';
 
-function losingSet(faces,{supply=0,def=99,target=99,ground=0,loss=0,repair=0,retreat=0,turn=3,rollsLeft=0,heldOnly=false}={}){
+function losingSet(faces,{supply=0,def=99,target=99,ground=0,loss=0,repair=0,retreat=0,turn=3,rollsLeft=0,heldOnly=false,order}={}){
   const r=startFieldCompany(blank().hq,0,1018237009,{},'infantry');
   Object.assign(r,{supply,troops:1});
   const sides=faces.map((id,i)=>r.deck.slice(i*6,i*6+6).indexOf(id));
   assert(sides.every(i=>i>=0),'fixture uses physical die faces');
   Object.assign(r.b,{def,defense:def,target,ground,turn,limit:3,rollsLeft,slots:faces,sides});
   Object.assign(r.b.enemy,{loss,repair,retreat});
+  if(order)r.b.order=order;
   if(heldOnly)r.b.held=r.b.held.map((_,i)=>i===0);
   assert(rollCommit(r,heldOnly).defeat);
   return r;
@@ -86,4 +87,46 @@ test('the capture deficit is measured before the enemy repairs and pushes back',
   assert.equal(r.report.endDef,6);assert.equal(r.report.endGround,2);
   const review=lastRollReview(r);
   assert.equal(review.kind,'position');assert.match(review.text,/4 more damage or 6 more ground/);
+});
+
+test('a funded order from an actual saved loss captures without spending the campaign wallet',()=>{
+  const profile=blank();
+  const r=startFieldCompany(profile.hq,0,3);
+  while(r.phase==='battle')rollCommit(r);
+  assert.equal(r.phase,'defeat');
+  rollSettle(profile,r);profile.diceRun=r;
+  const restored=decode(JSON.stringify(profile)).diceRun;
+  const unchanged=JSON.stringify(restored);
+  const review=lastRollReview(restored),practice=rescueReplay(restored,review);
+  assert.equal(review.kind,'capture');assert.equal(review.choice.order,'push');
+  assert.match(review.text,/Choose Push forward for 1 supply/);
+  assert.equal(practice.supply,3);
+  const result=rollCommit(practice);assert.equal(result.route,'Ground taken');
+  assert.equal(practice.supply,3-1+practice.lastPay);
+  assert.equal(JSON.stringify(restored),unchanged);
+  restored.lastTurn.supply=0;
+  assert.equal(rescueReplay(restored,review),null);
+});
+
+test('turning a die and then spending an order requires three actual supply',()=>{
+  const r=losingSet(['rifle','m1','smoke','sapper'],{supply:3,def:40,target:6});
+  const plan=lastRollReview(r);assert.equal(plan.choice.order,'push');assert.equal(plan.choice.turn,1);
+  const practice=rescueReplay(r,plan);assert.equal(practice.supply,1);
+  assert(rollCommit(practice).win);assert.equal(practice.supply,practice.lastPay);
+  r.lastTurn.supply=2;
+  assert.equal(rescueReplay(r,plan),null);
+  const review=lastRollReview(r);assert.equal(review.kind,'position');
+  assert.match(review.text,/Saving 3 .*turning die 2 .* and choosing Push forward/);
+});
+
+test('canceling an existing order can rescue a company, and an invalid injected order is rejected',()=>{
+  const r=losingSet(['scout','carbine','mark','sapper'],{supply:1,def:99,target:99,loss:3,turn:1,order:'push'});
+  const review=lastRollReview(r);
+  assert.equal(review.kind,'survive');assert.equal(review.choice.order,null);
+  assert.match(review.text,/Cancel the selected field order/);
+  const practice=rescueReplay(r,review);
+  assert.equal(practice.b.order,undefined);
+  const report=rollCommit(practice);assert.equal(report.losses,0);assert.equal(practice.supply,1);
+  const bad={...review,choice:{...review.choice,order:'nonsense'}};
+  assert.equal(rescueReplay(r,bad),null);
 });

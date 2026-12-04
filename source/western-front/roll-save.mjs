@@ -1,3 +1,4 @@
+import {fieldOrdersFor} from './field-order.mjs';
 import {fieldGear} from './field-gear.mjs';
 import {companies} from './companies.mjs';
 import {rollCards,rollKitOK,rollChoices,rollLinks,validBases} from './roll-catalog.mjs';
@@ -14,11 +15,19 @@ function validNumberEffect(effect){
     (['high','straight'].includes(effect.key)||(rollID(effect.key)&&rollCards[effect.key].family!=='number'))&&
     ['hits','cover','ground'].every(k=>rollNumberOK(effect[k],100));
 }
+function validReportOrder(faces,order){
+  if(order===undefined)return true;
+  if(!order||!Array.isArray(faces))return false;
+  const expected=fieldOrdersFor({mixed:true,supply:1},faces).find(option=>option.key===order.key);
+  return !!expected && ['name','detail','cost','ground','cover','actor','source'].every(k=>order[k]===expected[k]) &&
+    Array.isArray(order.members)&&order.members.length===expected.members.length&&order.members.every((n,i)=>n===expected.members[i]);
+}
 function rollReportOK(p,width){
   return !p||((p.impact===undefined&&p.choices===undefined||
     validNumberEffect(p.impact)&&Array.isArray(p.choices)&&p.choices.length<=width+2&&p.choices.every(validNumberEffect)&&p.choices.some(o=>o.key===p.impact.key))&&
     (p.gear===undefined||Object.hasOwn(fieldGear,p.gear))&&
     Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
+    validReportOrder(p.faces,p.order)&&
     (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
     (p.damage===undefined||(p.damage&&rollNumberOK(p.damage.base,200)&&rollNumberOK(p.damage.flat,50)&&[1,1.5].includes(p.damage.called)&&[1,1.25].includes(p.damage.colors)&&rollNumberOK(p.damage.blocked,3)))&&
     Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
@@ -29,6 +38,7 @@ export function rollRunOK(r,allowSnapshot=true){
   if(r?.company!==undefined&&(!r.mixed||!Object.hasOwn(companies,r.company)))return false;
   if(r?.paceVersion!==undefined&&(!r.company||r.paceVersion!==2))return false;
   if(r?.b?.turned!==undefined&&(!r.company||r.b.turned!==true))return false;
+  if(r?.b?.order!==undefined&&(!r.mixed||!['push','cover'].includes(r.b.order)))return false;
   if(r?.mixed!==undefined&&(r.mixed!==true||!r.bases))return false;
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
     !rollKitOK(r.loadout)||!Array.isArray(r.deck)||(r.bases===undefined?(r.deck.length<10||r.deck.length>14):(!validBases(r.bases,r.width)||r.deck.length!==6*r.width))||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||

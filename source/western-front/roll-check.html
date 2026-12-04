@@ -15,6 +15,34 @@ async function tap(act,n,id){const root=d().querySelector('dialog[open]')||d();c
  assert(node&&!node.disabled,'Missing '+act+' '+(n??id??''));const page=node.closest('.readingPage');if(page?.hidden){const pages=[...page.parentNode.querySelectorAll(':scope>.readingPage')],bar=page.parentNode.querySelector('.pageControls');while(page.hidden)bar.children[pages.indexOf(page)>Number(bar.dataset.page)?2:0].click();}
  node.click();await sleep(12);}
 async function size(w,h){box.width=w;box.height=h;await new Promise(done=>box.contentWindow.requestAnimationFrame(()=>box.contentWindow.requestAnimationFrame(done)));}
+function checkDieLabels(die,tag){
+ const card=die.getBoundingClientRect(),runs=[];
+ for(const label of die.querySelectorAll('.rdBadge,.rdDieName,.rdDieEffect,.rdDieBottom>span,.rdDieBottom>small')){
+  if(!label.getClientRects().length)continue;
+  const box=label.getBoundingClientRect();
+  assert(box.top>=card.top-1&&box.bottom<=card.bottom+1,tag+' clipped '+label.textContent);
+  // Full-width text containers can overlap even when their glyphs are far apart.
+  // Measure each wrapped line. The hold label can sit above or below the effect.
+  for(const node of label.childNodes){
+   if(node.nodeType!==Node.TEXT_NODE||!node.textContent.trim())continue;
+   const range=die.ownerDocument.createRange();range.selectNodeContents(node);
+   for(const r of range.getClientRects()){
+    if(!r.width||!r.height)continue;
+    assert(r.left>=card.left-1&&r.right<=card.right+1,tag+' clipped '+label.textContent);
+    runs.push({label,left:r.left,right:r.right,top:Math.max(box.top,r.top),bottom:Math.min(box.bottom,r.bottom)});
+   }
+  }
+ }
+ for(let i=0;i<runs.length;i++){
+  for(const other of runs.slice(i+1)){
+   const one=runs[i];
+   if(one.label===other.label)continue;
+   const dx=Math.min(one.right,other.right)-Math.max(one.left,other.left);
+   const dy=Math.min(one.bottom,other.bottom)-Math.max(one.top,other.top);
+   assert(dx<=1||dy<=1,tag+' overlapping '+one.label.textContent+' / '+other.label.textContent);
+  }
+ }
+}
 function bounds(tag){const doc=d(),height=doc.documentElement.clientHeight,width=doc.documentElement.clientWidth;
  assert(doc.documentElement.scrollWidth<=width+1,tag+' scrolls horizontally');assert(doc.documentElement.scrollHeight<=height+1,tag+' scrolls vertically '+doc.documentElement.scrollHeight+'/'+height);
  const controls=[...doc.querySelectorAll('main button')].filter(b=>b.getClientRects().length);
@@ -22,11 +50,11 @@ function bounds(tag){const doc=d(),height=doc.documentElement.clientHeight,width
  if(doc.querySelector('.rdDiceGrid')){const dice=[...doc.querySelectorAll('.rdDie')],field=doc.querySelector('.rollField').getBoundingClientRect();
  assert(field.width>=width*.97&&field.height>=45,tag+' small battlefield '+field.height);
  assert(new Set(dice.map(e=>Math.round(e.getBoundingClientRect().top))).size===(width>=height?1:2),tag+' hand rows');
- for(const die of dice){const rect=die.getBoundingClientRect(),bottom=die.querySelector('.rdDieBottom').getBoundingClientRect();assert(bottom.bottom<=rect.bottom+1,tag+' clipped die '+die.innerText);
- if(die.classList.contains('forged')){
- const name=die.querySelector('.rdDieName').getBoundingClientRect(),effect=die.querySelector('.rdDieEffect').getBoundingClientRect();
- assert(name.bottom<=effect.top+1,tag+' name overlaps effect');assert(effect.bottom<=bottom.top+1,tag+' effect overlaps controls '+die.innerText);
- }}
+ for(const die of dice){
+  const rect=die.getBoundingClientRect(),hold=die.querySelector('.rdDieBottom').getBoundingClientRect();
+  assert(hold.bottom<=rect.bottom+1,tag+' clipped die '+die.innerText);
+  if(die.classList.contains('forged'))checkDieLabels(die,tag);
+ }
  }}
 function saved(r){const p=blank();p.diceRun=r;assert(valid(p),'fixture invalid');localStorage.setItem(key,JSON.stringify(p));}
 async function check(){
@@ -40,6 +68,26 @@ async function check(){
  await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await sleep(120);
  if(d().querySelector('[data-do=leave]'))await tap('leave');
  assert(localStorage.getItem(key)===journal,'trial wrote to campaign');
+ await tap('menu');await tap('positionDrill');
+ for(const [order,actor,ground,troops] of [['push','sapper',3,21],['cover','rifle',0,24]]){
+   await tap('fieldOrder',undefined,order);
+   const selected=d().querySelector('.rfOrderTarget[aria-pressed=true]');
+   assert(selected?.dataset.id===order,'wrong destination selected: '+order);
+   assert(d().querySelector('.rfRouteActor')?.dataset.faceId===actor,'preview marks another troop: '+order);
+   await tap('fieldOrder',undefined,order);
+   assert(!d().querySelector('.rfRouteActor')&&!d().querySelector('.rfOrderTarget[aria-pressed=true]'),'cancel left a route');
+   await tap('fieldOrder',undefined,order);await tap('play');
+   await wait('.rfDirected[data-directive="'+order+'"]');
+   assert(d().querySelector('.rfDirected').dataset.faceId===actor,'wrong troop performed '+order);
+   await wait('.rd-end');
+   const recap=d().querySelector('.lessonResult').textContent;
+   assert(recap.includes(ground+'/8 ground')&&recap.includes((24-troops===0?'All troops safe':(24-troops)+' troops lost')),'result diverged: '+order);
+   assert(recap.includes('2 supply left')&&recap.includes('2/8 ground and 23 troops'),'order cost or comparison diverged: '+order);
+   if(order==='push')await tap('positionDrill');
+ }
+ await tap('leave');
+ assert(localStorage.getItem(key)===journal,'position practice changed the campaign');
+ log.textContent+='\nBoth field orders, cancel, troop movement and results passed.';
  await tap('lesson');await tap('close');
  for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('guided lesson '+w);}
  assert(d().querySelector('[data-lesson-target]').dataset.n==='0','first guided hold missing');

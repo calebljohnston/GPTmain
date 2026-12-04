@@ -31,6 +31,7 @@ export function makeTurnTally(report){
   for(const face of report.faces)tallyAdd(attributed,face);
   tallyAdd(attributed,report.impact);tallyAdd(attributed,report.specialty);
   for(const link of links)attributed[link.axis]+=link.amount;
+  tallyAdd(attributed,report.order);
   attributed.hits+=colors;
   const flats=Object.fromEntries(tallyAxes.map(a=>[a,Math.max(0,rolled[a]-attributed[a])]));
   const seen=new Set();
@@ -59,6 +60,8 @@ export function makeTurnTally(report){
           }else addOnce('link-'+link.key,{[link.axis]:link.amount});
         }
       }
+    }else if(beat?.kind==='order'){
+      addOnce('order',report.order);
     }else if(beat?.kind==='combo'){
       for(const axis of tallyAxes)addOnce('flat-'+axis,{[axis]:flats[axis]});
       addOnce('colors',{hits:colors});
@@ -76,9 +79,9 @@ export function makeTurnTally(report){
 export function mountTurnTally(footer,report){
   if(!footer)return ()=>{};
   const next=makeTurnTally(report),labels={hits:'Damage',ground:'Ground',cover:'Cover'};
-  footer.innerHTML='<div class="rdTally" role="group" aria-label="This turn’s totals">'+
+  footer.insertAdjacentHTML('beforeend','<div class="rdTally" role="group" aria-label="This turn’s totals">'+
     tallyAxes.map(axis=>'<span class="rdTotal" data-axis="'+axis+'"><strong>0</strong><span>'+labels[axis]+'</span></span>').join('')+
-    '<span class="rdMultiplier" hidden></span></div>';
+    '<span class="rdMultiplier" hidden></span></div>');
   const counters=Array.from(footer.querySelectorAll('.rdTotal'));
   const badge=footer.querySelector('.rdMultiplier');
   const update=beat=>{
@@ -89,6 +92,7 @@ export function mountTurnTally(footer,report){
       number.textContent=value;
     }
     badge.textContent=tally.badge;badge.hidden=!tally.badge;
+    return tally;
   };
   update(null);
   return update;

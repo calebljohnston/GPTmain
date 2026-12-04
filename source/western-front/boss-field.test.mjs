@@ -122,3 +122,17 @@ test('Each terrain places the same company at its own set of stations alongside 
   assert.equal(formations.size,6);
   assert.equal(objectives.size,6);
 });
+
+test('perspective follows a soldier’s boot line, and a working spotter carries the glasses',()=>{
+  const r=startFieldCompany(blank().hq,0,1);
+  const html=scene(r,['rifle','m1','mark','scout']);
+  const troops=[...html.matchAll(/<div data-face-index="(\d+)" data-face-id="(rifle|scout)"[^>]+--rf-z:([.\d]+);--rf-perspective:([.\d]+)/g)];
+  assert.equal(troops.length,2);
+  const far=troops.find(m=>m[2]==='scout'),near=troops.find(m=>m[2]==='rifle');
+  assert.ok(Number(far[3])>Number(near[3]));
+  assert.ok(Number(far[4])<Number(near[4]));
+  assert.match(html,/data-face-id="mark"[^>]+data-carrier="3"[^>]+rfIssued/);
+  assert.match(html,/data-face-id="m1"[^>]+data-carrier="0"[^>]+rfIssued/);
+  assert.doesNotMatch(html,/class="sprite glasses rfArt"/);
+  assert.match(scene(r,['mark','pip2','pip3','pip5']),/class="sprite glasses rfArt"/);
+});

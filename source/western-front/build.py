@@ -7,22 +7,30 @@ import sys
 src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else src.parent / 'dist'
 out.mkdir(parents=True, exist_ok=True)
-common = ['content', 'campaign', 'rules', 'roll-catalog', 'mixed-dice', 'companies', 'field-gear', 'roll-rules', 'roll-save', 'save', 'display', 'pages']
+common = ['content', 'campaign', 'rules', 'roll-catalog', 'mixed-dice', 'companies', 'field-gear', 'field-order', 'roll-rules', 'roll-save', 'save', 'display', 'pages']
 base_styles = ['front', 'battlefield', 'phone']
 
 def bundle(scripts, styles, version):
     code = []
     for name in scripts:
         source = (src / (name + '.mjs')).read_text()
-        source = re.sub(r'^import .*?;\s*$', '', source, flags=re.M)
+        source = re.sub(r'^import\s+(?:[\w*\s,]+|\{[^}]+\})\s+from\s+[^;]+;[ \t]*$', '', source, flags=re.M)
         code.append(re.sub(r'^export ', '', source, flags=re.M))
     html = (src / 'screen.html').read_text().replace('data-foothold-build="western-front-9"', 'data-foothold-build="'+version+'"')
     css = '\n'.join((src / (name + '.css')).read_text() for name in styles)
     return html.replace('<!--STYLE-->', '<style>'+css+'</style>').replace('<!--SCRIPT-->', '<script type="module">'+'\n'.join(code)+'</script>')
 
-dice = bundle(common + ['field-atmosphere', 'roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'operation-map', 'after-action', 'lesson', 'turn-tally', 'roll-ui'], base_styles + ['roll-field', 'field-atmosphere', 'roll', 'depot', 'die-workshop', 'operation-map', 'lesson', 'arcade-field'], 'western-front-arcade-19')
+dice = bundle(common + ['field-atmosphere', 'field-direct', 'roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'operation-map', 'after-action', 'lesson', 'order-forecast', 'turn-tally', 'field-meters', 'roll-ui'], base_styles + ['roll-field', 'field-atmosphere', 'roll', 'depot', 'die-workshop', 'operation-map', 'lesson', 'arcade-field', 'depth-stage', 'field-direct', 'company-table'], 'western-front-field-orders-20')
 classic = bundle(common + ['review', 'battlefield', 'ui'], base_styles, 'western-front-cards-9')
-(out/'game.html').write_text(dice)
+triads = bundle(
+    ['triad-rules', 'triad-save', 'triad-dice', 'triad-field', 'triad-ui'],
+    ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui'],
+    'western-front-triads-21',
+)
+# Older bookmarked practice encounters belong to the previous ruleset.
+redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script>"
+(out/'game.html').write_text(triads.replace('</head>',redirect + '</head>'))
+(out/'field-company.html').write_text(dice)
 (out/'card-front.html').write_text(classic)
 if '--phone-check' in sys.argv[2:]:
     for name, game in [('phone-client',classic),('roll-client',dice)]:

@@ -69,6 +69,7 @@ export function nextDifferentSide(r,i){
 export function turnDie(r,i){
   const next=nextDifferentSide(r,i);
   if(!next||r.b.turned||r.supply<2)return false;
+  delete r.b.order;
   r.supply-=2;r.b.turned=true;r.b.sides[i]=next.side;r.b.slots[i]=next.id;
   if(r.b.prefer===i&&rollCards[next.id].family!=='weapon')r.b.prefer=null;
   r.b.held[i]=true;r.b.power='high';return true;
