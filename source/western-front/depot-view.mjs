@@ -49,6 +49,6 @@ export function depotScreen(r, offers, page = 0) {
     ${scout}<div class="dpWallet" aria-label="${depotEscape(r.supply)} supply available"><i aria-hidden="true"></i><span>Your supply</span><b>${depotEscape(r.supply)}</b></div>
     <button type="button" class="dpControl dpMenu" data-do="menu">Menu</button></header>
     <section class="dpCounter" aria-label="Field shop merchandise"><div class="dpShelf">${slice.map(item=>depotItem(item,r.supply)).join('')}</div></section>
-    <footer class="dpFoot${pages?' dpPaged':''}"><div class="dpInventory"><button type="button" class="dpControl dpRoster" data-do="roster">Roster <span>${depotEscape(arsenal)}/14</span></button><span class="dpTroops">${depotEscape(r.troops)}/${depotEscape(r.max)} troops</span></div>${pages}${restock}
+    <footer class="dpFoot${pages?' dpPaged':''}"><div class="dpInventory"><button type="button" class="dpControl dpRoster" data-do="roster">${r.bases?'Inspect dice <span>'+r.width+'</span>':'Roster <span>'+depotEscape(arsenal)+'/14</span>'}</button><span class="dpTroops">${depotEscape(r.troops)}/${depotEscape(r.max)} troops</span></div>${pages}${restock}
     <button type="button" class="dpControl dpMarch" data-do="march"><small>Keep unspent supply</small><b>${route?'Choose route':'Next position'}</b></button></footer>`;
 }

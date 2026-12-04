@@ -1,0 +1,50 @@
+.baseKit{display:grid;grid-template-columns:repeat(var(--width),minmax(0,1fr));gap:clamp(5px,1.2vw,16px);min-height:0;padding:3px 0}
+.baseTile{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:3px;min-height:44px;min-width:0;text-align:center;color:#f8efd3;background:linear-gradient(155deg,#3b5248,#233b32);border:1px solid #7c8d76;border-bottom:4px solid #101f19;border-radius:9px;padding:6px}
+.baseTile strong{font:clamp(18px,3.8vmin,30px)/1 var(--display)}
+.baseTile>span:not(.dieStage){font:600 clamp(10px,2.1vmin,15px)/1.2 var(--body);color:#e1e4cf}
+.baseTile>b{border:1px solid #99a586;background:#d5d4ab;color:#29372a;border-radius:4px;padding:3px 9px;font:700 12px/1.15 var(--body)}
+.baseTile:active{transform:translateY(2px)}
+.dieStage{--size:44px;display:block;position:relative;width:var(--size);height:var(--size);perspective:330px;isolation:isolate;align-self:center;justify-self:center}
+.baseTile .dieStage{--size:clamp(32px,9vmin,74px);margin:6px auto}
+.dieStage:before{content:'';position:absolute;inset:83% -6% -6% 5%;background:#11241970;border-radius:50%;filter:blur(3px)}
+.dieSolid{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:rotateX(-13deg) rotateY(-18deg)}
+.dieCore{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d}.diePlane{display:block;position:absolute;inset:0;backface-visibility:hidden;transform:var(--turn) translateZ(calc(var(--size) * .49));background:linear-gradient(138deg,#fff7d9 3%,var(--enamel) 91%);border:1px solid #675d42;border-radius:15%;box-shadow:inset 0 0 0 1.5px #fff9,inset -2px -3px 4px #75623642}
+.diePlane>.sprite{position:absolute;inset:9% 10% 9% 7%;height:82%;width:83%;display:block;filter:drop-shadow(0 1px 1px #4a432d66)}
+.diePlane>.rfGun{left:9%;bottom:33%;width:82%;height:27%}
+.diePlane>b{position:absolute;bottom:3%;right:7%;color:#1c2e24;font:800 max(7px,calc(var(--size) * .2))/1 system-ui}
+.rdDie.forged{grid-template-columns:auto minmax(0,1fr);column-gap:8px;background:linear-gradient(150deg,#e9e4cc,#c8c9aa);border-left-width:2px}
+.rdDie.forged .dieStage{grid-area:2/1/4/2;--size:clamp(32px,4.2vw,58px);margin:3px 3px}
+.rdDie.forged .rdDiePips{font:720 clamp(9px,1.2vw,13px)/1 var(--body);color:#384b37}
+.rdDie.forged.held{background:linear-gradient(155deg,#faf0ca,#d7dcae);box-shadow:inset 0 0 0 2px #72864b,0 2px 4px #172a1d55}
+@keyframes forgeRoll{0%{transform:translateY(3px) rotateX(250deg) rotateY(-275deg) rotateZ(-12deg)}40%{transform:translateY(-8px) rotateX(145deg) rotateY(-142deg) rotateZ(12deg)}75%{transform:translateY(0) rotateX(-23deg) rotateY(-6deg)}90%{transform:translateY(-2px) rotateX(-8deg) rotateY(-23deg)}100%{transform:rotateX(-13deg) rotateY(-18deg)}}
+@media(prefers-reduced-motion:no-preference){.rdDie.forged.rolling{animation:none}.forged.rolling .dieSolid{animation:forgeRoll .6s ease-out both;animation-delay:calc(var(--roll-order,0)*24ms)}.damagePop .rfCaption{background:#f5d79b;color:#223426;box-shadow:0 0 18px #edd284a8}.damagePop .rfCaption strong,.damagePop .rfCaption span{color:#253826}}
+@media(orientation:portrait){.baseKit{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}.baseTile .dieStage{--size:clamp(26px,6vmin,53px);margin:3px}.rdDie.forged .dieStage{--size:clamp(26px,7vw,38px)}.count5 .rdDie.forged .dieStage{position:absolute;right:5px;bottom:3px;--size:16px}.count5 .rdDie.forged .rdDieBottom small{margin-right:19px}.rdDie.forged .rdDieTop{gap:2px}}
+@media(orientation:landscape) and (max-height:350px){.baseTile{padding:3px}.baseTile .dieStage{--size:26px;margin:2px}.rdDie.forged{grid-template-columns:minmax(0,1fr);padding-right:3px}.rdDie.forged .dieStage{position:absolute;right:6px;bottom:4px;--size:17px}.rdDie.forged .rdDieBottom small{margin-right:23px}.rdDie.forged .rdDiePips{font-size:9px}}
+@media(orientation:landscape) and (min-height:351px) and (max-width:950px){.count5 .rdDie.forged .dieStage{--size:25px}.count5 .rdDie.forged{column-gap:5px}}
+@media(orientation:portrait) and (max-height:650px){.baseTile .dieStage{--size:22px;margin:0}.baseTile{padding:3px;gap:0}.baseTile strong{font-size:17px}.baseKit:has(.baseTile:nth-child(5)) .baseTile>span:not(.dieStage){display:none}}
+/* Recessed seats keep the coloured cubes visible against the field table. */
+.rdDie.forged{
+  color:#f5edd7;border-color:#61776a;border-bottom-color:#152b23;
+  background:radial-gradient(ellipse at 23% 45%,#425d4e 0%,#2e473c 53%,#23392f 100%);
+  box-shadow:inset 0 2px 5px #10271f99,0 1px 1px #a7ad8b55
+}
+.rdDie.forged:hover{border-color:#c6bf93}
+.rdDie.forged.held{background:linear-gradient(135deg,#4e5840,#334639);border-bottom-color:#aa894b;box-shadow:inset 0 0 0 2px #b39452}
+.rdDie.forged .rdDieName{color:#fff1d2}
+.rdDie.forged .rdDieEffect,.rdDie.forged .rdDiePips,.rdDie.forged .rdDieBottom small{color:#dce7d4}
+.rdDie.forged.idle .rdDieEffect{color:#e6c5a5}
+.rdDie.forged .rdDieBottom{border-top-color:#748371}
+.rdDie.forged .rdDieBottom>span{border-radius:3px;padding:1px 5px;color:#20372a;background:#d5dfca}
+.rdDie.forged.held .rdDieBottom>span{color:#382e17;background:#f5d895}
+.rdDie.forged .rdDiePips{letter-spacing:.04em}
+@media(orientation:landscape) and (min-height:351px){
+  .count4 .rdDie.forged .dieStage{--size:clamp(41px,5.3vw,65px);margin-inline:5px}
+}
+.rfScoreBurst{position:absolute;z-index:5;left:70%;top:6%;padding:.08em .38em;background:#26382ceb;color:#ffe7a6;border:1px solid #cfb46b;border-radius:5px;font:clamp(14px,22cqh,34px)/1.05 var(--display);box-shadow:0 2px 3px #1b261980;pointer-events:none}
+.rfScoreBurst.boost{left:54%;color:#263627;background:#ffe5a2}
+@media(prefers-reduced-motion:no-preference){.rfScoreBurst{animation:forgeScore .38s ease-out both}@keyframes forgeScore{from{opacity:.25;transform:translateY(5px) scale(.82)}45%{opacity:1;transform:translateY(-1px) scale(1.07)}to{transform:translateY(0) scale(1)}}}
+
+.dieLegend{display:flex;flex-direction:column;gap:2px;grid-area:2/2/4/3;align-self:center;min-width:0}
+.dieLegend .rdDieName{margin:0}
+@media(orientation:landscape) and (max-height:350px){.dieLegend{grid-column:1;align-self:start;gap:0}}
+@media(orientation:portrait){.count5 .dieLegend{grid-column:1;gap:0}}

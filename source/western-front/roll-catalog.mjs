@@ -50,3 +50,27 @@ export const rollLinks=[
   {key:'trail',name:'Covered advance',ids:['scout','carbine','smoke'],source:'scout',from:'ground',axis:'ground',divisor:1,rule:'Count one Scout’s ground a second time.'},
   {key:'crossing',name:'Supply crossing',ids:['sapper','bridge','cache'],source:'sapper',from:'cover',axis:'supply',divisor:2,rule:'Earn 1 extra supply per 2 cover on one Engineer.'}
 ];
+
+// Faces are stored in die order; duplicate symbols occupy separate physical sides.
+export const dieBases={
+  line:{name:'Line',color:'#93a96b',faces:['rifle','rifle','rifle','sapper','m1','smoke']},
+  arms:{name:'Arsenal',color:'#80a5c5',faces:['m1','m1','m1','carbine','rifle','cache']},
+  signals:{name:'Signal',color:'#d6a961',faces:['mark','mark','mark','smoke','cache','scout']},
+  recon:{name:'Recon',color:'#78b4a8',faces:['scout','scout','carbine','rifle','smoke','sapper']},
+  works:{name:'Engineer',color:'#c1886d',faces:['sapper','sapper','sapper','smoke','cache','m1']},
+  support:{name:'Supply',color:'#ae93bb',faces:['cache','cache','rifle','scout','smoke','carbine']}
+};
+export const issuedDice=['line','arms','signals','recon','works'];
+export function dieFaces(r,i){return r.deck.slice(i*6,i*6+6);}
+export const damageTerm=s=>String(s).replace(/\bhits?\b/gi,word=>word[0]==='H'?'Damage':'damage');
+export function validBases(ids,width){return Array.isArray(ids)&&ids.length===width&&ids.every(id=>typeof id==='string'&&Object.hasOwn(dieBases,id));}
+
+// Assign each ingredient to a different die, since only one side per die can land.
+export function recipeFits(r,ingredients){
+  if(!r.bases)return ingredients.every(id=>r.deck.includes(id));
+  function assign(at,used){
+    if(at===ingredients.length)return true;
+    return r.bases.some((_,i)=>!(used&(1<<i))&&dieFaces(r,i).includes(ingredients[at])&&assign(at+1,used|(1<<i)));
+  }
+  return assign(0,0);
+}

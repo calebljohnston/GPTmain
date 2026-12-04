@@ -1,4 +1,4 @@
-import {rollCards,rollRankAxis,rollLinks} from './roll-catalog.mjs';
+import {rollCards,rollRankAxis,rollLinks,recipeFits} from './roll-catalog.mjs';
 import {rollPreview,rollBuyReason,rollRecovery} from './roll-rules.mjs';
 
 const rankExamples={
@@ -21,7 +21,7 @@ export function shopOdds(r,id,swap){
 }
 export function depotOffer(r,index){
   const o=r.offers[index],reason=rollBuyReason(r,index),c=rollCards[o.id];
-  const common={...o,index,reason:reason==='Roster full'?'At full strength':reason==='Choose a face to replace'?'Swap available':reason,affordable:o.price<=r.supply};
+  const common={...o,index,reason:reason==='Choose a die side'?'Refit a die':reason==='Roster full'?'At full strength':reason==='Choose a face to replace'?'Swap available':reason,affordable:o.price<=r.supply};
   if(o.kind==='heal'||o.kind==='ration'){
     const n=rollRecovery(r,o.kind),after=Math.min(r.max,r.troops+n);
     return {...common,title:o.kind==='heal'?'Replacements':'Field rations',tag:'Recovery · now',effect:r.troops===r.max?'Company at full strength':r.troops+' → '+after+' troops',
@@ -34,9 +34,9 @@ export function depotOffer(r,index){
   if(o.kind==='rank'){
     const before=o.sold?current-1:current;
     const effect=before+' → '+(before+1)+' '+label;
-    const recipe=rollLinks.find(l=>l.source===o.id&&l.ids.every(id=>r.deck.includes(id)));
+    const recipe=rollLinks.find(l=>l.source===o.id&&recipeFits(r,l.ids));
     let rankLink='';
-    if(recipe){
+    if(r.bases&&o.id==='m1'&&recipe){rankLink='Called shot multiplies the set’s damage after this upgrade by 1.5.';}else if(recipe){
       const oldBonus=Math.floor(before/recipe.divisor),newBonus=Math.floor((before+1)/recipe.divisor);
       rankLink=recipe.name+' '+(oldBonus===newBonus?'still earns +'+newBonus:'goes from +'+oldBonus+' to +'+newBonus)+' '+recipe.axis+' on a complete trio.';
     }
@@ -44,5 +44,5 @@ export function depotOffer(r,index){
       rule:condition+', '+effect+'. Upgrades all '+copies+' roster '+(copies===1?'entry':'entries')+' and any future copies this run. Roll odds stay the same.',rankLink};
   }
   const partner=rollLinks.find(link=>link.ids.includes(o.id)&&link.ids.filter(id=>id!==o.id).every(id=>r.deck.includes(id)));
-  return {...common,title:c.name,tag:c.rarity+' '+c.family,family:c.family,art:c.art,effect:r.rank[o.id]?current+' '+label+' · '+condition.toLowerCase():c.line,rule:c.rule+(r.rank[o.id]?' Current training adds '+r.rank[o.id]+' '+label+' whenever that effect activates.':''),partner};
+  return {...common,title:c.name,tag:c.rarity+' '+c.family,family:c.family,art:c.art,effect:r.rank[o.id]?current+' '+label+' · '+condition.toLowerCase():c.line,rule:c.rule+(r.bases&&o.id==='colors'?' Two different troops also multiply the set’s damage by 1.25.':'')+(r.rank[o.id]?' Current training adds '+r.rank[o.id]+' '+label+' whenever that effect activates.':''),partner};
 }

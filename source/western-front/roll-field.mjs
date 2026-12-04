@@ -1,4 +1,5 @@
-import {rollCards} from './roll-catalog.mjs';
+import {damageLine} from './roll-rules.mjs';
+import {rollCards,damageTerm} from './roll-catalog.mjs';
 
 const fieldProps={
   rifle:'rifle',scout:'scout',sapper:'engineer',medic:'medic',radio:'operator',driver:'driver',leader:'officer',
@@ -132,9 +133,14 @@ export async function playRollField(scene,run,report,onBeat){
     });
   }
   function beat(kind,title,detail,index=null,members=[]){
-    caption.children[0].textContent=title;caption.children[1].textContent=detail||'';
+    caption.children[0].textContent=title;caption.children[1].textContent=damageTerm(detail||'');
     scene.dataset.beat=kind;
     onBeat?.({kind,title,detail,index,members,face:index===null?null:report.faces[index]});
+  }
+  function scoreBurst(text,boost=false){
+    const pop=document.createElement('span');
+    pop.className='rfScoreBurst'+(boost?' boost':'');pop.textContent=text;
+    layer.append(pop);
   }
   function scrub(){
     world.querySelectorAll('[data-effect]').forEach(el=>el.removeAttribute('data-effect'));
@@ -162,6 +168,7 @@ export async function playRollField(scene,run,report,onBeat){
       if(face.active!==false&&(face.id==='mark'||face.id==='scope'))enemy?.setAttribute('data-effect','spotted');
       actor?.setAttribute('data-effect',flags.join(' '));
       if(face.hits>0){
+        if(report.damage)scoreBurst('+'+face.hits+' damage');
         // Weapons fire from a person in the roll. A support-only effect
         // without a person is illustrated at its own marker.
         const pair=pairs.find(p=>p.weapon===index);
@@ -177,12 +184,14 @@ export async function playRollField(scene,run,report,onBeat){
       if(skipped)break;
       scrub();
       actors.filter(a=>link.members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
-      beat('link',link.name,'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
-      await pause(770);
+      if(report.damage&&link.key==='called'){enemy?.setAttribute('data-effect','hit');scene.classList.add('damagePop');scoreBurst('×1.5 Called shot',true);}
+      beat('link',link.name,report.damage&&link.key==='called'?damageLine(report):'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
+      await pause(980);scene.classList.remove('damagePop');
     }
     const otherBonuses=(report.combos||[]).filter(text=>!(report.links||[]).some(l=>l.text===text));
     if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
+      if(report.damage?.colors>1)scoreBurst('×1.25 Company colors',true);
       beat('combo','Combination',otherBonuses.join(' · '));await pause(485);
       scene.classList.remove('rfCombo');
     }

@@ -1030,6 +1030,30 @@ const rollLinks=[
   {key:'crossing',name:'Supply crossing',ids:['sapper','bridge','cache'],source:'sapper',from:'cover',axis:'supply',divisor:2,rule:'Earn 1 extra supply per 2 cover on one Engineer.'}
 ];
 
+// Faces are stored in die order; duplicate symbols occupy separate physical sides.
+const dieBases={
+  line:{name:'Line',color:'#93a96b',faces:['rifle','rifle','rifle','sapper','m1','smoke']},
+  arms:{name:'Arsenal',color:'#80a5c5',faces:['m1','m1','m1','carbine','rifle','cache']},
+  signals:{name:'Signal',color:'#d6a961',faces:['mark','mark','mark','smoke','cache','scout']},
+  recon:{name:'Recon',color:'#78b4a8',faces:['scout','scout','carbine','rifle','smoke','sapper']},
+  works:{name:'Engineer',color:'#c1886d',faces:['sapper','sapper','sapper','smoke','cache','m1']},
+  support:{name:'Supply',color:'#ae93bb',faces:['cache','cache','rifle','scout','smoke','carbine']}
+};
+const issuedDice=['line','arms','signals','recon','works'];
+function dieFaces(r,i){return r.deck.slice(i*6,i*6+6);}
+const damageTerm=s=>String(s).replace(/\bhits?\b/gi,word=>word[0]==='H'?'Damage':'damage');
+function validBases(ids,width){return Array.isArray(ids)&&ids.length===width&&ids.every(id=>typeof id==='string'&&Object.hasOwn(dieBases,id));}
+
+// Assign each ingredient to a different die, since only one side per die can land.
+function recipeFits(r,ingredients){
+  if(!r.bases)return ingredients.every(id=>r.deck.includes(id));
+  function assign(at,used){
+    if(at===ingredients.length)return true;
+    return r.bases.some((_,i)=>!(used&(1<<i))&&dieFaces(r,i).includes(ingredients[at])&&assign(at+1,used|(1<<i)));
+  }
+  return assign(0,0);
+}
+
 
 
 
@@ -1042,20 +1066,36 @@ function rollPick(r,items){return items[Math.floor(rollRandom(r)*items.length)];
 function rollShuffle(r,items){
   const list=[...items];for(let i=list.length-1;i>0;i--){const j=Math.floor(rollRandom(r)*(i+1));[list[j],list[i]]=[list[i],list[j]];}return list;
 }
-function rollStart(hq,sector,seed,loadout=rollDefault,training={}){
+function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null){
   if(!regions[sector]||(sector>0&&!hq.cleared.includes(sector-1)))throw Error('Operation locked');
   const field=fieldStart(hq,sector,seed),max=24+2*(hq.ranks.reserve||0)+(field.level>=1?3:0);
   const r={mode:'dice',sector,step:0,won:0,max,troops:max,supply:3+2*(hq.ranks.fund||0),seed:seed>>>0,rng:(seed>>>0)||1,
     loadout:{...loadout},deck:rollDeck(loadout),rank:{...training.faces},width:4+(training.slot?1:0),rolls:2+(training.reroll?1:0),
     phase:'battle',turns:0,paid:false,score:0,field,contract:null,unlocks:['radio','motor','leader'].filter(id=>hq.ranks[id]),report:null};
+  if(bases!==null){
+    if(!validBases(bases,r.width))throw Error('Choose one base for every die.');
+    r.bases=[...bases];r.deck=bases.flatMap(id=>dieBases[id].faces);
+    // The depot rewards a weapon actually carried by the company.
+    r.loadout.weapon=r.deck.includes(loadout.weapon)?loadout.weapon:(r.deck.includes('m1')?'m1':'carbine');
+  }
   if(hq.ranks.drill)r.rank.m1=Math.max(1,r.rank.m1||0);
   r.variant=Math.floor(rollRandom(r)*variants.length);
   r.route=regions[sector].places.map((_,i)=>({terrain:sector===0&&i===0?'farm':rollPick(r,Object.keys(fronts)),mission:rollPick(r,Object.keys(missions)),offset:Math.floor(rollRandom(r)*4),order:rollShuffle(r,Object.keys(patterns))}));
   rollBegin(r);return r;
 }
+function depotWeapon(r){
+  if(!r.bases||r.deck.includes(r.loadout.weapon))return r.loadout.weapon;
+  return r.deck.find(id=>rollCards[id].family==='weapon')||null;
+}
+function rollSlot(r,i){
+  if(!r.bases)return rollPick(r,r.deck);
+  const side=Math.floor(rollRandom(r)*6);
+  r.b.sides[i]=side;return r.deck[6*i+side];
+}
 function rollNewTurn(r){
   const b=r.b;
-  b.slots=Array.from({length:r.width},()=>rollPick(r,r.deck));
+  if(r.bases)b.sides=[];
+  b.slots=Array.from({length:r.width},(_,i)=>rollSlot(r,i));
   b.held=Array(r.width).fill(false);b.prefer=null;
   b.rollsLeft=r.rolls-1;b.rollNumber=1;
   b.enemy=intent(r);
@@ -1065,7 +1105,22 @@ function rollSpec(r){
   if(r.sector===0&&r.step>=3){
     s.base-=s.boss?2:1;s.defense-=s.boss?4:2;s.target-=s.boss?3:2;
   }
+  if(r.bases&&r.sector===0&&s.boss){s.defense-=2;s.target--;}
   return s;
+}
+function startCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
+  return rollStart(hq,sector,seed,rollDefault,training,bases);
+}
+function damageLine(p){
+  if(!p.damage)return p.hits+' damage';
+  const d=p.damage,terms=[String(d.base)];
+  if(d.flat)terms.push('+ '+d.flat);
+  let expr=terms.join(' ');
+  if(d.flat&&(d.called>1||d.colors>1))expr='('+expr+')';
+  if(d.called>1)expr+=' ×1.5';
+  if(d.colors>1)expr+=' ×1.25';
+  if(d.blocked)expr+=' − '+d.blocked;
+  return expr===String(p.hits)?p.hits+' damage':expr+' → '+p.hits+' damage';
 }
 function rollScouting(r){
   if(r.phase!=='shop'||r.step>=9)return [];
@@ -1097,7 +1152,7 @@ function rollAgain(r){
   const b=r.b;
   if(r.phase!=='battle'||!b.rollsLeft||b.held.every(Boolean))return false;
   if(b.prefer!==null&&!b.held[b.prefer])b.prefer=null;
-  b.slots=b.slots.map((id,i)=>b.held[i]?id:rollPick(r,r.deck));
+  b.slots=b.slots.map((id,i)=>b.held[i]?id:rollSlot(r,i));
   b.rollsLeft--;b.rollNumber++;return true;
 }
 function rollSetCrew(r,i){
@@ -1154,15 +1209,25 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     totals[reward]+=bonus;combos.push((n>=4?'Four of a kind':n===3?'Three of a kind':'Pair')+' · '+rollCards[id].name+' +'+bonus+' '+reward);
   }
   const links=[];
+  const baseDamage=faces.reduce((sum,f)=>sum+f.hits,0),setBonus=totals.hits-baseDamage;
+  let damageFactor=1;
   for(const recipe of rollLinks){
     const members=recipe.ids.map(id=>faces.findIndex(f=>f.id===id&&f.active));
     if(members.includes(-1))continue;
     const source=faces[members[recipe.ids.indexOf(recipe.source)]];
-    const base=source[recipe.from],amount=Math.floor(base/recipe.divisor);
+    const multiplied=r.bases&&recipe.key==='called';
+    const base=multiplied?totals.hits:source[recipe.from];
+    const amount=Math.floor(base/recipe.divisor);
+    if(multiplied)damageFactor=1.5;
     totals[recipe.axis]+=amount;
-    const text=recipe.name+' · +'+amount+' '+recipe.axis;
+    const text=multiplied?'Called shot · ×1.5 damage':recipe.name+' · +'+amount+' '+recipe.axis;
     links.push({key:recipe.key,name:recipe.name,members,amount,axis:recipe.axis,base,text});
     combos.push(text);
+  }
+  const colorsBoost=!!r.bases&&faces.some(f=>f.id==='colors'&&f.active);
+  if(colorsBoost){
+    const added=Math.floor(totals.hits/4);
+    totals.hits+=added;combos.push('Company colors · ×1.25 damage');
   }
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
@@ -1173,7 +1238,8 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
-  return {faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits}:null;
+  return {...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -1201,9 +1267,9 @@ function rollCommit(r,heldOnly=false,reserve=null){
   if(p.win){
     r.won++;r.lastPay=3+(b.turn<=2?1:0);r.supply+=r.lastPay;
     if(r.step===5&&r.field.route==='depot'){
-      const id=r.loadout.weapon;
-      if((r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
-      else{r.supply+=4;p.combos.push('Depot secured · +4 supply for a fully upgraded weapon');}
+      const id=depotWeapon(r);
+      if(id&&(r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
+      else{r.supply+=4;p.combos.push('Depot secured · +4 supply');}
     }
     if(r.step===9)r.phase='victory';else{r.phase='shop';r.offers=rollMarket(r);}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
@@ -1255,6 +1321,7 @@ function rollBuyReason(r,i,swap){
   if(o.kind==='rank'&&(!r.deck.includes(o.id)||(r.rank[o.id]||0)>=3))return 'Unavailable';
   if(o.kind==='face'){
     if(swap!==undefined&&(!Number.isInteger(swap)||swap<0||swap>=r.deck.length||r.deck[swap]===o.id))return 'Choose a different face';
+    if(swap===undefined&&r.bases)return 'Choose a die side';
     if(swap===undefined&&r.deck.length>=rollDeckCap)return 'Choose a face to replace';
   }return '';
 }
@@ -1304,13 +1371,14 @@ function rollRanksOK(obj,max,ids=Object.keys(rollCards)){
 function rollReportOK(p,width){
   return !p||(Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
     (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
+    (p.damage===undefined||(p.damage&&rollNumberOK(p.damage.base,200)&&rollNumberOK(p.damage.flat,50)&&[1,1.5].includes(p.damage.called)&&[1,1.25].includes(p.damage.colors)&&rollNumberOK(p.damage.blocked,3)))&&
     Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
     ['endDef','endGround','endTroops','hits','ground','cover','heal','supply','losses','retreat','repair'].every(k=>rollNumberOK(p[k],200))&&
     typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
 }
 function rollRunOK(r,allowSnapshot=true){
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
-    !rollKitOK(r.loadout)||!Array.isArray(r.deck)||r.deck.length<10||r.deck.length>14||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
+    !rollKitOK(r.loadout)||!Array.isArray(r.deck)||(r.bases===undefined?(r.deck.length<10||r.deck.length>14):(!validBases(r.bases,r.width)||r.deck.length!==6*r.width))||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
     ![4,5].includes(r.width)||![2,3].includes(r.rolls)||!rollNumberOK(r.max,60)||!rollNumberOK(r.troops,r.max)||!rollNumberOK(r.supply)||
     !rollNumberOK(r.turns)||!rollNumberOK(r.seed,0xffffffff)||!rollNumberOK(r.rng,0xffffffff)||!r.rng||!rollNumberOK(r.variant,2)||r.contract!==null)return false;
   const f=r.field;
@@ -1321,6 +1389,7 @@ function rollRunOK(r,allowSnapshot=true){
   if(!b||!Array.isArray(b.slots)||b.slots.length!==r.width||!b.slots.every(rollID)||(r.phase==='battle'&&!b.slots.every(id=>r.deck.includes(id)))||
     !Array.isArray(b.held)||b.held.length!==r.width||!b.held.every(x=>typeof x==='boolean')||!(b.prefer===null||(rollNumberOK(b.prefer,r.width-1)&&rollCards[b.slots[b.prefer]].family==='weapon'))||
     !rollNumberOK(b.rollsLeft,r.rolls-1)||!rollNumberOK(b.rollNumber,r.rolls)||b.rollNumber+b.rollsLeft!==r.rolls||!rollNumberOK(b.turn,b.limit)||b.turn<1)return false;
+  if(r.bases&&(!Array.isArray(b.sides)||b.sides.length!==r.width||!b.sides.every((n,i)=>rollNumberOK(n,5)&&(r.phase!=='battle'||b.slots[i]===r.deck[6*i+n]))))return false;
   const s=rollSpec(r);
   if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;
   if(r.phase==='battle'&&(!r.troops||!b.def||b.ground>=b.target||r.paid||r.won!==r.step))return false;
@@ -1331,7 +1400,7 @@ function rollRunOK(r,allowSnapshot=true){
 }
 function rollProfileOK(p){
   const t=p.diceTraining;
-  return (!t||(typeof t==='object'&&!Array.isArray(t)&&[t.slot,t.reroll].every(v=>v===undefined||rollNumberOK(v,1))&&(!t.faces||rollRanksOK(t.faces,1,Object.values(rollChoices).flat()))))&&
+  return (!p.dieLoadout||validBases(p.dieLoadout,5))&&(!t||(typeof t==='object'&&!Array.isArray(t)&&[t.slot,t.reroll].every(v=>v===undefined||rollNumberOK(v,1))&&(!t.faces||rollRanksOK(t.faces,1,Object.values(rollChoices).flat()))))&&
     (!p.diceKit||rollKitOK(p.diceKit))&&(p.diceRun==null||rollRunOK(p.diceRun));
 }
 

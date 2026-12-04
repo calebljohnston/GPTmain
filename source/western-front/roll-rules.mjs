@@ -1,7 +1,7 @@
 import {regions,fronts,patterns,missions,variants} from './content.mjs';
 import {fieldStart,regionalRecord,atFork,rivalAt,intercept,officers} from './campaign.mjs';
 import {spec,intent,settle} from './rules.mjs';
-import {rollCards,rollDefault,rollKitOK,rollDeck,rollRankAxis,rollTrainingOffers,rollChoices,rollLinks} from './roll-catalog.mjs';
+import {rollCards,rollDefault,rollKitOK,rollDeck,rollRankAxis,rollTrainingOffers,rollChoices,rollLinks,issuedDice,dieBases,validBases,damageTerm} from './roll-catalog.mjs';
 
 const rollDeckCap=14;
 function rollRandom(r){
@@ -11,20 +11,36 @@ function rollPick(r,items){return items[Math.floor(rollRandom(r)*items.length)];
 function rollShuffle(r,items){
   const list=[...items];for(let i=list.length-1;i>0;i--){const j=Math.floor(rollRandom(r)*(i+1));[list[j],list[i]]=[list[i],list[j]];}return list;
 }
-export function rollStart(hq,sector,seed,loadout=rollDefault,training={}){
+export function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null){
   if(!regions[sector]||(sector>0&&!hq.cleared.includes(sector-1)))throw Error('Operation locked');
   const field=fieldStart(hq,sector,seed),max=24+2*(hq.ranks.reserve||0)+(field.level>=1?3:0);
   const r={mode:'dice',sector,step:0,won:0,max,troops:max,supply:3+2*(hq.ranks.fund||0),seed:seed>>>0,rng:(seed>>>0)||1,
     loadout:{...loadout},deck:rollDeck(loadout),rank:{...training.faces},width:4+(training.slot?1:0),rolls:2+(training.reroll?1:0),
     phase:'battle',turns:0,paid:false,score:0,field,contract:null,unlocks:['radio','motor','leader'].filter(id=>hq.ranks[id]),report:null};
+  if(bases!==null){
+    if(!validBases(bases,r.width))throw Error('Choose one base for every die.');
+    r.bases=[...bases];r.deck=bases.flatMap(id=>dieBases[id].faces);
+    // The depot rewards a weapon actually carried by the company.
+    r.loadout.weapon=r.deck.includes(loadout.weapon)?loadout.weapon:(r.deck.includes('m1')?'m1':'carbine');
+  }
   if(hq.ranks.drill)r.rank.m1=Math.max(1,r.rank.m1||0);
   r.variant=Math.floor(rollRandom(r)*variants.length);
   r.route=regions[sector].places.map((_,i)=>({terrain:sector===0&&i===0?'farm':rollPick(r,Object.keys(fronts)),mission:rollPick(r,Object.keys(missions)),offset:Math.floor(rollRandom(r)*4),order:rollShuffle(r,Object.keys(patterns))}));
   rollBegin(r);return r;
 }
+export function depotWeapon(r){
+  if(!r.bases||r.deck.includes(r.loadout.weapon))return r.loadout.weapon;
+  return r.deck.find(id=>rollCards[id].family==='weapon')||null;
+}
+function rollSlot(r,i){
+  if(!r.bases)return rollPick(r,r.deck);
+  const side=Math.floor(rollRandom(r)*6);
+  r.b.sides[i]=side;return r.deck[6*i+side];
+}
 function rollNewTurn(r){
   const b=r.b;
-  b.slots=Array.from({length:r.width},()=>rollPick(r,r.deck));
+  if(r.bases)b.sides=[];
+  b.slots=Array.from({length:r.width},(_,i)=>rollSlot(r,i));
   b.held=Array(r.width).fill(false);b.prefer=null;
   b.rollsLeft=r.rolls-1;b.rollNumber=1;
   b.enemy=intent(r);
@@ -34,7 +50,22 @@ export function rollSpec(r){
   if(r.sector===0&&r.step>=3){
     s.base-=s.boss?2:1;s.defense-=s.boss?4:2;s.target-=s.boss?3:2;
   }
+  if(r.bases&&r.sector===0&&s.boss){s.defense-=2;s.target--;}
   return s;
+}
+export function startCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
+  return rollStart(hq,sector,seed,rollDefault,training,bases);
+}
+export function damageLine(p){
+  if(!p.damage)return p.hits+' damage';
+  const d=p.damage,terms=[String(d.base)];
+  if(d.flat)terms.push('+ '+d.flat);
+  let expr=terms.join(' ');
+  if(d.flat&&(d.called>1||d.colors>1))expr='('+expr+')';
+  if(d.called>1)expr+=' ×1.5';
+  if(d.colors>1)expr+=' ×1.25';
+  if(d.blocked)expr+=' − '+d.blocked;
+  return expr===String(p.hits)?p.hits+' damage':expr+' → '+p.hits+' damage';
 }
 export function rollScouting(r){
   if(r.phase!=='shop'||r.step>=9)return [];
@@ -66,7 +97,7 @@ export function rollAgain(r){
   const b=r.b;
   if(r.phase!=='battle'||!b.rollsLeft||b.held.every(Boolean))return false;
   if(b.prefer!==null&&!b.held[b.prefer])b.prefer=null;
-  b.slots=b.slots.map((id,i)=>b.held[i]?id:rollPick(r,r.deck));
+  b.slots=b.slots.map((id,i)=>b.held[i]?id:rollSlot(r,i));
   b.rollsLeft--;b.rollNumber++;return true;
 }
 export function rollSetCrew(r,i){
@@ -123,15 +154,25 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     totals[reward]+=bonus;combos.push((n>=4?'Four of a kind':n===3?'Three of a kind':'Pair')+' · '+rollCards[id].name+' +'+bonus+' '+reward);
   }
   const links=[];
+  const baseDamage=faces.reduce((sum,f)=>sum+f.hits,0),setBonus=totals.hits-baseDamage;
+  let damageFactor=1;
   for(const recipe of rollLinks){
     const members=recipe.ids.map(id=>faces.findIndex(f=>f.id===id&&f.active));
     if(members.includes(-1))continue;
     const source=faces[members[recipe.ids.indexOf(recipe.source)]];
-    const base=source[recipe.from],amount=Math.floor(base/recipe.divisor);
+    const multiplied=r.bases&&recipe.key==='called';
+    const base=multiplied?totals.hits:source[recipe.from];
+    const amount=Math.floor(base/recipe.divisor);
+    if(multiplied)damageFactor=1.5;
     totals[recipe.axis]+=amount;
-    const text=recipe.name+' · +'+amount+' '+recipe.axis;
+    const text=multiplied?'Called shot · ×1.5 damage':recipe.name+' · +'+amount+' '+recipe.axis;
     links.push({key:recipe.key,name:recipe.name,members,amount,axis:recipe.axis,base,text});
     combos.push(text);
+  }
+  const colorsBoost=!!r.bases&&faces.some(f=>f.id==='colors'&&f.active);
+  if(colorsBoost){
+    const added=Math.floor(totals.hits/4);
+    totals.hits+=added;combos.push('Company colors · ×1.25 damage');
   }
   const {ground,cover,supply,heal}=totals;
   let hits=totals.hits,advance=ground;
@@ -142,7 +183,8 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
   const retreat=win?0:Math.min(advanced,e.retreat+(losses&&b.boss&&r.sector===2?2:0));
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
-  return {faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits}:null;
+  return {...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -170,9 +212,9 @@ export function rollCommit(r,heldOnly=false,reserve=null){
   if(p.win){
     r.won++;r.lastPay=3+(b.turn<=2?1:0);r.supply+=r.lastPay;
     if(r.step===5&&r.field.route==='depot'){
-      const id=r.loadout.weapon;
-      if((r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
-      else{r.supply+=4;p.combos.push('Depot secured · +4 supply for a fully upgraded weapon');}
+      const id=depotWeapon(r);
+      if(id&&(r.rank[id]||0)<3){r.rank[id]=(r.rank[id]||0)+1;p.combos.push('Depot secured · '+rollCards[id].name+' upgraded');}
+      else{r.supply+=4;p.combos.push('Depot secured · +4 supply');}
     }
     if(r.step===9)r.phase='victory';else{r.phase='shop';r.offers=rollMarket(r);}
   }else if(p.defeat){r.phase='defeat';r.reason=p.defeat;}
@@ -224,6 +266,7 @@ export function rollBuyReason(r,i,swap){
   if(o.kind==='rank'&&(!r.deck.includes(o.id)||(r.rank[o.id]||0)>=3))return 'Unavailable';
   if(o.kind==='face'){
     if(swap!==undefined&&(!Number.isInteger(swap)||swap<0||swap>=r.deck.length||r.deck[swap]===o.id))return 'Choose a different face';
+    if(swap===undefined&&r.bases)return 'Choose a die side';
     if(swap===undefined&&r.deck.length>=rollDeckCap)return 'Choose a face to replace';
   }return '';
 }

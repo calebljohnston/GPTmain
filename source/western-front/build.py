@@ -20,7 +20,7 @@ def bundle(scripts, styles, version):
     css = '\n'.join((src / (name + '.css')).read_text() for name in styles)
     return html.replace('<!--STYLE-->', '<style>'+css+'</style>').replace('<!--SCRIPT-->', '<script type="module">'+'\n'.join(code)+'</script>')
 
-dice = bundle(common + ['roll-field', 'depot-offers', 'depot-view', 'roll-ui'], base_styles + ['roll-field', 'roll', 'depot'], 'western-front-scout-12')
+dice = bundle(common + ['roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'roll-ui'], base_styles + ['roll-field', 'roll', 'depot', 'die-workshop'], 'western-front-forged-dice-13')
 classic = bundle(common + ['review', 'battlefield', 'ui'], base_styles, 'western-front-cards-9')
 (out/'game.html').write_text(dice)
 (out/'card-front.html').write_text(classic)

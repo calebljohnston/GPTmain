@@ -2,8 +2,8 @@
 // Matched campaign samples. The policy knows the roster and forecast but never the game's RNG.
 import {pathToFileURL} from 'node:url';
 import {freshHQ} from './rules.mjs';
-import {rollCards} from './roll-catalog.mjs';
-import {rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
+import {rollCards,dieFaces,issuedDice} from './roll-catalog.mjs';
+import {startCompany,rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
 
 const starts=[];
 for(const troop of ['rifle','scout','sapper']){
@@ -48,21 +48,21 @@ function chooseRoll(r,style,rand,forecast){
     return mask;
   }
   const candidates=[Array(ids.length).fill(false)];
-  const baseline=term(r,p),copies=[...new Set(r.deck)];
-  const frequency=new Map(copies.map(id=>[id,r.deck.filter(x=>x===id).length]));
-  // Estimate the value of replacing each current face, with the other dice fixed.
+  const baseline=term(r,p);
+  const pools=ids.map((_,i)=>r.bases?dieFaces(r,i):r.deck);
   const benefits=ids.map((old,i)=>{
-    const sample=[...ids];let total=0;
-    for(const id of copies){
-      sample[i]=id;total+=(id===old?baseline:term(r,forecast(r,sample)))*frequency.get(id);
+    const pool=pools[i],scores=new Map([[old,baseline]]),sample=[...ids];let total=0;
+    for(const id of pool){
+      if(!scores.has(id)){sample[i]=id;scores.set(id,term(r,forecast(r,sample)));}
+      total+=scores.get(id);
     }
-    return total/r.deck.length-baseline;
+    return total/pool.length-baseline;
   });
   const order=benefits.map((n,i)=>i).sort((i,j)=>benefits[j]-benefits[i]);
   const mask=Array(ids.length).fill(true);
   for(const i of order.slice(0,-1)){mask[i]=false;candidates.push([...mask]);}
   // Reuse independent fictional rolls across masks, never the campaign's actual next faces.
-  const trials=Array.from({length:10},()=>ids.map(()=>r.deck[Math.floor(rand()*r.deck.length)]));
+  const trials=Array.from({length:10},()=>pools.map(pool=>pool[Math.floor(rand()*pool.length)]));
   let best=baseline,winner=null;
   for(const keep of candidates){
     const mean=trials.reduce((sum,draw)=>sum+term(r,forecast(r,ids.map((id,i)=>keep[i]?id:draw[i]))),0)/trials.length;
@@ -86,7 +86,7 @@ function shop(r,rand,style){
     const candidates=r.offers.map((o,index)=>{
       let replace;
       // A recruiter replaces a duplicated basic at capacity, preserving the chosen specialist.
-      if(o.kind==='face'&&r.deck.length>=14&&style==='recruit'){
+      if(o.kind==='face'&&(r.bases||r.deck.length>=14&&style==='recruit')){
         replace=r.deck.findIndex(id=>id!==o.id&&!focus.includes(id)&&r.deck.filter(x=>x===id).length>1);
         if(replace<0)replace=r.deck.findIndex(id=>id!==o.id&&r.deck.filter(x=>x===id).length>1);
       }
@@ -114,10 +114,14 @@ function shop(r,rand,style){
 function seedOf(i,salt){return (Math.imul(i+1349,0x9e3779b1)^Math.imul(salt+71,0x85ebca6b))>>>0;}
 export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,shopStyle='balanced'}){
   const h=freshHQ();h.cleared=Array.from({length:sector},(_,i)=>i);
-  if(stage!=='fresh'){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
-  const training=stage==='trained'?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
+  if(!['fresh','forged','issued'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
+  const training=['trained','forged-trained'].includes(stage)?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
   const choice=starts[index%starts.length],seed=seedOf(index+offset,sector);
-  const r=rollStart(h,sector,seed,choice,training);
+  const forged=stage==='issued'||stage.startsWith('forged');
+  const bases=stage==='issued'?issuedDice.slice(0,4):[
+    {rifle:'line',scout:'recon',sapper:'works'}[choice.troop],choice.weapon==='m1'?'arms':'recon',
+    {mark:'signals',smoke:'works',cache:'support'}[choice.tactic],'recon',...(training.slot?['works']:[])];
+  const r=forged?startCompany(h,sector,seed,training,bases):rollStart(h,sector,seed,choice,training);
   const forecast=stage==='reserve'?(run,slots,prefer)=>reservePlan(run,slots,prefer).p:rollPreview;
   let changedReserve=0;
   const dice=policyRandom(seedOf(index+offset,89)),shopping=policyRandom(seedOf(index+offset,157));
@@ -153,7 +157,7 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
     patterns.add([p.hits,p.ground,p.cover,p.supply,p.heal].join('/'));
     rollCommit(r,false,pick?.i??null);
   }
-  return {won:r.won,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:Object.values(choice).join('/')};
+  return {won:r.won,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:(forged?bases:Object.values(choice)).join('/')};
 }
 export function cohort(n,style,stage,sector=0,offset=0,shopStyle='balanced'){
   const cleared=Array(11).fill(0),patterns=new Set(),baskets=new Set(),byBuild={};
