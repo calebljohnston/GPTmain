@@ -83,6 +83,11 @@
 .huNear{color:#f5d99c!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .huForecastRow{display:flex;min-width:0;gap:3px}
 .huBoard .huAttackForecast{flex:1;min-width:0}
+.huBoard .huAttackForecast[data-hu-win=true]{border-color:#bdad7e}
+.huAttackForecast[data-hu-win=true]>b{color:#ffe3a5}
+.huHand .huRollOne{flex-shrink:0}
+.huRoot .huReceipt .hfReceipt{gap:2px}
+.huAfter .huReceipt{width:100%}
 .huRoot .huAim{display:grid;justify-items:center;align-content:center;gap:2px;padding:3px 5px;min-width:44px}
 .huAim small{font-size:11px;color:#efcd8c}
 .huEquation{font-variant-numeric:tabular-nums}

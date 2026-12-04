@@ -5,7 +5,7 @@
 const branch='foothold-iron-vale-v1',repo='calebljohnston/GPTmain';
 const game=document.getElementById('game'),boot=document.getElementById('boot'),retry=document.getElementById('retry');
 const headUrl='https://api.github.com/repos/'+repo+'/git/ref/heads/'+branch;
-const root='/'+repo+'/', key='foothold.launcher.verifiedRelease.v23';
+const root='/'+repo+'/', key='foothold.launcher.verifiedRelease.v24';
 const addressRelease=location.pathname.split('/').at(-2);
 const bundledRelease=valid(addressRelease)?addressRelease:branch;
 let active='',pending='',lastChecked=0,checking=false,watchdog;
@@ -31,6 +31,7 @@ game.addEventListener('load',()=>{
   clearTimeout(watchdog);active=pending;pending='';game.hidden=false;boot.hidden=true;retry.hidden=true;
   if(valid(active))try{
     localStorage.setItem(key,active);
+    localStorage.setItem('foothold.launcher.verifiedRelease.v23',active);
     localStorage.setItem('foothold.launcher.verifiedRelease.v22',active);
   }catch{}
 });

@@ -41,6 +41,13 @@
 .hfReceipt{display:grid;gap:4px;min-width:0;color:inherit}
 .hfReceiptCaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px}
 .hfReceiptCaption b{font-size:13px}.hfReceiptCaption>span{font-size:12px}
+.hfAttackSummary{color:#f5dba5}
+.hfAttackSummary>span{font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:320px){
+  .huReceipt .hfReceiptCaption{gap:1px 5px}
+  .huReceipt .hfReceiptCaption b,.huReceipt .hfReceiptCaption>span{font-size:10px}
+  .huReceipt .hfReplyDie{width:16px;height:16px}
+}
 .hfReplyDice{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .hfReplyDie{
   display:grid;place-items:center;width:20px;height:20px;border:1px solid #70827b;border-radius:4px;

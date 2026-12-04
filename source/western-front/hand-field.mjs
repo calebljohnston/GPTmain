@@ -90,13 +90,22 @@ function hfDie(die){
 function hfLossText(losses){
   return losses?'Lost '+losses+' '+(losses===1?'troop':'troops'):'No troops lost';
 }
+export function handReceiptOutcome(report){
+  const defeated=report.beforeEnemies.filter(e=>e.hp>0).length-report.remainingEnemies;
+  const attack=[(report.damage?'−':'')+report.damage+' enemy HP'];
+  if(report.armorSpent)attack.push('−'+report.armorSpent+' armor'+(report.endArmor===0?' (broken)':''));
+  if(defeated)attack.push(defeated+' defeated');
+  return {attack:attack.join(' · '),defeated};
+}
 export function handFieldReceipt(report){
   if(!Array.isArray(report?.enemyDice))return '';
   const dice=report.enemyDice||[],hits=hfNumber(report.enemyHits),losses=hfNumber(report.losses);
   const hitAt=hfNumber(report.pressure?.hitAt);
   const stopped=hfNumber(report.blockedHits);
+  const {attack,defeated}=handReceiptOutcome(report);
   const line=dice.length?hits+' '+(hits===1?'hit':'hits')+(hitAt?' on '+hitAt+'+':'')+(stopped?' · '+stopped+' blocked':'')+' · '+hfLossText(losses):'Enemy line cleared before it could reply';
-  return '<div class="hfReceipt" aria-label="Last enemy reply"><div class="hfReceiptCaption"><b>Enemy reply</b><span>'+line+'</span></div>'+
+  return '<div class="hfReceipt"><div class="hfReceiptCaption hfAttackSummary" data-hp="'+report.damage+'" data-armor="'+report.armorSpent+'" data-defeated="'+defeated+'"><b>Your attack</b><span>'+attack+'</span></div>'+
+    '<div class="hfReceiptCaption"><b>Enemy reply</b><span>'+line+'</span></div>'+
     (dice.length?'<div class="hfReplyDice" aria-label="Enemy dice">'+dice.map(hfDie).join('')+'</div>':'')+'</div>';
 }
 const hfPlaying=new WeakMap();

@@ -1,0 +1,81 @@
+// A better pattern only merits a battle hint if it changes the actual enemy line.
+// Suggested faces are possibilities on one loose die, never predictions of RNG.
+import {handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
+import {handPreview} from './hand-combat.mjs';
+
+function handHintEffect(option){
+  const parts=[];
+  if(option.capture)parts.push('capture');
+  if(option.hpGain)parts.push('+'+option.hpGain+' damage to troops');
+  if(option.armorGain)parts.push('break '+option.armorGain+' more armor');
+  if(option.replyDiceRemoved)parts.push(option.replyDiceRemoved+' fewer reply '+(option.replyDiceRemoved===1?'die':'dice'));
+  return parts.join(' · ');
+}
+function handHintIsBetter(plan,best){
+  if(!best)return true;
+  // Prefer a possible capture, then the chances of eliminating an enemy's
+  // return fire. Use damage and armor actually removed to break ties.
+  if(plan.capture!==best.capture)return plan.capture;
+  const effect=option=>[option.replyDiceRemoved*option.faces.length,
+    (option.hpGain+option.armorGain)*option.faces.length,option.hpGain,option.faces.length,option.multiplier];
+  const a=effect(plan),b=effect(best);
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];
+  return false;
+}
+export function handTacticalHint(run,preview){
+  if(!handCanRoll(run,'numbers'))return null;
+  if(!run.dice[0].face){
+    const hint=handNearPattern(run);
+    return hint?{...hint,effect:'',compact:'Die '+(hint.slot-2)+' → '+hint.faces.join('/')+' · '+hint.name+' ×'+hint.multiplier}:null;
+  }
+  if(!run.dice[3].face)return null;
+  const before=preview||handPreview(run);
+  if(!before.ready||before.win||before.pattern.key==='five')return null;
+  const dice=run.dice.slice(),draft={...run,dice};
+  const attempted=new Set();
+  let best=null;
+  for(let slot=3;slot<8;slot++){
+    const source=run.dice[slot];
+    if(source.held||attempted.has(source.face))continue;
+    // Equal loose faces are interchangeable when the other four stay fixed.
+    attempted.add(source.face);
+    const options=new Map();
+    for(let value=1;value<=6;value++){
+      const face='pip'+value;
+      if(source.face===face)continue;
+      dice[slot]={...source,face};
+      const pattern=handPattern(draft);
+      if(pattern.multiplier<=before.pattern.multiplier)continue;
+      const next=handPreview(draft);
+      const hpGain=next.damage-before.damage,armorGain=next.armorSpent-before.armorSpent;
+      const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
+      if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
+      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved].join('/');
+      const plan=options.get(key)||{key:pattern.key,name:pattern.name,multiplier:pattern.multiplier,
+        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win};
+      plan.faces.push(value);
+      options.set(key,plan);
+    }
+    dice[slot]=source;
+    for(const plan of options.values())if(handHintIsBetter(plan,best))best=plan;
+  }
+  if(!best)return null;
+  const keep=[3,4,5,6,7].filter(i=>i!==best.slot);
+  const effect=handHintEffect(best),die=best.slot-2;
+  const short=[];
+  if(best.capture)short.push('Capture');
+  else{
+    if(best.hpGain)short.push('−'+best.hpGain+' HP');
+    if(best.armorGain)short.push('−'+best.armorGain+' armor');
+    if(best.replyDiceRemoved)short.push('−'+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
+  }
+  const compact='Die '+die+' → '+best.faces.join('/')+' · '+short.join(' · ');
+  const gains=[];
+  if(best.hpGain)gains.push('deal '+best.hpGain+' more damage to troops');
+  if(best.armorGain)gains.push('break '+best.armorGain+' more armor');
+  if(best.capture)gains.push('capture the position before the reply');
+  else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
+  const text='Hold the other four numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
+    best.name+' ×'+best.multiplier+'. That would '+gains.join(' and ')+'.';
+  return {...best,keep,effect,compact,text};
+}

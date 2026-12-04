@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-23"><head>
+<html lang="en" data-foothold-build="western-front-hands-24"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -993,6 +993,13 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .hfReceipt{display:grid;gap:4px;min-width:0;color:inherit}
 .hfReceiptCaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px}
 .hfReceiptCaption b{font-size:13px}.hfReceiptCaption>span{font-size:12px}
+.hfAttackSummary{color:#f5dba5}
+.hfAttackSummary>span{font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:320px){
+  .huReceipt .hfReceiptCaption{gap:1px 5px}
+  .huReceipt .hfReceiptCaption b,.huReceipt .hfReceiptCaption>span{font-size:10px}
+  .huReceipt .hfReplyDie{width:16px;height:16px}
+}
 .hfReplyDice{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .hfReplyDie{
   display:grid;place-items:center;width:20px;height:20px;border:1px solid #70827b;border-radius:4px;
@@ -1110,6 +1117,11 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huNear{color:#f5d99c!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .huForecastRow{display:flex;min-width:0;gap:3px}
 .huBoard .huAttackForecast{flex:1;min-width:0}
+.huBoard .huAttackForecast[data-hu-win=true]{border-color:#bdad7e}
+.huAttackForecast[data-hu-win=true]>b{color:#ffe3a5}
+.huHand .huRollOne{flex-shrink:0}
+.huRoot .huReceipt .hfReceipt{gap:2px}
+.huAfter .huReceipt{width:100%}
 .huRoot .huAim{display:grid;justify-items:center;align-content:center;gap:2px;padding:3px 5px;min-width:44px}
 .huAim small{font-size:11px;color:#efcd8c}
 .huEquation{font-variant-numeric:tabular-nums}
@@ -1997,6 +2009,88 @@ function handCampaignValid(r){
   return handReportValid(r);
 }
 
+// A better pattern only merits a battle hint if it changes the actual enemy line.
+// Suggested faces are possibilities on one loose die, never predictions of RNG.
+
+
+
+function handHintEffect(option){
+  const parts=[];
+  if(option.capture)parts.push('capture');
+  if(option.hpGain)parts.push('+'+option.hpGain+' damage to troops');
+  if(option.armorGain)parts.push('break '+option.armorGain+' more armor');
+  if(option.replyDiceRemoved)parts.push(option.replyDiceRemoved+' fewer reply '+(option.replyDiceRemoved===1?'die':'dice'));
+  return parts.join(' · ');
+}
+function handHintIsBetter(plan,best){
+  if(!best)return true;
+  // Prefer a possible capture, then the chances of eliminating an enemy's
+  // return fire. Use damage and armor actually removed to break ties.
+  if(plan.capture!==best.capture)return plan.capture;
+  const effect=option=>[option.replyDiceRemoved*option.faces.length,
+    (option.hpGain+option.armorGain)*option.faces.length,option.hpGain,option.faces.length,option.multiplier];
+  const a=effect(plan),b=effect(best);
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];
+  return false;
+}
+function handTacticalHint(run,preview){
+  if(!handCanRoll(run,'numbers'))return null;
+  if(!run.dice[0].face){
+    const hint=handNearPattern(run);
+    return hint?{...hint,effect:'',compact:'Die '+(hint.slot-2)+' → '+hint.faces.join('/')+' · '+hint.name+' ×'+hint.multiplier}:null;
+  }
+  if(!run.dice[3].face)return null;
+  const before=preview||handPreview(run);
+  if(!before.ready||before.win||before.pattern.key==='five')return null;
+  const dice=run.dice.slice(),draft={...run,dice};
+  const attempted=new Set();
+  let best=null;
+  for(let slot=3;slot<8;slot++){
+    const source=run.dice[slot];
+    if(source.held||attempted.has(source.face))continue;
+    // Equal loose faces are interchangeable when the other four stay fixed.
+    attempted.add(source.face);
+    const options=new Map();
+    for(let value=1;value<=6;value++){
+      const face='pip'+value;
+      if(source.face===face)continue;
+      dice[slot]={...source,face};
+      const pattern=handPattern(draft);
+      if(pattern.multiplier<=before.pattern.multiplier)continue;
+      const next=handPreview(draft);
+      const hpGain=next.damage-before.damage,armorGain=next.armorSpent-before.armorSpent;
+      const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
+      if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
+      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved].join('/');
+      const plan=options.get(key)||{key:pattern.key,name:pattern.name,multiplier:pattern.multiplier,
+        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win};
+      plan.faces.push(value);
+      options.set(key,plan);
+    }
+    dice[slot]=source;
+    for(const plan of options.values())if(handHintIsBetter(plan,best))best=plan;
+  }
+  if(!best)return null;
+  const keep=[3,4,5,6,7].filter(i=>i!==best.slot);
+  const effect=handHintEffect(best),die=best.slot-2;
+  const short=[];
+  if(best.capture)short.push('Capture');
+  else{
+    if(best.hpGain)short.push('−'+best.hpGain+' HP');
+    if(best.armorGain)short.push('−'+best.armorGain+' armor');
+    if(best.replyDiceRemoved)short.push('−'+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
+  }
+  const compact='Die '+die+' → '+best.faces.join('/')+' · '+short.join(' · ');
+  const gains=[];
+  if(best.hpGain)gains.push('deal '+best.hpGain+' more damage to troops');
+  if(best.armorGain)gains.push('break '+best.armorGain+' more armor');
+  if(best.capture)gains.push('capture the position before the reply');
+  else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
+  const text='Hold the other four numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
+    best.name+' ×'+best.multiplier+'. That would '+gains.join(' and ')+'.';
+  return {...best,keep,effect,compact,text};
+}
+
 
 
 
@@ -2142,13 +2236,22 @@ function hfDie(die){
 function hfLossText(losses){
   return losses?'Lost '+losses+' '+(losses===1?'troop':'troops'):'No troops lost';
 }
+function handReceiptOutcome(report){
+  const defeated=report.beforeEnemies.filter(e=>e.hp>0).length-report.remainingEnemies;
+  const attack=[(report.damage?'−':'')+report.damage+' enemy HP'];
+  if(report.armorSpent)attack.push('−'+report.armorSpent+' armor'+(report.endArmor===0?' (broken)':''));
+  if(defeated)attack.push(defeated+' defeated');
+  return {attack:attack.join(' · '),defeated};
+}
 function handFieldReceipt(report){
   if(!Array.isArray(report?.enemyDice))return '';
   const dice=report.enemyDice||[],hits=hfNumber(report.enemyHits),losses=hfNumber(report.losses);
   const hitAt=hfNumber(report.pressure?.hitAt);
   const stopped=hfNumber(report.blockedHits);
+  const {attack,defeated}=handReceiptOutcome(report);
   const line=dice.length?hits+' '+(hits===1?'hit':'hits')+(hitAt?' on '+hitAt+'+':'')+(stopped?' · '+stopped+' blocked':'')+' · '+hfLossText(losses):'Enemy line cleared before it could reply';
-  return '<div class="hfReceipt" aria-label="Last enemy reply"><div class="hfReceiptCaption"><b>Enemy reply</b><span>'+line+'</span></div>'+
+  return '<div class="hfReceipt"><div class="hfReceiptCaption hfAttackSummary" data-hp="'+report.damage+'" data-armor="'+report.armorSpent+'" data-defeated="'+defeated+'"><b>Your attack</b><span>'+attack+'</span></div>'+
+    '<div class="hfReceiptCaption"><b>Enemy reply</b><span>'+line+'</span></div>'+
     (dice.length?'<div class="hfReplyDice" aria-label="Enemy dice">'+dice.map(hfDie).join('')+'</div>':'')+'</div>';
 }
 const hfPlaying=new WeakMap();
@@ -2296,6 +2399,7 @@ async function handAttackField(root,report,onBeat){
 
 
 
+
 const huRoot=document.querySelector('#game'),huDialog=document.querySelector('#dialog'),huBody=document.querySelector('#dialogBody'),huNotice=document.querySelector('#notice');
 const huInitial=handLoad();
 let huRun=huInitial.run,huToken=huInitial.token,huScreen='home',huSelected=0,huBusy=false,huReward='',huRestore=null,huNoticeTimer;
@@ -2350,8 +2454,8 @@ function huStatus(run,preview){
     '<div><small>Enemy armor</small><strong data-hu-armor>'+run.armor+'</strong></div>'+
     '<div><small>Ground</small><strong data-hu-ground>'+run.ground+'</strong></div></div>';
 }
-function huPatternModel(run){
-  const pattern=handPattern(run),near=pattern&&handNearPattern(run);
+function huPatternModel(run,preview){
+  const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
   return {pattern,near};
 }
 function huDie(run,index,pattern,rolling){
@@ -2375,9 +2479,8 @@ function huNumberTitle(model){
   const pattern=model.pattern;
   if(!pattern)return huBtn('huPattern','<strong>Number hand</strong><small>Five dice · match a set</small>','huPattern');
   const near=model.near;
-  const clue=near?'Die '+(near.slot-2)+' → '+near.faces.join('/')+' for ×'+near.multiplier:'';
   return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+'</small>'+
-    (clue?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(clue)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+(near?near.text:'See all combinations.'))+'"');
+    (near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+(near?near.text:'See all combinations.'))+'"');
 }
 function huHand(run,mode,model,rolling){
   const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode],has=action?run.dice[0].face:run.dice[3].face;
@@ -2396,7 +2499,7 @@ function huTable(run,p,model,rolling){
   const detail=held?'Clears '+held+' held':'All 8 dice';
   return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
     '<footer class="huRollFooter">'+huBtn('huRollBoth','<b>Roll both</b><small>'+detail+'</small>','huRollBoth',handCanRoll(run,'both')?'':'disabled')+
-    huBtn('huAttack','Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
+    huBtn('huAttack',p.win?(run.step===handPositions.length-1?'Win operation':'Secure position'):'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
 }
 function huFaceInfo(run,p,model){
   const die=run.dice[huSelected],face=die?.face&&handFaces[die.face];
@@ -2420,18 +2523,23 @@ function huForecast(run,p){
     return '<div class="huForecast huMissing"><span><strong>'+pending+'</strong><small>'+huLiving(run.enemies).length+' enemy reply dice</small></span><b>'+(surge||run.rollsUsed+' / 5 throws')+'</b></div>';
   }
   const chance=p.pressure;
-  const reply=p.win?'No reply':chance.dice+' reply '+(chance.dice===1?'die':'dice');
+  const reply=p.win?(run.step===handPositions.length-1?'Wins operation':'Secures position'):chance.dice+' reply '+(chance.dice===1?'die':'dice');
   const equation='('+p.base+' base + '+p.numberBonus+' pip bonus) × '+p.multiplier+' = '+p.rolledDamage;
   const effect=p.armorSpent+' armor · '+p.damage+' enemy HP';
   return '<div class="huForecastRow">'+huBtn('huDetails','<span><strong>'+huEsc(effect)+'</strong><small class="huEquation">'+huEsc(equation)+'</small></span>'+
-    '<b>'+huEsc(reply)+'<small>'+huEsc(surge||'Breakdown')+'</small></b>','huForecast huAttackForecast','aria-label="'+huEsc('Attack spends '+p.armorSpent+' armor and removes '+p.damage+' enemy hit points. '+p.formula+'. '+reply+'. '+(surge?surge+'. ':'')+'See breakdown.')+'"')+
+    '<b>'+huEsc(reply)+'<small>'+huEsc(p.win?'No enemy reply':surge||'Breakdown')+'</small></b>','huForecast huAttackForecast','data-hu-win="'+p.win+'" aria-label="'+huEsc('Attack spends '+p.armorSpent+' armor and removes '+p.damage+' enemy hit points. '+p.formula+'. '+reply+'. '+(p.win?'No enemy reply. ':surge?surge+'. ':'')+'See breakdown.')+'"')+
     (p.canFocus?huBtn('huAim','<b>Aim</b><small>#'+(run.enemies.findIndex(e=>e.id===p.targetId)+1)+'</small>','huAim'):'')+'</div>';
 
+}
+function huReceiptButton(report){
+  const result=handReceiptOutcome(report);
+  const reply=report.enemyDice.length?huName(report.enemyDice.length,'enemy reply die','enemy reply dice')+', '+huName(report.losses,'troop lost','troops lost'):'No enemy reply';
+  return huBtn('huLast',handFieldReceipt(report),'huReceipt','aria-label="'+huEsc('Last attack. '+result.attack+'. '+reply+'. View details.')+'"');
 }
 function huBoard(run,p,model){
   const last=run.report&&!run.rollsUsed;
   return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p)+'</div>'+
-    (last?huBtn('huLast',handFieldReceipt(run.report),'huReceipt','aria-label="Last attack and enemy dice"'):huFaceInfo(run,p,model))+
+    (last?huReceiptButton(run.report):huFaceInfo(run,p,model))+
     huForecast(run,p)+'</section>';
 }
 function huAfter(run){
@@ -2439,7 +2547,7 @@ function huAfter(run){
   const offers=handRewards.filter(r=>r.id!=='fieldSix'||!run.upgrades.fieldSix);
   return huNav(run)+'<section class="triAfter huAfter"><div><span class="triOverline">'+(reward?'Position secured':victory?'Operation complete':'Operation ended')+'</span><h2>'+huEsc(reward?run.position.name:victory?'Front secured':'Company overrun')+'</h2>'+
     '<p>'+huName(run.troops,'company troop','company troops')+' remaining.'+(reward?' Every reward restores '+handRegroup+' troops, up to capacity.':'')+'</p>'+
-    (run.report?huBtn('huLast','View last attack','triQuiet'):'')+'</div>'+
+    (run.report?huReceiptButton(run.report):'')+'</div>'+
     (reward?'<div class="triRewards"><h3>Choose a reward</h3>'+offers.map(r=>huBtn('huReward','<b>'+huEsc(r.name)+'</b><span>'+huEsc(r.description)+'</span>','triChoice','data-id="'+huEsc(r.id)+'" aria-pressed="'+(huReward===r.id)+'"')).join('')+'</div>':'')+
     '<footer>'+(reward?huBtn('huAdvance','Next position','triPrimary',huReward?'':'disabled'):huBtn('huHome','Return to title','triPrimary'))+'</footer></section>';
 }
@@ -2448,7 +2556,7 @@ function huRender(rolling=[]){
   huRoot.className='triRoot huRoot '+(battle?'arena huBattle':active?'warroom triDebrief':'titleLaunch triHome');
   if(!active){huRoot.innerHTML=huHome();return;}
   if(!battle){huRoot.innerHTML=huAfter(huRun);return;}
-  const p=handPreview(huRun),model=huPatternModel(huRun);
+  const p=handPreview(huRun),model=huPatternModel(huRun,p);
   if(!huRun.dice[huSelected].face){
     const first=huRun.dice.findIndex(d=>d.face);
     huSelected=first<0?0:first;
@@ -2464,14 +2572,15 @@ function huTargetOptions(run,p){
 }
 function huReceiptDetail(report){
   if(!report)return;
-  const reply=report.enemyDice||[];
-  huSheet('Last attack','<p><b>'+huEsc(report.formula)+'</b></p><p>'+report.damage+' damage reached the enemy. '+report.armorSpent+' armor spent.</p>'+
-    handFieldReceipt(report)+'<p>'+(!reply.length?'The enemy had no reply.':huName(reply.length,'survivor','survivors')+' rolled. '+huName(report.enemyHits,'hit','hits')+' before cover. '+huName(report.losses,'company troop','company troops')+' lost.')+'</p>');
+  const totalHP=enemies=>enemies.reduce((n,e)=>n+e.hp,0);
+  huSheet('Last attack',handFieldReceipt(report)+'<p><b>'+huEsc(report.formula)+'</b></p>'+
+    '<p>Enemy HP '+totalHP(report.beforeEnemies)+' → '+totalHP(report.afterEnemies)+'. Armor '+report.beforeArmor+' → '+report.endArmor+'. '+huName(report.remainingEnemies,'enemy remains','enemies remain')+'.</p>');
 }
 function huPatterns(){
-  const run=huRun&&huScreen==='run'?huRun:null,pattern=run&&handPattern(run),near=pattern&&handNearPattern(run);
+  const run=huRun&&huScreen==='run'&&huRun.phase==='battle'?huRun:null;
+  const {pattern,near}=run?huPatternModel(run,handPreview(run)):{};
   huSheet('Number combinations',(pattern?'<p><b>'+huEsc(pattern.name)+' ×'+pattern.multiplier+'</b> · '+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+' pips.</p>':'')+
-    (near?'<p><b>One die away</b> · '+huEsc(near.text)+'</p>':'')+
+    (near?'<p class="huNearDetail"><b>One die away</b> · '+huEsc(near.text)+'</p>':'')+
     '<div class="huRecipeList">'+handRecipes.map(r=>'<div><b>'+huEsc(r.name)+'</b><strong>×'+r.multiplier+'</strong><span>'+huEsc(r.rule)+'</span></div>').join('')+'</div>');
 }
 function huDetails(){
