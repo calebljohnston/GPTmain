@@ -1,3 +1,4 @@
+import {fieldShotAtmosphere,fieldBootAtmosphere} from './field-atmosphere.mjs';
 import {damageLine} from './roll-rules.mjs';
 import {rollCards,damageTerm} from './roll-catalog.mjs';
 
@@ -74,21 +75,36 @@ function fieldModel(run,report){
   const enemy=report?.enemy||b.enemy||{};
   const art=run?.sector===0&&run.step===0?'beach':fieldTerrains.has(b.art)?b.art:'ridge';
   const guarded=fieldNumber(report?.beforeDef??b.def);
-  const guards=[{art:'enemyRifle',role:'rifleman',x:75}];
-  if(fieldNumber(enemy.loss)>=4||guarded>=12)guards.push({art:'enemyHeavy',role:'support gunner',x:89});
-  if(b.boss||guarded>=25)guards.push({art:'enemyRifle',role:'rear guard',x:96});
+  const guards=[{art:'enemyRifle',role:'rifleman',x:70}];
+  if(fieldNumber(enemy.loss)>=4||guarded>=12)guards.push({art:'enemyHeavy',role:'support gunner',x:83});
+  if(b.boss||guarded>=25)guards.push({art:'enemyRifle',role:'rear guard',x:92});
   return {faces,enemy,art,guards,held:b.held||[],target:report?.target??b.target,ground:report?.beforeGround??b.ground};
 }
+const soldierRows={rifle:0,scout:1,engineer:2,medic:3,operator:4,driver:5,officer:6,enemyRifle:7,enemyHeavy:8};
+function fieldStance(kind){
+  return 'style="--rf-row-soldier:'+(soldierRows[kind]*12.5)+'%;"';
+}
+function soldierMarkup(kind){
+  return '<i class="rfSoldier" '+fieldStance(kind)+'></i><i class="rfMuzzleOrigin"></i>';
+}
+// The riverbank descends to screen right. Elsewhere the rear lane follows
+// the road's far shoulder, with the nearest row on the foreground track.
+function bootHeight(art,x,back){
+  if(art==='crossing')return Math.max(3,(back?22:15)-.15*x);
+  if(art==='depot')return back?12:5;
+  if(art==='ridge')return (back?17:6)+3*Math.cos(x*Math.PI/50);
+  if(art==='battery')return (back?12:5)+.055*x;
+  return (back?19:8)+(art==='beach'? .038*x:2*Math.cos(x*Math.PI/40));
+}
+function groundPlacement(art,x,back){
+  return '--rf-x:'+x+'%;--rf-depth:'+bootHeight(art,x,back).toFixed(2)+'%';
+}
 function propMarkup(kind){
-  // The main miniature sheet has only one asset for a rifleman. The weapon
-  // silhouettes live separately so an uncrewed rifle never creates a person.
   if(kind==='longGun'||kind==='carbine')return '<i class="rfRack"><i class="sprite crate rfGunCrate"></i><i class="rfGun '+kind+'"></i></i>';
   if(kind==='halftrack')return '<i class="rfVehicle"><i class="rfTracks"></i><i class="rfHood"></i><i class="rfCab"></i><i class="rfWheel"></i></i>';
   if(kind==='bridge')return '<i class="rfBridge"><i></i><i></i><i></i></i>';
   if(kind==='colors')return '<i class="rfColors"><i></i></i>';
-  const sprite={operator:'engineer',driver:'engineer',officer:'scout',enemyRifle:'opponentRear',enemyHeavy:'opponent'}[kind]||kind;
-  const accessory={operator:'radio',driver:'helmet',officer:'map'}[kind];
-  return '<i class="sprite '+fieldEscape(sprite)+' rfArt"></i>'+(accessory?'<i class="sprite '+accessory+' rfAccessory"></i>':'');
+  return '<i class="sprite '+fieldEscape(kind)+' rfArt"></i>';
 }
 function fieldCrews(faces){
   const people=faces.map((face,index)=>face.family==='troop'?index:null).filter(index=>index!==null);
@@ -96,25 +112,33 @@ function fieldCrews(faces){
   faces.forEach((face,index)=>{if(face.family==='weapon'&&face.crew&&pairs.length<people.length)pairs.push({troop:people[pairs.length],weapon:index});});
   return pairs;
 }
-function rolledActors(faces,held){
-  // Put the support train behind the people, keeping the die identity on its actor.
-  const order=faces.map((face,index)=>({face,index})).filter(({face})=>face.family!=='number').sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
-  const spacing=order.length>1?Math.min(17,41/(order.length-1)):0;
-  const pairs=fieldCrews(faces);
-  return order.map(({face,index},i)=>{
-    const family=['troop','weapon','tactic'].includes(face.family)?face.family:'tactic';
-    const kind=fieldProps[face.id]||fieldPropsByFamily[family];
-    const x=26+(i-(order.length-1)/2)*spacing;
-    const back=i%2===0&&order.length>1;
-    const partner=pairs.find(p=>p.troop===index);
-    const badge=partner?'<i class="rfKitBadge">'+propMarkup(fieldProps[faces[partner.weapon].id]||'longGun')+'</i>':'';
+function rolledActors(faces,held,art){
+  const crew=fieldCrews(faces), placements=new Map();
+  // A crewed rifle is carried by its soldier. Its die keeps an anchor at
+  // the same location for bonuses and held indicators during playback.
+  const carried=new Map(crew.filter(pair=>['m1','carbine'].includes(faces[pair.weapon].id))
+    .map(pair=>[pair.weapon,pair.troop]));
+  const order=faces.map((face,index)=>({face,index})).filter(f=>f.face.family!=='number'&&!carried.has(f.index))
+    .sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
+  const spacing=order.length>1?Math.min(15,40/(order.length-1)):0;
+  order.forEach(({index},i)=>placements.set(index,{x:31+(i-(order.length-1)/2)*spacing,back:order.length>1&&i%2!==(order.length-1)%2}));
+  for(const [weapon,troop] of carried)placements.set(weapon,placements.get(troop));
+  return faces.map((face,index)=>{
+    if(!placements.has(index))return '';
+    const family=face.family,kind=fieldProps[face.id]||fieldPropsByFamily[family];
+    const {x,back}=placements.get(index),person=family==='troop',issued=carried.has(index);
+    const paired=crew.find(pair=>pair.troop===index),armed=paired&&carried.has(paired.weapon);
     const idle=family==='weapon'&&face.crew===false;
-    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+(idle?' rfUnstaffed':'')+'" style="--rf-x:'+x+'%;--rf-depth:'+(back?'18%':'9%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(kind)+badge+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
+    const classes='rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+
+      (idle?' rfUnstaffed':'')+(issued?' rfIssued':'')+(armed?' rfArmed':'');
+    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="'+classes+'" style="'+groundPlacement(art,x,back)+'">'+
+      '<i class="rfShadow"></i>'+(person?'<i class="rfCast rfSoldier" '+fieldStance(kind)+'></i>':'')+
+      '<div class="rfFigure">'+(person?soldierMarkup(kind):issued?'':propMarkup(kind))+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
   }).join('');
 }
 export function rollField(run,report=null){
   const {faces,enemy,art,guards,held,target,ground}=fieldModel(run,report);
-  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':'')+(i>0?' rfBack':'')+'" style="--rf-x:'+g.x+'%;--rf-depth:'+(i===0?'10%':i===1?'19%':'26%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(g.art)+'</div></div>').join('');
+  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':' rfBack')+'" data-role="'+g.art+'" style="'+groundPlacement(art,g.x,i>0)+'"><i class="rfShadow"></i><i class="rfCast rfSoldier" '+fieldStance(g.art)+'></i><div class="rfFigure">'+soldierMarkup(g.art)+'</div></div>').join('');
   const crew=faces.filter(f=>f.family==='troop').length;
   const title=faces.length?(crew===1?'1 troop rolled':crew?crew+' troops rolled':'No troop rolled'):'Awaiting first roll';
   const caption=faces.length?(crew===0?soloFieldCaption(faces):faces.filter(f=>f.family==='troop').map(f=>f.name).join(' · ')):'';
@@ -122,11 +146,12 @@ export function rollField(run,report=null){
   const boss=fieldBossSignal(run,report);
   const accessible='Rolled company: '+(source||'none yet')+'. Opposing line: '+guards.map(g=>g.role).join(', ')+'.'+(boss?' '+boss.title+'. '+boss.detail:'');
   const landmark=boss?'<div aria-hidden="true" class="rfBossPiece rfBoss-'+boss.kind+'" data-ready="'+Boolean(boss.active)+'"'+(boss.stance?' data-stance="'+boss.stance+'"':'')+'><i class="rfBossBody"></i><i class="rfBossTrim"></i><i class="rfBossLamp"></i></div>':'';
+  const paintedObjective=boss&&['battery','gate','redoubt'].includes(boss.kind);
   const repair=fieldNumber(enemy.repair)>0;
   return '<section class="rollField'+(boss?' rfBossField':'')+'" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
-      '<div class="rfFarPlane"><i class="rfPanorama"></i></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
-      landmark+'<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
+      '<div class="rfFarPlane"><div class="rfPanorama">'+(paintedObjective?landmark:'')+'</div></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
+      (paintedObjective?'':landmark)+'<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held,art)+'</div>'+guardMarkup+
       (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFieldLight"></div><div class="rfFireLayer"></div></div>'+
     '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(boss?.title||title)+'</strong><span>'+fieldEscape(boss?.detail||caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
@@ -135,7 +160,8 @@ export function rollField(run,report=null){
 function fieldShot(world,source,target,incoming){
   if(!source||!target)return;
   const w=world.getBoundingClientRect(),a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-  const sx=a.left-w.left+a.width*(incoming?.15:.85),sy=a.top-w.top+a.height*.37;
+  const muzzle=source.querySelector('.rfMuzzleOrigin')?.getBoundingClientRect();
+  const sx=(muzzle?.left??(a.left+a.width*(incoming?.15:.85)))-w.left,sy=(muzzle?.top??(a.top+a.height*.37))-w.top;
   const tx=b.left-w.left+b.width*.5,ty=b.top-w.top+b.height*.50;
   const dx=tx-sx,dy=ty-sy,length=Math.hypot(dx,dy);
   if(!length)return;
@@ -148,6 +174,7 @@ function fieldShot(world,source,target,incoming){
   ray.style.setProperty('--rf-travel',length+'px');
   ray.innerHTML='<i class="rfMuzzle"></i><i class="rfBolt"></i><i class="rfImpact"></i>';
   layer.append(ray);
+  fieldShotAtmosphere(world,source,target,sx);
 }
 function faceDetail(face,healed){
   const parts=[];
@@ -167,12 +194,12 @@ export async function playRollField(scene,run,report,onBeat){
   const allies=world.querySelector('.rfAllies'),layer=world.querySelector('.rfFireLayer');
   // The rules may already have advanced to the next roll. Playback always
   // represents the submitted dice, including any duplicate people or weapons.
-  allies.innerHTML=rolledActors(report.faces||[],[]);
+  allies.innerHTML=rolledActors(report.faces||[],[],fieldModel(run,report).art);
   const actors=[...allies.querySelectorAll('.rfFriend')];
   const troops=actors.filter(a=>a.dataset.family==='troop');
   const pairs=fieldCrews(report.faces||[]);
   const enemy=world.querySelector('.rfFrontGuard');
-  const supportGunner=world.querySelector('.rfFoe .sprite.opponent')?.closest('.rfFoe');
+  const supportGunner=world.querySelector('.rfFoe[data-role="enemyHeavy"]');
   const enemyShooter=fieldNumber(report.enemy?.loss)>=5&&supportGunner?supportGunner:enemy;
   let skipped=document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches,finishWait;
   const skipNow=()=>{skipped=true;finishWait?.();};
@@ -225,6 +252,7 @@ export async function playRollField(scene,run,report,onBeat){
       if(face.ground>0)flags.push('advance');
       if(face.active!==false&&(face.id==='mark'||face.id==='scope'))enemy?.setAttribute('data-effect','spotted');
       actor?.setAttribute('data-effect',flags.join(' '));
+      if(actor&&face.active!==false&&(face.id==='smoke'||face.family==='troop'&&face.ground>0))fieldBootAtmosphere(world,actor,face.id==='smoke');
       if(face.hits>0){
         if(report.damage)scoreBurst('+'+face.hits+' damage');
         // Weapons fire from a person in the roll. A support-only effect
@@ -278,6 +306,7 @@ export async function playRollField(scene,run,report,onBeat){
       sources.forEach(a=>a.setAttribute('data-effect','linked'));
       const gain=specialty.text||faceDetail(specialty,specialty.heal||0);
       if(specialty.hits&&troops.length){
+        troops.at(-1).setAttribute('data-effect','linked firing');
         fieldShot(world,troops.at(-1).querySelector('.rfFigure'),enemy?.querySelector('.rfFigure'),false);
         enemy?.setAttribute('data-effect','hit');
       }
@@ -306,6 +335,17 @@ export async function playRollField(scene,run,report,onBeat){
       if(report.ground>0)shieldDetail='Stopped 3 ground';
       else if(report.faces.some(f=>f.ground>0)||report.impact?.ground||report.specialty?.ground)shieldDetail='Stopped your advance';
     }
+    if(!skipped&&report.interrupted){
+      scrub();
+      const battery=world.querySelector('.rfBossPiece');
+      battery?.setAttribute('data-effect','interrupted');
+      const source=troops.at(-1);
+      if(source&&battery){
+        source.setAttribute('data-effect','firing');
+        fieldShot(world,source.querySelector('.rfFigure'),battery,false);
+      }
+      beat('boss','Barrage interrupted','4 damage diverted · 3 fewer troops threatened');await pause(540);
+    }
     if(!skipped&&shieldDetail){
       scrub();
       world.querySelector('.rfBossPiece')?.setAttribute('data-effect','shield');
@@ -318,6 +358,7 @@ export async function playRollField(scene,run,report,onBeat){
         scoreBurst('Position taken',true,enemy,'capture');beat('capture',result,'Road secured');await pause(700);
       }else{
         enemy?.setAttribute('data-effect',report.retreat?'counter':'active');
+        if(reply.loss)enemyShooter?.setAttribute('data-effect',(enemyShooter.getAttribute('data-effect')||'')+' firing');
         const front=troops.at(-1);
         const destination=front?.querySelector('.rfFigure')||world.querySelector('.rfRearLine');
         if(fieldNumber(reply.loss)||report.losses)fieldShot(world,enemyShooter?.querySelector('.rfFigure'),destination,true);
@@ -342,6 +383,7 @@ export async function playRollField(scene,run,report,onBeat){
     scene.classList.toggle('rfCaptured',!!report.win);
     beat('result',result,[report.endTroops+' troops left',...(report.supply?['+'+report.supply+' supply']:[])].join(' · '));
   }finally{
+    world.querySelector('.rfScreenSmoke')?.remove();
     scrub();scene.classList.remove('rfPlaying','rfCombo');document.removeEventListener('visibilitychange',visibility);
     if(skip){skip.hidden=true;skip.removeEventListener('click',skipNow);}
   }

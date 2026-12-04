@@ -1,0 +1,21 @@
+/* Tiny, short-lived patches of light and displaced earth share the actors' ground plane. */
+.rfWorld{--rf-soil:128,110,72;--rf-mist:191,191,165}
+.rfTerrain-beach{--rf-soil:198,159,110;--rf-mist:211,194,165}
+.rfTerrain-ridge{--rf-soil:191,203,201;--rf-mist:188,200,203}
+.rfTerrain-crossing{--rf-soil:137,128,112;--rf-mist:180,185,186}
+.rfTerrain-battery{--rf-soil:139,116,117;--rf-mist:176,164,166}
+.rfContactFx{position:absolute;display:block;pointer-events:none}
+.rfRoadLight{width:var(--rf-light-width);height:calc(var(--rf-light-width)*.18);transform:translate(-50%,-40%);border-radius:50%;background:radial-gradient(ellipse,#ffcb7759,transparent 68%);animation:rfRoadFlash .21s ease-out both}
+.rfKickUp,.rfFootDust{width:min(4cqw,27px);height:min(7cqh,13px)}
+.rfKickUp i,.rfFootDust:before{content:'';position:absolute;inset:0;border-radius:60% 45% 55% 50%;background:radial-gradient(ellipse at center,rgba(var(--rf-soil),.83),rgba(var(--rf-soil),.4) 38%,transparent 73%);transform-origin:bottom center;animation:rfLiftDust .38s .09s ease-out both}
+.rfKickUp i:nth-child(2){left:-32%;top:15%;animation-delay:.13s}
+.rfKickUp i:nth-child(3){left:19%;top:-3%;animation-delay:.16s}
+.rfFootDust:before{inset:15% 12%;animation-delay:0s}
+.rfScreenSmoke{z-index:4;isolation:isolate;width:min(18cqw,150px);height:min(36cqh,56px);transform:translate(-40%,-88%);opacity:.7}
+.rfScreenSmoke i{position:absolute;inset:0;background:radial-gradient(ellipse at 54% 61%,rgba(var(--rf-mist),.87),rgba(var(--rf-mist),.55) 33%,transparent 69%);animation:rfScreenRise .85s ease-out both}
+.rfScreenSmoke i:nth-child(2){left:26%;right:-15%;top:-20%;animation-delay:.12s}
+.rfScreenSmoke i:nth-child(3){left:53%;right:-46%;top:9%;animation-delay:.24s}
+@keyframes rfRoadFlash{from{opacity:.93}to{opacity:0}}
+@keyframes rfLiftDust{0%{opacity:0;transform:translate(-54%,-60%) scale(.23)}18%{opacity:.85}100%{opacity:0;transform:translate(-73%,-145%) scale(1.42)}}
+@keyframes rfScreenRise{from{opacity:0;transform:translate(-8%,30%) scale(.25)}to{opacity:1;transform:translate(4%,-5%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.rfContactFx{display:none}}

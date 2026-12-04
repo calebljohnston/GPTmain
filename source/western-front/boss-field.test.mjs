@@ -86,3 +86,20 @@ test('Choosing the Normandy battery trades damage for three fewer troops threate
   almost.b.aimBattery=true;
   assert.equal(rollPreview(almost).win,false);
 });
+
+test('A crewed rifle is carried on its soldier while an unassigned spare stays on the ground',()=>{
+  const r=bossAt(0);
+  const html=scene(r,['rifle','m1','m1','pip2']);
+  assert.equal((html.match(/class="rfActor rfFriend /g)||[]).length,3);
+  assert.match(html,/data-face-id="rifle"[^>]+rfArmed/);
+  assert.equal((html.match(/rfGun longGun/g)||[]).length,1);
+  assert.equal((html.match(/rfIssued/g)||[]).length,1);
+  assert.doesNotMatch(html,/rfKitBadge/);
+});
+
+test('A numbers-only roll leaves the road empty of friendly figures and retains the defending line',()=>{
+  const html=scene(bossAt(0),numbers);
+  assert.doesNotMatch(html,/class="rfActor rfFriend /);
+  assert.match(html,/rfFoe rfFrontGuard/);
+  assert.match(html,/No troop rolled|Numbers need a symbol|Barrage on turn/);
+});

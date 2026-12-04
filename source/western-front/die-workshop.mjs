@@ -6,6 +6,10 @@ function workshopArt(id){
     const positions=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][c.pip];
     return '<span class="dieDots">'+positions.map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
   }
+  if(c.family==='troop'){
+    const row=['rifle','scout','sapper','medic','radio','driver','leader'].indexOf(id);
+    return '<i class="diePerson" style="--portrait-row:'+row*12.5+'%"></i>';
+  }
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';
   return '<i class="sprite '+c.art+'"></i>';
 }
@@ -18,7 +22,7 @@ export function cubeModel(faces,side,color){
   const turns=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
   const panels=turns.map((turn,k)=>{
     const n=k;
-    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
+    return '<i class="diePlane"'+(k===side?' data-up':'')+' style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
   }).join('');
   const front=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'][side];
   return '<span class="dieStage" aria-hidden="true" style="--enamel:'+color+'"><span class="dieSolid"><span class="dieCore" style="transform:'+front+'">'+panels+'</span></span></span>';

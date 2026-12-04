@@ -26,7 +26,7 @@ const badge=(f)=>'<span class="rdBadge '+f+'">'+familyIcon(f)+familyName[f]+'</s
 const activePhase=r=>r&&['battle','shop'].includes(r.phase);
 let initial;try{initial=load(localStorage);}catch{initial={data:blank(),raw:null,broken:true};}
 let profile=initial.data,journal=initial.raw,view='home',lockedUI=false,drill=null,drillFrom='home',timer,receipt='',sheetName='',shopChoice=-1,shelfPage=0;
-let conflict=false,practiceReserve=4,practiceAgain='practice';
+let decisionBefore=null,conflict=false,practiceReserve=4,practiceAgain='practice';
 const fourDrill=()=>!!drill&&receipt==='four';
 const runNow=()=>drill||profile.diceRun;
 const chosenCompany=()=>profile.company||'infantry';
@@ -292,6 +292,7 @@ function animateRoll(changed){
   root.querySelectorAll('.rdDie').forEach((el,n)=>{
     if(changed&&!changed[n])return;
     el.classList.add('rolling');loose.push(n);
+    setTimeout(()=>el.classList.remove('rolling'),700+n*24);
   });
   if(!r?.bases||!field||!loose.length)return;
   const layer=document.createElement('div');layer.className='throwLayer';layer.setAttribute('aria-hidden','true');
@@ -420,6 +421,10 @@ function practice(replay=false,lesson=false){
   practiceAgain=lesson?'lesson':replay?'replay':'practice';receipt=lesson?'lesson':'';go('run');if(!replay)animateRoll();
   if(lesson)lessonGoal();
 }
+function practiceBarrage(){
+  if(!drill)drillFrom=view;
+  practiceAgain='bossDrill';receipt='';drill=barragePractice();go('run');animateRoll();
+}
 async function onAction(event){
   const el=event.target.closest('[data-do]');if(!el||el.disabled||lockedUI)return;
   const a=el.dataset.do,i=Number(el.dataset.n),id=el.dataset.id,r=runNow();
@@ -492,10 +497,7 @@ async function onAction(event){
   if(a==='train'&&rollTrain(profile,id)){persistGame();shut();drawScreen();notify('Permanent training purchased');return;}
   if(a==='regions'){openSheet('Choose operation',regions.map((reg,n)=>ctl('sector',reg.name+(n===profile.sector?' · Selected':n&&!profile.hq.cleared.includes(n-1)?' · Locked':''),'quiet',!!(n&&!profile.hq.cleared.includes(n-1))||activePhase(profile.diceRun),idx(n))).join(''));return;}
   if(a==='sector'&&regions[i]&&(!i||profile.hq.cleared.includes(i-1))&&!activePhase(profile.diceRun)){profile.sector=i;persistGame();shut();drawScreen();return;}
-  if(a==='bossDrill'){
-    if(!drill)drillFrom=view;
-    practiceAgain='bossDrill';receipt='';drill=barragePractice();go('run');animateRoll();return;
-  }
+  if(a==='bossDrill'){practiceBarrage();return;}
   if(!r)return;
   if(a==='orders'&&r.company&&r.phase==='battle'){
     if(!r.b.turned&&r.supply>=2)turnSheet(r);else ordersSheet(r);return;
@@ -596,5 +598,5 @@ window.addEventListener('resize',fitSheet);
 document.fonts?.ready.then(fitSheet);
 window.addEventListener('storage',e=>{if(e.key!==saveKey)return;const current=load(localStorage);profile=current.data;journal=current.raw;if(drill)return;shut();view='home';if(lockedUI)conflict=true;else drawScreen();notify('Campaign updated in another tab');});
 sheet.classList.add('rdModal');
-drawScreen();
+if(window.location.hash==='#barrage')practiceBarrage();else drawScreen();
 if(initial.recovered||initial.broken)notify(initial.recovered?'Recovered the previous autosave':'Save unavailable · restore a backup from Menu');

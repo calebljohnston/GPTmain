@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-barrage-17"><head>
+<html lang="en" data-foothold-build="western-front-field-company-18"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -486,16 +486,8 @@
 .rfActor.rfFoe{width:calc(var(--rf-figure)*.97)}
 .rfActor.rfFoe.rfBack{width:calc(var(--rf-figure)*.82)}
 .rfActor.weapon,.rfActor.tactic{width:calc(var(--rf-figure)*.78)}
-.rfActor .rfFigure{position:absolute;inset:0;transform-origin:50% 85%}
+.rfActor .rfFigure{position:absolute;inset:0;transform-origin:50% 94%}
 .rfActor .rfArt{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 1px #392e1c7a)}
-.rfActor .rfAccessory{position:absolute;left:2%;bottom:0;width:41%;height:41%;filter:drop-shadow(0 1px 1px #32271799)}
-.rfFoe .rfArt{transform:scaleX(-1)}
-.rfKitBadge{
-  position:absolute;right:-5%;bottom:0;width:37%;height:37%;border-radius:15%;
-  background:#f0e5c2ed;outline:1px solid #645e46;box-shadow:0 1px 2px #30291d8a;
-}
-.rfKitBadge .rfRack,.rfKitBadge .rfVehicle{inset:3%}
-.rfKitBadge .rfWheel{border-width:1px}.rfKitBadge .rfTracks{border-width:1px}
 .rfUnstaffed .rfFigure,.rfActor[data-effect~="idle"] .rfFigure{filter:grayscale(.92);opacity:.63}
 .rfShadow{position:absolute;bottom:1%;left:8%;width:85%;height:11%;border-radius:100%;background:#3e392b70;filter:blur(1px)}
 .rfHeldMark{
@@ -545,7 +537,6 @@
 .rfMuzzle,.rfImpact{position:absolute;top:50%;aspect-ratio:1;background:var(--rf-ray);clip-path:polygon(50% 0,63% 32%,98% 22%,74% 53%,100% 81%,62% 72%,51% 100%,41% 72%,3% 81%,29% 52%,2% 22%,39% 33%)}
 .rfMuzzle{left:0;width:clamp(7px,1.9cqw,18px);animation:rfFlash .13s both}
 .rfImpact{left:100%;width:clamp(8px,2.2cqw,21px);animation:rfFlash .23s .16s both}
-.rfActor[data-effect~="active"] .rfShadow,.rfCombo .rfFriend .rfShadow{background:#ffe09e;box-shadow:0 0 5px #523b1d}
 .rfActor[data-effect~="hit"] .rfFigure{animation:rfEnemyRecoil .28s .14s both}
 .rfActor[data-effect~="loss"] .rfFigure{animation:rfRecoil .34s .15s both}
 .rfActor[data-effect~="advance"] .rfFigure,.rfActor[data-effect~="counter"] .rfFigure{animation:rfStride .17s 2 alternate}
@@ -582,7 +573,6 @@
 @media(prefers-reduced-motion:reduce){
   .rollField *,.rollField *:before,.rollField *:after{animation:none!important;transition:none!important}
 }
-.rfFoe .opponentRear{clip-path:inset(0 13% 0 0)}
 @media(orientation:portrait){
   .rfWorld{--rf-figure:min(15.4cqw,51cqh,100px)}
 }
@@ -600,7 +590,6 @@
 .rfWorld .rfScoreBurst[data-tone=cover],.rfWorld .rfScoreBurst[data-tone=heal]{background:#224a56;color:#e6fcff;border-color:#96d4df}
 .rfWorld .rfScoreBurst[data-tone=repair],.rfWorld .rfScoreBurst[data-tone=loss]{background:#6a342d;color:#fff0dc;border-color:#e7a381}
 .rfWorld .rfScoreBurst[data-tone=supply],.rfWorld .rfFireLayer .rfScoreBurst.boost{background:#ffe3a0;color:#362e1e;border-color:#775e3e}
-.rfFriend[data-effect~="linked"] .rfShadow{background:#ffda77;box-shadow:0 0 0 2px #765d34aa,0 0 8px 2px #ffe3a2}
 .rfFlag{z-index:1;box-shadow:1px 0 #f4e8c4,1px 1px 2px #423a29}
 .rfCaptured .rfFlag i{background:#74bea0}
 @media(prefers-reduced-motion:no-preference){
@@ -608,15 +597,77 @@
   .rfPlaying .rfFriend[data-effect~="advance"] .rfFigure{animation:rfAdvance .42s ease-out both}
   .rfPlaying .rfFlag{transition:translate .4s ease}
   .rfCaptured .rfFlag{translate:-1.7cqw 0}
-  .rfActor.troop .rfArt{animation:rfBreathe 2.8s ease-in-out infinite alternate}
-  .rfActor:nth-child(2n) .rfArt{animation-delay:-1.3s}
-  .rfActor:nth-child(3n) .rfArt{animation-delay:-.7s}
-  .rfPlaying .rfActor .rfArt{animation:none}
 }
 @keyframes rfFriendlyRecoil{0%{transform:none}23%{transform:translate(-6%,1%) rotate(-2deg)}70%{transform:translate(1%,-1%)}}
 @keyframes rfAdvance{0%{transform:none}25%{transform:translate(3%,-5%) rotate(2deg)}58%{transform:translate(6%,0)}100%{transform:translate(9%,-1%)}}
-@keyframes rfBreathe{to{translate:0 -.6px}}
 
+
+/* A single camera sees the horizon, the figures, and the near lip of the
+   same painting. Only that ragged lip crosses in front of their boots. */
+.rfWorld{
+  --rf-figure:min(13.5cqw,73cqh,151px);--rf-cast-angle:-18deg;--rf-cast-height:.24;
+  --rf-sun:saturate(.85) sepia(.22) brightness(.90);--rf-cast-opacity:.31;
+  --rf-front-edge:polygon(0 86%,4% 89%,9% 92%,14% 95%,20% 94%,26% 91%,30% 93%,43% 97%,53% 95%,61% 97%,70% 95%,79% 91%,86% 93%,94% 89%,100% 85%,100% 100%,0 100%);
+}
+.rfTerrain-beach{--rf-sun:sepia(.18) saturate(.90) brightness(.95);--rf-cast-angle:-33deg;--rf-cast-height:.32}
+.rfTerrain-pasture{--rf-sun:sepia(.14) saturate(.83) brightness(.94);--rf-cast-angle:22deg}
+.rfTerrain-crossing{--rf-sun:sepia(.13) saturate(.69) brightness(.87);--rf-cast-angle:-19deg;--rf-cast-opacity:.23}
+.rfTerrain-depot{--rf-sun:sepia(.15) saturate(.80) brightness(.90);--rf-cast-angle:20deg}
+.rfTerrain-ridge{--rf-sun:saturate(.60) brightness(.96);--rf-cast-angle:15deg;--rf-cast-opacity:.22}
+.rfTerrain-battery{--rf-sun:sepia(.12) saturate(.94) brightness(.98);--rf-cast-angle:-34deg;--rf-cast-height:.32}
+.rfNearPlane{z-index:5;clip-path:var(--rf-front-edge);mask-image:none;-webkit-mask-image:none}
+.rfFarPlane{z-index:0}
+.rfWorld:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(0deg,#1e231b25,transparent 30%)}
+.rfTerrain-crossing .rfNearPlane{clip-path:polygon(0 81%,6% 85%,11% 87%,14% 86%,20% 91%,31% 90%,39% 95%,57% 96%,67% 98%,77% 97%,91% 95%,96% 90%,100% 91%,100% 100%,0 100%)}
+.rfAllies{z-index:2}
+.rfWorld .rfBossPiece{z-index:1}
+.rfFoe.rfBack{z-index:2}
+.rfActor.rfBack{width:calc(var(--rf-figure)*.77)}
+.rfActor.rfFoe{width:calc(var(--rf-figure)*.94)}
+.rfActor.rfFoe.rfBack{width:calc(var(--rf-figure)*.72)}
+.rfActor.weapon,.rfActor.tactic{width:calc(var(--rf-figure)*.37)}
+.rfActor[data-face-id="halftrack"]{width:calc(var(--rf-figure)*1.08)}
+.rfActor[data-face-id="bridge"]{width:calc(var(--rf-figure)*.66)}
+.rfActor[data-face-id="colors"]{width:calc(var(--rf-figure)*.64)}
+.rfActor.rfIssued{width:var(--rf-figure);z-index:0}
+.rfIssued>.rfShadow,.rfIssued>.rfEffect{display:none}
+.rfIssued .rfHeldMark{left:65%}
+.rfWorld .rfRepairKit{width:calc(var(--rf-figure)*.27);z-index:2;left:87%;bottom:8%}
+.rfSoldier{position:absolute;inset:0;background-image:url("art/field-company.webp");background-size:800% 900%;background-repeat:no-repeat;background-position:var(--rf-pose,0%) var(--rf-row-soldier)}
+.rfArmed,.rfFrontGuard{--rf-pose:14.285714%}
+.rfFigure{filter:var(--rf-sun)}
+.rfBack .rfFigure{filter:var(--rf-sun) contrast(.88) saturate(.85)}
+.rfFigure>.rfMuzzleOrigin{position:absolute;top:33%;left:88.5%;width:0;height:0}
+.rfFoe .rfFigure>.rfMuzzleOrigin{left:11.5%}
+.rfFoe[data-role="enemyHeavy"] .rfMuzzleOrigin{left:7.3%;top:49%}
+.rfShadow{bottom:3%;height:6%;width:45%;left:28%;filter:blur(.7px);background:radial-gradient(ellipse,#262e26bb,transparent 72%)}
+.rfCast{transform-origin:50% 94%;transform:skewX(var(--rf-cast-angle)) scaleY(calc(-1 * var(--rf-cast-height)));
+  filter:brightness(0) blur(.7px);opacity:var(--rf-cast-opacity);pointer-events:none}
+.rfBack .rfCast{opacity:calc(var(--rf-cast-opacity)*.76)}
+.rfActor .rfArt{filter:none}
+.rfActor .rfHeldMark{bottom:0;z-index:3}
+.rfActor[data-effect~="cover"]{--rf-pose:85.714286%}
+.rfActor[data-effect~="cover"] .rfEffect{border:none;background:none}
+.rfActor[data-effect~="heal"],.rfActor[data-effect~="supply"]{--rf-pose:100%}
+.rfActor[data-effect~="firing"]{--rf-pose:28.571429%}
+.rfActor[data-effect~="advance"],.rfActor[data-effect~="counter"]{--rf-pose:57.142857%}
+.rfActor[data-effect~="hit"],.rfActor[data-effect~="loss"]{--rf-pose:85.714286%}
+@media(prefers-reduced-motion:no-preference){
+  .rfActor[data-effect~="firing"] .rfSoldier{animation:rfFirePose .34s steps(1,end) both}
+  .rfActor[data-effect~="advance"] .rfSoldier,.rfActor[data-effect~="counter"] .rfSoldier,
+  .rfCaptured .rfFriend .rfSoldier{animation:rfWalkPose .37s steps(1,end) infinite}
+}
+@keyframes rfFirePose{0%{background-position-x:14.285714%}24%{background-position-x:28.571429%}68%,100%{background-position-x:14.285714%}}
+@keyframes rfWalkPose{0%,100%{background-position-x:42.857143%}25%,75%{background-position-x:57.142857%}50%{background-position-x:71.428571%}}
+@media(orientation:portrait){.rfWorld{--rf-figure:min(23cqw,53cqh,142px)}}
+@media(orientation:landscape) and (max-height:500px){
+  .rollField{--rf-caption-height:0px}
+  .rfWorld{--rf-figure:min(13.5cqw,79cqh,145px)}
+  .rfCaption,.rfBossField:not(.rfPlaying) .rfCaption{inset:0 auto auto 0;z-index:6;max-width:89%;height:auto;
+    min-height:16px;padding:1px 9px 2px max(6px,env(safe-area-inset-left));gap:6px;
+    font-size:clamp(10px,2.8dvh,13px);line-height:1.08;background:#232e29e0;border:0;border-radius:0 0 6px 0;pointer-events:none}
+  .rfPlaying .rfCaption{inset:auto auto 0 0;max-width:calc(100% - 56px);border-radius:0 4px 0 0}
+}
 /* Place the regional objective between the painted horizon and the guards.
    Each miniature has a different skyline even with its signal lamp unlit. */
 .rfBossPiece{
@@ -708,6 +759,50 @@
 }
 @keyframes rfBossSignal{35%{background:#fff6d9;box-shadow:0 0 8px 3px #ffd273}}
 @keyframes rfConvoyMove{to{translate:-3% 0}}
+
+/* The battery gunports and bridge piers are already in the painting.
+   Anchor a small signal to the art itself so it survives portrait crops. */
+.rfTerrain-battery .rfPanorama{left:77%;transform:translateX(-77%)}
+.rfPanorama>.rfBossPiece{width:2.5%;height:5.5%;top:47%;left:77.2%;bottom:auto;aspect-ratio:auto;filter:none}
+.rfPanorama>.rfBossPiece:before,.rfPanorama>.rfBossPiece>.rfBossTrim,.rfPanorama>.rfBossPiece>.rfBossBody{display:none}
+.rfPanorama>.rfBossPiece>.rfBossLamp{left:57%;top:45%;width:2px;height:2px;min-width:0;min-height:0;
+  border-radius:50%;background:#bf9c61;box-shadow:0 0 2px #6d4219}
+.rfPanorama>.rfBossPiece[data-ready=true]>.rfBossLamp{background:#ffdf98;box-shadow:0 0 2px 1px #ec9c4c,0 0 6px 2px #da854e}
+.rfPanorama>.rfBoss-gate{left:50%;top:61%;width:2%;height:5%}
+.rfPanorama>.rfBoss-redoubt[data-stance=ground]{top:53%}
+.rfBoss-convoy,.rfBoss-winter{width:min(15.5cqw,66cqh,140px);bottom:17%;filter:sepia(.2) saturate(.72) contrast(.89) drop-shadow(1px 1px 0 #29292173)}
+.rfBoss-winter{bottom:21%;width:min(12.5cqw,60cqh,115px)}
+.rfBoss-battery[data-effect="interrupted"]>.rfBossLamp{opacity:0}
+.rfBoss-battery[data-effect="interrupted"]:after{content:"";position:absolute;left:26%;bottom:20%;width:135%;height:360%;
+  background:radial-gradient(ellipse at 43% 78%,#534e45bd,transparent 58%),radial-gradient(ellipse at 63% 60%,#77746c70,transparent 55%);transform-origin:50% 90%}
+@media(prefers-reduced-motion:no-preference){
+  .rfPanorama>.rfBossPiece[data-ready=true]:not([data-effect])>.rfBossLamp{animation:rfSignalPulse 2.8s ease-in-out infinite}
+  .rfBoss-battery[data-effect="interrupted"]:after{animation:rfVentSmoke .54s ease-out both}
+}
+@keyframes rfSignalPulse{50%{opacity:.48}}
+@keyframes rfVentSmoke{0%{opacity:0;transform:scale(.2)}30%{opacity:.95}100%{opacity:.45;transform:translate(14%,-17%) scale(1.1)}}
+
+/* Tiny, short-lived patches of light and displaced earth share the actors' ground plane. */
+.rfWorld{--rf-soil:128,110,72;--rf-mist:191,191,165}
+.rfTerrain-beach{--rf-soil:198,159,110;--rf-mist:211,194,165}
+.rfTerrain-ridge{--rf-soil:191,203,201;--rf-mist:188,200,203}
+.rfTerrain-crossing{--rf-soil:137,128,112;--rf-mist:180,185,186}
+.rfTerrain-battery{--rf-soil:139,116,117;--rf-mist:176,164,166}
+.rfContactFx{position:absolute;display:block;pointer-events:none}
+.rfRoadLight{width:var(--rf-light-width);height:calc(var(--rf-light-width)*.18);transform:translate(-50%,-40%);border-radius:50%;background:radial-gradient(ellipse,#ffcb7759,transparent 68%);animation:rfRoadFlash .21s ease-out both}
+.rfKickUp,.rfFootDust{width:min(4cqw,27px);height:min(7cqh,13px)}
+.rfKickUp i,.rfFootDust:before{content:'';position:absolute;inset:0;border-radius:60% 45% 55% 50%;background:radial-gradient(ellipse at center,rgba(var(--rf-soil),.83),rgba(var(--rf-soil),.4) 38%,transparent 73%);transform-origin:bottom center;animation:rfLiftDust .38s .09s ease-out both}
+.rfKickUp i:nth-child(2){left:-32%;top:15%;animation-delay:.13s}
+.rfKickUp i:nth-child(3){left:19%;top:-3%;animation-delay:.16s}
+.rfFootDust:before{inset:15% 12%;animation-delay:0s}
+.rfScreenSmoke{z-index:4;isolation:isolate;width:min(18cqw,150px);height:min(36cqh,56px);transform:translate(-40%,-88%);opacity:.7}
+.rfScreenSmoke i{position:absolute;inset:0;background:radial-gradient(ellipse at 54% 61%,rgba(var(--rf-mist),.87),rgba(var(--rf-mist),.55) 33%,transparent 69%);animation:rfScreenRise .85s ease-out both}
+.rfScreenSmoke i:nth-child(2){left:26%;right:-15%;top:-20%;animation-delay:.12s}
+.rfScreenSmoke i:nth-child(3){left:53%;right:-46%;top:9%;animation-delay:.24s}
+@keyframes rfRoadFlash{from{opacity:.93}to{opacity:0}}
+@keyframes rfLiftDust{0%{opacity:0;transform:translate(-54%,-60%) scale(.23)}18%{opacity:.85}100%{opacity:0;transform:translate(-73%,-145%) scale(1.42)}}
+@keyframes rfScreenRise{from{opacity:0;transform:translate(-8%,30%) scale(.25)}to{opacity:1;transform:translate(4%,-5%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.rfContactFx{display:none}}
 
 /* The command table occupies the visible viewport on iPhone, including its browser chrome. */
 .diceGame{
@@ -867,6 +962,39 @@
 
 button.rdForecast{appearance:none;text-align:left;cursor:pointer;background:#27372d;border:1px solid #78886b;border-radius:6px;padding:3px 7px;color:inherit;font:inherit}button.rdForecast:active{background:#405443}button.rdForecast:focus-visible{outline:2px solid #ffda89}
 
+/* Use one instrument row above the field on wide phones; keep the whole width
+   below it for the painted road and for the dice. */
+@media (orientation:landscape) and (min-width:540px) and (max-height:550px){
+  .diceGame.rd-battle{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+  .rd-battle>.rdBattleHead{grid-area:1/1;position:static;min-height:48px;padding-right:7px;gap:6px;pointer-events:auto}
+  .rd-battle>.rdBoard{grid-area:1/2;grid-template-columns:1fr 1fr 1.14fr;gap:7px;padding:2px var(--edge-r) 2px 7px;border-left:1px solid var(--rd-line)}
+  .rd-battle>.rollField{grid-area:2/1/3/3}
+  .rd-battle>.rdTray{grid-area:3/1/4/3}
+  .rd-battle>.rdBattleFoot{grid-area:4/1/5/3}
+  .rdBattleHead h1{font-size:clamp(17px,2.35vw,25px);line-height:.98}
+  .rdBattleHead .rdKicker,.rdHeaderStat{font-size:10px}
+  .rdBattleHead .small{font-size:12px;padding-inline:7px}
+  .rdBoard .rdMeter>div{flex-wrap:wrap;justify-content:flex-start;column-gap:4px;row-gap:0}
+  .rdBoard .rdMeter span,.rdBoard .rdMeter b,.rdBoard .rdThreat b{font-size:11px}
+  .rdBoard .rdThreat span{font-size:10px}
+  .rdDiceGrid .rdDie{height:clamp(78px,23dvh,106px)}
+}
+
+@media (orientation:landscape) and (min-width:540px) and (max-width:759px) and (max-height:550px){
+  .rd-battle>.rdBattleHead{padding-left:var(--edge-l);gap:3px}
+  .rdBattleHead h1{font-size:14px}
+  .rdBattleHead .rdKicker{font-size:8px}
+  .rd-battle .rdBattleHead .small{padding:1px 3px;font-size:10px;min-width:44px}
+  .rdHeaderStat{line-height:1.04}
+  .rd-battle>.rdBoard{padding-left:3px;gap:4px}
+  .rd-battle>.rdBoard .rdMeter>div{display:grid}
+  .rdBoard .rdThreat{padding-left:4px}
+  .rdBoard .rdThreat b,.rdBoard .rdMeter span,.rdBoard .rdMeter b{font-size:10px}
+  .rdDiceGrid .rdDie{height:clamp(64px,24dvh,83px)}
+}
+
+.rdRoomFoot button{min-width:44px}
+
 /* The counter sits in the same field camp the company returns to between positions. */
 .rd-shop.diceGame {
   --dp-pad:clamp(7px,1.8vmin,20px);
@@ -1015,11 +1143,8 @@ button.rdForecast{appearance:none;text-align:left;cursor:pointer;background:#273
 .rfMist{inset:2% -12% 28%;background:radial-gradient(ellipse at 34% 68%,#fff0c543,transparent 43%),linear-gradient(transparent 50%,#dfdfc84a 82%,transparent)}
 .rfVerge{left:-10%;right:-10%;bottom:-1%;height:14%;z-index:4;transform-origin:bottom;background:linear-gradient(168deg,#3f5240,#192f25);clip-path:polygon(0 49%,6% 64%,7% 25%,7.6% 61%,8.2% 8%,8.7% 59%,10% 39%,11% 72%,19% 80%,24% 88%,31% 76%,35% 85%,47% 92%,55% 81%,65% 90%,76% 75%,80% 79%,84% 58%,85% 28%,85.7% 62%,86.1% 8%,86.7% 55%,87.2% 24%,88% 59%,94% 67%,100% 50%,100% 100%,0 100%);transition:transform .7s ease}
 .rfCaptured .rfVerge{transform:translateX(-10%) scaleX(1.1)}
-.rfWorld .rfBack{filter:saturate(.82) contrast(.93)}
 .rfTerrain-pasture .rfHorizon{background-image:linear-gradient(180deg,#8eaba744,#a09d5710 70%),url("art/camp.webp");background-position:48% 46%;filter:sepia(.12) saturate(.95)}
 .rfRoad{inset:66% -7% -1%;background:linear-gradient(176deg,#6d784dcc 0%,#8b8a5870 12%,#ad956c90 23%,#b1a17bd9 42%,#8d8e62cc 61%,#505f40d9 100%),url("art/pasture.webp") 50% 53%/100% 450%;box-shadow:inset 0 1px #c1b48180}
-@media(orientation:landscape){.rfWorld{--rf-figure:min(9.8cqw,70cqh,96px)}}
-.rfActor .rfShadow{transform:skewX(-24deg) scaleX(1.08);background:#2d301e83}
 .rfFlag i{transform-origin:left center}
 @media(prefers-reduced-motion:no-preference){
  .throwLayer{animation:tossLight 1s linear both}.throwLayer .dieStage{animation:tossArc .79s cubic-bezier(.2,.65,.3,1) both;animation-delay:calc(var(--order)*35ms)}
@@ -1050,6 +1175,23 @@ button.rdForecast{appearance:none;text-align:left;cursor:pointer;background:#273
 @media(orientation:portrait){.rdRoomFoot>.small{padding-inline:7px}}
 .kitHead p{margin:3px 0 0;color:#ece4ca;font:600 clamp(12px,1.65vw,16px)/1.15 var(--body);max-width:65ch}
 @media(orientation:landscape) and (max-height:330px){.kitHead .rdKicker{display:none}.kitHead p{font-size:12px}}
+
+.diePlane:has(.diePerson){overflow:hidden}
+.diePerson{position:absolute;left:-35%;top:-12%;width:165%;height:165%;background:url('art/field-company.webp') 0 var(--portrait-row)/800% 900% no-repeat;image-rendering:pixelated}
+.rdDie:not(.rolling) .dieCore{transform:none!important}
+.rdDie:not(.rolling) .dieSolid{transform:rotate(-3deg)}
+.rdDie:not(.rolling) .diePlane{display:none}
+.rdDie:not(.rolling) .diePlane[data-up]{display:block;transform:none;backface-visibility:visible;box-shadow:inset 0 0 0 1.5px #fff8,inset -2px -3px 4px #75623642,2px 3px 0 #716b50,3px 4px 1px #2e3528}
+
+/* On short phones the face, its effect and the final-roll action share one column. */
+@media (orientation:landscape) and (max-width:759px) and (max-height:350px){
+  .rdDiceGrid .rdDie.forged{min-height:72px}
+  .rdDie.forged .rdDieBottom{gap:2px;white-space:nowrap}
+  .rdDie.forged .rdDieBottom>span{padding:0 3px}
+  .rdDie.forged .rdDieBottom small{margin-right:0}
+  .rdDie.forged .dieStage{right:4px;bottom:17px}
+  .count5 .rdDie.forged .rdDieName{font-size:14px;line-height:1}
+}
 
 .rd-operationMap.diceGame{
   box-sizing:border-box;max-width:none;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(4px,2vmin,16px);
@@ -2600,6 +2742,41 @@ function readingPages(host,limit){
   select(Math.min(index,pages.length-1));
 }
 
+// All positions use the battlefield viewport, so the effects track the artwork
+// at any phone aspect ratio and during the advance animation.
+function placeFieldEffect(layer,box,kind,x,y){
+  const effect=document.createElement('i');
+  effect.className='rfContactFx '+kind;
+  effect.setAttribute('aria-hidden','true');
+  effect.style.left=(x-box.left)+'px';
+  effect.style.top=(y-box.top)+'px';
+  layer.append(effect);
+  return effect;
+}
+function fieldShotAtmosphere(world,source,target,sourceX){
+  const layer=world.querySelector('.rfFireLayer');
+  if(!layer||!source||!target)return;
+  const w=world.getBoundingClientRect(),s=source.getBoundingClientRect();
+  const t=target.getBoundingClientRect();
+  // A momentary pool of light below the muzzle connects it to the road.
+  const light=placeFieldEffect(layer,w,'rfRoadLight',sourceX+w.left,s.bottom-s.height*.06);
+  light.style.setProperty('--rf-light-width',Math.max(13,Math.min(95,s.width*.99))+'px');
+  const dirt=placeFieldEffect(layer,w,'rfKickUp',t.left+t.width*.52,t.bottom-t.height*.065);
+  dirt.innerHTML='<i></i><i></i><i></i>';
+}
+function fieldBootAtmosphere(world,actor,smoke){
+  if(!actor)return;
+  const a=actor.getBoundingClientRect(),w=world.getBoundingClientRect();
+  // Smoke belongs to the patch of road where it was laid. Keep it through the
+  // enemy reply. Other transient effects are removed between action beats.
+  const layer=smoke?world:world.querySelector('.rfFireLayer');
+  if(!layer)return;
+  if(smoke&&world.querySelector('.rfScreenSmoke'))return;
+  const effect=placeFieldEffect(layer,w,smoke?'rfScreenSmoke':'rfFootDust',a.left+a.width*.48,a.bottom-a.height*.06);
+  if(smoke)effect.innerHTML='<i></i><i></i><i></i>';
+}
+
+
 
 
 const fieldProps={
@@ -2675,21 +2852,36 @@ function fieldModel(run,report){
   const enemy=report?.enemy||b.enemy||{};
   const art=run?.sector===0&&run.step===0?'beach':fieldTerrains.has(b.art)?b.art:'ridge';
   const guarded=fieldNumber(report?.beforeDef??b.def);
-  const guards=[{art:'enemyRifle',role:'rifleman',x:75}];
-  if(fieldNumber(enemy.loss)>=4||guarded>=12)guards.push({art:'enemyHeavy',role:'support gunner',x:89});
-  if(b.boss||guarded>=25)guards.push({art:'enemyRifle',role:'rear guard',x:96});
+  const guards=[{art:'enemyRifle',role:'rifleman',x:70}];
+  if(fieldNumber(enemy.loss)>=4||guarded>=12)guards.push({art:'enemyHeavy',role:'support gunner',x:83});
+  if(b.boss||guarded>=25)guards.push({art:'enemyRifle',role:'rear guard',x:92});
   return {faces,enemy,art,guards,held:b.held||[],target:report?.target??b.target,ground:report?.beforeGround??b.ground};
 }
+const soldierRows={rifle:0,scout:1,engineer:2,medic:3,operator:4,driver:5,officer:6,enemyRifle:7,enemyHeavy:8};
+function fieldStance(kind){
+  return 'style="--rf-row-soldier:'+(soldierRows[kind]*12.5)+'%;"';
+}
+function soldierMarkup(kind){
+  return '<i class="rfSoldier" '+fieldStance(kind)+'></i><i class="rfMuzzleOrigin"></i>';
+}
+// The riverbank descends to screen right. Elsewhere the rear lane follows
+// the road's far shoulder, with the nearest row on the foreground track.
+function bootHeight(art,x,back){
+  if(art==='crossing')return Math.max(3,(back?22:15)-.15*x);
+  if(art==='depot')return back?12:5;
+  if(art==='ridge')return (back?17:6)+3*Math.cos(x*Math.PI/50);
+  if(art==='battery')return (back?12:5)+.055*x;
+  return (back?19:8)+(art==='beach'? .038*x:2*Math.cos(x*Math.PI/40));
+}
+function groundPlacement(art,x,back){
+  return '--rf-x:'+x+'%;--rf-depth:'+bootHeight(art,x,back).toFixed(2)+'%';
+}
 function propMarkup(kind){
-  // The main miniature sheet has only one asset for a rifleman. The weapon
-  // silhouettes live separately so an uncrewed rifle never creates a person.
   if(kind==='longGun'||kind==='carbine')return '<i class="rfRack"><i class="sprite crate rfGunCrate"></i><i class="rfGun '+kind+'"></i></i>';
   if(kind==='halftrack')return '<i class="rfVehicle"><i class="rfTracks"></i><i class="rfHood"></i><i class="rfCab"></i><i class="rfWheel"></i></i>';
   if(kind==='bridge')return '<i class="rfBridge"><i></i><i></i><i></i></i>';
   if(kind==='colors')return '<i class="rfColors"><i></i></i>';
-  const sprite={operator:'engineer',driver:'engineer',officer:'scout',enemyRifle:'opponentRear',enemyHeavy:'opponent'}[kind]||kind;
-  const accessory={operator:'radio',driver:'helmet',officer:'map'}[kind];
-  return '<i class="sprite '+fieldEscape(sprite)+' rfArt"></i>'+(accessory?'<i class="sprite '+accessory+' rfAccessory"></i>':'');
+  return '<i class="sprite '+fieldEscape(kind)+' rfArt"></i>';
 }
 function fieldCrews(faces){
   const people=faces.map((face,index)=>face.family==='troop'?index:null).filter(index=>index!==null);
@@ -2697,25 +2889,33 @@ function fieldCrews(faces){
   faces.forEach((face,index)=>{if(face.family==='weapon'&&face.crew&&pairs.length<people.length)pairs.push({troop:people[pairs.length],weapon:index});});
   return pairs;
 }
-function rolledActors(faces,held){
-  // Put the support train behind the people, keeping the die identity on its actor.
-  const order=faces.map((face,index)=>({face,index})).filter(({face})=>face.family!=='number').sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
-  const spacing=order.length>1?Math.min(17,41/(order.length-1)):0;
-  const pairs=fieldCrews(faces);
-  return order.map(({face,index},i)=>{
-    const family=['troop','weapon','tactic'].includes(face.family)?face.family:'tactic';
-    const kind=fieldProps[face.id]||fieldPropsByFamily[family];
-    const x=26+(i-(order.length-1)/2)*spacing;
-    const back=i%2===0&&order.length>1;
-    const partner=pairs.find(p=>p.troop===index);
-    const badge=partner?'<i class="rfKitBadge">'+propMarkup(fieldProps[faces[partner.weapon].id]||'longGun')+'</i>':'';
+function rolledActors(faces,held,art){
+  const crew=fieldCrews(faces), placements=new Map();
+  // A crewed rifle is carried by its soldier. Its die keeps an anchor at
+  // the same location for bonuses and held indicators during playback.
+  const carried=new Map(crew.filter(pair=>['m1','carbine'].includes(faces[pair.weapon].id))
+    .map(pair=>[pair.weapon,pair.troop]));
+  const order=faces.map((face,index)=>({face,index})).filter(f=>f.face.family!=='number'&&!carried.has(f.index))
+    .sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
+  const spacing=order.length>1?Math.min(15,40/(order.length-1)):0;
+  order.forEach(({index},i)=>placements.set(index,{x:31+(i-(order.length-1)/2)*spacing,back:order.length>1&&i%2!==(order.length-1)%2}));
+  for(const [weapon,troop] of carried)placements.set(weapon,placements.get(troop));
+  return faces.map((face,index)=>{
+    if(!placements.has(index))return '';
+    const family=face.family,kind=fieldProps[face.id]||fieldPropsByFamily[family];
+    const {x,back}=placements.get(index),person=family==='troop',issued=carried.has(index);
+    const paired=crew.find(pair=>pair.troop===index),armed=paired&&carried.has(paired.weapon);
     const idle=family==='weapon'&&face.crew===false;
-    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+(idle?' rfUnstaffed':'')+'" style="--rf-x:'+x+'%;--rf-depth:'+(back?'18%':'9%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(kind)+badge+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
+    const classes='rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+
+      (idle?' rfUnstaffed':'')+(issued?' rfIssued':'')+(armed?' rfArmed':'');
+    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="'+classes+'" style="'+groundPlacement(art,x,back)+'">'+
+      '<i class="rfShadow"></i>'+(person?'<i class="rfCast rfSoldier" '+fieldStance(kind)+'></i>':'')+
+      '<div class="rfFigure">'+(person?soldierMarkup(kind):issued?'':propMarkup(kind))+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
   }).join('');
 }
 function rollField(run,report=null){
   const {faces,enemy,art,guards,held,target,ground}=fieldModel(run,report);
-  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':'')+(i>0?' rfBack':'')+'" style="--rf-x:'+g.x+'%;--rf-depth:'+(i===0?'10%':i===1?'19%':'26%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(g.art)+'</div></div>').join('');
+  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':' rfBack')+'" data-role="'+g.art+'" style="'+groundPlacement(art,g.x,i>0)+'"><i class="rfShadow"></i><i class="rfCast rfSoldier" '+fieldStance(g.art)+'></i><div class="rfFigure">'+soldierMarkup(g.art)+'</div></div>').join('');
   const crew=faces.filter(f=>f.family==='troop').length;
   const title=faces.length?(crew===1?'1 troop rolled':crew?crew+' troops rolled':'No troop rolled'):'Awaiting first roll';
   const caption=faces.length?(crew===0?soloFieldCaption(faces):faces.filter(f=>f.family==='troop').map(f=>f.name).join(' · ')):'';
@@ -2723,11 +2923,12 @@ function rollField(run,report=null){
   const boss=fieldBossSignal(run,report);
   const accessible='Rolled company: '+(source||'none yet')+'. Opposing line: '+guards.map(g=>g.role).join(', ')+'.'+(boss?' '+boss.title+'. '+boss.detail:'');
   const landmark=boss?'<div aria-hidden="true" class="rfBossPiece rfBoss-'+boss.kind+'" data-ready="'+Boolean(boss.active)+'"'+(boss.stance?' data-stance="'+boss.stance+'"':'')+'><i class="rfBossBody"></i><i class="rfBossTrim"></i><i class="rfBossLamp"></i></div>':'';
+  const paintedObjective=boss&&['battery','gate','redoubt'].includes(boss.kind);
   const repair=fieldNumber(enemy.repair)>0;
   return '<section class="rollField'+(boss?' rfBossField':'')+'" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
-      '<div class="rfFarPlane"><i class="rfPanorama"></i></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
-      landmark+'<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
+      '<div class="rfFarPlane"><div class="rfPanorama">'+(paintedObjective?landmark:'')+'</div></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
+      (paintedObjective?'':landmark)+'<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held,art)+'</div>'+guardMarkup+
       (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFieldLight"></div><div class="rfFireLayer"></div></div>'+
     '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(boss?.title||title)+'</strong><span>'+fieldEscape(boss?.detail||caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
@@ -2736,7 +2937,8 @@ function rollField(run,report=null){
 function fieldShot(world,source,target,incoming){
   if(!source||!target)return;
   const w=world.getBoundingClientRect(),a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-  const sx=a.left-w.left+a.width*(incoming?.15:.85),sy=a.top-w.top+a.height*.37;
+  const muzzle=source.querySelector('.rfMuzzleOrigin')?.getBoundingClientRect();
+  const sx=(muzzle?.left??(a.left+a.width*(incoming?.15:.85)))-w.left,sy=(muzzle?.top??(a.top+a.height*.37))-w.top;
   const tx=b.left-w.left+b.width*.5,ty=b.top-w.top+b.height*.50;
   const dx=tx-sx,dy=ty-sy,length=Math.hypot(dx,dy);
   if(!length)return;
@@ -2749,6 +2951,7 @@ function fieldShot(world,source,target,incoming){
   ray.style.setProperty('--rf-travel',length+'px');
   ray.innerHTML='<i class="rfMuzzle"></i><i class="rfBolt"></i><i class="rfImpact"></i>';
   layer.append(ray);
+  fieldShotAtmosphere(world,source,target,sx);
 }
 function faceDetail(face,healed){
   const parts=[];
@@ -2768,12 +2971,12 @@ async function playRollField(scene,run,report,onBeat){
   const allies=world.querySelector('.rfAllies'),layer=world.querySelector('.rfFireLayer');
   // The rules may already have advanced to the next roll. Playback always
   // represents the submitted dice, including any duplicate people or weapons.
-  allies.innerHTML=rolledActors(report.faces||[],[]);
+  allies.innerHTML=rolledActors(report.faces||[],[],fieldModel(run,report).art);
   const actors=[...allies.querySelectorAll('.rfFriend')];
   const troops=actors.filter(a=>a.dataset.family==='troop');
   const pairs=fieldCrews(report.faces||[]);
   const enemy=world.querySelector('.rfFrontGuard');
-  const supportGunner=world.querySelector('.rfFoe .sprite.opponent')?.closest('.rfFoe');
+  const supportGunner=world.querySelector('.rfFoe[data-role="enemyHeavy"]');
   const enemyShooter=fieldNumber(report.enemy?.loss)>=5&&supportGunner?supportGunner:enemy;
   let skipped=document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches,finishWait;
   const skipNow=()=>{skipped=true;finishWait?.();};
@@ -2826,6 +3029,7 @@ async function playRollField(scene,run,report,onBeat){
       if(face.ground>0)flags.push('advance');
       if(face.active!==false&&(face.id==='mark'||face.id==='scope'))enemy?.setAttribute('data-effect','spotted');
       actor?.setAttribute('data-effect',flags.join(' '));
+      if(actor&&face.active!==false&&(face.id==='smoke'||face.family==='troop'&&face.ground>0))fieldBootAtmosphere(world,actor,face.id==='smoke');
       if(face.hits>0){
         if(report.damage)scoreBurst('+'+face.hits+' damage');
         // Weapons fire from a person in the roll. A support-only effect
@@ -2879,6 +3083,7 @@ async function playRollField(scene,run,report,onBeat){
       sources.forEach(a=>a.setAttribute('data-effect','linked'));
       const gain=specialty.text||faceDetail(specialty,specialty.heal||0);
       if(specialty.hits&&troops.length){
+        troops.at(-1).setAttribute('data-effect','linked firing');
         fieldShot(world,troops.at(-1).querySelector('.rfFigure'),enemy?.querySelector('.rfFigure'),false);
         enemy?.setAttribute('data-effect','hit');
       }
@@ -2907,6 +3112,17 @@ async function playRollField(scene,run,report,onBeat){
       if(report.ground>0)shieldDetail='Stopped 3 ground';
       else if(report.faces.some(f=>f.ground>0)||report.impact?.ground||report.specialty?.ground)shieldDetail='Stopped your advance';
     }
+    if(!skipped&&report.interrupted){
+      scrub();
+      const battery=world.querySelector('.rfBossPiece');
+      battery?.setAttribute('data-effect','interrupted');
+      const source=troops.at(-1);
+      if(source&&battery){
+        source.setAttribute('data-effect','firing');
+        fieldShot(world,source.querySelector('.rfFigure'),battery,false);
+      }
+      beat('boss','Barrage interrupted','4 damage diverted · 3 fewer troops threatened');await pause(540);
+    }
     if(!skipped&&shieldDetail){
       scrub();
       world.querySelector('.rfBossPiece')?.setAttribute('data-effect','shield');
@@ -2919,6 +3135,7 @@ async function playRollField(scene,run,report,onBeat){
         scoreBurst('Position taken',true,enemy,'capture');beat('capture',result,'Road secured');await pause(700);
       }else{
         enemy?.setAttribute('data-effect',report.retreat?'counter':'active');
+        if(reply.loss)enemyShooter?.setAttribute('data-effect',(enemyShooter.getAttribute('data-effect')||'')+' firing');
         const front=troops.at(-1);
         const destination=front?.querySelector('.rfFigure')||world.querySelector('.rfRearLine');
         if(fieldNumber(reply.loss)||report.losses)fieldShot(world,enemyShooter?.querySelector('.rfFigure'),destination,true);
@@ -2943,6 +3160,7 @@ async function playRollField(scene,run,report,onBeat){
     scene.classList.toggle('rfCaptured',!!report.win);
     beat('result',result,[report.endTroops+' troops left',...(report.supply?['+'+report.supply+' supply']:[])].join(' · '));
   }finally{
+    world.querySelector('.rfScreenSmoke')?.remove();
     scrub();scene.classList.remove('rfPlaying','rfCombo');document.removeEventListener('visibilitychange',visibility);
     if(skip){skip.hidden=true;skip.removeEventListener('click',skipNow);}
   }
@@ -3067,6 +3285,10 @@ function workshopArt(id){
     const positions=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][c.pip];
     return '<span class="dieDots">'+positions.map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
   }
+  if(c.family==='troop'){
+    const row=['rifle','scout','sapper','medic','radio','driver','leader'].indexOf(id);
+    return '<i class="diePerson" style="--portrait-row:'+row*12.5+'%"></i>';
+  }
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';
   return '<i class="sprite '+c.art+'"></i>';
 }
@@ -3079,7 +3301,7 @@ function cubeModel(faces,side,color){
   const turns=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
   const panels=turns.map((turn,k)=>{
     const n=k;
-    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
+    return '<i class="diePlane"'+(k===side?' data-up':'')+' style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
   }).join('');
   const front=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'][side];
   return '<span class="dieStage" aria-hidden="true" style="--enamel:'+color+'"><span class="dieSolid"><span class="dieCore" style="transform:'+front+'">'+panels+'</span></span></span>';
@@ -3371,7 +3593,7 @@ const badge=(f)=>'<span class="rdBadge '+f+'">'+familyIcon(f)+familyName[f]+'</s
 const activePhase=r=>r&&['battle','shop'].includes(r.phase);
 let initial;try{initial=load(localStorage);}catch{initial={data:blank(),raw:null,broken:true};}
 let profile=initial.data,journal=initial.raw,view='home',lockedUI=false,drill=null,drillFrom='home',timer,receipt='',sheetName='',shopChoice=-1,shelfPage=0;
-let conflict=false,practiceReserve=4,practiceAgain='practice';
+let decisionBefore=null,conflict=false,practiceReserve=4,practiceAgain='practice';
 const fourDrill=()=>!!drill&&receipt==='four';
 const runNow=()=>drill||profile.diceRun;
 const chosenCompany=()=>profile.company||'infantry';
@@ -3637,6 +3859,7 @@ function animateRoll(changed){
   root.querySelectorAll('.rdDie').forEach((el,n)=>{
     if(changed&&!changed[n])return;
     el.classList.add('rolling');loose.push(n);
+    setTimeout(()=>el.classList.remove('rolling'),700+n*24);
   });
   if(!r?.bases||!field||!loose.length)return;
   const layer=document.createElement('div');layer.className='throwLayer';layer.setAttribute('aria-hidden','true');
@@ -3765,6 +3988,10 @@ function practice(replay=false,lesson=false){
   practiceAgain=lesson?'lesson':replay?'replay':'practice';receipt=lesson?'lesson':'';go('run');if(!replay)animateRoll();
   if(lesson)lessonGoal();
 }
+function practiceBarrage(){
+  if(!drill)drillFrom=view;
+  practiceAgain='bossDrill';receipt='';drill=barragePractice();go('run');animateRoll();
+}
 async function onAction(event){
   const el=event.target.closest('[data-do]');if(!el||el.disabled||lockedUI)return;
   const a=el.dataset.do,i=Number(el.dataset.n),id=el.dataset.id,r=runNow();
@@ -3837,10 +4064,7 @@ async function onAction(event){
   if(a==='train'&&rollTrain(profile,id)){persistGame();shut();drawScreen();notify('Permanent training purchased');return;}
   if(a==='regions'){openSheet('Choose operation',regions.map((reg,n)=>ctl('sector',reg.name+(n===profile.sector?' · Selected':n&&!profile.hq.cleared.includes(n-1)?' · Locked':''),'quiet',!!(n&&!profile.hq.cleared.includes(n-1))||activePhase(profile.diceRun),idx(n))).join(''));return;}
   if(a==='sector'&&regions[i]&&(!i||profile.hq.cleared.includes(i-1))&&!activePhase(profile.diceRun)){profile.sector=i;persistGame();shut();drawScreen();return;}
-  if(a==='bossDrill'){
-    if(!drill)drillFrom=view;
-    practiceAgain='bossDrill';receipt='';drill=barragePractice();go('run');animateRoll();return;
-  }
+  if(a==='bossDrill'){practiceBarrage();return;}
   if(!r)return;
   if(a==='orders'&&r.company&&r.phase==='battle'){
     if(!r.b.turned&&r.supply>=2)turnSheet(r);else ordersSheet(r);return;
@@ -3941,7 +4165,7 @@ window.addEventListener('resize',fitSheet);
 document.fonts?.ready.then(fitSheet);
 window.addEventListener('storage',e=>{if(e.key!==saveKey)return;const current=load(localStorage);profile=current.data;journal=current.raw;if(drill)return;shut();view='home';if(lockedUI)conflict=true;else drawScreen();notify('Campaign updated in another tab');});
 sheet.classList.add('rdModal');
-drawScreen();
+if(window.location.hash==='#barrage')practiceBarrage();else drawScreen();
 if(initial.recovered||initial.broken)notify(initial.recovered?'Recovered the previous autosave':'Save unavailable · restore a backup from Menu');
 </script>
 </body></html>
