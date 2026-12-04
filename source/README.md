@@ -2,7 +2,7 @@
 
 ## Two Hands
 
-Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and five number dice. Roll both to throw all eight, or keep dice and reroll just one hand. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
+Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and six number dice. The strongest five make your combo; ties count the higher five-die sum. Roll both to throw all nine, or keep dice and reroll just one hand. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
 
 After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Pair against a wounded enemy adds up to three direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
 

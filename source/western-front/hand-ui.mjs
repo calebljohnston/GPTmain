@@ -1,4 +1,4 @@
-import {handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handRecipes} from './hand-dice.mjs';
+import {handNumberSlots,handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handRecipes} from './hand-dice.mjs';
 import {handNew,handPreview,handAttack,handAdvance,handTarget,handRewards,handRewardPreview,handPositions,handFaceRule,handPipDivisor,handRegroup,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
 import {handTacticalHint} from './hand-hint.mjs';
 import {handField,handAttackField,handFieldReceipt,handReceiptOutcome} from './hand-field.mjs';
@@ -14,7 +14,7 @@ const huBtn=(key,html,cls='',attrs='')=>'<button type="button" data-do="'+key+'"
 const huName=(n,one,many)=>n+' '+(n===1?one:many);
 const huLiving=enemies=>enemies.filter(e=>e.hp>0);
 const huFinished=r=>r&&['victory','defeat'].includes(r.phase);
-const huGroups={action:[0,1,2],numbers:[3,4,5,6,7]};
+const huGroups={action:[0,1,2],numbers:handNumberSlots};
 const huFamilies={person:'Soldier',weapon:'Weapon',tactic:'Action',number:'Number'};
 
 function huTell(text){
@@ -45,7 +45,7 @@ function huNew(){
 function huHome(){
   const active=huRun&&!huFinished(huRun);
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
-    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Build your squad with three action dice. Five number dice set the power of their attack.</p></div><div class="triTitleActions">'+
+    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Build your squad with three action dice. Roll six number dice. Your best five power the attack.</p></div><div class="triTitleActions">'+
     (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>'+huBtn('huContinue','Continue operation','triPrimary'):huBtn('huStart','Start operation','triPrimary'))+
     handRecordTitle(huRun)+huBtn('huHelp','How to play','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
 }
@@ -93,30 +93,31 @@ function huPatternModel(run,preview){
 const huSixCues={pending:'Six or Aim',aim:'Aim',number:'Scoring six'};
 function huSixExplanation(mode,pattern){
   if(mode==='number')return 'The six improves your set to '+pattern.name+' ×'+pattern.multiplier+' and counts in your five.';
-  if(mode==='aim')return 'Your five numbers keep their set. The action six gives you Aim to choose an enemy.';
+  if(mode==='aim')return 'Your number dice already make the best set. The action six gives you Aim to choose an enemy.';
   return 'Roll your numbers. The six joins a stronger set or gives you Aim.';
 }
 function huDie(run,index,model,rolling){
   const pattern=model.pattern;
   const die=run.dice[index],kind=die.kind,sides=handSidesFor(run,index),id=die.face;
   const face=id?handFaces[id]:null,side=face?sides.indexOf(id):-1,up=Math.max(0,side),matching=!!pattern&&pattern.slots.includes(index);
-  const label=face?(face.short||face.name):huFamilies[kind];
+  const spare=kind==='number'&&!!pattern&&!pattern.numberSlots.includes(index);
+  const label=face?(face.short||face.name):kind==='number'?'Die '+(index-2):huFamilies[kind];
   const support=face&&kind!=='number'?(face.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue||''):'';
   const live=!!face&&run.phase==='battle',focused=live&&huSelected===index;
   const state=!face?'Awaiting your roll':run.rollsUsed===5?'Tap for details':die.held?'Held. Tap to release':'Tap to hold';
-  const accessible=[huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,support,matching?'Scores in '+pattern.name:'',state].filter(Boolean).join('. ');
+  const accessible=[huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,support,spare?'Spare die':'',matching?'Scores in '+pattern.name:'',state].filter(Boolean).join('. ');
   const panels=sides.map((symbol,n)=>'<i class="tdFace'+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+tdStamp(symbol,kind,!face)+'</i>').join('');
   const classes='tdDie td-'+kind+(face?'':' tdPending')+(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(rolling&&face?' tdRolling':'')+(support?' tdScored':'');
   const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
     (live?'':' disabled')+(live&&run.rollsUsed<5?' aria-pressed="'+die.held+'"':'')+(focused?' aria-current="true" aria-describedby="huDiceInfo"':'')+
-    ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2][index]+'deg"';
+    ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2,-1][index]+'deg"';
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (die.held?'<span class="tdHoldMark">✓</span>':'')+'</span>';
-  return huBtn('huHold',dock+'<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>',classes,attrs);
+  return huBtn('huHold',dock+'<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>',classes,attrs);
 }
 function huNumberTitle(model){
   const pattern=model.pattern;
-  if(!pattern)return huBtn('huPattern','<strong>Number hand</strong><small>Five dice · match a set</small>','huPattern');
+  if(!pattern)return huBtn('huPattern','<strong>Number hand</strong><small>Roll six · score five</small>','huPattern');
   const near=model.near;
   return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+'</small>'+
     (near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+(near?near.text:'See all combinations.'))+'"');
@@ -124,18 +125,18 @@ function huNumberTitle(model){
 function huHand(run,mode,model,rolling){
   const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode],has=action?run.dice[0].face:run.dice[3].face;
   const title=action?'<div class="huHandTitle"><strong>Action hand</strong><small>Soldier · weapon · action</small></div>':huNumberTitle(model);
-  const held=slots.filter(n=>run.dice[n].held).length;
+  const held=slots.filter(n=>run.dice[n]?.held).length;
   const text=action?'Roll action':'Roll numbers';
   const mustUseOther=run.rollsUsed===4&&!run.dice[action?3:0].face;
-  const detail=mustUseOther?(action?'Need numbers':'Need actions'):has?(held===slots.length?'All held':(slots.length-held)+' loose'):(slots.length+' dice');
+  const detail=!action&&run.dice.length===8?'Adds 6th die':mustUseOther?(action?'Need numbers':'Need actions'):has?(held===slots.length?'All held':(slots.length-held)+' loose'):(slots.length+' dice');
   return '<section class="huHand '+(action?'huActionHand':'huNumberHand')+'"><header>'+title+
     huBtn(key,'<b>'+text+'</b><small>'+detail+'</small>','huRollOne',handCanRoll(run,mode)?'':'disabled')+'</header>'+
-    '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?'Three action dice':'Five number dice')+'">'+
-    slots.map(n=>huDie(run,n,model,rolling.includes(n))).join('')+'</div></section>';
+    '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?'Three action dice':'Six number dice')+'">'+
+    slots.filter(n=>run.dice[n]).map(n=>huDie(run,n,model,rolling.includes(n))).join('')+'</div></section>';
 }
 function huTable(run,p,model,rolling){
   const held=run.dice.filter(d=>d.held).length;
-  const detail=held?'Clears '+held+' held':'All 8 dice';
+  const detail=held?'Clears '+held+' held':'All 9 dice';
   return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
     '<footer class="huRollFooter">'+huBtn('huRollBoth','<b>Roll both</b><small>'+detail+'</small>','huRollBoth',handCanRoll(run,'both')?'':'disabled')+
     huBtn('huAttack',p.win?(run.step===handPositions.length-1?'Win operation':'Secure position'):'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
@@ -148,7 +149,7 @@ function huFaceInfo(run,p,model){
   if(number){
     if(huSelected===2&&die.face==='pip6')rule=huSixExplanation(p.fieldSixMode,pattern);
     else if(!pattern)rule='Roll the number hand to form a set.';
-    else if(pattern.replacedSlot===huSelected)rule='The action six replaces this die in the scoring five.';
+    else if(!pattern.numberSlots.includes(huSelected))rule='Spare die. Only the best five count toward the pattern and damage.';
     else rule=(pattern.slots.includes(huSelected)?'Matches '+pattern.name+'. ':'')+face.value+' of the '+pattern.sum+' pips in this attack.';
   }else rule=handFaceRule[die.face]?.description||'';
   const title=number&&huSelected===2?'Action six':number?'Number '+face.value:face.name;
@@ -304,19 +305,19 @@ function huAdvanceExample(useAdvance){
   // The example goes through the live forecast without touching the player's operation.
   const demo=handNew(1);
   demo.ground=1;demo.armor=2;demo.rollsUsed=1;
-  ['rifleman','rifle',useAdvance?'advance':'precision','pip2','pip2','pip3','pip4','pip6'].forEach((face,i)=>{demo.dice[i].face=face;});
+  ['rifleman','rifle',useAdvance?'advance':'precision','pip2','pip2','pip4','pip5','pip6','pip1'].forEach((face,i)=>{demo.dice[i].face=face;});
   const p=handPreview(demo);
   const choices=[['precision','Called shot'],['advance','Advance']].map(([id,label])=>
     huBtn('huExample',label,'triChoice','data-id="'+id+'" aria-pressed="'+((id==='advance')===useAdvance)+'"')).join('');
-  huSheet('Try Advance','<p>Practice hand at Normandy. You have 1 ground, a Rifleman, a Service rifle and a Pair. Switch the action to compare the same five numbers.</p>'+
+  huSheet('Try Advance','<p>Practice hand at Normandy. You have 1 ground, a Rifleman, a Service rifle and a Pair. Switch the action to compare the same six numbers.</p>'+
     '<div class="huDemoChoices">'+choices+'</div><p aria-live="polite"><b>Ground '+p.beforeGround+' → '+p.attackGround+' · '+p.cover+' cover</b><br>'+
     (p.goodGround?'Advance reaches good ground at 3. Your rifle gains 1 base damage, and cover can block one hit.':'Called shot lets you aim. At 1 ground, your rifle has no ground bonus and you have no cover.')+'</p>'+
     huAttackMath(p),'example');
   huBody.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function huHelp(){
-  huSheet('How to play','<p><b>Roll your two hands.</b> The action hand gives you a soldier, weapon and action. The five number dice form one set. You have five throws total per attack. Roll either hand by itself to leave the other hand untouched.</p>'+
-    '<p><b>Hold the faces you want.</b> Tap a rolled die to keep or release it. Roll both clears every hold and rerolls all eight dice.</p>'+
+  huSheet('How to play','<p><b>Roll your two hands.</b> The action hand gives you a soldier, weapon and action. The six number dice score as the strongest five-die set. Ties use the higher five-die total. You have five throws total per attack. Roll either hand by itself to leave the other hand untouched.</p>'+
+    '<p><b>Hold the faces you want.</b> Tap a rolled die to keep or release it. Roll both clears every hold and rerolls all nine dice.</p>'+
     '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. Every 14 dots on your five scoring dice adds 1, then your number combination multiplies the total. Each enemy left alive rolls one reply die, even if wounded. Only clearing the enemy troops takes the position.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
 }
 function huBackup(){
@@ -338,7 +339,7 @@ async function huSubmit(){
 }
 function huRollGroup(mode){
   const run=huRun,slots=mode==='both'?run.dice.map((_,i)=>i):huGroups[mode];
-  const changed=slots.filter(n=>mode==='both'||!run.dice[n].held);
+  const changed=slots.filter(n=>mode==='both'||!run.dice[n]?.held);
   if(!handRoll(run,mode))return;
   if(!slots.includes(huSelected)||!run.dice[huSelected].face)huSelected=changed[0];
   if(!huPersist()&&huScreen==='home')return;

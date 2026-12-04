@@ -221,11 +221,11 @@ function handPatternValid(p,fieldSix){
   if(!recipe||p.name!==recipe.name||p.multiplier!==recipe.multiplier||p.rule!==recipe.rule||
     !Array.isArray(p.values)||p.values.length!==5||!p.values.every(n=>handInt(n,1,6))||
     !Array.isArray(p.numberSlots)||p.numberSlots.length!==5||new Set(p.numberSlots).size!==5||
-    !p.numberSlots.every(n=>handInt(n,2,7))||!Array.isArray(p.slots)||!p.slots.length||p.slots.length>5||
+    !p.numberSlots.every(n=>handInt(n,2,8))||!Array.isArray(p.slots)||!p.slots.length||p.slots.length>5||
     new Set(p.slots).size!==p.slots.length||!p.slots.every(n=>p.numberSlots.includes(n)))return false;
   const action=p.numberSlots.indexOf(2);
   if(action<0?(p.usedAction!==false||p.replacedSlot!==null):
-    (!fieldSix||p.usedAction!==true||!handInt(p.replacedSlot,3,7)||p.numberSlots.includes(p.replacedSlot)||p.values[action]!==6))return false;
+    (!fieldSix||p.usedAction!==true||!handInt(p.replacedSlot,3,8)||p.numberSlots.includes(p.replacedSlot)||p.values[action]!==6))return false;
   return p.sum===p.values.reduce((a,b)=>a+b,0)&&p.matchedSum===p.slots.reduce((sum,i)=>sum+p.values[p.numberSlots.indexOf(i)],0);
 }
 function handStrikesValid(p){

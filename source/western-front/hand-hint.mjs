@@ -1,6 +1,6 @@
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
-import {handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
+import {handNumberSlots,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
 import {handPreview} from './hand-combat.mjs';
 
 function handHintEffect(option){
@@ -34,7 +34,7 @@ export function handTacticalHint(run,preview){
   const dice=run.dice.slice(),draft={...run,dice};
   const attempted=new Set();
   let best=null;
-  for(let slot=3;slot<8;slot++){
+  for(let slot=3;slot<dice.length;slot++){
     const source=run.dice[slot];
     if(source.held||attempted.has(source.face))continue;
     // Equal loose faces are interchangeable when the other four stay fixed.
@@ -60,7 +60,7 @@ export function handTacticalHint(run,preview){
     for(const plan of options.values())if(handHintIsBetter(plan,best))best=plan;
   }
   if(!best)return null;
-  const keep=[3,4,5,6,7].filter(i=>i!==best.slot);
+  const keep=handNumberSlots.slice(0,dice.length-3).filter(i=>i!==best.slot);
   const effect=handHintEffect(best),die=best.slot-2;
   const short=[];
   if(best.capture)short.push('Capture');
@@ -75,7 +75,7 @@ export function handTacticalHint(run,preview){
   if(best.armorGain)gains.push('break '+best.armorGain+' more armor');
   if(best.capture)gains.push('capture the position before the reply');
   else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
-  const text='Hold the other four numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
+  const text='Hold the other '+(keep.length===5?'five':'four')+' numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
     best.name+' ×'+best.multiplier+'. That would '+gains.join(' and ')+'.';
   return {...best,keep,effect,compact,text};
 }

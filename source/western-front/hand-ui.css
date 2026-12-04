@@ -47,7 +47,7 @@
 .huRollFooter .triPrimary{font-size:clamp(16px,2.8vmin,24px)}
 .tdRack.huRack{grid-template-rows:minmax(0,1fr);container-type:size;min-width:0;min-height:0;display:grid;align-items:stretch;gap:2px}
 .huActionsRack{grid-template-columns:repeat(3,minmax(0,1fr))}
-.huNumbersRack{grid-template-columns:repeat(5,minmax(0,1fr))}
+.huNumbersRack{grid-template-columns:repeat(6,minmax(0,1fr))}
 .huRack button.tdDie{min-width:0;max-width:100%;height:100%;padding:1px 0;--td-proposed:68px}
 .huNumbersRack button.tdDie{--td-proposed:64px}
 .huRack .tdCue{font-size:clamp(9px,1.45vmin,13px)}

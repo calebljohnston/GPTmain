@@ -224,7 +224,7 @@ test('specializing is optional from hand six, costs no throws and survives old-s
   delete r.specialty;
   for(const key of ['specialty','specialtyActive','directBonus','supportCover','retreatPrevented'])delete r.report[key];
   assert(handCampaignValid(r));assert(handCanSpecialize(r));
-  setHand(r,'spotter','rifle','advance',[2,2,4,5,6]);
+  setHand(r,'spotter','rifle','advance',[2,2,4,5,6,1]);
   for(let i=1;i<5;i++)assert(handRoll(r,'numbers'));
   const before=copy(r);
   assert(!handSpecialize(r,'other'));assert.deepEqual(r,before);
@@ -241,7 +241,7 @@ test('Hunter hits only the wounded aimed enemy before armor, with no excess dire
   for(const [health,armor] of [[1,0],[1,12],[2,12],[3,0],[4,0],[4,12]]){
     const r=handSixthTurn();r.armor=armor;
     r.enemies.forEach(e=>e.hp=10);r.enemies[2].hp=health;r.enemies[3].hp=7;
-    setHand(r,'medic','carbine','precision',[2,2,4,5,6]);assert(handTarget(r,2));
+    setHand(r,'medic','carbine','precision',[2,2,4,5,6,1]);assert(handTarget(r,2));
     const plain=handPreview(r);assert(handSpecialize(r,'hunter'));
     const p=handPreview(r);const bonus=Math.min(3,health);
     assert(p.specialtyActive);assert.equal(p.directBonus,bonus);assert.equal(p.rolledDamage,plain.rolledDamage);
@@ -259,7 +259,7 @@ test('Hunter hits only the wounded aimed enemy before armor, with no excess dire
 });
 test('Hunter requires an exact Pair and the currently selected living target to be wounded',()=>{
   const r=handSixthTurn();r.enemies.forEach(e=>e.hp=10);r.enemies[4].hp=3;
-  setHand(r,'spotter','carbine','smoke',[2,2,4,5,6]);assert(handSpecialize(r,'hunter'));
+  setHand(r,'spotter','carbine','smoke',[2,2,4,5,6,1]);assert(handSpecialize(r,'hunter'));
   assert.equal(handPreview(r).targetId,4);assert.equal(handPreview(r).directBonus,3);
   assert(handTarget(r,5));assert.equal(handPreview(r).directBonus,0);
   assert(handTarget(r,4));r.dice[0].face='medic';assert.equal(handPreview(r).directBonus,0);

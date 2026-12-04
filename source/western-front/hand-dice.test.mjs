@@ -6,6 +6,7 @@ import {handInit,handHold,handReset,handRandom,handSides,handSidesFor,handRoll,h
 function numeric(values,extra=false){
   const r=handInit(42);r.upgrades={fieldSix:extra};handRoll(r,'both');
   r.dice[2].face=extra?'pip6':'smoke';
+  if(values.length===5)r.dice.pop(); // A held hand from the previous edition.
   values.forEach((v,i)=>{r.dice[3+i].face='pip'+v;});
   return r;
 }
@@ -16,7 +17,7 @@ test('either hand can open; the second group remains blank and the first set is 
     assert.equal(handHold(r,3),false);assert.equal(handRoll(r,'invalid'),false);assert.deepEqual(r,copy);
     assert(handRoll(r,group));assert.equal(r.rollsUsed,1);assert(!handReady(r));assert(handDiceValid(r));
     const shown=r.dice.map((d,i)=>d.face===null?null:i).filter(i=>i!==null);
-    assert.deepEqual(shown,group==='action'?[0,1,2]:[3,4,5,6,7]);
+    assert.deepEqual(shown,group==='action'?[0,1,2]:[3,4,5,6,7,8]);
     const snap=JSON.parse(JSON.stringify(r));const other=group==='action'?'numbers':'action';
     assert(handRoll(r,other));assert(handReady(r));assert.equal(r.rollsUsed,2);
     assert.deepEqual(shown.map(i=>r.dice[i]),shown.map(i=>snap.dice[i]));
@@ -25,11 +26,11 @@ test('either hand can open; the second group remains blank and the first set is 
 });
 test('a single-hand throw consumes randomness only on loose dice; both clears every lock and costs one throw',()=>{
   const r=handInit(1);handRoll(r,'both');
-  [0,1,3,5,6,7].forEach(i=>handHold(r,i));
+  [0,1,3,5,6,7,8].forEach(i=>handHold(r,i));
   const before=structuredClone(r),expected={rng:r.rng};
   const newFace=handSides[4][Math.floor(handRandom(expected)*6)];
   assert(handRoll(r,'numbers'));assert.equal(r.rng,expected.rng);assert.equal(r.dice[4].face,newFace);
-  for(let i=0;i<8;i++)if(i!==4)assert.deepEqual(r.dice[i],before.dice[i]);
+  for(let i=0;i<9;i++)if(i!==4)assert.deepEqual(r.dice[i],before.dice[i]);
   [2,4].forEach(i=>handHold(r,i));
   const allHeld=JSON.stringify(r);
   assert(!handRoll(r,'numbers'));assert(!handRoll(r,'action'));assert.equal(JSON.stringify(r),allHeld);
@@ -98,7 +99,7 @@ test('a single-loose-die hint truthfully advertises every named numeric face, in
     const before=JSON.stringify(r),score=handPattern(r);
     const hint=handNearPattern(r);assert.equal(JSON.stringify(r),before);
     if(!hint)continue;
-    assert(hint.multiplier>score.multiplier);assert(!hint.keep.includes(hint.slot));assert.equal(hint.keep.length,4);
+    assert(hint.multiplier>score.multiplier);assert(!hint.keep.includes(hint.slot));assert.equal(hint.keep.length,5);
     for(const face of hint.faces){
       const copy=structuredClone(r);copy.dice[hint.slot].face='pip'+face;assert.equal(handPattern(copy).key,hint.key);examined++;
     }
@@ -112,4 +113,27 @@ test('malformed mixed groups, foreign faces and impossible hand budgets are reje
     a=>{a.rollsUsed=5},a=>{a.rollsUsed=0},a=>{a.rng=0},a=>{a.dice[5].kind='person'}]){
     const copy=structuredClone(r);mutate(copy);assert(!handDiceValid(copy));
   }
+});
+
+test('every six-die hand scores its strongest five and counts only those pips',()=>{
+  const r=numeric([1,1,1,1,1,1]);
+  let yahtzees=0;
+  for(let id=0;id<6**6;id++){
+    const values=Array.from({length:6},(_,i)=>1+Math.floor(id/6**i)%6);
+    values.forEach((v,i)=>{r.dice[i+3].face='pip'+v;});
+    const score=handPattern(r);
+    const expected=values.map((_,i)=>handPattern(numeric(values.filter((_,j)=>i!==j))))
+      .sort((a,b)=>b.multiplier-a.multiplier||b.sum-a.sum)[0];
+    assert.equal(score.key,expected.key);assert.equal(score.sum,expected.sum);
+    assert.equal(new Set(score.numberSlots).size,5);
+    assert.deepEqual(score.values,score.numberSlots.map(slot=>values[slot-3]));
+    if(score.key==='five')yahtzees++;
+  }
+  assert.equal(yahtzees,186);
+});
+test('the bonus action six must beat all six physical number dice to count',()=>{
+  assert.equal(handPattern(numeric([1,2,3,4,5,6],true)).usedAction,false);
+  const p=handPattern(numeric([6,2,6,1,6,6],true));
+  assert.equal(p.key,'five');assert.equal(p.usedAction,true);assert.equal(p.sum,30);
+  assert(p.numberSlots.includes(8));assert(p.numberSlots.includes(2));
 });

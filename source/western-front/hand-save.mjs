@@ -17,7 +17,11 @@ export function handImport(text) {
     // Preserve the game-state size limit as a long-lived operation record grows.
     if(text.length>250000 && (!backup?.run?.operationRecord ||
       JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
-    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run)) return backup.run;
+    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run)) {
+      const run=backup.run;
+      if(run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
+      return run;
+    }
   } catch { /* A truncated or foreign backup cannot replace the current operation. */ }
   return null;
 }
