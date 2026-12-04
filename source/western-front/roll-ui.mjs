@@ -134,7 +134,7 @@ function fieldScreen(r,guide){
       const n=indices.indexOf(i);
       return n<0?dieButton(r,{...rollCards[id],id,active:false},i,false,true):dieButton(r,p.faces[n],i,p.links.some(l=>l.members.includes(n)),false,p);
     }).join('')+'</div></div>'+
-    '<footer class="rdBattleFoot"><div class="rdForecast"><b>'+safe(next)+'</b><span>'+damageLine(p)+' · '+p.ground+' ground · '+p.cover+' cover'+(p.supply?' · +'+p.supply+' supply':'')+'</span></div><div class="rdBattleButtons">'+ctl(trial?'reserve':p.choices?.length>1?'impact':'plan',trial?'Choose four':p.choices?.length>1?'Choose effect':p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'Set / crew':'Set details','quiet small')+
+    '<footer class="rdBattleFoot"><button type="button" data-do="forecast" class="rdForecast" aria-label="Explain this roll and the enemy reply"><b>'+safe(next)+' ▸</b><span>'+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover'+(p.supply?' · +'+p.supply+' supply':'')+'</span></button><div class="rdBattleButtons">'+ctl(trial?'reserve':p.choices?.length>1?'impact':'plan',trial?'Choose four':p.choices?.length>1?'Choose effect':p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'Set / crew':'Set details','quiet small')+
     ctl('reroll',b.rollsLeft?'Reroll '+free:'No rolls left','rdReroll',!b.rollsLeft||!free)+ctl('play',trial?'Play four':p.win?'Capture':'Play dice','primary')+'</div></footer>';
 }
 function companySheet(){
@@ -536,6 +536,19 @@ async function onAction(event){
     const p=rollSelected(r,rollSetIndices(r,false,fourDrill()?practiceReserve:null));
     const pick=p.choices?.find(o=>o.key===id);
     if(pick){r.b.power=pick.key;saveCurrent();shut();drawScreen();notify(pick.name);}return;
+  }
+  if(a==='forecast'&&r.phase==='battle'){
+    const p=rollSelected(r,rollSetIndices(r,false,fourDrill()?practiceReserve:null));
+    const struck=Math.max(0,p.beforeDef-p.hits),advanced=Math.min(p.target,p.beforeGround+p.ground);
+    const blocked=Math.min(p.cover,p.enemy.loss);
+    openSheet('If you play now','<p><b>Your dice deal '+p.hits+' damage.</b> '+damageLine(p)+'. Enemy defense goes from '+p.beforeDef+' to '+struck+'.</p>'+
+      '<p><b>You gain '+(advanced-p.beforeGround)+' ground.</b> You reach '+advanced+' of '+p.target+' needed.</p>'+
+      (p.win?'<p><b>Position captured.</b> The enemy gets no reply.</p>':
+        '<p><b>'+safe(p.enemy.name)+'</b> threatens '+fmt(p.enemy.loss,'troop')+'. Cover protects '+blocked+'.'+(p.heal?' You recover '+fmt(p.heal,'troop')+' before the reply.':'')+' You finish with '+fmt(p.endTroops,'troop')+'.</p>'+
+        (p.repair?'<p>Enemy repairs restore '+p.repair+' defense.</p>':'')+
+        (p.retreat?'<p>The enemy takes back '+p.retreat+' ground.</p>':'')+
+        (p.defeat?'<p><b>'+safe(p.defeat)+'. The operation ends.</b></p>':''))+
+      ctl('close','Back to my dice','primary'));return;
   }
   if(a==='plan'){planSheet(r);return;}
   if(a==='heldPreview'){const kept=r.b.slots.map((_,n)=>n).filter(n=>r.b.held[n]);const p=rollPreview(r,kept.map(n=>r.b.slots[n]),kept.indexOf(r.b.prefer));openSheet('Play held dice only','<p>'+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply.</p><p>'+(p.win?'Position taken':p.defeat||p.losses+' troops lost')+'</p>'+ctl('heldPlay','Play '+kept.length+' held','primary')+ctl('plan','Back to full set','quiet'));return;}
