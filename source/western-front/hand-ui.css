@@ -118,3 +118,16 @@
 
 .huActionsRack .tdDock{--td-caption-room:30px}.huNumbersRack .tdDock{--td-caption-room:16px}
 @media(orientation:landscape) and (max-height:320px){.huActionsRack .tdDock{--td-caption-room:23px}}
+
+.huStatus{grid-template-columns:1.08fr 1fr .85fr 1fr}
+.huRoot .huGroundStat{display:grid;align-content:center;justify-items:start;gap:0;min-height:32px;padding:1px 4px;margin:0;background:#263c31;border:1px solid #697c68;border-radius:4px;text-align:left}
+.huStatus .huGroundStat strong{font-size:15px}
+.huMath{padding-left:24px;margin:8px 0 14px}
+.huMath li{padding:5px 0 6px 2px;border-bottom:1px solid var(--tri-rule)}
+.huMath li::marker{color:var(--tri-gold);font-weight:bold}
+.huMath b,.huMath span{display:block}
+.huMath span{margin-top:2px;color:var(--tri-muted);line-height:1.32}
+
+.huDemoChoices{display:flex;gap:6px}
+.huDemoChoices button{flex:1;min-height:44px}
+.huDemoChoices button[aria-pressed=true]{background:#eed19a;color:#26362e;border-color:#eed19a}
