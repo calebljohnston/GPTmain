@@ -45,7 +45,7 @@ test('finite shared armor spends once and routing cannot erase a full, partial, 
     ['medic','bazooka','smoke',0,0,0,0,4]
   ]){
     const r=handNew(7);r.armor=armor;r.ground=ground;
-    setHand(r,person,weapon,tactic);
+    setHand(r,person,weapon,tactic,[2,3,4,5,5,2]);
     const p=handPreview(r),reply=handAttack(r);
     assert.equal(p.rolledDamage,4);
     assert.equal(p.armorSpent,spent);
@@ -66,7 +66,7 @@ test('each surviving person rolls one actual D6 including previously wounded peo
   assert.equal(p.strikes[0].enemyId,3);
   assert.equal(p.strikes[1].enemyId,4);
   assert.equal(r.enemies[3].hp,0);
-  assert.equal(r.enemies[4].hp,5);
+  assert.equal(r.enemies[4].hp,6);
   const alive=r.enemies.filter(e=>e.hp>0);
   assert.deepEqual(receipt.enemyDice,alive.map(e=>{
     const value=1+Math.floor(handRandom(snapshot)*6);
@@ -154,7 +154,7 @@ test('a modified action six can replace a lower number to score, with its tactic
   setHand(r,'medic','carbine','smoke');handAttack(r);handAdvance(r,'fieldSix');
   setHand(r,'medic','carbine','pip6',[6,6,6,6,1]);
   const p=handPreview(r);assert.equal(p.tactic,null);assert.equal(p.pattern.usedAction,true);assert.equal(p.fieldSixMode,'number');
-  assert.equal(p.pattern.sum,30);assert.equal(p.pattern.key,'five');assert.equal(p.numberBonus,2);
+  assert.equal(p.pattern.sum,30);assert.equal(p.pattern.key,'five');assert.equal(p.numberBonus,1);
   assert.equal(p.canFocus,false);handAttack(r);assert(handCampaignValid(copy(r)));
 });
 test('Field Six retains Called shot unless the six actually improves the number hand',()=>{

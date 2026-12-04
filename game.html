@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-27"><head>
+<html lang="en" data-foothold-build="western-front-hands-28"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1716,7 +1716,7 @@ const handRecipes=[
   {key:'fullHouse',name:'Full house',multiplier:2.25,rule:'Three of one number and two of another.'},
   {key:'quads',name:'Four of a kind',multiplier:2.5,rule:'Four matching numbers.'},
   {key:'largeStraight',name:'Large straight',multiplier:3,rule:'Five consecutive numbers, in any order.'},
-  {key:'five',name:'Five of a kind',multiplier:4,rule:'All five numbers match.'}
+  {key:'five',name:'Five of a kind',multiplier:3.5,rule:'All five numbers match.'}
 ];
 const handRecipeByKey=Object.fromEntries(handRecipes.map(r=>[r.key,r]));
 
@@ -1839,7 +1839,7 @@ function handSpecialize(run,id){
   run.specialty=id;
   return true;
 }
-const handPipDivisor=14;
+const handPipDivisor=17;
 const handRegroup=5;
 const handRule=(cue,description)=>({cue,description});
 const handFaceRule={
@@ -2027,9 +2027,11 @@ function handAdvance(run,id){
 
 const handInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const handEnemiesValid=(a,count)=>Array.isArray(a)&&a.length===count&&a.every((e,i)=>e&&e.id===i&&e.maxHp===10&&handInt(e.hp,0,10));
-function handPatternValid(p,fieldSix){
+function handPatternValid(p,fieldSix,pipDivisor){
   const recipe=handRecipes.find(r=>r.key===p?.key);
-  if(!recipe||p.name!==recipe.name||p.multiplier!==recipe.multiplier||p.rule!==recipe.rule||
+  // Previous editions stored the exact damage and multiplier in the last-shot receipt.
+  const expected=pipDivisor===14&&p?.key==='five'?4:recipe?.multiplier;
+  if(![14,handPipDivisor].includes(pipDivisor)||!recipe||p.name!==recipe.name||p.multiplier!==expected||p.rule!==recipe.rule||
     !Array.isArray(p.values)||p.values.length!==5||!p.values.every(n=>handInt(n,1,6))||
     !Array.isArray(p.numberSlots)||p.numberSlots.length!==5||new Set(p.numberSlots).size!==5||
     !p.numberSlots.every(n=>handInt(n,2,8))||!Array.isArray(p.slots)||!p.slots.length||p.slots.length>5||
@@ -2089,7 +2091,7 @@ function handReportValid(r){
     !(handSides[2].includes(p.tactic)||(r.upgrades.fieldSix&&p.tactic===null))||
     p.canFocus!==handAim(p.person,p.weapon,p.tactic)||(p.canFocus?
     (!handInt(p.targetId,0,r.enemies.length-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&p.tactic===null)||!Array.isArray(p.baseTerms)||
+  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&p.tactic===null,p.pipDivisor)||!Array.isArray(p.baseTerms)||
     !p.baseTerms.length||p.baseTerms.length>12||!p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&handInt(t.value,1,8))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handInt(p.rolledDamage,1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
@@ -2916,7 +2918,7 @@ function huAdvanceExample(useAdvance){
 function huHelp(){
   huSheet('How to play','<p><b>Roll your two hands.</b> The action hand gives you a soldier, weapon and action. The six number dice score as the strongest five-die set. Ties use the higher five-die total. You have five throws total per attack. Roll either hand by itself to leave the other hand untouched.</p>'+
     '<p><b>Hold the faces you want.</b> Tap a rolled die to keep or release it. Roll both clears every hold and rerolls all nine dice.</p>'+
-    '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. Every 14 dots on your five scoring dice adds 1, then your number combination multiplies the total. Each enemy left alive rolls one reply die, even if wounded. Only clearing the enemy troops takes the position.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
+    '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. A total of '+handPipDivisor+' or more dots on your five scoring dice adds 1, then your number combination multiplies the total. Each enemy left alive rolls one reply die, even if wounded. Only clearing the enemy troops takes the position.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
 }
 function huBackup(){
   huSheet('Save backup','<label for="huBackupText">Copy your save or paste a backup to restore.</label><textarea id="huBackupText" spellcheck="false"></textarea><div class="triTargets">'+(huRun?huBtn('huCopy','Copy save','triQuiet'):'')+huBtn('huSaveRead','Restore save','triQuiet')+'</div>');

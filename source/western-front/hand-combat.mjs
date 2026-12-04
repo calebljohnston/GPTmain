@@ -28,7 +28,7 @@ export function handSpecialize(run,id){
   run.specialty=id;
   return true;
 }
-export const handPipDivisor=14;
+export const handPipDivisor=17;
 export const handRegroup=5;
 const handRule=(cue,description)=>({cue,description});
 export const handFaceRule={
@@ -216,9 +216,11 @@ export function handAdvance(run,id){
 
 const handInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const handEnemiesValid=(a,count)=>Array.isArray(a)&&a.length===count&&a.every((e,i)=>e&&e.id===i&&e.maxHp===10&&handInt(e.hp,0,10));
-function handPatternValid(p,fieldSix){
+function handPatternValid(p,fieldSix,pipDivisor){
   const recipe=handRecipes.find(r=>r.key===p?.key);
-  if(!recipe||p.name!==recipe.name||p.multiplier!==recipe.multiplier||p.rule!==recipe.rule||
+  // Previous editions stored the exact damage and multiplier in the last-shot receipt.
+  const expected=pipDivisor===14&&p?.key==='five'?4:recipe?.multiplier;
+  if(![14,handPipDivisor].includes(pipDivisor)||!recipe||p.name!==recipe.name||p.multiplier!==expected||p.rule!==recipe.rule||
     !Array.isArray(p.values)||p.values.length!==5||!p.values.every(n=>handInt(n,1,6))||
     !Array.isArray(p.numberSlots)||p.numberSlots.length!==5||new Set(p.numberSlots).size!==5||
     !p.numberSlots.every(n=>handInt(n,2,8))||!Array.isArray(p.slots)||!p.slots.length||p.slots.length>5||
@@ -278,7 +280,7 @@ function handReportValid(r){
     !(handSides[2].includes(p.tactic)||(r.upgrades.fieldSix&&p.tactic===null))||
     p.canFocus!==handAim(p.person,p.weapon,p.tactic)||(p.canFocus?
     (!handInt(p.targetId,0,r.enemies.length-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&p.tactic===null)||!Array.isArray(p.baseTerms)||
+  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&p.tactic===null,p.pipDivisor)||!Array.isArray(p.baseTerms)||
     !p.baseTerms.length||p.baseTerms.length>12||!p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&handInt(t.value,1,8))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handInt(p.rolledDamage,1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;

@@ -91,7 +91,7 @@ export const handRecipes=[
   {key:'fullHouse',name:'Full house',multiplier:2.25,rule:'Three of one number and two of another.'},
   {key:'quads',name:'Four of a kind',multiplier:2.5,rule:'Four matching numbers.'},
   {key:'largeStraight',name:'Large straight',multiplier:3,rule:'Five consecutive numbers, in any order.'},
-  {key:'five',name:'Five of a kind',multiplier:4,rule:'All five numbers match.'}
+  {key:'five',name:'Five of a kind',multiplier:3.5,rule:'All five numbers match.'}
 ];
 const handRecipeByKey=Object.fromEntries(handRecipes.map(r=>[r.key,r]));
 

@@ -14,7 +14,7 @@ test('incomplete hands can show a pattern hint, with no implied damage before ac
 });
 
 test('a guaranteed capture or a more impressive pattern with no battlefield payoff offers no reroll hint',()=>{
-  const r=handNew(40);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
+  const r=handNew(544);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
   assert.equal(handNearPattern(r).name,'Full house');assert.equal(handTacticalHint(r),null);
   const won=handNew(3);handRoll(won,'both');won.armor=0;
   won.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
