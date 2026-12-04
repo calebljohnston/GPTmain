@@ -1,9 +1,10 @@
+import {companies,turnDie} from './companies.mjs';
 // Usage: node roll-audit.mjs [runs] [stand,learn,study] [fresh,reroll,slot,reserve,trained] [sector] [seed offset] [balanced,specialize,recruit]
 // Matched campaign samples. The policy knows the roster and forecast but never the game's RNG.
 import {pathToFileURL} from 'node:url';
 import {freshHQ} from './rules.mjs';
 import {rollCards,dieFaces,issuedDice} from './roll-catalog.mjs';
-import {startMixedCompany,startCompany,rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
+import {startFieldCompany,previewTurn,startMixedCompany,startCompany,rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
 
 const starts=[];
 for(const troop of ['rifle','scout','sapper']){
@@ -122,16 +123,17 @@ function shop(r,rand,style){
 }
 function seedOf(i,salt){return (Math.imul(i+1349,0x9e3779b1)^Math.imul(salt+71,0x85ebca6b))>>>0;}
 export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,shopStyle='balanced'}){
+  const [companyId,fieldStage]=stage.startsWith('company-')?stage.slice(8).split('-'):[null,null];
   const h=freshHQ();h.cleared=Array.from({length:sector},(_,i)=>i);
-  if(stage==='mixed-reserve'){h.runs=1;h.best=3;h.ranks.reserve=1;}
-  else if(!['fresh','forged','issued','mixed'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
-  const training=['trained','forged-trained','mixed-trained'].includes(stage)?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
+  if(stage==='mixed-reserve'||fieldStage==='reserve'){h.runs=1;h.best=3;h.ranks.reserve=1;}
+  else if((!companyId||fieldStage==='trained'||fieldStage==='returning')&&!['fresh','forged','issued','mixed'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
+  const training=fieldStage==='returning'?{reroll:1}:(fieldStage==='trained'||['trained','forged-trained','mixed-trained'].includes(stage))?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
   const choice=starts[index%starts.length],seed=seedOf(index+offset,sector);
   const forged=stage==='issued'||stage.startsWith('forged');
-  const bases=stage.startsWith('mixed')?issuedDice.slice(0,training.slot?5:4):stage==='issued'?issuedDice.slice(0,4):[
+  const bases=companyId?companies[companyId].bases.slice(0,training.slot?5:4):stage.startsWith('mixed')?issuedDice.slice(0,training.slot?5:4):stage==='issued'?issuedDice.slice(0,4):[
     {rifle:'line',scout:'recon',sapper:'works'}[choice.troop],choice.weapon==='m1'?'arms':'recon',
     {mark:'signals',smoke:'works',cache:'support'}[choice.tactic],'recon',...(training.slot?['works']:[])];
-  const r=stage.startsWith('mixed')?startMixedCompany(h,sector,seed,training,bases):forged?startCompany(h,sector,seed,training,bases):rollStart(h,sector,seed,choice,training);
+  const r=companyId?startFieldCompany(h,sector,seed,training,companyId,bases):stage.startsWith('mixed')?startMixedCompany(h,sector,seed,training,bases):forged?startCompany(h,sector,seed,training,bases):rollStart(h,sector,seed,choice,training);
   function bestNumber(run,slots=run.b.slots,prefer=run.b.prefer){
     const initial=rollPreview(run,slots,prefer,'high');
     let best=initial,score=term(run,initial);
@@ -167,7 +169,16 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
     if(style==='study')chooseCrew(r,forecast);
     const pick=stage==='reserve'?reservePlan(r):null;
     if(pick&&pick.i!==4)changedReserve++;
-    const p=pick?.p||forecast(r);if(r.mixed)r.b.power=p.impact?.key||'high';
+    let p=pick?.p||forecast(r);
+    if(companyId&&style!=='stand'&&!p.win&&!r.b.turned&&r.supply>=2){
+      for(let i=0;i<r.width;i++){
+        const rotated=previewTurn(r,i);
+        if(rotated&&(rotated.win||p.defeat&&!rotated.defeat)&&turnDie(r,i)){
+          p=forecast(r);break;
+        }
+      }
+    }
+    if(r.mixed)r.b.power=p.impact?.key||'high';
     if(!openingHasCrew&&hasTroop(r.b.slots))rolledToCrew++;
     if(!hasTroop(r.b.slots)){
       if(!p.hits&&!p.ground&&!p.cover&&!p.supply&&!p.heal)blankCombat++;

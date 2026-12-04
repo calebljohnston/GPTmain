@@ -96,7 +96,15 @@ async function check(){
  await tap('menu');await tap('restart');await tap('freshStart');assert(d().querySelector('.rd-kit')&&JSON.stringify(stored())===JSON.stringify(blank()),'fresh start incomplete');
  assert(localStorage.getItem(key+'.previous')===null,'old progress still recoverable');
  await open();await tap('kit');await tap('baseSlot',1);await tap('basePick',undefined,'numbers');await tap('deploy');assert(stored().diceRun.mixed&&stored().diceRun.deck.slice(6,12).join(',')==='pip1,pip2,pip3,pip4,pip5,pip6','dedicated die start failed');
- log.textContent+='\nNumber refit, restart confirmation, blank reload and optional number die passed.\nPASS';
+ log.textContent+='\nNumber refit, restart confirmation, blank reload and optional number die passed.';
+ await tap('menu');await tap('restart');await tap('freshStart');
+ await tap('company');await tap('chooseCompany',undefined,'patrol');assert(d().querySelector('h1').textContent==='Scout patrol','specialty selection missing');
+ for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('company kit '+w);}
+ await tap('deploy');const beforeTurn=stored().diceRun;await tap('orders');const option=d().querySelector('dialog [data-do=turnDie]');const n=Number(option.dataset.n);await tap('turnDie',n);
+ const afterTurn=stored().diceRun;assert(afterTurn.company==='patrol'&&beforeTurn.supply-afterTurn.supply===2&&afterTurn.b.held[n]&&afterTurn.b.slots[n]!==beforeTurn.b.slots[n],'paid turn mismatch');
+ await open();await tap('resume');await tap('orders');assert(d().querySelector('dialog [data-do=turnList]').disabled,'paid turn refreshed');await tap('close');await tap('reroll');await tap('inspectDie',n);assert(d().querySelector('dialog').textContent.includes('Die '+(n+1)),'final face inspection missing');await tap('close');
+ for(const [w,h] of [[568,245],[390,844],[844,390]]){await size(w,h);bounds('company battle '+w);}
+ log.textContent+='\nCompany choice, tactical spending, reload, final face inspection and phone layout passed.\nPASS';
  }catch(e){log.textContent+='\nFAIL · '+e.message;console.error(e);}finally{document.querySelector('#run').disabled=false;}
 }
 async function wait(q){for(let i=0;i<300;i++){if(d().querySelector(q))return;await sleep(30);}throw Error('Timed out '+q);}

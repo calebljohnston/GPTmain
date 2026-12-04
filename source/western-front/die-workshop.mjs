@@ -30,5 +30,6 @@ export function sideChange(r,index,id){
 }
 export function kitTile(base,i){
   const b=dieBases[base],faces=baseSides(base,true);
-  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+faceCounts(faces)+'</span><b>Change base</b></button>';
+  const role={line:'Rifle troops · damage',arms:'Weapons · needs troops',signals:'Tactics · damage or cover',recon:'Scouts · ground',works:'Engineers · cover',support:'Supply · shop currency',numbers:'Six numbers · no troops'}[base];
+  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+role+'</span><b>Change die</b></button>';
 }

@@ -1,3 +1,4 @@
+import {companies,viableCompany,companyBonus,turnDie} from './companies.mjs';
 import {numberEffects} from './mixed-dice.mjs';
 import {regions,fronts,patterns,missions,variants} from './content.mjs';
 import {fieldStart,regionalRecord,atFork,rivalAt,intercept,officers} from './campaign.mjs';
@@ -12,12 +13,13 @@ function rollPick(r,items){return items[Math.floor(rollRandom(r)*items.length)];
 function rollShuffle(r,items){
   const list=[...items];for(let i=list.length-1;i>0;i--){const j=Math.floor(rollRandom(r)*(i+1));[list[j],list[i]]=[list[i],list[j]];}return list;
 }
-export function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null,mixed=false){
+export function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null,mixed=false,company=null){
   if(!regions[sector]||(sector>0&&!hq.cleared.includes(sector-1)))throw Error('Operation locked');
   const field=fieldStart(hq,sector,seed),max=24+2*(hq.ranks.reserve||0)+(field.level>=1?3:0);
   const r={mode:'dice',sector,step:0,won:0,max,troops:max,supply:3+2*(hq.ranks.fund||0),seed:seed>>>0,rng:(seed>>>0)||1,
     loadout:{...loadout},deck:rollDeck(loadout),rank:{...training.faces},width:4+(training.slot?1:0),rolls:2+(training.reroll?1:0),
     phase:'battle',turns:0,paid:false,score:0,field,contract:null,unlocks:['radio','motor','leader'].filter(id=>hq.ranks[id]),report:null};
+  if(company)r.company=company;
   if(bases!==null){
     if(!validBases(bases,r.width))throw Error('Choose one base for every die.');
     if(mixed){
@@ -60,6 +62,9 @@ export function rollSpec(r){
   if(r.mixed&&r.sector===0&&r.step>=3){
     s.base-=s.boss?2:1;s.defense-=s.boss?6:2;s.target-=s.boss?5:1;
   }
+  if(r.company&&r.sector===1&&r.step>=3){
+    s.base-=s.boss?5:2;s.defense-=s.boss?8:3;s.target-=s.boss?9:2;
+  }
   return s;
 }
 export function startCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
@@ -67,6 +72,12 @@ export function startCompany(hq,sector,seed,training={},bases=issuedDice.slice(0
 }
 export function startMixedCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
   return rollStart(hq,sector,seed,rollDefault,training,bases,true);
+}
+export function startFieldCompany(hq,sector,seed,training={},company='infantry',bases=null){
+  if(!Object.hasOwn(companies,company))throw Error('Unknown company');
+  const kit=bases||companies[company].bases.slice(0,training.slot?5:4);
+  if(!viableCompany(kit))throw Error('Bring a die with a troop');
+  return rollStart(hq,sector,seed,rollDefault,training,kit,true,company);
 }
 export function damageLine(p){
   if(!p.damage)return p.hits+' damage';
@@ -172,6 +183,10 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.pow
     totals.hits+=effect.hits;totals.cover+=effect.cover;totals.ground+=effect.ground;
     if(effect.hits||effect.cover||effect.ground)combos.push(effect.name);
   }
+  const specialty=companyBonus(r,faces,totals);
+  if(specialty){
+    totals.hits+=specialty.hits;totals.ground+=specialty.ground;totals.heal+=specialty.heal;
+  }
   const links=[];
   const baseDamage=faces.reduce((sum,f)=>sum+f.hits,0),setBonus=totals.hits-baseDamage;
   let damageFactor=1;
@@ -203,7 +218,7 @@ export function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.pow
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
   const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits}:null;
-  return {...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  return {...(specialty?{specialty}:{}),...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -328,3 +343,16 @@ export function rollTrain(profile,id){
   return true;
 }
 export function rollSettle(profile,r){return settle(profile.hq,r);}
+
+// Preview uses the exact same side change and scoring path as the purchase.
+export function previewTurn(r,index){
+  const copy={...r,b:{...r.b,slots:[...r.b.slots],sides:[...r.b.sides],held:[...r.b.held]}};
+  if(!turnDie(copy,index))return null;
+  const normal=rollPreview(copy);
+  if(normal.win)return normal;
+  for(const choice of (normal.choices||[]).slice(1)){
+    const option=rollPreview(copy,copy.b.slots,copy.b.prefer,choice.key);
+    if(option.win)return option;
+  }
+  return normal;
+}

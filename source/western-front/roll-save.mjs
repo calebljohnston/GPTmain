@@ -1,3 +1,4 @@
+import {companies} from './companies.mjs';
 import {rollCards,rollKitOK,rollChoices,rollLinks,validBases} from './roll-catalog.mjs';
 import {fronts,patterns,missions,regions} from './content.mjs';
 import {rollSpec} from './roll-rules.mjs';
@@ -23,6 +24,8 @@ function rollReportOK(p,width){
     typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
 }
 export function rollRunOK(r,allowSnapshot=true){
+  if(r?.company!==undefined&&(!r.mixed||!Object.hasOwn(companies,r.company)))return false;
+  if(r?.b?.turned!==undefined&&(!r.company||r.b.turned!==true))return false;
   if(r?.mixed!==undefined&&(r.mixed!==true||!r.bases))return false;
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
     !rollKitOK(r.loadout)||!Array.isArray(r.deck)||(r.bases===undefined?(r.deck.length<10||r.deck.length>14):(!validBases(r.bases,r.width)||r.deck.length!==6*r.width))||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
@@ -49,6 +52,6 @@ export function rollRunOK(r,allowSnapshot=true){
 }
 export function rollProfileOK(p){
   const t=p.diceTraining;
-  return (!p.dieLoadout||validBases(p.dieLoadout,5))&&(!t||(typeof t==='object'&&!Array.isArray(t)&&[t.slot,t.reroll].every(v=>v===undefined||rollNumberOK(v,1))&&(!t.faces||rollRanksOK(t.faces,1,Object.values(rollChoices).flat()))))&&
+  return (p.company===undefined||Object.hasOwn(companies,p.company))&&(!p.dieLoadout||validBases(p.dieLoadout,5))&&(!t||(typeof t==='object'&&!Array.isArray(t)&&[t.slot,t.reroll].every(v=>v===undefined||rollNumberOK(v,1))&&(!t.faces||rollRanksOK(t.faces,1,Object.values(rollChoices).flat()))))&&
     (!p.diceKit||rollKitOK(p.diceKit))&&(p.diceRun==null||rollRunOK(p.diceRun));
 }

@@ -2,6 +2,15 @@
 
 ## Western Front dice campaign
 
+A new operation starts with a choice of three companies. Infantry can earn supporting fire from staffed weapons and two troops. Scout Patrol earns ground for rolling Scouts with numbers. Aid Convoy rewards committing the opening roll with enough cover to recover wounded troops. Each company has a starting kit, and its individual dice can be customized. A kit must include at least one troop face.
+
+**Turn die** spends 2 supply once per position to move a die to its next different printed face and hold it. The preview shows exactly how the replacement scores. This uses the same supply as the field shop. Holding a number or uncrewed weapon shows the chance of finding its partner on the remaining dice. A shop refit shows how it changes the opening chance of matching numbers.
+
+The six illustrated locations cover the beach exit, bocage, river crossing, rail depot, winter ridge and bunker. Near and distant scenery move as the company advances. Action labels appear over the troops, equipment or opposing line affected.
+
+For the first overnight release, one automated strategy that holds dice, compares forecasts and buys die turns for immediate captures or survival won 155 of 1,080 fresh Normandy runs with Infantry (14.4%), 107 with Scout Patrol (9.9%) and 123 with Aid Convoy (11.4%). Reproduce with `node western-front/roll-audit.mjs 1080 learn company-infantry,company-patrol,company-aid 0 80808`. Existing operations keep their original rules. For additional playtests, compare how often new players discover their specialty, whether refitting creates a second viable build, and how many optional objectives change a hold.
+
+
 New operations start with four six-sided dice. Each standard die has four troop, tactic or weapon symbols and two numbers. All standard dice carry a 4. Choose one optional number die (1–6) in an existing slot. Hold any dice and reroll the loose ones once, or play immediately. A troop operates one weapon. Smoke and supply work alone. Headquarters can unlock a fifth die and a third roll.
 
 The highest number adds its value to an attack. A number pair or triple can instead double or triple one active symbol’s damage, ground and cover. Three consecutive numbers can double all printed ground and cover. **Choose effect** compares the outcomes before committing. The field shop’s **Dice workshop** fits any number on one side for 2 supply. **Menu → Restart from scratch** opens a confirmation before erasing local Western Front progress and taking the player to Normandy setup.
@@ -10,7 +19,7 @@ In the supply shop, choose a face and then the die and side to replace. The offe
 
 The forecast adds face damage and active pair bonuses first. Called shot (Rifle section, M1 Garand and Spotter call) multiplies total damage by 1.5. Company colors multiplies by 1.25 with two different troop types. Round down after each factor, then apply enemy protection. Practice a combo uses seed 1018237009 and the issued dice. Hold the 4 and Scouts. Reroll the middle dice and compare 6 damage with doubling the carbine to capture the beach exit with 8 ground.
 
-Run `node --test tests/*.test.mjs western-front/*.test.mjs` for regression checks. Run `node western-front/roll-audit.mjs 1080 learn mixed,mixed-reserve,mixed-trained 0 4000` for matched Normandy simulations with the issued dice. Using one visible-forecast strategy, fresh companies reached the boss 286 times and beat it 102 times (9.4%). One Reserve roster upgrade raised wins to 135 (12.5%). The fully trained comparison won 1,014 runs (93.9%). The strategy buys supplies, holds and rerolls, and chooses a number effect using the displayed outcome. These figures describe the simulator’s choices. For the browser walkthrough, build with `python western-front/build.py dist --phone-check` and open `roll-check.html` from a local static server.
+Run `node --test tests/*.test.mjs western-front/*.test.mjs` for regression checks. Run `node western-front/roll-audit.mjs 1080 learn mixed,mixed-reserve,mixed-trained 0 4000` for the previous mixed-dice edition’s Normandy simulations with the issued dice. Using one visible-forecast strategy, fresh companies reached the boss 286 times and beat it 102 times (9.4%). One Reserve roster upgrade raised wins to 135 (12.5%). The fully trained comparison won 1,014 runs (93.9%). The strategy buys supplies, holds and rerolls, and chooses a number effect using the displayed outcome. These figures describe the simulator’s choices. For the browser walkthrough, build with `python western-front/build.py dist --phone-check` and open `roll-check.html` from a local static server.
 
 See [the roguelike research and playtest notebook](dist/roguelike-research.html) for design comparisons, measured results and the prioritized backlog. Reproduce its matched Normandy audit with `node western-front/depot-audit.mjs 900 47220 all`.
 

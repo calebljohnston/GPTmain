@@ -9,27 +9,32 @@
   container-type:size;background:#b3afa0;
   --rf-figure:min(10.3cqw,65cqh,104px);
 }
-.rfHorizon,.rfRoad,.rfAllies,.rfFireLayer{position:absolute;pointer-events:none}
-.rfHorizon{
-  inset:0 -8%;background-image:linear-gradient(180deg,#71878612,#78734418),url("art/ridge.webp");
-  background-position:50% 50%;background-size:cover;
-  transition:transform .65s ease-in-out;
+/* Each atlas has three continuous painted environments. The two planes use the
+   same register so the foreground can travel faster without hiding the road. */
+.rfWorld{--rf-atlas:url("art/normandy-panoramas.webp");--rf-row:0%;--rf-wash:#ffdcad12}
+.rfTerrain-pasture{--rf-row:50%;--rf-wash:#d6de8212}
+.rfTerrain-crossing{--rf-row:100%;--rf-wash:#9dcbf01b}
+.rfTerrain-ridge,.rfTerrain-depot,.rfTerrain-battery{--rf-atlas:url("art/inland-panoramas.webp")}
+.rfTerrain-ridge{--rf-row:50%;--rf-wash:#d3f1ff24}
+.rfTerrain-battery{--rf-row:100%;--rf-wash:#e5afcf18}
+.rfFarPlane,.rfNearPlane,.rfAtmosphere,.rfFieldLight,.rfAllies,.rfFireLayer{position:absolute;inset:0;pointer-events:none}
+.rfFarPlane,.rfNearPlane{transition:transform .44s ease-out}
+.rfFarPlane{transform:translateX(calc(var(--rf-advance) * -.12))}
+.rfNearPlane{
+  transform:translateX(calc(var(--rf-advance) * -.34));
+  -webkit-mask-image:linear-gradient(to bottom,transparent 72%,#000 90%);
+  mask-image:linear-gradient(to bottom,transparent 72%,#000 90%)
 }
-.rfTerrain-depot .rfHorizon{background-image:url("art/depot.webp")}
-.rfTerrain-crossing .rfHorizon{background-image:url("art/crossing.webp")}
-.rfTerrain-battery .rfHorizon{background-image:url("art/battery.webp")}
-.rfTerrain-pasture .rfHorizon{background-position:46% 55%;filter:sepia(.12) saturate(1.1)}
-.rfRoad{
-  inset:65% -7% -1%;
-  background:
-    repeating-linear-gradient(173deg,transparent 0 22px,#51493230 23px 24px,transparent 25px 56px) 18px 80%/135px 15px repeat-x,
-    linear-gradient(178deg,#74754e 0 7%,#8b8e60 8% 13%,#a29d76 14% 24%,#bead83 27% 46%,#a59b76 49% 57%,#7e8158 72%,#565e46 97%);
-  box-shadow:inset 0 2px #7e805c66;transition:transform .65s ease-in-out;
+.rfPanorama{
+  display:block;position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  width:max(123%,360cqh);height:clamp(100%,15cqw,126%);
+  background-image:var(--rf-atlas);background-position:50% var(--rf-row);
+  background-size:100% 300%;background-repeat:no-repeat
 }
-.rfWorld .rfLandmark{position:absolute;bottom:34%;left:55%;width:min(12cqw,65cqh,100px);opacity:.82;filter:saturate(.75)}
-.rfTerrain-crossing .rfLandmark,.rfTerrain-ridge .rfLandmark{width:min(10cqw,57cqh,80px)}
+.rfAtmosphere{background:linear-gradient(180deg,transparent 22%,var(--rf-wash) 61%,transparent 86%)}
+.rfFieldLight{z-index:4;box-shadow:inset 0 -3px 9px #231f2633; background:linear-gradient(90deg,#26231917,transparent 10% 91%,#29262415)}
 .rfFlag,.rfColors{
-  position:absolute;left:85%;bottom:34%;height:clamp(13px,40cqh,80px);width:3px;
+  position:absolute;left:83%;bottom:16%;height:clamp(13px,41cqh,80px);width:3px;
   background:#545140;box-shadow:1px 0 #e9e0b7;
 }
 .rfFlag i,.rfColors i{
@@ -63,7 +68,7 @@
   box-shadow:0 1px 1px #423a28,0 -1px #66563a;
 }
 .rfHeld .rfHeldMark{display:block}
-.rfWorld .rfRepairKit{position:absolute;left:80%;bottom:18%;width:calc(var(--rf-figure)*.42)}
+.rfWorld .rfRepairKit{position:absolute;left:83%;bottom:8%;width:calc(var(--rf-figure)*.42)}
 .rfRack{position:absolute;inset:0;filter:drop-shadow(0 2px 1px #4033228a)}
 .rfGunCrate{position:absolute;width:58%;height:58%;left:8%;bottom:0}
 .rfGun{
@@ -121,7 +126,8 @@
 .rfActor[data-effect~="supply"] .rfEffect:before{color:#ffe193}
 .rfFoe[data-effect~="spotted"] .rfFigure:after{content:"";position:absolute;inset:19% 16% 15%;border:2px dashed #ffdd81;border-radius:50%}
 .rfCaptured .rfFlag i{background:#498977}.rfCaptured .rfFoe{opacity:0;transition:opacity .35s}
-.rfCaptured .rfHorizon{transform:translateX(-5%)}.rfCaptured .rfRoad{transform:translateX(-7%)}
+.rfCaptured .rfFarPlane{transform:translateX(-4%);transition:transform .7s ease-in-out}
+.rfCaptured .rfNearPlane{transform:translateX(-10%);transition:transform .7s ease-in-out}
 .rfCaptured .rfAllies{transform:translateX(calc(var(--rf-advance) + 12%));transition:transform .55s ease}
 @keyframes rfFireAcross{0%{opacity:0;transform:translateX(0)}8%{opacity:1}91%{opacity:1}100%{opacity:0;transform:translateX(calc(var(--rf-travel) - 100%))}}
 @keyframes rfFlash{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.42)}38%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
@@ -143,5 +149,34 @@
 .rfFoe .opponentRear{clip-path:inset(0 13% 0 0)}
 @media(orientation:portrait){
   .rfWorld{--rf-figure:min(15.4cqw,51cqh,100px)}
-  .rfHorizon{background-position:50% 73%}
 }
+
+
+/* Attach consequences to whichever miniature gained ground, took cover or fired. */
+.rfWorld .rfFireLayer .rfScoreBurst{
+  left:clamp(14%,var(--rf-pop-x,66%),84%);top:3%;translate:-50% 0;white-space:nowrap;
+  max-width:87%;overflow:hidden;text-overflow:ellipsis;
+  padding:.12em .48em .14em;border:1px solid #c1ad83;border-radius:3px;
+  font:700 clamp(12px,14cqh,22px)/1.1 var(--body,system-ui,sans-serif);letter-spacing:.005em;
+  background:#25302bed;color:#fff1cf;box-shadow:0 1px 4px #0f1c1a88
+}
+.rfWorld .rfScoreBurst[data-tone=ground],.rfWorld .rfScoreBurst[data-tone=capture]{background:#244d42;color:#f5ffe9;border-color:#b6d6ae}
+.rfWorld .rfScoreBurst[data-tone=cover],.rfWorld .rfScoreBurst[data-tone=heal]{background:#224a56;color:#e6fcff;border-color:#96d4df}
+.rfWorld .rfScoreBurst[data-tone=repair],.rfWorld .rfScoreBurst[data-tone=loss]{background:#6a342d;color:#fff0dc;border-color:#e7a381}
+.rfWorld .rfScoreBurst[data-tone=supply],.rfWorld .rfFireLayer .rfScoreBurst.boost{background:#ffe3a0;color:#362e1e;border-color:#775e3e}
+.rfFriend[data-effect~="linked"] .rfShadow{background:#ffda77;box-shadow:0 0 0 2px #765d34aa,0 0 8px 2px #ffe3a2}
+.rfFlag{z-index:1;box-shadow:1px 0 #f4e8c4,1px 1px 2px #423a29}
+.rfCaptured .rfFlag i{background:#74bea0}
+@media(prefers-reduced-motion:no-preference){
+  .rfFriend[data-effect~="firing"] .rfFigure{animation:rfFriendlyRecoil .23s both}
+  .rfPlaying .rfFriend[data-effect~="advance"] .rfFigure{animation:rfAdvance .42s ease-out both}
+  .rfPlaying .rfFlag{transition:translate .4s ease}
+  .rfCaptured .rfFlag{translate:-1.7cqw 0}
+  .rfActor.troop .rfArt{animation:rfBreathe 2.8s ease-in-out infinite alternate}
+  .rfActor:nth-child(2n) .rfArt{animation-delay:-1.3s}
+  .rfActor:nth-child(3n) .rfArt{animation-delay:-.7s}
+  .rfPlaying .rfActor .rfArt{animation:none}
+}
+@keyframes rfFriendlyRecoil{0%{transform:none}23%{transform:translate(-6%,1%) rotate(-2deg)}70%{transform:translate(1%,-1%)}}
+@keyframes rfAdvance{0%{transform:none}25%{transform:translate(3%,-5%) rotate(2deg)}58%{transform:translate(6%,0)}100%{transform:translate(9%,-1%)}}
+@keyframes rfBreathe{to{translate:0 -.6px}}

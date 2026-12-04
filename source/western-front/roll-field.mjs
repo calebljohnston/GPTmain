@@ -6,7 +6,7 @@ const fieldProps={
   m1:'longGun',carbine:'carbine',mark:'glasses',smoke:'smoke',cache:'crate',halftrack:'halftrack',
   scope:'glasses',bridge:'bridge',relay:'radio',colors:'colors',atlas:'map'
 };
-const fieldLandmarks={pasture:'house',depot:'shed',crossing:'tree',ridge:'tree',battery:'bunker'};
+const fieldTerrains=new Set(['pasture','depot','crossing','ridge','battery']);
 const fieldPropsByFamily={troop:'rifle',weapon:'longGun',tactic:'map'};
 const fieldEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fieldNumber=n=>Math.max(0,Number(n)||0);
@@ -17,13 +17,13 @@ function soloFieldCaption(faces){
   if(faces.some(f=>f.id==='cache'||f.id==='relay'))return 'You can still earn supply.';
   return 'This set has no effect.';
 }
-const fieldProgress=(ground,target)=>8*Math.min(1,fieldNumber(ground)/Math.max(1,fieldNumber(target)));
+const fieldProgress=(ground,target)=>15*Math.min(1,fieldNumber(ground)/Math.max(1,fieldNumber(target)));
 
 function fieldModel(run,report){
   const b=run?.b||{};
   const faces=report?.faces||((b.slots||[]).map(id=>({id,...rollCards[id]})));
   const enemy=report?.enemy||b.enemy||{};
-  const art=Object.hasOwn(fieldLandmarks,b.art)?b.art:'ridge';
+  const art=run?.sector===0&&run.step===0?'beach':fieldTerrains.has(b.art)?b.art:'ridge';
   const guarded=fieldNumber(report?.beforeDef??b.def);
   const guards=[{art:'enemyRifle',role:'rifleman',x:75}];
   if(fieldNumber(enemy.loss)>=4||guarded>=12)guards.push({art:'enemyHeavy',role:'support gunner',x:89});
@@ -60,12 +60,12 @@ function rolledActors(faces,held){
     const partner=pairs.find(p=>p.troop===index);
     const badge=partner?'<i class="rfKitBadge">'+propMarkup(fieldProps[faces[partner.weapon].id]||'longGun')+'</i>':'';
     const idle=family==='weapon'&&face.crew===false;
-    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+(idle?' rfUnstaffed':'')+'" style="--rf-x:'+x+'%;--rf-depth:'+(back?'28%':'19%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(kind)+badge+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
+    return '<div data-face-index="'+index+'" data-face-id="'+fieldEscape(face.id)+'" data-family="'+family+'" class="rfActor rfFriend '+family+(back?' rfBack':'')+(held[index]?' rfHeld':'')+(idle?' rfUnstaffed':'')+'" style="--rf-x:'+x+'%;--rf-depth:'+(back?'18%':'9%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(kind)+badge+'</div><i class="rfHeldMark"></i><i class="rfEffect"></i></div>';
   }).join('');
 }
 export function rollField(run,report=null){
   const {faces,enemy,art,guards,held,target,ground}=fieldModel(run,report);
-  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':'')+(i>0?' rfBack':'')+'" style="--rf-x:'+g.x+'%;--rf-depth:'+(i===0?'20%':i===1?'29%':'38%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(g.art)+'</div></div>').join('');
+  const guardMarkup=guards.map((g,i)=>'<div class="rfActor rfFoe'+(i===0?' rfFrontGuard':'')+(i>0?' rfBack':'')+'" style="--rf-x:'+g.x+'%;--rf-depth:'+(i===0?'10%':i===1?'19%':'26%')+'"><i class="rfShadow"></i><div class="rfFigure">'+propMarkup(g.art)+'</div></div>').join('');
   const crew=faces.filter(f=>f.family==='troop').length;
   const title=faces.length?(crew===1?'1 troop rolled':crew?crew+' troops rolled':'No troop rolled'):'Awaiting first roll';
   const caption=faces.length?(crew===0?soloFieldCaption(faces):faces.filter(f=>f.family==='troop').map(f=>f.name).join(' · ')):'';
@@ -74,9 +74,9 @@ export function rollField(run,report=null){
   const repair=fieldNumber(enemy.repair)>0;
   return '<section class="rollField" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
-      '<div class="rfHorizon"></div><div class="rfMist"></div><div class="rfRoad"></div><i class="sprite '+fieldLandmarks[art]+' rfLandmark"></i>'+
+      '<div class="rfFarPlane"><i class="rfPanorama"></i></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
       '<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
-      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfVerge" aria-hidden="true"></div><div class="rfFireLayer"></div></div>'+
+      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFieldLight"></div><div class="rfFireLayer"></div></div>'+
     '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(title)+'</strong><span>'+fieldEscape(caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
 }
@@ -102,7 +102,7 @@ function faceDetail(face,healed){
   const parts=[];
   for(const [key,label] of [['hits','hits'],['ground','ground'],['cover','cover'],['heal','troops'],['supply','supply']]){
     const amount=key==='heal'?healed:Number(face[key])||0;
-    if(amount)parts.push((amount>0?'+':'−')+Math.abs(amount)+' '+(key==='hits'&&amount===1?'hit':label));
+    if(amount)parts.push((amount>0?'+':'−')+Math.abs(amount)+' '+(key==='hits'&&amount===1?'hit':key==='heal'&&amount===1?'troop':label));
   }
   if(parts.length)return parts.join(' · ');
   if(face.family==='weapon')return 'Needs a free troop';
@@ -138,9 +138,13 @@ export async function playRollField(scene,run,report,onBeat){
     scene.dataset.beat=kind;
     onBeat?.({kind,title,detail,index,members,face:index===null?null:report.faces[index]});
   }
-  function scoreBurst(text,boost=false){
+  function scoreBurst(text,boost=false,anchor=enemy,tone='damage'){
     const pop=document.createElement('span');
-    pop.className='rfScoreBurst'+(boost?' boost':'');pop.textContent=text;
+    pop.className='rfScoreBurst'+(boost?' boost':'');pop.dataset.tone=tone;pop.textContent=text;
+    if(anchor){
+      const a=anchor.getBoundingClientRect(),w=world.getBoundingClientRect();
+      pop.style.setProperty('--rf-pop-x',((a.left+a.width*.5-w.left)*100/Math.max(1,w.width))+'%');
+    }
     layer.append(pop);
   }
   function scrub(){
@@ -176,11 +180,18 @@ export async function playRollField(scene,run,report,onBeat){
         const pair=pairs.find(p=>p.weapon===index);
         const assigned=pair&&actors.find(a=>Number(a.dataset.faceIndex)===pair.troop);
         const shooter=face.family==='troop'||face.id==='halftrack'?actor:assigned||troops[index%Math.max(1,troops.length)];
-        if(shooter){fieldShot(world,shooter.querySelector('.rfFigure'),enemy?.querySelector('.rfFigure'),false);enemy?.setAttribute('data-effect',face.id==='mark'?'spotted hit':'hit');}
-      }
+        if(shooter){
+          shooter.setAttribute('data-effect',(shooter.getAttribute('data-effect')||'')+' firing');
+          fieldShot(world,shooter.querySelector('.rfFigure'),enemy?.querySelector('.rfFigure'),false);
+          enemy?.setAttribute('data-effect',face.id==='mark'?'spotted hit':'hit');
+        }
+      }else if(face.ground)scoreBurst('+'+face.ground+' ground',false,actor,'ground');
+      else if(healed)scoreBurst('+'+healed+(healed===1?' troop':' troops'),false,actor,'heal');
+      else if(face.supply)scoreBurst('+'+face.supply+' supply',false,actor,'supply');
+      else if(face.cover)scoreBurst('+'+face.cover+' cover',false,actor,'cover');
       ground+=fieldNumber(face.ground);
       scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
-      beat('face',face.name,faceDetail(face,healed),index);await pause(395);
+      beat('face',face.name,faceDetail(face,healed),index);await pause(face.active===false?235:395);
     }
     const power=report.impact;
     if(!skipped&&power&&(power.hits||power.cover||power.ground)){
@@ -198,9 +209,29 @@ export async function playRollField(scene,run,report,onBeat){
         return (power.key==='high'?f.hits>0:power.key==='straight'?f.ground||f.cover:i===target)?[i]:[];
       });
       actors.filter(a=>members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
-      const gain=faceDetail(power,0);scoreBurst(damageTerm(gain),true);
+      const gain=faceDetail(power,0),powered=actors.find(a=>members.includes(Number(a.dataset.faceIndex)));
+      scoreBurst(damageTerm(gain),true,power.hits?enemy:powered,power.hits?'damage':power.ground?'ground':'cover');
       ground+=power.ground;scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
       beat('link',power.name,gain,null,members);await pause(680);
+    }
+    if(!skipped&&report.specialty){
+      const specialty=report.specialty;
+      scrub();
+      const members=report.faces.flatMap((face,index)=>{
+        if(specialty.hits)return face.family==='troop'||face.crew?[index]:[];
+        if(specialty.ground)return face.id==='scout'||face.family==='number'?[index]:[];
+        return face.cover||face.id==='medic'||(report.impact?.cover&&face.family==='number')?[index]:[];
+      });
+      const sources=actors.filter(a=>members.includes(Number(a.dataset.faceIndex)));
+      sources.forEach(a=>a.setAttribute('data-effect','linked'));
+      const gain=specialty.text||faceDetail(specialty,specialty.heal||0);
+      if(specialty.hits&&troops.length){
+        fieldShot(world,troops.at(-1).querySelector('.rfFigure'),enemy?.querySelector('.rfFigure'),false);
+        enemy?.setAttribute('data-effect','hit');
+      }
+      scoreBurst(damageTerm(gain),true,specialty.hits?enemy:sources[0]||troops[0],specialty.hits?'damage':specialty.ground?'ground':'heal');
+      ground+=fieldNumber(specialty.ground);scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
+      beat('link',specialty.name,gain,null,members);await pause(545);
     }
     for(const link of report.links||[]){
       if(skipped)break;
@@ -210,7 +241,7 @@ export async function playRollField(scene,run,report,onBeat){
       beat('link',link.name,report.damage&&link.key==='called'?damageLine(report):'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
       await pause(980);scene.classList.remove('damagePop');
     }
-    const otherBonuses=(report.combos||[]).filter(text=>text!==report.impact?.name&&!(report.links||[]).some(l=>l.text===text));
+    const otherBonuses=(report.combos||[]).filter(text=>text!==report.specialty?.text&&text!==report.impact?.name&&!(report.links||[]).some(l=>l.text===text));
     if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
       if(report.damage?.colors>1)scoreBurst('×1.25 Company colors',true);
@@ -220,14 +251,21 @@ export async function playRollField(scene,run,report,onBeat){
     if(!skipped){
       scrub();
       if(report.win){
-        scene.classList.add('rfCaptured');beat('capture',result,'Road secured');await pause(610);
+        scene.classList.add('rfCaptured');
+        scoreBurst('Position taken',true,enemy,'capture');beat('capture',result,'Road secured');await pause(700);
       }else{
         enemy?.setAttribute('data-effect',report.retreat?'counter':'active');
         const front=troops.at(-1);
         const destination=front?.querySelector('.rfFigure')||world.querySelector('.rfRearLine');
         if(fieldNumber(reply.loss)||report.losses)fieldShot(world,enemyShooter?.querySelector('.rfFigure'),destination,true);
-        if(report.losses)front?.setAttribute('data-effect','loss');
-        else if(fieldNumber(reply.loss))front?.setAttribute('data-effect','cover');
+        const penalty=report.retreat?'−'+report.retreat+' ground':'';
+        const losses=report.losses?'−'+report.losses+(report.losses===1?' troop':' troops'):'';
+        const allyResult=[losses||(fieldNumber(reply.loss)?'Cover held':''),penalty].filter(Boolean).join(' · ');
+        if(allyResult){
+          front?.setAttribute('data-effect',report.losses?'loss':'cover');
+          scoreBurst(allyResult,false,front||world.querySelector('.rfRearLine'),report.losses?'loss':'cover');
+        }
+        if(report.repair)scoreBurst('+'+report.repair+' defense',false,enemy,'repair');
         scene.style.setProperty('--rf-advance',fieldProgress(report.endGround,report.target)+'%');
         beat('reply',reply.name||'Enemy reply',replyDetail);await pause(640);
       }
