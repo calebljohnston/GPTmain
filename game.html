@@ -2806,7 +2806,7 @@ function impactSheet(r){
   openSheet('Choose one number effect','<p>Your symbols act in every option. See which outcome takes the position or keeps troops alive.</p>'+
     (preview.choices||[]).map(option=>{
       const p=rollPreview(r,slots,indices.indexOf(r.b.prefer),option.key);
-      const outcome=p.win?'Capture before enemy reply':p.defeat||p.losses+' troops lost';
+      const outcome=p.win?'Capture before enemy reply':p.defeat||(p.losses?fmt(p.losses,'troop')+' lost':'Troops safe');
       return ctl('power',(preview.impact.key===option.key?'✓ ':'')+safe(option.name)+'<br><small>'+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover · '+outcome+'</small>','quiet',false,idAttr(option.key));
     }).join('')+ctl('plan','See symbol and crew details','quiet'));
 }
