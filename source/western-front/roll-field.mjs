@@ -19,6 +19,54 @@ function soloFieldCaption(faces){
 }
 const fieldProgress=(ground,target)=>15*Math.min(1,fieldNumber(ground)/Math.max(1,fieldNumber(target)));
 
+function fieldBossSignal(run,report){
+  const b=run?.b;
+  if(!b?.boss)return null;
+  if(run.sector===0){
+    const wait=(3-b.turn%3)%3;
+    if(b.turn+wait>b.limit)return {kind:'battery',title:'Barrage spent',detail:'No more barrages this battle.'};
+    return {kind:'battery',active:wait===0,title:wait?'Barrage on turn '+(b.turn+wait):'Barrage now',detail:wait?'Enemy will threaten 3 extra troops.':'Enemy threatens 3 extra troops.'};
+  }
+  if(run.sector===1)return {kind:'convoy',active:!report?.win,title:'Convoy pushback',detail:'Enemy reply takes up to 2 extra ground.'};
+  if(run.sector===2){
+    const active=report?.losses>0;
+    return {kind:'winter',active,title:report?.win?'Line broken':active?'Line exposed':report?'Line protected':'Winter line',
+      detail:'Lose a troop → lose up to 2 extra ground.'};
+  }
+  if(run.sector===3){
+    const active=report?.ground===0&&!report.win&&report.repair>report.enemy.repair;
+    return {kind:'gate',active,title:active?'Gate can repair':report?.ground>0||report?.win?'Gate repair denied':'Repair gate',
+      detail:'No advance → repairs up to 4 extra defense.'};
+  }
+  if(run.sector===4){
+    const odd=b.turn%2===1;
+    return {kind:'redoubt',active:true,stance:odd?'damage':'ground',title:odd?'Damage shield':'Ground shield',
+      detail:odd?'Blocks up to 3 damage. Ground is open.':'Blocks up to 3 ground. Damage is open.'};
+  }
+  return null;
+}
+
+// Report the part of the actual reply attributable to the boss, including
+// caps on casualties, retreat and repair. The enemy order can add its own.
+export function fieldBossReply(kind,report){
+  const enemy=report.enemy;
+  if(!enemy||report.win)return '';
+  let extra;
+  if(kind==='battery'){
+    extra=report.losses-Math.max(0,enemy.loss-3-report.cover);
+    return extra>0?'Barrage cost '+extra+(extra===1?' extra troop':' extra troops'):'';
+  }
+  if(kind==='convoy'||kind==='winter'){
+    extra=report.retreat-Math.max(0,enemy.retreat-(kind==='convoy'?2:0));
+    return extra>0?'Took '+extra+' extra ground':'';
+  }
+  if(kind==='gate'){
+    extra=report.repair-enemy.repair;
+    return extra>0?'Restored '+extra+' extra defense':'';
+  }
+  return '';
+}
+
 function fieldModel(run,report){
   const b=run?.b||{};
   const faces=report?.faces||((b.slots||[]).map(id=>({id,...rollCards[id]})));
@@ -70,14 +118,16 @@ export function rollField(run,report=null){
   const title=faces.length?(crew===1?'1 troop rolled':crew?crew+' troops rolled':'No troop rolled'):'Awaiting first roll';
   const caption=faces.length?(crew===0?soloFieldCaption(faces):faces.filter(f=>f.family==='troop').map(f=>f.name).join(' · ')):'';
   const source=faces.map(f=>f.name).join(', ');
-  const accessible='Rolled company: '+(source||'none yet')+'. Opposing line: '+guards.map(g=>g.role).join(', ')+'.';
+  const boss=fieldBossSignal(run,report);
+  const accessible='Rolled company: '+(source||'none yet')+'. Opposing line: '+guards.map(g=>g.role).join(', ')+'.'+(boss?' '+boss.title+'. '+boss.detail:'');
+  const landmark=boss?'<div aria-hidden="true" class="rfBossPiece rfBoss-'+boss.kind+'" data-ready="'+Boolean(boss.active)+'"'+(boss.stance?' data-stance="'+boss.stance+'"':'')+'><i class="rfBossBody"></i><i class="rfBossTrim"></i><i class="rfBossLamp"></i></div>':'';
   const repair=fieldNumber(enemy.repair)>0;
-  return '<section class="rollField" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
+  return '<section class="rollField'+(boss?' rfBossField':'')+'" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
       '<div class="rfFarPlane"><i class="rfPanorama"></i></div><div class="rfAtmosphere"></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
-      '<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
+      landmark+'<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
       (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFieldLight"></div><div class="rfFireLayer"></div></div>'+
-    '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(title)+'</strong><span>'+fieldEscape(caption)+'</span></div>'+
+    '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(boss?.title||title)+'</strong><span>'+fieldEscape(boss?.detail||caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
 }
 
@@ -152,6 +202,7 @@ export async function playRollField(scene,run,report,onBeat){
     layer.replaceChildren();
   }
   const result=report.win?'Position taken':report.defeat?'Position lost':'Turn resolved';
+  const boss=fieldBossSignal(run,report);
   const reply=report.enemy||run?.b?.enemy||{};
   const replyDetail=[report.losses?report.losses+(report.losses===1?' troop lost':' troops lost'):'Troops protected',
     ...(report.retreat?['−'+report.retreat+' ground']:[]),...(report.repair?['+'+report.repair+' defense']:[])].join(' · ');
@@ -248,6 +299,17 @@ export async function playRollField(scene,run,report,onBeat){
       beat('combo','Combination',otherBonuses.join(' · '));await pause(485);
       scene.classList.remove('rfCombo');
     }
+    let shieldDetail='';
+    if(boss?.stance==='damage'&&report.damage?.blocked)shieldDetail='Stopped '+report.damage.blocked+' damage';
+    if(boss?.stance==='ground'){
+      if(report.ground>0)shieldDetail='Stopped 3 ground';
+      else if(report.faces.some(f=>f.ground>0)||report.impact?.ground||report.specialty?.ground)shieldDetail='Stopped your advance';
+    }
+    if(!skipped&&shieldDetail){
+      scrub();
+      world.querySelector('.rfBossPiece')?.setAttribute('data-effect','shield');
+      beat('boss',boss.title,shieldDetail);await pause(485);
+    }
     if(!skipped){
       scrub();
       if(report.win){
@@ -267,7 +329,12 @@ export async function playRollField(scene,run,report,onBeat){
         }
         if(report.repair)scoreBurst('+'+report.repair+' defense',false,enemy,'repair');
         scene.style.setProperty('--rf-advance',fieldProgress(report.endGround,report.target)+'%');
-        beat('reply',reply.name||'Enemy reply',replyDetail);await pause(640);
+        const extra=boss?.active?fieldBossReply(boss.kind,report):'';
+        if(extra){
+          world.querySelector('.rfBossPiece')?.setAttribute('data-effect','reply');
+          beat('reply',boss.title,extra+' · '+replyDetail);
+        }else beat('reply',reply.name||'Enemy reply',replyDetail);
+        await pause(640);
       }
     }
     scene.style.setProperty('--rf-advance',fieldProgress(report.endGround,report.target)+'%');

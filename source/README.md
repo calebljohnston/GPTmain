@@ -2,6 +2,18 @@
 
 ## Western Front dice campaign
 
+### Field guide release
+
+**Learn to play** opens a one-turn practice battle. Hold Scouts and a 4, reroll the two middle dice, and choose which symbol your pair doubles. **Try a field decision** repeats an Infantry opening with three ways to play it. Keep 5 ground and avoid losses, risk one die with a 1-in-6 chance to capture, or pay 2 supply for an immediate capture. The forecast and recap use the same combat rules as a campaign. Practice uses a separate company.
+
+**Menu → Operation map** shows the ten positions, the hospital/depot fork, and the next two enemy replies if a fight continues. Regional bosses have distinct silhouettes and combat cues. After a defeat, **Review last roll** checks whether a change of number effect, crew or paid die turn could have captured or kept troops alive. Try a guaranteed alternative in practice, or inspect the favorable sides in a possible one-die reroll.
+
+The fourth, sixth and eighth field shops can sell one piece of equipment for 6 supply. A Rangefinder adds 3 damage before multipliers for exactly one number and a crewed weapon. A March compass adds 3 ground for a troop and two different numbers. Signal flags add 2 cover for two different troop types. The first qualifying play in each position activates the equipment. You can carry one item. A new purchase shows what it replaces, and changing a die face shows its effect on the carried item's opening odds.
+
+On 2,700 fresh Normandy starts with a simple hold-and-reroll policy, 2,663 cleared three positions, 888 reached the boss, and 372 won. That gives a 13.8% clear rate per start and 41.9% per boss arrival. The same policy at plausible HQ purchase milestones won 11.4% in Northern France, 15.7% in the Ardennes, 18.0% in the Rhineland, and 20.6% in Bavaria. To reproduce a region, run `node western-front/roll-audit.mjs 900 learn company-infantry-arrival,company-patrol-arrival,company-aid-arrival 0 146701` and replace the region index 0 with 1 through 4 for the later operations. The [design notebook](dist/roguelike-research.html) details the purchases assumed and the first-time-player questions that need human testing.
+
+### Starting kit and campaign rules
+
 A new operation starts with a choice of three companies. Infantry can earn supporting fire from staffed weapons and two troops. Scout Patrol earns ground for rolling Scouts with numbers. Aid Convoy rewards committing the opening roll with enough cover to recover wounded troops. Each company has a starting kit, and its individual dice can be customized. A kit must include at least one troop face.
 
 **Turn die** spends 2 supply once per position to move a die to its next different printed face and hold it. The preview shows exactly how the replacement scores. This uses the same supply as the field shop. Holding a number or uncrewed weapon shows the chance of finding its partner on the remaining dice. A shop refit shows how it changes the opening chance of matching numbers.

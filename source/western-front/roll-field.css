@@ -180,3 +180,95 @@
 @keyframes rfFriendlyRecoil{0%{transform:none}23%{transform:translate(-6%,1%) rotate(-2deg)}70%{transform:translate(1%,-1%)}}
 @keyframes rfAdvance{0%{transform:none}25%{transform:translate(3%,-5%) rotate(2deg)}58%{transform:translate(6%,0)}100%{transform:translate(9%,-1%)}}
 @keyframes rfBreathe{to{translate:0 -.6px}}
+
+/* Place the regional objective between the painted horizon and the guards.
+   Each miniature has a different skyline even with its signal lamp unlit. */
+.rfBossPiece{
+  --rf-metal:#4d5551;--rf-edge:#beb6a0;--rf-ink:#32372f;--rf-beacon:#b5a990;
+  position:absolute;left:66%;bottom:26%;width:min(23cqw,104cqh,177px);aspect-ratio:2/1;
+  pointer-events:none;filter:drop-shadow(1px 2px 0 #292921a3);
+}
+.rfBossPiece>*{display:block;position:absolute}
+.rfBossPiece:before{
+  content:"";position:absolute;inset:auto 1% -3% 2%;height:13%;border-radius:50%;background:#302c235e;
+}
+.rfBossBody,.rfBossTrim{background-color:var(--rf-metal)}
+.rfBossLamp{
+  top:13%;left:67%;width:5%;height:9%;min-width:2px;min-height:2px;
+  background:var(--rf-beacon);box-shadow:0 0 0 1px var(--rf-ink);
+}
+.rfBossPiece[data-ready="true"]{--rf-beacon:#ffda77}
+.rfBossPiece[data-ready="true"] .rfBossLamp{box-shadow:0 0 0 1px #573d29,0 0 5px #ffce69}
+/* Concrete observation post and a tall lattice beacon. */
+.rfBoss-battery .rfBossBody{
+  inset:42% 0 0;background:repeating-linear-gradient(90deg,transparent 0 20%,#262b2a 21% 34%,transparent 35% 40%) 50% 35%/66% 15% no-repeat,
+    linear-gradient(175deg,#c2b394 0 24%,#817961 26% 41%,#514e42 42% 73%,#373c34 74%);
+  clip-path:polygon(0 88%,9% 52%,26% 47%,30% 12%,57% 3%,80% 17%,82% 37%,94% 40%,100% 95%,100% 100%,0 100%);
+}
+.rfBoss-battery .rfBossTrim{
+  inset:10% 24% 51% 62%;background:repeating-linear-gradient(44deg,#3c413a 0 2px,transparent 2px 6px),
+    linear-gradient(90deg,#4f5143 0 18%,transparent 18% 78%,#4f5143 78%);border-top:3px solid #b7ab86;
+}
+.rfBoss-battery .rfBossLamp{top:4%}
+/* An engine with a high cab, three wheels and a trailing freight wagon. */
+.rfBoss-convoy .rfBossBody{
+  inset:20% 31% 19% 0;background:linear-gradient(#c3b593 0 9%,#736c55 10% 23%,#343e3a 24% 68%,#77715a 69% 78%,#42423a 79%);
+  clip-path:polygon(0 98%,7% 55%,12% 54%,13% 32%,10% 28%,10% 19%,22% 19%,22% 28%,20% 32%,21% 47%,59% 47%,59% 12%,55% 12%,55% 3%,98% 3%,98% 12%,94% 12%,94% 85%,100% 85%,100% 100%);
+}
+.rfBoss-convoy .rfBossTrim{
+  inset:44% 0 19% 67%;background:repeating-linear-gradient(90deg,#4c4b3d 0 10%,#827258 12% 18%,#6c604b 19% 27%);
+  border-top:3px solid #c2b393;border-bottom:3px solid #3b4037;
+}
+.rfBoss-convoy:after{
+  content:"";position:absolute;inset:74% 0 0;background:radial-gradient(circle at 50% 50%,#aba383 0 14%,#555647 16% 30%,#303730 33% 48%,transparent 51%) 0 0/20% 100% repeat-x;
+}
+.rfBoss-convoy .rfBossLamp{left:52%;top:34%;width:7%;height:13%}
+/* Snow-capped teeth step down the ridge behind a narrow watch hut. */
+.rfBoss-winter .rfBossBody{
+  inset:18% 0 0;background:linear-gradient(165deg,#fff6de 0 25%,#cbd2c7 26% 48%,#838f86 49% 64%,#505f57 65%);
+  clip-path:polygon(0 100%,7% 55%,14% 46%,21% 72%,29% 41%,38% 34%,45% 69%,55% 32%,65% 21%,72% 64%,82% 19%,90% 13%,100% 75%,100% 100%);
+}
+.rfBoss-winter .rfBossTrim{
+  inset:7% 19% 52% 59%;background:linear-gradient(176deg,#e1e4d3 0 18%,#747f74 20% 46%,#48584e 47%);
+  clip-path:polygon(0 25%,27% 0,82% 8%,100% 27%,94% 32%,92% 100%,8% 100%,8% 31%);
+}
+.rfBoss-winter .rfBossLamp{left:72%;top:26%}
+/* Twin lock towers frame the cross-braced gate over open water. */
+.rfBoss-gate .rfBossBody{
+  inset:14% 0 0;background:repeating-linear-gradient(0deg,#aaa38e 0 3%,#767b72 4% 19%,#565e54 20% 21%);
+  clip-path:polygon(0 100%,0 26%,5% 26%,5% 16%,26% 16%,26% 22%,31% 22%,31% 94%,71% 94%,71% 10%,77% 10%,77% 0,96% 0,96% 9%,100% 9%,100% 100%);
+}
+.rfBoss-gate .rfBossTrim{
+  inset:47% 26% 19% 27%;border-block:3px solid #384741;
+  background:repeating-linear-gradient(53deg,transparent 0 21%,#b0a389 22% 26%,transparent 27% 42%),#5b6960;
+}
+.rfBoss-gate .rfBossLamp{left:83%;top:29%}
+/* The redoubt shows a vertical armor shutter or a striped road barrier. */
+.rfBoss-redoubt .rfBossBody{
+  inset:12% 0 0;background:linear-gradient(166deg,#cabda1 0 24%,#8b7965 25% 47%,#635e52 48% 72%,#494c40 73%);
+  clip-path:polygon(0 100%,4% 62%,16% 55%,16% 41%,30% 39%,33% 19%,54% 11%,59% 0,83% 5%,87% 22%,94% 24%,97% 51%,100% 58%,100% 100%);
+}
+.rfBoss-redoubt .rfBossTrim{
+  inset:45% 31% 5%;border:2px solid #414840;border-radius:32% 32% 0 0;
+  background:repeating-linear-gradient(0deg,#647a7b 0 20%,#a7b5ab 21% 29%,#455554 30% 34%);
+}
+.rfBoss-redoubt[data-stance="ground"] .rfBossTrim{
+  inset:68% 10% 14%;border:1px solid #5b4735;border-radius:0;
+  background:repeating-linear-gradient(120deg,#6a4b38 0 11%,#eac786 12% 23%);transform:rotate(-5deg);
+}
+.rfBoss-redoubt .rfBossLamp{left:71%;top:25%}
+.rfBossField:not(.rfPlaying) .rfCaption{background:linear-gradient(95deg,#462f26,#373b2e);border-top-color:#c09a67}
+.rfBossField .rfFlag{left:90%}
+@media(max-width:440px) and (orientation:portrait){
+  .rfBossField{--rf-caption-height:30px}
+}
+@container(max-width:440px){
+  .rfBossField:not(.rfPlaying) .rfCaption{gap:6px;padding-inline:6px;font-size:.74rem}
+  .rfBossField:not(.rfPlaying) .rfCaption span{white-space:normal;line-height:1.05}
+}
+@media(prefers-reduced-motion:no-preference){
+  .rfBossPiece[data-effect] .rfBossLamp{animation:rfBossSignal .55s ease-out}
+  .rfBoss-convoy[data-effect="reply"]{animation:rfConvoyMove .52s ease-out both}
+}
+@keyframes rfBossSignal{35%{background:#fff6d9;box-shadow:0 0 8px 3px #ffd273}}
+@keyframes rfConvoyMove{to{translate:-3% 0}}

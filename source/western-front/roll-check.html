@@ -3,7 +3,8 @@
 <iframe title="Test game" width="844" height="390"></iframe><section><button id="run">Run dice checks</button> <button id="wide">Landscape table</button> <button id="tall">Portrait table</button><button id="shelf">Supply shop</button><pre id="result">Ready</pre></section>
 <script type="module">
 import {blank,valid} from './source/save.mjs';
-import {startMixedCompany,startCompany,rollStart,rollKeep,rollAgain,rollCommit,rollSettle} from './source/roll-rules.mjs';
+import {startFieldCompany,rollSpec,rollMarch,startMixedCompany,startCompany,rollStart,rollKeep,rollAgain,rollCommit,rollSettle} from './source/roll-rules.mjs';
+import {intent} from './source/rules.mjs';
 import {rollDefault} from './source/roll-catalog.mjs';
 const box=document.querySelector('iframe'),log=document.querySelector('pre'),key='foothold.qa.western-front';
 const d=()=>box.contentDocument,stored=()=>JSON.parse(localStorage.getItem(key));
@@ -39,12 +40,22 @@ async function check(){
  await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await sleep(120);
  if(d().querySelector('[data-do=leave]'))await tap('leave');
  assert(localStorage.getItem(key)===journal,'trial wrote to campaign');
- await tap('lesson');await tap('close');await tap('keep',0);await tap('keep',3);await tap('reroll');
+ await tap('lesson');await tap('close');
+ for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('guided lesson '+w);}
+ assert(d().querySelector('[data-lesson-target]').dataset.n==='0','first guided hold missing');
+ await tap('keep',0);await tap('keep',3);await tap('reroll');
  assert(d().querySelectorAll('.throwLayer .throwDie').length===2&&d().querySelectorAll('.rdDie.held.rolling').length===0,'wrong dice tumbling');
  assert(d().querySelector('.rdForecast').textContent.includes('6 damage'),'high number damage missing');
  await tap('impact');await tap('power',undefined,'carbine');assert(d().querySelector('.rdForecast').textContent.includes('8 ground'),'pair forecast failed');
  await tap('play');await wait('.rfPlaying');await wait('.rfScoreBurst.boost');await wait('.rd-end');
- assert(d().querySelector('.rdEndBody').textContent.includes('×2')&&d().querySelector('.rdEndBody').textContent.includes('8 ground'),'practice outcome');await tap('leave');
+ assert(d().querySelector('.rdEndBody').textContent.includes('×2')&&d().querySelector('.rdEndBody').textContent.includes('8 ground'),'practice outcome');
+ await tap('decision');assert(d().querySelector('dialog').textContent.includes('1/6 capture'),'field decision lacks risk odds');
+ await tap('decisionOrder');await tap('turnDie',1);await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-end');
+ assert(d().querySelector('.lessonResult').textContent.includes('shop with 5'),'paid capture economics missing');
+ for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('decision recap '+w);}
+ await tap('decision');await tap('decisionKeep');await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-end');assert(d().querySelector('.lessonResult').textContent.includes('turn two with 3 supply'),'safe result missing');
+ await tap('decision');await tap('decisionRisk');assert(d().querySelectorAll('.rdDie.held').length===3,'field decision kept wrong dice');await tap('reroll');await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-end');await tap('leave');assert(localStorage.getItem(key)===journal,'field decision wrote to campaign');
+ log.textContent+='\nGuided pair and three field decision outcomes passed.';
  await tap('kit');
  for(const [w,h] of [[568,245],[844,390],[320,568],[390,844]]){await size(w,h);bounds('roster '+w);}
  await tap('baseSlot',0);await tap('basePick',undefined,'support');await tap('kitOdds');assert(d().querySelector('dialog').textContent.includes('Die 1 · Supply'),'starter base missing');await tap('close');await tap('deploy');
@@ -101,10 +112,43 @@ async function check(){
  await tap('company');await tap('chooseCompany',undefined,'patrol');assert(d().querySelector('h1').textContent==='Scout patrol','specialty selection missing');
  for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('company kit '+w);}
  await tap('deploy');const beforeTurn=stored().diceRun;await tap('orders');const option=d().querySelector('dialog [data-do=turnDie]');const n=Number(option.dataset.n);await tap('turnDie',n);
+ const mapSave=localStorage.getItem(key);await tap('menu');await tap('operationMap');
+ assert(d().querySelectorAll('.omPin').length===10,'incomplete operation map');
+ for(const [w,h] of [[932,430],[844,390],[844,300],[667,320],[568,245],[320,568],[375,667],[390,844]]){await size(w,h);await tap('mapPosition',9);bounds('operation map '+w+'x'+h);const end=d().querySelector('.omIntel').getBoundingClientRect();assert(end.bottom<=h+1,'map intel cut off');}
+ await tap('mapPosition',5);assert(d().querySelector('.omIntel').textContent.includes('Field hospital'),'missing road choice');
+ await tap('mapBack');assert(localStorage.getItem(key)===mapSave&&d().querySelector('.rd-battle'),'map mutated the fight');
  const afterTurn=stored().diceRun;assert(afterTurn.company==='patrol'&&beforeTurn.supply-afterTurn.supply===2&&afterTurn.b.held[n]&&afterTurn.b.slots[n]!==beforeTurn.b.slots[n],'paid turn mismatch');
  await open();await tap('resume');await tap('orders');assert(d().querySelector('dialog [data-do=turnList]').disabled,'paid turn refreshed');await tap('close');await tap('reroll');await tap('inspectDie',n);assert(d().querySelector('dialog').textContent.includes('Die '+(n+1)),'final face inspection missing');await tap('close');
  for(const [w,h] of [[568,245],[390,844],[844,390]]){await size(w,h);bounds('company battle '+w);}
- log.textContent+='\nCompany choice, tactical spending, reload, final face inspection and phone layout passed.\nPASS';
+ log.textContent+='\nCompany choice, tactical spending, field map and rotation passed.';
+ r=startFieldCompany(blank().hq,0,1018237009);r.supply=0;
+ const rescueFaces=['pip4','carbine','pip4','scout'];
+ r.b.sides=rescueFaces.map((id,i)=>r.deck.slice(i*6,i*6+6).indexOf(id));r.b.slots=rescueFaces;
+ r.b.turn=r.b.limit;r.b.enemy=intent(r);r.b.rollNumber=r.rolls;r.b.rollsLeft=0;
+ saved(r);await open();await tap('resume');await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-defeat');
+ const lost=localStorage.getItem(key);await open();await tap('reviewRoll');assert(d().querySelector('dialog').textContent.includes('carbine'),'missing legal alternative');
+ await tap('tryRescue');assert(d().querySelector('.rdForecast').textContent.includes('Capture'),'rescue practice not configured');
+ await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-end');await tap('leave');assert(localStorage.getItem(key)===lost,'rescue debited campaign');
+ r=startFieldCompany(blank().hq,0,6);
+ for(let stop=0;stop<4;stop++){
+   while(r.phase==='battle')rollCommit(r);
+   assert(r.phase==='shop','equipment fixture lost at '+stop);
+   if(stop<3)rollMarch(r);
+ }
+ saved(r);await open();await tap('resume');const gearIndex=r.offers.findIndex(o=>o.kind==='gear'),gearWallet=r.supply;
+ await tap('offer',gearIndex);assert(d().querySelector('dialog').textContent.includes('Rangefinder'),'equipment name missing');
+ await tap('buy',gearIndex);await open();await tap('resume');assert(stored().diceRun.fieldGear==='rangefinder'&&stored().diceRun.supply===gearWallet-6,'equipment or price lost');
+ await tap('roster');await tap('numberRack');await tap('numberDie',undefined,'pip4');await tap('numberSide',1,'pip4');
+ assert(d().querySelector('dialog').textContent.includes('Rangefinder on opening roll: 24% → 19%'),'refit omitted carried-gear odds');
+ await tap('close');await tap('march');await tap('orders');await tap('companyIntel');assert(d().querySelector('dialog').textContent.includes('Rangefinder · ready'),'equipped rule not accessible in battle');await tap('close');
+ for(let sector=0;sector<5;sector++){
+   const hq=blank().hq;hq.cleared=[0,1,2,3];r=startFieldCompany(hq,sector,31);
+   r.step=r.won=9;r.field.route='hospital';r.field.status='captured';
+   const final=rollSpec(r);Object.assign(r.b,final,{def:final.defense,ground:0});r.b.enemy=intent(r);
+   saved(r);await open();await tap('resume');assert(d().querySelector('.rfBossPiece')&&d().querySelector('.rfCaption strong').textContent,'missing boss signal '+sector);
+   for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('boss '+sector+' '+w);}
+ }
+ log.textContent+='\nA loss, a winning counterfactual, isolated practice and five regional bosses passed.\nPASS';
  }catch(e){log.textContent+='\nFAIL · '+e.message;console.error(e);}finally{document.querySelector('#run').disabled=false;}
 }
 async function wait(q){for(let i=0;i<300;i++){if(d().querySelector(q))return;await sleep(30);}throw Error('Timed out '+q);}

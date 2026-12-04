@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {blank} from './save.mjs';
+import {intent} from './rules.mjs';
+import {startFieldCompany,rollSpec,rollPreview} from './roll-rules.mjs';
+import {rollField,fieldBossReply} from './roll-field.mjs';
+
+function bossAt(sector,turn=1){
+  const hq=blank().hq;hq.cleared=[0,1,2,3];
+  const run=startFieldCompany(hq,sector,47,{},'infantry');
+  run.step=9;
+  const spec=rollSpec(run);
+  Object.assign(run.b,spec,{def:spec.defense-8,ground:6,turn});
+  run.b.enemy=intent(run);
+  return run;
+}
+const scene=(r,slots)=>rollField(r,rollPreview(r,slots));
+const volley=['rifle','m1','mark','pip4'];
+const numbers=['pip2','pip3','pip4','pip6'];
+test('Five regional landmarks and normal terrain use different field presentations',()=>{
+  for(const [sector,kind] of ['battery','convoy','winter','gate','redoubt'].entries())
+    assert.match(scene(bossAt(sector),volley),new RegExp('class="rfBossPiece rfBoss-'+kind+'"'));
+  assert.doesNotMatch(scene(startFieldCompany(blank().hq,0,47,{},'infantry'),volley),/rfBossPiece|rfBossField/);
+});
+test('The battery announces its third-turn threat and stops announcing attacks beyond the limit',()=>{
+  assert.match(scene(bossAt(0,1),volley),/Barrage on turn 3/);
+  assert.match(scene(bossAt(0,3),volley),/Barrage now/);
+  assert.match(scene(bossAt(0,4),volley),/No more barrages this battle/);
+});
+test('Conditional boss signals follow the chosen faces and actual reply',()=>{
+  const gate=bossAt(3);
+  assert.match(scene(gate,numbers),/rfBoss-gate" data-ready="true"/);
+  assert.match(scene(gate,['scout','pip2','pip3','pip4']),/rfBoss-gate" data-ready="false"/);
+  const winter=bossAt(2);
+  assert.match(scene(winter,numbers),/rfBoss-winter" data-ready="true"/);
+  winter.b.def=1;
+  assert.match(scene(winter,volley),/rfBoss-winter" data-ready="false"/);
+});
+test('The redoubt telegraphs the open scoring axis and switches its artwork on even turns',()=>{
+  assert.match(scene(bossAt(4,1),volley),/data-stance="damage"/);
+  assert.match(scene(bossAt(4,2),volley),/data-stance="ground"/);
+  assert.match(scene(bossAt(4,1),volley),/Ground is open/);
+  assert.match(scene(bossAt(4,2),volley),/Damage is open/);
+});
+test('The extra loss, retreat or repair shown in playback matches the actual difference after caps',()=>{
+  const cases=[
+    {kind:'battery',axis:'losses',phrase:n=>'Barrage cost '+n+(n===1?' extra troop':' extra troops')},
+    {kind:'convoy',axis:'retreat',phrase:n=>'Took '+n+' extra ground'},
+    {kind:'winter',axis:'retreat',phrase:n=>'Took '+n+' extra ground'},
+    {kind:'gate',axis:'repair',phrase:n=>'Restored '+n+' extra defense'}
+  ];
+  for(const [sector,{kind,axis,phrase}] of cases.entries()){
+    let seenEffect=false;
+    for(const capped of [false,true]){
+      const r=bossAt(sector,3);
+      if(capped){r.troops=1;r.b.ground=1;r.b.def=r.b.defense;}
+      const plain=structuredClone(r);plain.b.boss=false;plain.route[9].terrain='farm';plain.b.enemy=intent(plain);
+      for(const faces of [numbers,volley]){
+        const boss=rollPreview(r,faces),ordinary=rollPreview(plain,faces);
+        const extra=boss[axis]-ordinary[axis];
+        seenEffect||=extra>0;
+        assert.equal(fieldBossReply(kind,boss),extra>0?phrase(extra):'',kind);
+      }
+    }
+    assert(seenEffect,kind);
+  }
+});

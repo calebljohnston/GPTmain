@@ -3,7 +3,7 @@ import {rollCards,issuedDice,dieFaces,baseSides} from './roll-catalog.mjs';
 export const companies={
   infantry:{name:'Infantry company',art:'rifle',bonus:'Supporting fire',rule:'Two troops with a crewed weapon add 1 damage. Crew two weapons to add 4 instead.',bases:issuedDice},
   patrol:{name:'Scout patrol',art:'scout',bonus:'Trailblazers',rule:'Roll Scouts with a number for +3 ground. Matching numbers raise it to +5.',bases:['recon','signals','arms','recon','works']},
-  aid:{name:'Aid convoy',art:'medic',bonus:'First aid',rule:'Play the first roll with 2 cover to recover 1 troop. A medic raises it to 2.',bases:['works','line','arms','support','recon']}
+  aid:{name:'Aid convoy',art:'medic',bonus:'First aid',rule:'Play the first roll with 2 cover to recover 1 troop. A medic raises it to 2.',bases:['works','line','arms','support','signals']}
 };
 export function viableCompany(bases){
   return bases.some(id=>baseSides(id,true).some(face=>rollCards[face].family==='troop'));

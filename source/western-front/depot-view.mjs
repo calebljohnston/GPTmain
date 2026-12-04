@@ -14,7 +14,7 @@ function depotItemArt(o) {
   if (o.id === 'm1' || o.id === 'carbine') return '<i class="rfGunCrate sprite crate"></i><i class="rfGun '+(o.id === 'm1' ? 'longGun' : 'carbine')+'"></i>';
   if (o.id === 'halftrack') return '<i class="rfVehicle"><i class="rfTracks"></i><i class="rfCab"></i><i class="rfHood"></i><i class="rfWheel"></i></i>';
   if (o.id === 'bridge') return '<i class="rfBridge"><i></i><i></i><i></i></i>';
-  if (o.id === 'colors') return '<i class="dpFlag"></i>';
+  if (o.id === 'colors' || o.art === 'flag') return '<i class="dpFlag"></i>';
   const sprite = depotSprites[o.id] || (depotArtNames.has(o.art) ? o.art : 'crate');
   return '<i class="sprite '+sprite+'"></i>';
 }
@@ -35,9 +35,9 @@ export function depotScreen(r, offers, page = 0) {
   const slice = offers.slice(selectedPage * 4, (selectedPage + 1) * 4);
   const arsenal = r.deck?.length ?? 0;
   const price = r.shopRestock?.price ?? 1;
-  const shipmentSold = offers.filter(o=>o.kind==='face').every(o=>o.sold);
+  const shipmentSold = offers.slice(2).every(o=>o.sold);
   const restockLabel = r.shopRestock?.used ? 'Restocked' : shipmentSold ? 'Stock sold' : 'Restock <span>· '+depotEscape(price)+' supply</span>';
-  const restock = r.shopRestock ? `<button type="button" class="dpControl dpRefresh" data-do="restock" aria-label="${r.shopRestock.used?'Already restocked':shipmentSold?'Rotating stock sold':'Replace unsold faces for '+depotEscape(price)+' supply'}"${r.shopRestock.used || r.supply < price || shipmentSold ? ' disabled' : ''}>${restockLabel}</button>` : '';
+  const restock = r.shopRestock ? `<button type="button" class="dpControl dpRefresh" data-do="restock" aria-label="${r.shopRestock.used?'Already restocked':shipmentSold?'Rotating stock sold':'Replace unsold rotating stock for '+depotEscape(price)+' supply'}"${r.shopRestock.used || r.supply < price || shipmentSold ? ' disabled' : ''}>${restockLabel}</button>` : '';
   const pages = pageCount > 1 ? `<nav class="dpPages" aria-label="Supply shelves"><button type="button" class="dpControl" data-do="shelfPrev" aria-label="Previous shelf"${selectedPage===0?' disabled':''}>Prev</button><span aria-live="polite">${selectedPage+1}/${pageCount}</span><button type="button" class="dpControl" data-do="shelfNext" aria-label="Next shelf"${selectedPage+1===pageCount?' disabled':''}>Next</button></nav>` : '';
   const intel=rollScouting(r);
   const first=intel[0];

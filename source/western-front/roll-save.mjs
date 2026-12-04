@@ -1,3 +1,4 @@
+import {fieldGear} from './field-gear.mjs';
 import {companies} from './companies.mjs';
 import {rollCards,rollKitOK,rollChoices,rollLinks,validBases} from './roll-catalog.mjs';
 import {fronts,patterns,missions,regions} from './content.mjs';
@@ -16,6 +17,7 @@ function validNumberEffect(effect){
 function rollReportOK(p,width){
   return !p||((p.impact===undefined&&p.choices===undefined||
     validNumberEffect(p.impact)&&Array.isArray(p.choices)&&p.choices.length<=width+2&&p.choices.every(validNumberEffect)&&p.choices.some(o=>o.key===p.impact.key))&&
+    (p.gear===undefined||Object.hasOwn(fieldGear,p.gear))&&
     Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
     (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
     (p.damage===undefined||(p.damage&&rollNumberOK(p.damage.base,200)&&rollNumberOK(p.damage.flat,50)&&[1,1.5].includes(p.damage.called)&&[1,1.25].includes(p.damage.colors)&&rollNumberOK(p.damage.blocked,3)))&&
@@ -25,6 +27,7 @@ function rollReportOK(p,width){
 }
 export function rollRunOK(r,allowSnapshot=true){
   if(r?.company!==undefined&&(!r.mixed||!Object.hasOwn(companies,r.company)))return false;
+  if(r?.paceVersion!==undefined&&(!r.company||r.paceVersion!==2))return false;
   if(r?.b?.turned!==undefined&&(!r.company||r.b.turned!==true))return false;
   if(r?.mixed!==undefined&&(r.mixed!==true||!r.bases))return false;
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
@@ -45,7 +48,9 @@ export function rollRunOK(r,allowSnapshot=true){
   const s=rollSpec(r);
   if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;
   if(r.phase==='battle'&&(!r.troops||!b.def||b.ground>=b.target||r.paid||r.won!==r.step))return false;
-  if(r.phase==='shop'&&(r.won!==r.step+1||!Array.isArray(r.offers)||r.offers.length>12||!r.offers.every(o=>['face','rank','ration','heal'].includes(o.kind)&&rollNumberOK(o.price,20)&&(!['face','rank'].includes(o.kind)||rollID(o.id))&&(o.sold===undefined||o.sold===true))))return false;
+  if(b.gearUsed!==undefined&&(!r.fieldGear||b.gearUsed!==true))return false;
+  if(r.fieldGear!==undefined&&(!r.company||!Object.hasOwn(fieldGear,r.fieldGear)))return false;
+  if(r.phase==='shop'&&(r.won!==r.step+1||!Array.isArray(r.offers)||r.offers.length>12||!r.offers.every(o=>o&&['face','rank','ration','heal','gear'].includes(o.kind)&&(o.kind!=='gear'||(r.company&&Object.hasOwn(fieldGear,o.id)))&&rollNumberOK(o.price,20)&&(!['face','rank'].includes(o.kind)||rollID(o.id))&&(o.sold===undefined||o.sold===true))))return false;
   if(r.shopRestock!==undefined&&(!r.shopRestock||r.shopRestock.price!==1||typeof r.shopRestock.used!=='boolean'||!Array.isArray(r.offers)||r.offers.length!==4))return false;
   if(['victory','defeat'].includes(r.phase)&&(!r.paid||!rollNumberOK(r.score,20)))return false;
   return rollReportOK(r.report,r.width)&&(!r.lastTurn||(allowSnapshot&&r.phase==='defeat'&&r.lastTurn.phase==='battle'&&rollRunOK(r.lastTurn,false)));

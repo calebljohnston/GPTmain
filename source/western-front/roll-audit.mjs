@@ -1,5 +1,6 @@
 import {companies,turnDie} from './companies.mjs';
-// Usage: node roll-audit.mjs [runs] [stand,learn,study] [fresh,reroll,slot,reserve,trained] [sector] [seed offset] [balanced,specialize,recruit]
+// Usage: node roll-audit.mjs [runs] [stand,learn,study] [stage] [sector] [seed offset] [balanced,specialize,recruit]
+// company-{infantry,patrol,aid}-arrival models a fresh deployment at each campaign milestone.
 // Matched campaign samples. The policy knows the roster and forecast but never the game's RNG.
 import {pathToFileURL} from 'node:url';
 import {freshHQ} from './rules.mjs';
@@ -106,6 +107,10 @@ function shop(r,rand,style){
       if(o.kind==='heal'||o.kind==='ration'){
         const critical=r.troops<r.max*.4,needed=r.troops<r.max*.7;
         score=(critical?18:needed?12:2)-(o.kind==='ration'?.7:0);
+      }else if(o.kind==='gear'&&!r.fieldGear){
+        // Take one persistent tool when health is stable. Prefer the payoff that fits the company.
+        const preferred={infantry:'rangefinder',patrol:'compass',aid:'signalFlags'}[r.company];
+        score=o.id===preferred?9:7;
       }else if(o.kind==='rank'){
         score=3+copies*1.3+(style==='specialize'&&focus.includes(o.id)?5:0);
       }else if(o.kind==='face'){
@@ -128,6 +133,17 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
   if(stage==='mixed-reserve'||fieldStage==='reserve'){h.runs=1;h.best=3;h.ranks.reserve=1;}
   else if((!companyId||fieldStage==='trained'||fieldStage==='returning')&&!['fresh','forged','issued','mixed'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
   const training=fieldStage==='returning'?{reroll:1}:(fieldStage==='trained'||['trained','forged-trained','mixed-trained'].includes(stage))?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
+  if(fieldStage==='arrival'){
+    // Assumed purchase path, using items actually sold in HQ. Earned ranks are not mandatory to enter a region.
+    const ranks=[{}, {reserve:1,fund:1}, {reserve:1,fund:1,radio:1}, {reserve:2,fund:2,radio:1,motor:1}, {reserve:3,fund:2,radio:1,motor:1,leader:1}];
+    h.ranks={...ranks[sector]};h.wins=sector;h.best=sector?10:0;h.runs=[0,7,14,22,32][sector];
+    if(sector>=1)training.reroll=1;
+    if(sector>=2){
+      training.slot=1;
+      const focus={infantry:['rifle','m1','mark'],patrol:['scout','carbine','smoke'],aid:['sapper','m1','rifle']}[companyId];
+      training.faces=Object.fromEntries(focus.slice(0,sector-1).map(id=>[id,1]));
+    }
+  }
   const choice=starts[index%starts.length],seed=seedOf(index+offset,sector);
   const forged=stage==='issued'||stage.startsWith('forged');
   const bases=companyId?companies[companyId].bases.slice(0,training.slot?5:4):stage.startsWith('mixed')?issuedDice.slice(0,training.slot?5:4):stage==='issued'?issuedDice.slice(0,4):[
@@ -187,21 +203,25 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
     patterns.add([p.hits,p.ground,p.cover,p.supply,p.heal].join('/'));
     rollCommit(r,false,pick?.i??null);
   }
-  return {won:r.won,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:(forged||r.mixed?bases:Object.values(choice)).join('/')};
+  return {won:r.won,failure:r.reason||null,variant:r.variant,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:(forged||r.mixed?bases:Object.values(choice)).join('/')};
 }
 export function cohort(n,style,stage,sector=0,offset=0,shopStyle='balanced'){
+  const failureCauses={'Out of troops':0,'Time ran out':0};
+  const bossVariants=Array.from({length:3},()=>({arrivals:0,wins:0}));
   const cleared=Array(11).fill(0),patterns=new Set(),baskets=new Set(),byBuild={};
   let turns=0,rerolls=0,withoutCrew=0,blankCombat=0,utilityOnly=0,rolledToCrew=0;
   let changedReserve=0;
   for(let index=0;index<n;index++){
     const x=runSample({index,style,stage,sector,offset,shopStyle});
+    if(x.failure)failureCauses[x.failure]++;
+    if(x.won>=9){bossVariants[x.variant].arrivals++;bossVariants[x.variant].wins+=Number(x.won===10);}
     changedReserve+=x.changedReserve;cleared[x.won]++;turns+=x.turns;rerolls+=x.rerolls;withoutCrew+=x.withoutCrew;
     blankCombat+=x.blankCombat;utilityOnly+=x.utilityOnly;rolledToCrew+=x.rolledToCrew;
     for(const pattern of x.patterns)patterns.add(pattern);
     baskets.add(x.baskets.join('/'));
     const build=byBuild[x.loadout]??={runs:0,wins:0,clears:0};build.runs++;build.wins+=Number(x.won===10);build.clears+=x.won;
   }
-  return {n,style,stage,sector,shopStyle,changedReserve,cleared,bossArrivals:cleared[9]+cleared[10],wins:cleared[10],turns,rerolls,
+  return {n,style,stage,sector,shopStyle,failureCauses,bossVariants,changedReserve,cleared,bossArrivals:cleared[9]+cleared[10],wins:cleared[10],turns,rerolls,
     withoutCrew,blankCombat,utilityOnly,rolledToCrew,distinctForecasts:patterns.size,distinctShoppingHistories:baskets.size,byBuild};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

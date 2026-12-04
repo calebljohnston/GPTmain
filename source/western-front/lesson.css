@@ -1,0 +1,30 @@
+.rd-battle[data-lesson-step] .rdTrayHead strong{
+  color:#ffdb90;letter-spacing:.035em;text-transform:uppercase;
+}
+.rd-battle[data-lesson-step] .rdTrayHead .lessonCue{color:#fff0d3;font-weight:760}
+.rd-battle button[data-lesson-target],#dialog button[data-lesson-target]{
+  outline:2px dashed #ffe8ad;outline-offset:-4px;
+}
+.rd-battle .lessonCaption{gap:.45em}
+.rd-battle .lessonCaption strong{color:#ffe0a2}
+.rd-battle .lessonCaption span{color:#fff0d3}
+.rdEndBody .lessonEquation{color:#ffe3a1;font-weight:750}
+@media(max-width:550px) and (orientation:portrait){
+  .rd-battle[data-lesson-step] .rdTrayHead{flex-wrap:nowrap}
+  .rd-battle[data-lesson-step] .rollField{--rf-caption-height:34px}
+  .rd-battle .lessonCaption span{white-space:normal}
+}
+.rd-battle .rdDie[data-lesson-target]{
+  outline-color:#5a450c;box-shadow:inset 0 0 0 3px #ffdc79,0 2px 5px #16241d99;
+}
+.lessonResult button{justify-self:start}
+@media(orientation:landscape) and (max-height:350px){
+  .rd-end:has(.lessonResult) .rdRoomHead{min-height:32px}
+  .rd-end .lessonResult{gap:3px}
+  .rd-end .lessonResult h2{font-size:clamp(20px,5.2vh,30px)}
+  .rd-end .lessonResult p{font-size:clamp(12px,4.8vh,16px)}
+}
+@media(max-width:550px) and (orientation:portrait){
+  .rd-end:has(.lessonResult) .rdRoomFoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .rd-end:has(.lessonResult) .rdRoomFoot button{height:100%;margin:0;font-size:14px;padding:4px}
+}

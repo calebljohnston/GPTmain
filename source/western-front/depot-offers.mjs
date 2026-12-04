@@ -1,3 +1,4 @@
+import {fieldGear,gearOpeningChance} from './field-gear.mjs';
 import {rollCards,rollRankAxis,rollLinks,recipeFits} from './roll-catalog.mjs';
 import {rollPreview,rollBuyReason,rollRecovery} from './roll-rules.mjs';
 
@@ -22,6 +23,14 @@ export function shopOdds(r,id,swap){
 export function depotOffer(r,index){
   const o=r.offers[index],reason=rollBuyReason(r,index),c=rollCards[o.id];
   const common={...o,index,reason:reason==='Choose a die side'?'Refit a die':reason==='Roster full'?'At full strength':reason==='Choose a face to replace'?'Swap available':reason,affordable:o.price<=r.supply};
+  if(o.kind==='gear'){
+    const item=fieldGear[o.id],old=fieldGear[r.fieldGear];
+    const pct=gearOpeningChance(r,o.id);
+    const odds=pct>0&&pct<1?'<1%':pct>99&&pct<100?'>99%':Math.round(pct)+'%';
+    const slot=o.sold?'Equipped.':old?'Equipping this replaces '+old.name+'.':'This fills your one equipment slot.';
+    return {...common,title:item.name,tag:'Equipment · this run',art:item.art,effect:item.effect,
+      rule:item.rule+' Triggers on your first qualifying play each position. Ready again next fight. '+slot+' Your current dice trigger it on '+odds+' of opening rolls, before rerolls.'};
+  }
   if(o.kind==='heal'||o.kind==='ration'){
     const n=rollRecovery(r,o.kind),after=Math.min(r.max,r.troops+n);
     return {...common,title:o.kind==='heal'?'Replacements':'Field rations',tag:'Recovery · now',effect:r.troops===r.max?'Company at full strength':r.troops+' → '+after+' troops',
