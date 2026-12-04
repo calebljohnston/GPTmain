@@ -109,3 +109,12 @@
   .rdDie.forged .dieStage{right:4px;bottom:17px}
   .count5 .rdDie.forged .rdDieName{font-size:14px;line-height:1}
 }
+@media (orientation:portrait) and (max-width:350px){
+  .count5 .rdDie.forged{grid-template-columns:minmax(0,1fr);min-height:102px}
+  .count5 .rdDie.forged .rdDieTop,.count5 .rdDie.forged .rdDieBottom{grid-column:1}
+  .count5 .rdDie.forged .rdDieName{font-size:15px;line-height:1}
+  .count5 .rdDie.forged .rdDiePips{display:none}
+}
+@media (orientation:landscape) and (min-height:351px) and (max-width:950px){
+  .count5 .rdDie.forged{min-height:98px}
+}
