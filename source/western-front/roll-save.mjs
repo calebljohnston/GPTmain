@@ -7,8 +7,15 @@ const rollID=id=>typeof id==='string'&&Object.hasOwn(rollCards,id);
 function rollRanksOK(obj,max,ids=Object.keys(rollCards)){
   return !!obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,n])=>ids.includes(k)&&rollNumberOK(n,max));
 }
+function validNumberEffect(effect){
+  return effect&&typeof effect.name==='string'&&effect.name.length<=100&&
+    (['high','straight'].includes(effect.key)||(rollID(effect.key)&&rollCards[effect.key].family!=='number'))&&
+    ['hits','cover','ground'].every(k=>rollNumberOK(effect[k],100));
+}
 function rollReportOK(p,width){
-  return !p||(Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
+  return !p||((p.impact===undefined&&p.choices===undefined||
+    validNumberEffect(p.impact)&&Array.isArray(p.choices)&&p.choices.length<=width+2&&p.choices.every(validNumberEffect)&&p.choices.some(o=>o.key===p.impact.key))&&
+    Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
     (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
     (p.damage===undefined||(p.damage&&rollNumberOK(p.damage.base,200)&&rollNumberOK(p.damage.flat,50)&&[1,1.5].includes(p.damage.called)&&[1,1.25].includes(p.damage.colors)&&rollNumberOK(p.damage.blocked,3)))&&
     Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
@@ -16,6 +23,7 @@ function rollReportOK(p,width){
     typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
 }
 export function rollRunOK(r,allowSnapshot=true){
+  if(r?.mixed!==undefined&&(r.mixed!==true||!r.bases))return false;
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
     !rollKitOK(r.loadout)||!Array.isArray(r.deck)||(r.bases===undefined?(r.deck.length<10||r.deck.length>14):(!validBases(r.bases,r.width)||r.deck.length!==6*r.width))||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
     ![4,5].includes(r.width)||![2,3].includes(r.rolls)||!rollNumberOK(r.max,60)||!rollNumberOK(r.troops,r.max)||!rollNumberOK(r.supply)||
@@ -28,6 +36,8 @@ export function rollRunOK(r,allowSnapshot=true){
   if(!b||!Array.isArray(b.slots)||b.slots.length!==r.width||!b.slots.every(rollID)||(r.phase==='battle'&&!b.slots.every(id=>r.deck.includes(id)))||
     !Array.isArray(b.held)||b.held.length!==r.width||!b.held.every(x=>typeof x==='boolean')||!(b.prefer===null||(rollNumberOK(b.prefer,r.width-1)&&rollCards[b.slots[b.prefer]].family==='weapon'))||
     !rollNumberOK(b.rollsLeft,r.rolls-1)||!rollNumberOK(b.rollNumber,r.rolls)||b.rollNumber+b.rollsLeft!==r.rolls||!rollNumberOK(b.turn,b.limit)||b.turn<1)return false;
+  if(r.mixed&&!(b.power==='high'||b.power==='straight'||(rollID(b.power)&&rollCards[b.power].family!=='number')))return false;
+  if(!r.mixed&&r.deck.some(id=>rollCards[id].family==='number'))return false;
   if(r.bases&&(!Array.isArray(b.sides)||b.sides.length!==r.width||!b.sides.every((n,i)=>rollNumberOK(n,5)&&(r.phase!=='battle'||b.slots[i]===r.deck[6*i+n]))))return false;
   const s=rollSpec(r);
   if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;

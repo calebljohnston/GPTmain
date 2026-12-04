@@ -1,7 +1,11 @@
-import {rollCards,dieBases,dieFaces,damageTerm} from './roll-catalog.mjs';
+import {rollCards,dieBases,dieFaces,damageTerm,baseSides} from './roll-catalog.mjs';
 
 function workshopArt(id){
   const c=rollCards[id];
+  if(c.pip){
+    const positions=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][c.pip];
+    return '<span class="dieDots">'+positions.map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
+  }
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';
   return '<i class="sprite '+c.art+'"></i>';
 }
@@ -14,7 +18,7 @@ export function cubeModel(faces,side,color){
   const turns=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
   const panels=turns.map((turn,k)=>{
     const n=k;
-    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'<b>'+(n+1)+'</b></i>';
+    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
   }).join('');
   const front=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'][side];
   return '<span class="dieStage" aria-hidden="true" style="--enamel:'+color+'"><span class="dieSolid"><span class="dieCore" style="transform:'+front+'">'+panels+'</span></span></span>';
@@ -25,6 +29,6 @@ export function sideChange(r,index,id){
   return rollCards[id].name+' '+n+'/6 → '+(n+1)+'/6. '+rollCards[old].name+' '+m+'/6 → '+(m-1)+'/6.';
 }
 export function kitTile(base,i){
-  const b=dieBases[base];
-  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(b.faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+faceCounts(b.faces)+'</span><b>Change base</b></button>';
+  const b=dieBases[base],faces=baseSides(base,true);
+  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+faceCounts(faces)+'</span><b>Change base</b></button>';
 }

@@ -11,6 +11,7 @@ const fieldPropsByFamily={troop:'rifle',weapon:'longGun',tactic:'map'};
 const fieldEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fieldNumber=n=>Math.max(0,Number(n)||0);
 function soloFieldCaption(faces){
+  if(faces.length&&faces.every(f=>f.family==='number'))return 'Numbers need a symbol to boost.';
   if(faces.some(f=>f.id==='smoke'||f.id==='atlas')&&faces.some(f=>f.id==='cache'||f.id==='relay'))return 'Cover and supply still work.';
   if(faces.some(f=>f.id==='smoke'||f.id==='atlas'))return 'You can still gain cover.';
   if(faces.some(f=>f.id==='cache'||f.id==='relay'))return 'You can still earn supply.';
@@ -48,7 +49,7 @@ function fieldCrews(faces){
 }
 function rolledActors(faces,held){
   // Put the support train behind the people, keeping the die identity on its actor.
-  const order=faces.map((face,index)=>({face,index})).sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
+  const order=faces.map((face,index)=>({face,index})).filter(({face})=>face.family!=='number').sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
   const spacing=order.length>1?Math.min(17,41/(order.length-1)):0;
   const pairs=fieldCrews(faces);
   return order.map(({face,index},i)=>{
@@ -73,9 +74,9 @@ export function rollField(run,report=null){
   const repair=fieldNumber(enemy.repair)>0;
   return '<section class="rollField" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
-      '<div class="rfHorizon"></div><div class="rfRoad"></div><i class="sprite '+fieldLandmarks[art]+' rfLandmark"></i>'+
+      '<div class="rfHorizon"></div><div class="rfMist"></div><div class="rfRoad"></div><i class="sprite '+fieldLandmarks[art]+' rfLandmark"></i>'+
       '<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
-      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFireLayer"></div></div>'+
+      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfVerge" aria-hidden="true"></div><div class="rfFireLayer"></div></div>'+
     '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(title)+'</strong><span>'+fieldEscape(caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
 }
@@ -157,6 +158,7 @@ export async function playRollField(scene,run,report,onBeat){
   try{
     for(const [index,face] of (report.faces||[]).entries()){
       if(skipped)break;
+      if(face.family==='number')continue;
       scrub();
       const actor=actors.find(a=>Number(a.dataset.faceIndex)===index);
       const flags=[face.active===false?'idle':'active'];
@@ -180,6 +182,26 @@ export async function playRollField(scene,run,report,onBeat){
       scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
       beat('face',face.name,faceDetail(face,healed),index);await pause(395);
     }
+    const power=report.impact;
+    if(!skipped&&power&&(power.hits||power.cover||power.ground)){
+      scrub();
+      const faces=report.faces,values=faces.map(f=>rollCards[f.id].pip||0);
+      const highest=Math.max(...values);
+      const repeat=values.find(v=>v&&values.filter(x=>x===v).length>=2);
+      const straight=values.find(v=>v&&values.includes(v+1)&&values.includes(v+2));
+      const target=faces.findIndex(f=>f.id===power.key);
+      const members=faces.flatMap((f,i)=>{
+        if(values[i]){
+          const uses=power.key==='high'?values[i]===highest:power.key==='straight'?values[i]>=straight&&values[i]<=straight+2:values[i]===repeat;
+          return uses?[i]:[];
+        }
+        return (power.key==='high'?f.hits>0:power.key==='straight'?f.ground||f.cover:i===target)?[i]:[];
+      });
+      actors.filter(a=>members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
+      const gain=faceDetail(power,0);scoreBurst(damageTerm(gain),true);
+      ground+=power.ground;scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
+      beat('link',power.name,gain,null,members);await pause(680);
+    }
     for(const link of report.links||[]){
       if(skipped)break;
       scrub();
@@ -188,7 +210,7 @@ export async function playRollField(scene,run,report,onBeat){
       beat('link',link.name,report.damage&&link.key==='called'?damageLine(report):'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
       await pause(980);scene.classList.remove('damagePop');
     }
-    const otherBonuses=(report.combos||[]).filter(text=>!(report.links||[]).some(l=>l.text===text));
+    const otherBonuses=(report.combos||[]).filter(text=>text!==report.impact?.name&&!(report.links||[]).some(l=>l.text===text));
     if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
       if(report.damage?.colors>1)scoreBurst('×1.25 Company colors',true);

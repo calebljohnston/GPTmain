@@ -5,7 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 front = here.parents[1] / 'western-front'
-inputs = [front / (n + '.mjs') for n in ['content', 'campaign', 'rules', 'roll-catalog', 'roll-rules']]
+inputs = [front / (n + '.mjs') for n in ['content', 'campaign', 'rules', 'roll-catalog', 'mixed-dice', 'roll-rules']]
 modules = []
 for path in [*inputs, here / 'rules.mjs', here / 'ui.mjs']:
     module = re.sub(r'^import [^\n]+;\s*$', '', path.read_text(), flags=re.M)

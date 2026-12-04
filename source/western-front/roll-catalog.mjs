@@ -22,6 +22,10 @@ export const rollCards={
   colors:rollCard('Company colors','tactic','helmet','Two troop types · 6 hits','With two different troop types, adds 6 hits and 3 cover.','Unique'),
   atlas:rollCard('Pathfinder atlas','tactic','map','Scout + weapon · 7 ground','With Scouts and a crewed weapon, takes 7 ground. Otherwise gives 1 cover.','Unique')
 };
+export const numberIds=Array.from({length:6},(_,i)=>'pip'+(i+1));
+for(const [i,id] of numberIds.entries()){
+  rollCards[id]={...rollCard('Number '+(i+1),'number','pips','Powers a symbol','The highest number adds damage to an active attack. A pair or triple can repeat a symbol. A straight doubles the symbols’ ground and cover.'),pip:i+1};
+}
 export const rollChoices={troop:['rifle','scout','sapper'],tactic:['mark','smoke','cache'],weapon:['m1','carbine']};
 export const rollDefault={troop:'rifle',tactic:'mark',weapon:'m1'};
 export function rollKitOK(kit){
@@ -60,6 +64,17 @@ export const dieBases={
   works:{name:'Engineer',color:'#c1886d',faces:['sapper','sapper','sapper','smoke','cache','m1']},
   support:{name:'Supply',color:'#ae93bb',faces:['cache','cache','rifle','scout','smoke','carbine']}
 };
+dieBases.numbers={name:'Number die',color:'#ceb57e',faces:numberIds};
+const mixedSides={
+  line:['rifle','rifle','sapper','scout','pip4','pip2'],
+  arms:['m1','m1','carbine','rifle','pip4','pip3'],
+  signals:['mark','smoke','mark','smoke','pip4','pip5'],
+  recon:['scout','scout','sapper','carbine','pip4','pip6'],
+  works:['sapper','sapper','smoke','m1','pip4','pip1'],
+  support:['cache','cache','scout','rifle','pip4','pip5'],
+  numbers:numberIds
+};
+export function baseSides(id,mixed){return mixed?mixedSides[id]:dieBases[id].faces;}
 export const issuedDice=['line','arms','signals','recon','works'];
 export function dieFaces(r,i){return r.deck.slice(i*6,i*6+6);}
 export const damageTerm=s=>String(s).replace(/\bhits?\b/gi,word=>word[0]==='H'?'Damage':'damage');

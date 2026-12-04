@@ -7,7 +7,7 @@ import sys
 src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else src.parent / 'dist'
 out.mkdir(parents=True, exist_ok=True)
-common = ['content', 'campaign', 'rules', 'roll-catalog', 'roll-rules', 'roll-save', 'save', 'display', 'pages']
+common = ['content', 'campaign', 'rules', 'roll-catalog', 'mixed-dice', 'roll-rules', 'roll-save', 'save', 'display', 'pages']
 base_styles = ['front', 'battlefield', 'phone']
 
 def bundle(scripts, styles, version):
@@ -20,7 +20,7 @@ def bundle(scripts, styles, version):
     css = '\n'.join((src / (name + '.css')).read_text() for name in styles)
     return html.replace('<!--STYLE-->', '<style>'+css+'</style>').replace('<!--SCRIPT-->', '<script type="module">'+'\n'.join(code)+'</script>')
 
-dice = bundle(common + ['roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'roll-ui'], base_styles + ['roll-field', 'roll', 'depot', 'die-workshop'], 'western-front-forged-dice-13')
+dice = bundle(common + ['roll-field', 'depot-offers', 'depot-view', 'die-workshop', 'roll-ui'], base_styles + ['roll-field', 'roll', 'depot', 'die-workshop'], 'western-front-mixed-dice-14')
 classic = bundle(common + ['review', 'battlefield', 'ui'], base_styles, 'western-front-cards-9')
 (out/'game.html').write_text(dice)
 (out/'card-front.html').write_text(classic)

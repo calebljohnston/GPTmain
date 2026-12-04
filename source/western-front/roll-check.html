@@ -3,7 +3,7 @@
 <iframe title="Test game" width="844" height="390"></iframe><section><button id="run">Run dice checks</button> <button id="wide">Landscape table</button> <button id="tall">Portrait table</button><button id="shelf">Supply shop</button><pre id="result">Ready</pre></section>
 <script type="module">
 import {blank,valid} from './source/save.mjs';
-import {startCompany,rollStart,rollKeep,rollAgain,rollCommit,rollSettle} from './source/roll-rules.mjs';
+import {startMixedCompany,startCompany,rollStart,rollKeep,rollAgain,rollCommit,rollSettle} from './source/roll-rules.mjs';
 import {rollDefault} from './source/roll-catalog.mjs';
 const box=document.querySelector('iframe'),log=document.querySelector('pre'),key='foothold.qa.western-front';
 const d=()=>box.contentDocument,stored=()=>JSON.parse(localStorage.getItem(key));
@@ -35,16 +35,21 @@ async function check(){
  const journal=localStorage.getItem(key);
  await tap('menu');await tap('trial');await tap('close');await tap('reserve');await tap('bench',1);
  assert(d().querySelectorAll('.rdDie')[1].textContent.includes('In reserve'),'reserve selection missing');
- await tap('keep',0);await tap('reroll');assert(d().querySelectorAll('.rfFriend').length===4,'reserved die on battlefield');
+ await tap('keep',0);await tap('reroll');assert(d().querySelectorAll('.rfFriend').length===[...d().querySelectorAll('.rdDie')].filter((el,i)=>i!==1&&!el.classList.contains('number')).length,'reserved die on battlefield');
  await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await sleep(120);
  if(d().querySelector('[data-do=leave]'))await tap('leave');
  assert(localStorage.getItem(key)===journal,'trial wrote to campaign');
- await tap('lesson');await tap('close');await tap('keep',0);await tap('keep',1);await tap('reroll');assert(d().querySelector('.rdForecast').textContent.includes('11 ×1.5 → 16 damage'),'practice math failed');await tap('play');await wait('.rfPlaying');d().querySelector('.rfSkip')?.click();await wait('.rd-end');assert(d().querySelector('.rdEndBody').textContent.includes('Called shot · 11 ×1.5 → 16 damage'),'practice outcome');await tap('leave');
+ await tap('lesson');await tap('close');await tap('keep',0);await tap('keep',3);await tap('reroll');
+ assert(d().querySelectorAll('.throwLayer .throwDie').length===2&&d().querySelectorAll('.rdDie.held.rolling').length===0,'wrong dice tumbling');
+ assert(d().querySelector('.rdForecast').textContent.includes('6 damage'),'high number damage missing');
+ await tap('impact');await tap('power',undefined,'carbine');assert(d().querySelector('.rdForecast').textContent.includes('8 ground'),'pair forecast failed');
+ await tap('play');await wait('.rfPlaying');await wait('.rfScoreBurst.boost');await wait('.rd-end');
+ assert(d().querySelector('.rdEndBody').textContent.includes('×2')&&d().querySelector('.rdEndBody').textContent.includes('8 ground'),'practice outcome');await tap('leave');
  await tap('kit');
  for(const [w,h] of [[568,245],[844,390],[320,568],[390,844]]){await size(w,h);bounds('roster '+w);}
  await tap('baseSlot',0);await tap('basePick',undefined,'support');await tap('kitOdds');assert(d().querySelector('dialog').textContent.includes('Die 1 · Supply'),'starter base missing');await tap('close');await tap('deploy');
  assert(stored().diceRun.deck.length===24&&stored().diceRun.bases[0]==='support','wrong starting dice');
- assert(d().querySelectorAll('.diePlane').length===24,'missing physical sides');await tap('keep',0);await tap('keep',2);
+ assert(d().querySelectorAll('.rdDie .diePlane').length===24,'missing physical sides');await tap('keep',0);await tap('keep',2);
  const held=stored().diceRun.b.slots,sides=stored().diceRun.b.sides;
  for(const [w,h] of [[932,430],[844,390],[844,300],[667,320],[568,245],[320,568],[375,667],[390,844]]){await size(w,h);bounds('battle '+w+'x'+h);}
  await tap('reroll');let r=stored().diceRun;assert(r.b.slots[0]===held[0]&&r.b.slots[2]===held[2]&&r.b.sides[0]===sides[0]&&r.b.sides[2]===sides[2]&&r.b.rollsLeft===0,'held dice rerolled');
@@ -82,7 +87,16 @@ async function check(){
  log.textContent+='\nRefit, exact die odds and charged wallet survived reload.';
  r=rollStart(blank().hq,0,811,rollDefault);r.b.slots=['m1','m1','mark','mark'];r.b.turn=r.b.limit;r.b.def=8;saved(r);await open();await tap('resume');assert(d().querySelector('.rdTrayHead').textContent.includes('No active faces'),'strikeout not shown');const rays=[];const rear=new MutationObserver(()=>{for(const el of d().querySelectorAll('.rfIncoming'))rays.push(parseFloat(el.style.transform.slice(7)));});rear.observe(d().body,{subtree:true,childList:true});await tap('play');await wait('.rd-defeat');rear.disconnect();assert(rays.some(rad=>Math.cos(rad)<0),'no leftward enemy reply');assert(stored().hq.runs===1,'loss payout absent');
  await tap('replay');const before=localStorage.getItem(key);await tap('keep',0);await tap('reroll');await tap('leave');assert(localStorage.getItem(key)===before,'replay changed save');
- await tap('hq');for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('HQ '+w);}log.textContent+='\nStrikeout, loss, final-roll practice and headquarters passed.\nPASS';
+ await tap('hq');for(const [w,h] of [[568,245],[320,568],[844,390]]){await size(w,h);bounds('HQ '+w);}log.textContent+='\nStrikeout, loss, final-roll practice and headquarters passed.';
+ r=startMixedCompany(blank().hq,0,1018237009);rollKeep(r,0);rollKeep(r,3);rollAgain(r);r.b.power='carbine';rollCommit(r);saved(r);
+ await open();await tap('resume');await tap('roster');await tap('numberRack');await tap('numberDie',undefined,'pip6');await tap('numberSide',1,'pip6');
+ const walletBefore=r.supply;await tap('fitPip',6,'pip6');await open();await tap('resume');
+ assert(stored().diceRun.deck[6]==='pip6'&&stored().diceRun.supply===walletBefore-2,'number refit lost');
+ await tap('menu');await tap('restart');await tap('close');assert(stored().diceRun.supply===walletBefore-2,'cancel erased progress');
+ await tap('menu');await tap('restart');await tap('freshStart');assert(d().querySelector('.rd-kit')&&JSON.stringify(stored())===JSON.stringify(blank()),'fresh start incomplete');
+ assert(localStorage.getItem(key+'.previous')===null,'old progress still recoverable');
+ await open();await tap('kit');await tap('baseSlot',1);await tap('basePick',undefined,'numbers');await tap('deploy');assert(stored().diceRun.mixed&&stored().diceRun.deck.slice(6,12).join(',')==='pip1,pip2,pip3,pip4,pip5,pip6','dedicated die start failed');
+ log.textContent+='\nNumber refit, restart confirmation, blank reload and optional number die passed.\nPASS';
  }catch(e){log.textContent+='\nFAIL · '+e.message;console.error(e);}finally{document.querySelector('#run').disabled=false;}
 }
 async function wait(q){for(let i=0;i<300;i++){if(d().querySelector(q))return;await sleep(30);}throw Error('Timed out '+q);}

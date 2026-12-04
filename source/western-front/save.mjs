@@ -72,6 +72,17 @@ export function load(storage){
   const old=decode(storage.getItem(previous));
   return {data:old||blank(),raw,recovered:!!old,broken:!!raw&&!old};
 }
+export function restartCampaign(storage,expected){
+  if(storage.getItem(saveKey)!==expected)throw Error('Another tab updated this campaign.');
+  const fresh=blank(),raw=JSON.stringify(fresh);
+  storage.setItem(saveKey,raw);
+  try{storage.removeItem(previous);}
+  catch(error){
+    if(expected===null)storage.removeItem(saveKey);else storage.setItem(saveKey,expected);
+    throw error;
+  }
+  return {data:fresh,raw};
+}
 export function persist(storage,data,expected){
   if(storage.getItem(saveKey)!==expected)throw Error('Another tab updated this campaign. Reload to resume it.');
   const raw=JSON.stringify(data);

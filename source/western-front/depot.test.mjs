@@ -52,7 +52,7 @@ test('one thousand first shops have affordable build choices and varied stock',(
 });
 test('shelf rank previews reflect the actual face for every catalog entry and live add or swap odds',()=>{
   const r=visit();
-  for(const id of Object.keys(rollCards)){
+  for(const id of Object.keys(rollCards).filter(id=>rollCards[id].family!=='number')){
     r.deck[0]=id;r.rank[id]=1;r.offers[1]={kind:'rank',id,price:4};r.supply=30;
     const old=depotOffer(r,1);assert.ok(old.effect.includes(' → '));assert.equal(old.affordable,true);
     assert.ok(rollBuy(r,1));assert.equal(depotOffer(r,1).effect,old.effect);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-forged-dice-13"><head>
+<html lang="en" data-foothold-build="western-front-mixed-dice-14"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -870,6 +870,38 @@
 .dieLegend .rdDieName{margin:0}
 @media(orientation:landscape) and (max-height:350px){.dieLegend{grid-column:1;align-self:start;gap:0}}
 @media(orientation:portrait){.count5 .dieLegend{grid-column:1;gap:0}}
+
+.dieDots{position:absolute;inset:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4%;align-items:center;justify-items:center}
+.dieDots i{width:89%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 65% 75%,#47413f,#1c2022 72%);box-shadow:0 1px 0 #fff9,inset 0 1px 1px #111}
+.rdBadge.number{background:#473957;color:#fce7ff}
+.throwLayer{position:absolute;z-index:12;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,56px);background:radial-gradient(ellipse at 50% 60%,#1930299e,#263e3038 62%,transparent 87%)}
+.throwDie{position:relative;display:grid;place-items:center}
+.throwLayer .dieStage{--size:clamp(22px,min(8.5vmin,43cqh),78px);perspective:600px}
+.throwShadow{position:absolute;bottom:-14%;width:115%;height:24%;border-radius:50%;background:#1c211bb8;filter:blur(3px)}
+.rfMist,.rfVerge{position:absolute;pointer-events:none}
+.rfMist{inset:2% -12% 28%;background:radial-gradient(ellipse at 34% 68%,#fff0c543,transparent 43%),linear-gradient(transparent 50%,#dfdfc84a 82%,transparent)}
+.rfVerge{left:-10%;right:-10%;bottom:-1%;height:14%;z-index:4;transform-origin:bottom;background:linear-gradient(168deg,#3f5240,#192f25);clip-path:polygon(0 49%,6% 64%,7% 25%,7.6% 61%,8.2% 8%,8.7% 59%,10% 39%,11% 72%,19% 80%,24% 88%,31% 76%,35% 85%,47% 92%,55% 81%,65% 90%,76% 75%,80% 79%,84% 58%,85% 28%,85.7% 62%,86.1% 8%,86.7% 55%,87.2% 24%,88% 59%,94% 67%,100% 50%,100% 100%,0 100%);transition:transform .7s ease}
+.rfCaptured .rfVerge{transform:translateX(-10%) scaleX(1.1)}
+.rfWorld .rfBack{filter:saturate(.82) contrast(.93)}
+.rfTerrain-pasture .rfHorizon{background-image:linear-gradient(180deg,#8eaba744,#a09d5710 70%),url("art/camp.webp");background-position:48% 46%;filter:sepia(.12) saturate(.95)}
+.rfRoad{inset:66% -7% -1%;background:linear-gradient(176deg,#6d784dcc 0%,#8b8a5870 12%,#ad956c90 23%,#b1a17bd9 42%,#8d8e62cc 61%,#505f40d9 100%),url("art/pasture.webp") 50% 53%/100% 450%;box-shadow:inset 0 1px #c1b48180}
+@media(orientation:landscape){.rfWorld{--rf-figure:min(9.8cqw,70cqh,96px)}}
+.rfActor .rfShadow{transform:skewX(-24deg) scaleX(1.08);background:#2d301e83}
+.rfFlag i{transform-origin:left center}
+@media(prefers-reduced-motion:no-preference){
+ .throwLayer{animation:tossLight 1s linear both}.throwLayer .dieStage{animation:tossArc .79s cubic-bezier(.2,.65,.3,1) both;animation-delay:calc(var(--order)*35ms)}
+ .throwLayer .dieSolid{animation:tossRotation .79s cubic-bezier(.15,.38,.28,1) both;animation-delay:calc(var(--order)*35ms)}
+ .throwShadow{animation:tossShadow .79s ease-out both;animation-delay:calc(var(--order)*35ms)}
+ .rfFlag i{animation:fieldWind 2.4s ease-in-out infinite alternate}
+ .rfPlaying .rfMist{transform:translateX(-1.8%);transition:transform 3s}
+ .rfPlaying .rfLandmark{translate:-1cqw 0;transition:translate 2s}
+ @keyframes tossLight{0%{opacity:0}9%,82%{opacity:1}100%{opacity:0}}
+ @keyframes tossArc{0%{transform:translate(calc(var(--offset)*-55px),45%) scale(.66)}36%{transform:translate(calc(var(--offset)*-13px),-27%) scale(1.12)}66%{transform:translate(4%,8%) scale(.98)}80%{transform:translate(0,-6%) scale(1.02)}100%{transform:none}}
+ @keyframes tossRotation{0%{transform:rotateX(316deg) rotateY(-410deg) rotateZ(-33deg)}68%{transform:rotateX(-31deg) rotateY(-8deg) rotateZ(7deg)}85%{transform:rotateX(-7deg) rotateY(-24deg) rotateZ(-2deg)}100%{transform:rotateX(-13deg) rotateY(-18deg)}}
+ @keyframes tossShadow{0%,40%{transform:scale(.7);opacity:.3}75%,100%{transform:none;opacity:.88}}
+ @keyframes fieldWind{from{transform:skewY(-3deg) scaleX(.85)}to{transform:skewY(4deg) scaleX(1)}}
+}
+@media(prefers-reduced-motion:reduce){.throwLayer{background:#253b2d63}.rfCaptured .rfVerge{transition:none}}
 </style>
 </head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -1438,6 +1470,10 @@ const rollCards={
   colors:rollCard('Company colors','tactic','helmet','Two troop types · 6 hits','With two different troop types, adds 6 hits and 3 cover.','Unique'),
   atlas:rollCard('Pathfinder atlas','tactic','map','Scout + weapon · 7 ground','With Scouts and a crewed weapon, takes 7 ground. Otherwise gives 1 cover.','Unique')
 };
+const numberIds=Array.from({length:6},(_,i)=>'pip'+(i+1));
+for(const [i,id] of numberIds.entries()){
+  rollCards[id]={...rollCard('Number '+(i+1),'number','pips','Powers a symbol','The highest number adds damage to an active attack. A pair or triple can repeat a symbol. A straight doubles the symbols’ ground and cover.'),pip:i+1};
+}
 const rollChoices={troop:['rifle','scout','sapper'],tactic:['mark','smoke','cache'],weapon:['m1','carbine']};
 const rollDefault={troop:'rifle',tactic:'mark',weapon:'m1'};
 function rollKitOK(kit){
@@ -1476,6 +1512,17 @@ const dieBases={
   works:{name:'Engineer',color:'#c1886d',faces:['sapper','sapper','sapper','smoke','cache','m1']},
   support:{name:'Supply',color:'#ae93bb',faces:['cache','cache','rifle','scout','smoke','carbine']}
 };
+dieBases.numbers={name:'Number die',color:'#ceb57e',faces:numberIds};
+const mixedSides={
+  line:['rifle','rifle','sapper','scout','pip4','pip2'],
+  arms:['m1','m1','carbine','rifle','pip4','pip3'],
+  signals:['mark','smoke','mark','smoke','pip4','pip5'],
+  recon:['scout','scout','sapper','carbine','pip4','pip6'],
+  works:['sapper','sapper','smoke','m1','pip4','pip1'],
+  support:['cache','cache','scout','rifle','pip4','pip5'],
+  numbers:numberIds
+};
+function baseSides(id,mixed){return mixed?mixedSides[id]:dieBases[id].faces;}
 const issuedDice=['line','arms','signals','recon','works'];
 function dieFaces(r,i){return r.deck.slice(i*6,i*6+6);}
 const damageTerm=s=>String(s).replace(/\bhits?\b/gi,word=>word[0]==='H'?'Damage':'damage');
@@ -1492,6 +1539,31 @@ function recipeFits(r,ingredients){
 }
 
 
+// Number effects are alternatives. They copy the printed effects of a live symbol,
+// before company-wide damage multipliers and enemy protection.
+function numberEffects(faces){
+  const numbers=faces.filter(f=>f.family==='number').map(f=>rollCards[f.id].pip);
+  if(!numbers.length)return [];
+  const high=Math.max(...numbers);
+  const canDamage=faces.some(f=>f.hits>0);
+  const choices=[{key:'high',name:canDamage?'High '+high+' · +'+high+' damage':'No damage to boost',hits:canDamage?high:0,ground:0,cover:0}];
+  const repeats=Math.min(3,Math.max(...numbers.map(n=>numbers.filter(v=>v===n).length)));
+  if(repeats>=2){
+    for(const f of faces){
+      if(!(f.hits||f.cover||f.ground)||choices.some(o=>o.key===f.id))continue;
+      const extra=repeats-1;
+      choices.push({key:f.id,name:(repeats===3?'Triple':'Pair')+' · '+f.name+' ×'+repeats,hits:f.hits*extra,ground:f.ground*extra,cover:f.cover*extra});
+    }
+  }
+  if(numbers.some(n=>numbers.includes(n+1)&&numbers.includes(n+2))){
+    const ground=faces.reduce((n,f)=>n+f.ground,0),cover=faces.reduce((n,f)=>n+f.cover,0);
+    if(ground||cover)choices.push({key:'straight',name:'Straight · ground & cover ×2',hits:0,ground,cover});
+  }
+  return choices;
+}
+
+
+
 
 
 
@@ -1503,7 +1575,7 @@ function rollPick(r,items){return items[Math.floor(rollRandom(r)*items.length)];
 function rollShuffle(r,items){
   const list=[...items];for(let i=list.length-1;i>0;i--){const j=Math.floor(rollRandom(r)*(i+1));[list[j],list[i]]=[list[i],list[j]];}return list;
 }
-function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null){
+function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null,mixed=false){
   if(!regions[sector]||(sector>0&&!hq.cleared.includes(sector-1)))throw Error('Operation locked');
   const field=fieldStart(hq,sector,seed),max=24+2*(hq.ranks.reserve||0)+(field.level>=1?3:0);
   const r={mode:'dice',sector,step:0,won:0,max,troops:max,supply:3+2*(hq.ranks.fund||0),seed:seed>>>0,rng:(seed>>>0)||1,
@@ -1511,7 +1583,11 @@ function rollStart(hq,sector,seed,loadout=rollDefault,training={},bases=null){
     phase:'battle',turns:0,paid:false,score:0,field,contract:null,unlocks:['radio','motor','leader'].filter(id=>hq.ranks[id]),report:null};
   if(bases!==null){
     if(!validBases(bases,r.width))throw Error('Choose one base for every die.');
-    r.bases=[...bases];r.deck=bases.flatMap(id=>dieBases[id].faces);
+    if(mixed){
+      if(bases.filter(id=>id==='numbers').length>1)throw Error('Choose at most one dedicated number die.');
+      r.mixed=true;
+    }
+    r.bases=[...bases];r.deck=bases.flatMap(id=>baseSides(id,mixed));
     // The depot rewards a weapon actually carried by the company.
     r.loadout.weapon=r.deck.includes(loadout.weapon)?loadout.weapon:(r.deck.includes('m1')?'m1':'carbine');
   }
@@ -1533,6 +1609,7 @@ function rollNewTurn(r){
   const b=r.b;
   if(r.bases)b.sides=[];
   b.slots=Array.from({length:r.width},(_,i)=>rollSlot(r,i));
+  if(r.mixed)b.power='high';
   b.held=Array(r.width).fill(false);b.prefer=null;
   b.rollsLeft=r.rolls-1;b.rollNumber=1;
   b.enemy=intent(r);
@@ -1543,10 +1620,16 @@ function rollSpec(r){
     s.base-=s.boss?2:1;s.defense-=s.boss?4:2;s.target-=s.boss?3:2;
   }
   if(r.bases&&r.sector===0&&s.boss){s.defense-=2;s.target--;}
+  if(r.mixed&&r.sector===0&&r.step>=3){
+    s.base-=s.boss?2:1;s.defense-=s.boss?6:2;s.target-=s.boss?5:1;
+  }
   return s;
 }
 function startCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
   return rollStart(hq,sector,seed,rollDefault,training,bases);
+}
+function startMixedCompany(hq,sector,seed,training={},bases=issuedDice.slice(0,4+(training.slot?1:0))){
+  return rollStart(hq,sector,seed,rollDefault,training,bases,true);
 }
 function damageLine(p){
   if(!p.damage)return p.hits+' damage';
@@ -1590,6 +1673,7 @@ function rollAgain(r){
   if(r.phase!=='battle'||!b.rollsLeft||b.held.every(Boolean))return false;
   if(b.prefer!==null&&!b.held[b.prefer])b.prefer=null;
   b.slots=b.slots.map((id,i)=>b.held[i]?id:rollSlot(r,i));
+  if(r.mixed)b.power='high';
   b.rollsLeft--;b.rollNumber++;return true;
 }
 function rollSetCrew(r,i){
@@ -1599,7 +1683,7 @@ function rollSetCrew(r,i){
 function rollFace(id){
   const c=rollCards[id];return {id,name:c.name,family:c.family,hits:0,ground:0,cover:0,supply:0,heal:0,crew:false,active:false};
 }
-function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
+function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer,power=r.b.power){
   const b=r.b,e=b.enemy;
   const faces=slots.map(rollFace),troops=faces.filter(f=>f.family==='troop'),weapons=faces.filter(f=>f.family==='weapon'),tactics=faces.filter(f=>f.family==='tactic');
   const available=slots.includes('mark')?{scope:9,halftrack:8,m1:6,carbine:5,bridge:4}:{halftrack:8,m1:6,carbine:5,bridge:4,scope:3};
@@ -1645,6 +1729,12 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
     const reward=axis==='supply'||axis==='heal'?'cover':axis;
     totals[reward]+=bonus;combos.push((n>=4?'Four of a kind':n===3?'Three of a kind':'Pair')+' · '+rollCards[id].name+' +'+bonus+' '+reward);
   }
+  const choices=r.mixed?numberEffects(faces):[];
+  const effect=choices.find(o=>o.key===power)||choices[0];
+  if(effect){
+    totals.hits+=effect.hits;totals.cover+=effect.cover;totals.ground+=effect.ground;
+    if(effect.hits||effect.cover||effect.ground)combos.push(effect.name);
+  }
   const links=[];
   const baseDamage=faces.reduce((sum,f)=>sum+f.hits,0),setBonus=totals.hits-baseDamage;
   let damageFactor=1;
@@ -1676,7 +1766,7 @@ function rollPreview(r,slots=r.b.slots,preferred=r.b.prefer){
   const endTroops=r.troops+healed-losses;
   const defeat=win?'':endTroops===0?'Out of troops':b.turn>=b.limit?'Time ran out':'';
   const damage=r.bases?{base:baseDamage,flat:setBonus,called:damageFactor,colors:colorsBoost?1.25:1,blocked:totals.hits-hits}:null;
-  return {...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
+  return {...(effect?{impact:effect,choices}:{}),...(damage?{damage}:{}),faces,combos,links,hits,ground:advance,cover,supply,heal:healed,losses,retreat,repair,win,defeat,enemy:{...e},target:b.target,
     beforeGround:b.ground,endGround:advanced-retreat,beforeDef:b.def,endDef:struck+repair,beforeTroops:r.troops,endTroops,
     strikeout:!faces.some(f=>f.active),idle:weapons.filter(f=>!f.crew).length,route:struck===0?'Defense broken':'Ground taken'};
 }
@@ -1733,7 +1823,7 @@ function shipmentFaces(r,rng,previous=[]){
   });
 }
 function rollMarket(r){
-  const rng=shipmentRandom(r,false),rankable=[...new Set(r.deck)].filter(id=>(r.rank[id]||0)<3);
+  const rng=shipmentRandom(r,false),rankable=[...new Set(r.deck)].filter(id=>rollCards[id].family!=='number'&&(r.rank[id]||0)<3);
   const training=rankable.length?rollPick(rng,rankable):null;
   r.shopRestock={price:1,used:false};
   return [{kind:'heal',price:4},training?{kind:'rank',id:training,price:3+(r.rank[training]||0)}:{kind:'ration',price:2},...shipmentFaces(r,rng)];
@@ -1755,12 +1845,17 @@ function rollBuyReason(r,i,swap){
   if(o.sold)return 'Purchased';
   if(r.supply<o.price)return 'Need '+(o.price-r.supply)+' supply';
   if((o.kind==='heal'||o.kind==='ration')&&r.troops===r.max)return 'Roster full';
-  if(o.kind==='rank'&&(!r.deck.includes(o.id)||(r.rank[o.id]||0)>=3))return 'Unavailable';
+  if(o.kind==='rank'&&(rollCards[o.id]?.family==='number'||!r.deck.includes(o.id)||(r.rank[o.id]||0)>=3))return 'Unavailable';
   if(o.kind==='face'){
     if(swap!==undefined&&(!Number.isInteger(swap)||swap<0||swap>=r.deck.length||r.deck[swap]===o.id))return 'Choose a different face';
     if(swap===undefined&&r.bases)return 'Choose a die side';
     if(swap===undefined&&r.deck.length>=rollDeckCap)return 'Choose a face to replace';
   }return '';
+}
+function fitNumber(r,id,index){
+  if(!r.mixed||r.phase!=='shop'||!numberIds.includes(id)||r.supply<2||
+     !Number.isInteger(index)||index<0||index>=r.deck.length||r.deck[index]===id)return false;
+  r.deck[index]=id;r.supply-=2;return true;
 }
 function rollRecovery(r,kind){return kind==='heal'?(r.shopRestock?6:5):2;}
 function rollBuy(r,i,swap){
@@ -1805,8 +1900,15 @@ const rollID=id=>typeof id==='string'&&Object.hasOwn(rollCards,id);
 function rollRanksOK(obj,max,ids=Object.keys(rollCards)){
   return !!obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,n])=>ids.includes(k)&&rollNumberOK(n,max));
 }
+function validNumberEffect(effect){
+  return effect&&typeof effect.name==='string'&&effect.name.length<=100&&
+    (['high','straight'].includes(effect.key)||(rollID(effect.key)&&rollCards[effect.key].family!=='number'))&&
+    ['hits','cover','ground'].every(k=>rollNumberOK(effect[k],100));
+}
 function rollReportOK(p,width){
-  return !p||(Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
+  return !p||((p.impact===undefined&&p.choices===undefined||
+    validNumberEffect(p.impact)&&Array.isArray(p.choices)&&p.choices.length<=width+2&&p.choices.every(validNumberEffect)&&p.choices.some(o=>o.key===p.impact.key))&&
+    Array.isArray(p.faces)&&p.faces.length<=width&&p.faces.every(f=>rollID(f.id)&&typeof f.crew==='boolean'&&typeof f.active==='boolean'&&['hits','ground','cover','heal','supply'].every(k=>rollNumberOK(f[k],200)))&&
     (p.links===undefined||(Array.isArray(p.links)&&p.links.length<=rollLinks.length&&p.links.every(l=>l&&rollLinks.some(x=>x.key===l.key&&x.name===l.name&&x.axis===l.axis)&&rollNumberOK(l.amount,50)&&rollNumberOK(l.base,50)&&typeof l.text==='string'&&l.text.length<=90&&Array.isArray(l.members)&&l.members.length===3&&l.members.every(n=>rollNumberOK(n,p.faces.length-1)))))&&
     (p.damage===undefined||(p.damage&&rollNumberOK(p.damage.base,200)&&rollNumberOK(p.damage.flat,50)&&[1,1.5].includes(p.damage.called)&&[1,1.25].includes(p.damage.colors)&&rollNumberOK(p.damage.blocked,3)))&&
     Array.isArray(p.combos)&&p.combos.length<=20&&p.combos.every(x=>typeof x==='string'&&x.length<=180)&&
@@ -1814,6 +1916,7 @@ function rollReportOK(p,width){
     typeof p.win==='boolean'&&typeof p.strikeout==='boolean'&&typeof p.defeat==='string');
 }
 function rollRunOK(r,allowSnapshot=true){
+  if(r?.mixed!==undefined&&(r.mixed!==true||!r.bases))return false;
   if(!r||r.mode!=='dice'||!rollNumberOK(r.sector,4)||!rollNumberOK(r.step,9)||!rollNumberOK(r.won,10)||!['battle','shop','victory','defeat'].includes(r.phase)||
     !rollKitOK(r.loadout)||!Array.isArray(r.deck)||(r.bases===undefined?(r.deck.length<10||r.deck.length>14):(!validBases(r.bases,r.width)||r.deck.length!==6*r.width))||!r.deck.every(rollID)||!rollRanksOK(r.rank,3)||
     ![4,5].includes(r.width)||![2,3].includes(r.rolls)||!rollNumberOK(r.max,60)||!rollNumberOK(r.troops,r.max)||!rollNumberOK(r.supply)||
@@ -1826,6 +1929,8 @@ function rollRunOK(r,allowSnapshot=true){
   if(!b||!Array.isArray(b.slots)||b.slots.length!==r.width||!b.slots.every(rollID)||(r.phase==='battle'&&!b.slots.every(id=>r.deck.includes(id)))||
     !Array.isArray(b.held)||b.held.length!==r.width||!b.held.every(x=>typeof x==='boolean')||!(b.prefer===null||(rollNumberOK(b.prefer,r.width-1)&&rollCards[b.slots[b.prefer]].family==='weapon'))||
     !rollNumberOK(b.rollsLeft,r.rolls-1)||!rollNumberOK(b.rollNumber,r.rolls)||b.rollNumber+b.rollsLeft!==r.rolls||!rollNumberOK(b.turn,b.limit)||b.turn<1)return false;
+  if(r.mixed&&!(b.power==='high'||b.power==='straight'||(rollID(b.power)&&rollCards[b.power].family!=='number')))return false;
+  if(!r.mixed&&r.deck.some(id=>rollCards[id].family==='number'))return false;
   if(r.bases&&(!Array.isArray(b.sides)||b.sides.length!==r.width||!b.sides.every((n,i)=>rollNumberOK(n,5)&&(r.phase!=='battle'||b.slots[i]===r.deck[6*i+n]))))return false;
   const s=rollSpec(r);
   if(!['name','terrain','art','target','defense','base','limit','boss'].every(k=>b[k]===s[k])||!rollNumberOK(b.def,b.defense)||!rollNumberOK(b.ground,b.target)||!b.enemy||!['name','loss','retreat','repair'].every(k=>typeof b.enemy[k]===(k==='name'?'string':'number')))return false;
@@ -1914,6 +2019,17 @@ function load(storage){
   }
   const old=decode(storage.getItem(previous));
   return {data:old||blank(),raw,recovered:!!old,broken:!!raw&&!old};
+}
+function restartCampaign(storage,expected){
+  if(storage.getItem(saveKey)!==expected)throw Error('Another tab updated this campaign.');
+  const fresh=blank(),raw=JSON.stringify(fresh);
+  storage.setItem(saveKey,raw);
+  try{storage.removeItem(previous);}
+  catch(error){
+    if(expected===null)storage.removeItem(saveKey);else storage.setItem(saveKey,expected);
+    throw error;
+  }
+  return {data:fresh,raw};
 }
 function persist(storage,data,expected){
   if(storage.getItem(saveKey)!==expected)throw Error('Another tab updated this campaign. Reload to resume it.');
@@ -2100,6 +2216,7 @@ const fieldPropsByFamily={troop:'rifle',weapon:'longGun',tactic:'map'};
 const fieldEscape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fieldNumber=n=>Math.max(0,Number(n)||0);
 function soloFieldCaption(faces){
+  if(faces.length&&faces.every(f=>f.family==='number'))return 'Numbers need a symbol to boost.';
   if(faces.some(f=>f.id==='smoke'||f.id==='atlas')&&faces.some(f=>f.id==='cache'||f.id==='relay'))return 'Cover and supply still work.';
   if(faces.some(f=>f.id==='smoke'||f.id==='atlas'))return 'You can still gain cover.';
   if(faces.some(f=>f.id==='cache'||f.id==='relay'))return 'You can still earn supply.';
@@ -2137,7 +2254,7 @@ function fieldCrews(faces){
 }
 function rolledActors(faces,held){
   // Put the support train behind the people, keeping the die identity on its actor.
-  const order=faces.map((face,index)=>({face,index})).sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
+  const order=faces.map((face,index)=>({face,index})).filter(({face})=>face.family!=='number').sort((a,b)=>Number(a.face.family==='troop')-Number(b.face.family==='troop'));
   const spacing=order.length>1?Math.min(17,41/(order.length-1)):0;
   const pairs=fieldCrews(faces);
   return order.map(({face,index},i)=>{
@@ -2162,9 +2279,9 @@ function rollField(run,report=null){
   const repair=fieldNumber(enemy.repair)>0;
   return '<section class="rollField" aria-label="Battlefield" style="--rf-advance:'+fieldProgress(ground,target)+'%">'+
     '<div class="rfWorld rfTerrain-'+art+'" role="img" aria-label="'+fieldEscape(accessible)+'">'+
-      '<div class="rfHorizon"></div><div class="rfRoad"></div><i class="sprite '+fieldLandmarks[art]+' rfLandmark"></i>'+
+      '<div class="rfHorizon"></div><div class="rfMist"></div><div class="rfRoad"></div><i class="sprite '+fieldLandmarks[art]+' rfLandmark"></i>'+
       '<div class="rfFlag"><i></i></div><i class="rfRearLine"></i><div class="rfAllies">'+rolledActors(faces,held)+'</div>'+guardMarkup+
-      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfFireLayer"></div></div>'+
+      (repair?'<i class="sprite crate rfRepairKit"></i>':'')+'<div class="rfVerge" aria-hidden="true"></div><div class="rfFireLayer"></div></div>'+
     '<div class="rfCaption" aria-live="polite" aria-atomic="true"><strong>'+fieldEscape(title)+'</strong><span>'+fieldEscape(caption)+'</span></div>'+
     '<button class="rfSkip" type="button" hidden>Skip</button></section>';
 }
@@ -2246,6 +2363,7 @@ async function playRollField(scene,run,report,onBeat){
   try{
     for(const [index,face] of (report.faces||[]).entries()){
       if(skipped)break;
+      if(face.family==='number')continue;
       scrub();
       const actor=actors.find(a=>Number(a.dataset.faceIndex)===index);
       const flags=[face.active===false?'idle':'active'];
@@ -2269,6 +2387,26 @@ async function playRollField(scene,run,report,onBeat){
       scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
       beat('face',face.name,faceDetail(face,healed),index);await pause(395);
     }
+    const power=report.impact;
+    if(!skipped&&power&&(power.hits||power.cover||power.ground)){
+      scrub();
+      const faces=report.faces,values=faces.map(f=>rollCards[f.id].pip||0);
+      const highest=Math.max(...values);
+      const repeat=values.find(v=>v&&values.filter(x=>x===v).length>=2);
+      const straight=values.find(v=>v&&values.includes(v+1)&&values.includes(v+2));
+      const target=faces.findIndex(f=>f.id===power.key);
+      const members=faces.flatMap((f,i)=>{
+        if(values[i]){
+          const uses=power.key==='high'?values[i]===highest:power.key==='straight'?values[i]>=straight&&values[i]<=straight+2:values[i]===repeat;
+          return uses?[i]:[];
+        }
+        return (power.key==='high'?f.hits>0:power.key==='straight'?f.ground||f.cover:i===target)?[i]:[];
+      });
+      actors.filter(a=>members.includes(Number(a.dataset.faceIndex))).forEach(a=>a.setAttribute('data-effect','linked'));
+      const gain=faceDetail(power,0);scoreBurst(damageTerm(gain),true);
+      ground+=power.ground;scene.style.setProperty('--rf-advance',fieldProgress(ground,report.target)+'%');
+      beat('link',power.name,gain,null,members);await pause(680);
+    }
     for(const link of report.links||[]){
       if(skipped)break;
       scrub();
@@ -2277,7 +2415,7 @@ async function playRollField(scene,run,report,onBeat){
       beat('link',link.name,report.damage&&link.key==='called'?damageLine(report):'+'+link.amount+' '+link.axis+' from the three marked dice',null,link.members);
       await pause(980);scene.classList.remove('damagePop');
     }
-    const otherBonuses=(report.combos||[]).filter(text=>!(report.links||[]).some(l=>l.text===text));
+    const otherBonuses=(report.combos||[]).filter(text=>text!==report.impact?.name&&!(report.links||[]).some(l=>l.text===text));
     if(!skipped&&otherBonuses.length){
       scrub();scene.classList.add('rfCombo');
       if(report.damage?.colors>1)scoreBurst('×1.25 Company colors',true);
@@ -2407,13 +2545,17 @@ function depotScreen(r, offers, page = 0) {
     ${scout}<div class="dpWallet" aria-label="${depotEscape(r.supply)} supply available"><i aria-hidden="true"></i><span>Your supply</span><b>${depotEscape(r.supply)}</b></div>
     <button type="button" class="dpControl dpMenu" data-do="menu">Menu</button></header>
     <section class="dpCounter" aria-label="Field shop merchandise"><div class="dpShelf">${slice.map(item=>depotItem(item,r.supply)).join('')}</div></section>
-    <footer class="dpFoot${pages?' dpPaged':''}"><div class="dpInventory"><button type="button" class="dpControl dpRoster" data-do="roster">${r.bases?'Inspect dice <span>'+r.width+'</span>':'Roster <span>'+depotEscape(arsenal)+'/14</span>'}</button><span class="dpTroops">${depotEscape(r.troops)}/${depotEscape(r.max)} troops</span></div>${pages}${restock}
+    <footer class="dpFoot${pages?' dpPaged':''}"><div class="dpInventory"><button type="button" class="dpControl dpRoster" data-do="roster">${r.bases?(r.mixed?'Dice workshop':'Inspect dice')+' <span>'+r.width+'</span>':'Roster <span>'+depotEscape(arsenal)+'/14</span>'}</button><span class="dpTroops">${depotEscape(r.troops)}/${depotEscape(r.max)} troops</span></div>${pages}${restock}
     <button type="button" class="dpControl dpMarch" data-do="march"><small>Keep unspent supply</small><b>${route?'Choose route':'Next position'}</b></button></footer>`;
 }
 
 
 function workshopArt(id){
   const c=rollCards[id];
+  if(c.pip){
+    const positions=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][c.pip];
+    return '<span class="dieDots">'+positions.map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
+  }
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';
   return '<i class="sprite '+c.art+'"></i>';
 }
@@ -2426,7 +2568,7 @@ function cubeModel(faces,side,color){
   const turns=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
   const panels=turns.map((turn,k)=>{
     const n=k;
-    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'<b>'+(n+1)+'</b></i>';
+    return '<i class="diePlane" style="--turn:'+turn+'">'+workshopArt(faces[n])+'</i>';
   }).join('');
   const front=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'][side];
   return '<span class="dieStage" aria-hidden="true" style="--enamel:'+color+'"><span class="dieSolid"><span class="dieCore" style="transform:'+front+'">'+panels+'</span></span></span>';
@@ -2437,8 +2579,8 @@ function sideChange(r,index,id){
   return rollCards[id].name+' '+n+'/6 → '+(n+1)+'/6. '+rollCards[old].name+' '+m+'/6 → '+(m-1)+'/6.';
 }
 function kitTile(base,i){
-  const b=dieBases[base];
-  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(b.faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+faceCounts(b.faces)+'</span><b>Change base</b></button>';
+  const b=dieBases[base],faces=baseSides(base,true);
+  return '<button class="baseTile" data-do="baseSlot" data-n="'+i+'"><small>Die '+(i+1)+'</small>'+cubeModel(faces,0,b.color)+'<strong>'+b.name+'</strong><span>'+faceCounts(faces)+'</span><b>Change base</b></button>';
 }
 
 
@@ -2457,8 +2599,8 @@ const root=document.querySelector('#game'),sheet=document.querySelector('#dialog
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ctl=(act,label,cls='',disabled=false,attrs='')=>'<button type="button" data-do="'+act+'" class="'+cls+'" '+(disabled?'disabled ':'')+attrs+'>'+label+'</button>';
 const idx=i=>'data-n="'+i+'"',idAttr=id=>'data-id="'+id+'"',fmt=(n,u)=>n+' '+u+(n===1?'':'s');
-const familyName={troop:'Troop',weapon:'Weapon',tactic:'Tactic'};
-const familyIcon=f=>symbol(f==='weapon'?'equipment':f);
+const familyName={troop:'Troop',weapon:'Weapon',tactic:'Tactic',number:'Number'};
+const familyIcon=f=>symbol(f==='weapon'?'equipment':f==='number'?'draw':f);
 const badge=(f)=>'<span class="rdBadge '+f+'">'+familyIcon(f)+familyName[f]+'</span>';
 const activePhase=r=>r&&['battle','shop'].includes(r.phase);
 let initial;try{initial=load(localStorage);}catch{initial={data:blank(),raw:null,broken:true};}
@@ -2470,7 +2612,7 @@ const baseKit=()=>profile.dieLoadout||issuedDice;
 const activeKit=()=>baseKit().slice(0,profile.diceTraining?.slot?5:4);
 let editingBase=0;
 function diceSheet(r){
-  openSheet('Your dice',r.bases.map((id,i)=>'<p><b>Die '+(i+1)+' · '+dieBases[id].name+'</b><br>'+faceCounts(dieFaces(r,i))+'</p>').join('')+'<p>Each side has a 1 in 6 chance. Hold a die to keep its current side.</p>');
+  openSheet(r.mixed&&r.phase==='shop'?'Dice workshop':'Your dice',(r.mixed&&r.phase==='shop'?ctl('numberRack','Fit a number · 2 supply','primary',r.supply<2)+'<p>Wallet '+r.supply+' supply. Replacing a symbol makes number combinations easier and that action rarer.</p>':'')+r.bases.map((id,i)=>'<p><b>Die '+(i+1)+' · '+dieBases[id].name+'</b><br>'+faceCounts(dieFaces(r,i))+'</p>').join('')+'<p>Each side has a 1 in 6 chance. Hold a die to keep its current side.</p>');
 }
 function persistGame(){
   try{journal=persist(localStorage,profile,journal);return true;}
@@ -2522,15 +2664,25 @@ function crewOdds(r){
   if(!loose||!r.b.rollsLeft)return '';
   return Math.round(100*(1-(1-weight)**loose))+'% chance to roll at least one troop on '+fmt(loose,'loose die').replace('dies','dice')+'.';
 }
-function dieButton(r,f,i,linked,reserve=false){
+function numberHint(r,f,p){
+  const n=rollCards[f.id].pip;
+  if(!p)return 'In reserve';
+  const copies=p.faces.filter(x=>x.id===f.id).length;
+  if(copies>=2&&p.choices?.some(o=>o.key!=='high'&&o.key!=='straight'))return copies>=3?'Triple · choose a symbol':'Pair · choose a symbol';
+  if(p.choices?.some(o=>o.key==='straight'))return 'Straight available';
+  const high=Math.max(...p.faces.map(x=>rollCards[x.id].pip||0));
+  if(n<high)return r.b.rollsLeft?'Hold to chase a pair':'Higher number scores';
+  return p.faces.some(x=>x.hits>0)?'Adds '+n+' damage':'Needs a damage symbol';
+}
+function dieButton(r,f,i,linked,reserve=false,p=null){
   const c=rollCards[f.id],b=r.b,held=b.held[i];
-  const detail=reserve?'In reserve':explainFace(f)||(f.family==='weapon'?'No free troop':f.id==='colors'?'Needs 2 troop types':'Needs a troop');
+  const detail=reserve?'In reserve':(f.family==='number'?numberHint(r,f,p):explainFace(f))||(f.family==='weapon'?'No free troop':f.id==='colors'?'Needs 2 troop types':'Needs a troop');
   const label=held?'✓ Held':'Hold die';
   const cube=r.bases?cubeModel(dieFaces(r,i),b.sides[i],dieBases[r.bases[i]].color):faceCube(f.id);
   const stamp=r.bases?dieBases[r.bases[i]].name:'';
   return ctl('keep',cube+'<span class="rdDieTop">'+badge(c.family)+'<span class="rdDiePips" aria-hidden="true">'+(linked?'✦ '+stamp:stamp||('•'.repeat(i+1)))+'</span></span>'+(r.bases?'<span class="dieLegend">':'')+'<span class="rdDieName">'+c.name+'</span>'+
     '<span class="rdDieEffect">'+safe(detail)+'</span>'+(r.bases?'</span>':'')+'<span class="rdDieBottom"><span>'+label+'</span>'+(reserve?'':f.family==='weapon'?'<small>'+(f.crew?'Crewed':'Idle')+'</small>':r.rank[f.id]?'<small>Rank '+(1+r.rank[f.id])+'</small>':'')+'</span>',
-    'rdDie '+(r.bases?'forged ':'')+c.family+(linked?' linked':'')+(held?' held':'')+(!f.active?' idle':''),false,idx(i)+' style="--roll-order:'+i+'" aria-pressed="'+held+'" aria-label="'+safe(c.name+', '+familyName[c.family]+', '+detail+(linked?', named combo':'')+', '+(held?'held, tap to release':'tap to hold'))+'"');
+    'rdDie '+(r.bases?'forged ':'')+c.family+(linked?' linked':'')+(held?' held':'')+(!f.active&&f.family!=='number'?' idle':''),false,idx(i)+' style="--roll-order:'+i+'" aria-pressed="'+held+'" aria-label="'+safe(c.name+', '+familyName[c.family]+', '+detail+(linked?', named combo':'')+', '+(held?'held, tap to release':'tap to hold'))+'"');
 }
 function rdMeter(label,n,total,projected,unit){
   const v=unit==='hits'?total-n:n;
@@ -2540,14 +2692,14 @@ function fieldScreen(r){
   const b=r.b,trial=fourDrill(),indices=rollSetIndices(r,false,trial?practiceReserve:null),p=rollSelected(r,indices),e=b.enemy,held=b.held.filter(Boolean).length,free=r.width-held;
   const demo=drill&&receipt==='lesson'&&b.turn===1&&b.rollNumber===1;
   const next=p.win?'Capture · no enemy reply':p.defeat?p.defeat:p.losses?'Lose '+fmt(p.losses,'troop'):'Troops safe';
-  const summary=p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
+  const summary=p.impact&&!p.strikeout?p.impact.name:p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
   return '<header class="rdBattleHead"><div><span class="rdKicker">'+(drill?'Practice':safe(regions[r.sector].name))+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</span><h1>'+safe(b.name)+'</h1></div><div class="rdHeaderStat"><b>'+r.troops+'</b> troops</div><div class="rdHeaderStat">Turn <b>'+b.turn+'/'+b.limit+'</b></div>'+ctl('brief','Briefing','quiet small')+ctl(drill?'leave':'menu',drill?'Leave':'Menu','quiet small')+'</header>'+
     rollField(trial?{...r,b:{...b,held:indices.map(i=>b.held[i])}}:r,p)+'<div class="rdBoard">'+rdMeter('Defense to 0',b.def,b.defense,p.endDef,'hits')+rdMeter('Ground',b.ground,b.target,p.endGround,'ground')+'<div class="rdThreat"><b>Enemy threatens '+fmt(e.loss,'troop')+'</b><span>'+safe(e.name)+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div></div>'+
-    '<div class="rdTray"><div class="rdTrayHead"><strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(demo?(b.held[0]&&b.held[1]?'Reroll the loose dice':'Hold dice 1 and 2'):b.rollsLeft?(held?held+' held · '+free+' loose':'Tap dice to hold'):'Final roll')+'</span><b>'+safe(summary)+'</b></div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+b.slots.map((id,i)=>{
+    '<div class="rdTray"><div class="rdTrayHead"><strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(demo?(b.held[0]&&b.held[3]?'Reroll the middle dice':'Hold the 4 and Scouts'):b.rollsLeft?(held?held+' held · '+free+' loose':'Tap dice to hold'):'Final roll')+'</span><b>'+safe(summary)+'</b></div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+b.slots.map((id,i)=>{
       const n=indices.indexOf(i);
-      return n<0?dieButton(r,{...rollCards[id],id,active:false},i,false,true):dieButton(r,p.faces[n],i,p.links.some(l=>l.members.includes(n)));
+      return n<0?dieButton(r,{...rollCards[id],id,active:false},i,false,true):dieButton(r,p.faces[n],i,p.links.some(l=>l.members.includes(n)),false,p);
     }).join('')+'</div></div>'+
-    '<footer class="rdBattleFoot"><div class="rdForecast"><b>'+safe(next)+'</b><span>'+damageLine(p)+' · '+p.ground+' ground · '+p.cover+' cover'+(p.supply?' · +'+p.supply+' supply':'')+'</span></div><div class="rdBattleButtons">'+ctl(trial?'reserve':'plan',trial?'Choose four':p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'Set / crew':'Set details','quiet small')+
+    '<footer class="rdBattleFoot"><div class="rdForecast"><b>'+safe(next)+'</b><span>'+damageLine(p)+' · '+p.ground+' ground · '+p.cover+' cover'+(p.supply?' · +'+p.supply+' supply':'')+'</span></div><div class="rdBattleButtons">'+ctl(trial?'reserve':p.choices?.length>1?'impact':'plan',trial?'Choose four':p.choices?.length>1?'Choose effect':p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'Set / crew':'Set details','quiet small')+
     ctl('reroll',b.rollsLeft?'Reroll '+free:'No rolls left','rdReroll',!b.rollsLeft||!free)+ctl('play',trial?'Play four':'Play set','primary')+'</div></footer>';
 }
 function shopScreen(r){
@@ -2571,7 +2723,7 @@ function reserveSheet(r){
     const forecast=p.win?'Capture':p.defeat?p.defeat:p.losses+' lost';
     const extra=p.links.length?' · '+safe(p.links[0].name):'';
     return ctl('bench',(practiceReserve===i?'✓ ':'')+'Reserve die '+(i+1)+' · '+safe(rollCards[id].name)+'<br><small>Play '+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply · '+forecast+extra+'</small>','quiet',false,idx(i));
-  }).join(''));
+  }).join('')+(rollSelected(r,rollSetIndices(r,false,practiceReserve)).choices?.length>1?ctl('impact','Choose number effect','primary'):''));
 }
 function linkGuide(recipe,r=runNow()){
   return recipe.ids.map(id=>rollCards[id].name).join(' + ')+'. '+(r?.bases&&recipe.key==='called'?'Multiply total damage by 1.5, then round down.':recipe.rule);
@@ -2619,7 +2771,7 @@ function endingScreen(r){
   const win=r.phase==='victory',h=profile.hq;
   return roomHead(drill?(r.report?.win?'Position taken':'Practice result'):win?'Operation won':r.reason||'Operation ended',safe(regions[r.sector].name)+' · '+(drill?'Practice':'Debrief'))+
     '<div class="rdEndBody"><span class="rdKicker">'+(win?'Region secured':safe(r.b.name))+'</span><h2>'+r.won+' / 10 positions</h2><p>'+(drill?'Practice leaves your campaign save intact.':'Earned '+r.score+' merits. Headquarters balance is '+h.marks+'.')+'</p>'+
-    (r.report?'<p><b>'+(r.report.damage?.called>1?'Called shot · ':'')+damageLine(r.report)+'</b> · '+r.report.ground+' ground · '+r.report.cover+' cover · '+r.report.endTroops+' troops left</p>':'')+'</div>'+
+    (r.report?'<p><b>'+(r.report.impact?safe(r.report.impact.name)+' · ':r.report.damage?.called>1?'Called shot · ':'')+damageLine(r.report)+'</b> · '+r.report.ground+' ground · '+r.report.cover+' cover · '+r.report.endTroops+' troops left</p>':'')+'</div>'+
     '<footer class="rdRoomFoot">'+(drill?ctl('leave','Leave practice','quiet')+ctl(practiceAgain,'Practice again','primary'):ctl('hq','Headquarters','primary')+(r.lastTurn?ctl('replay','Replay final roll','quiet'):'')+ctl('kit','New operation','quiet'))+'</footer>';
 }
 function drawScreen(){
@@ -2632,19 +2784,38 @@ function drawScreen(){
   if(focus&&!sheet.open)[...root.querySelectorAll('[data-do]')].find(el=>el.dataset.do===focus&&el.dataset.n===number)?.focus({preventScroll:true});
 }
 function animateRoll(changed){
-  root.querySelectorAll('.rdDie').forEach((el,n)=>{if(!changed||changed[n])el.classList.add('rolling');});
+  const r=runNow(),field=root.querySelector('.rfWorld');
+  const loose=[];
+  root.querySelectorAll('.rdDie').forEach((el,n)=>{
+    if(changed&&!changed[n])return;
+    el.classList.add('rolling');loose.push(n);
+  });
+  if(!r?.bases||!field||!loose.length)return;
+  const layer=document.createElement('div');layer.className='throwLayer';layer.setAttribute('aria-hidden','true');
+  layer.innerHTML=loose.map((i,n)=>'<div class="throwDie" style="--order:'+n+';--offset:'+(n%2?-1:1)+'"><i class="throwShadow"></i>'+cubeModel(dieFaces(r,i),r.b.sides[i],dieBases[r.bases[i]].color)+'</div>').join('');
+  field.append(layer);setTimeout(()=>layer.remove(),1050);
 }
 function rosterSheet(deck,ranks={}){
   const counts={};for(const id of deck)counts[id]=(counts[id]||0)+1;
   openSheet('Roster odds','<p>Each loose die rolls independently from these '+deck.length+' entries. Held dice keep their face. The same face can appear several times.</p>'+
     Object.entries(counts).map(([id,n])=>{const c=rollCards[id];return '<div class="rdRule">'+badge(c.family)+' <b>'+c.name+'</b> · '+n+'/'+deck.length+' ('+Math.round(n/deck.length*100)+'%)'+(ranks[id]?' · rank '+(ranks[id]+1):'')+'<p>'+c.rule+'</p></div>';}).join(''),'roster');
 }
+function impactSheet(r){
+  const indices=rollSetIndices(r,false,fourDrill()?practiceReserve:null),slots=indices.map(i=>r.b.slots[i]);
+  const preview=rollSelected(r,indices);
+  openSheet('Choose one number effect','<p>Your symbols act in every option. See which outcome takes the position or keeps troops alive.</p>'+
+    (preview.choices||[]).map(option=>{
+      const p=rollPreview(r,slots,indices.indexOf(r.b.prefer),option.key);
+      const outcome=p.win?'Capture before enemy reply':p.defeat||p.losses+' troops lost';
+      return ctl('power',(preview.impact.key===option.key?'✓ ':'')+safe(option.name)+'<br><small>'+p.hits+' damage · '+p.ground+' ground · '+p.cover+' cover · '+outcome+'</small>','quiet',false,idAttr(option.key));
+    }).join('')+ctl('plan','See symbol and crew details','quiet'));
+}
 function planSheet(r){
   const b=r.b,p=rollPreview(r),kept=b.held.filter(Boolean).length;
   const crewChoices=p.idle&&p.faces.some(f=>f.family==='weapon'&&f.crew)?'<p>Choose which weapon gets the first available troop.</p><div class="rdInline">'+p.faces.map((f,i)=>f.family==='weapon'?ctl('crew',(b.prefer===i?'✓ ':'')+f.name+' · die '+(i+1),'quiet small',false,idx(i)):'').join('')+'</div>':'';
   const near=nearLink(r,p);
   const sub=p.faces.map(f=>'<p>'+badge(f.family)+' <b>'+f.name+'</b> · '+safe(explainFace(f)||'No effect this roll')+'<br><small>'+safe(partnerNote(f,p)||rollCards[f.id].rule)+'</small></p>').join('');
-  openSheet('Your set',(crewOdds(r)?'<p>'+safe(crewOdds(r))+'</p>':'')+'<p><b>'+damageLine(p)+' · '+p.ground+' ground · '+p.cover+' cover</b> '+(p.supply?'· '+p.supply+' supply':'')+'</p>'+
+  openSheet('Your set',(p.choices?.length>1?ctl('impact','Choose number effect','primary'):'')+(crewOdds(r)?'<p>'+safe(crewOdds(r))+'</p>':'')+'<p><b>'+damageLine(p)+' · '+p.ground+' ground · '+p.cover+' cover</b> '+(p.supply?'· '+p.supply+' supply':'')+'</p>'+
     (p.combos.length?setBonuses(p):'<p>Pairs and triples score extra when the faces work. A troop, a crewed weapon and a working tactic add 2 ground and 1 cover.</p>')+(near?'<p><b>One face away · '+safe(near.recipe.name)+'</b><br>Look for '+safe(rollCards[near.missing].name)+'. '+safe(near.recipe.key==='called'&&r.bases?'Multiply total damage by 1.5.':near.recipe.rule)+'</p>':'')+crewChoices+
     (kept>0&&kept<r.width?ctl('heldPreview','Compare held dice only ('+kept+')','quiet'):'')+sub+ctl('linkBook','See all three combinations','quiet'),'plan');
 }
@@ -2699,7 +2870,7 @@ function trainingSheet(id){const t=rollTrainingInfo(profile,id);if(!t)return;
 }
 function showMenu(){
   const r=profile.diceRun;
-  openSheet('Command menu',ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
+  openSheet('Command menu',ctl('restart','Restart from scratch','danger')+ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
     (activePhase(r)?ctl('retire','End dice operation','quiet'):'')+'<a class="btn quiet" href="card-front.html">'+(activePhase(profile.r)?'Resume card campaign':'Earlier card campaign')+'</a>');
 }
 function backupSheet(){
@@ -2711,7 +2882,7 @@ function newSeed(){const a=new Uint32Array(1);crypto.getRandomValues(a);return a
 function go(where){shut();view=where;drawScreen();}
 async function submit(onlyHeld){
   const r=runNow();if(!r||r.phase!=='battle'||lockedUI)return;
-  const oldScene=root.querySelector('.rollField');const before=structuredClone(r);
+  const oldScene=root.querySelector('.rollField');oldScene?.querySelector('.throwLayer')?.remove();const before=structuredClone(r);
   const reserve=fourDrill()?practiceReserve:null,submitted=rollSetIndices(r,onlyHeld,reserve);
   const p=rollCommit(r,onlyHeld,reserve);if(!p)return;
   lockedUI=true;shut();root.querySelectorAll('[data-do]').forEach(btn=>btn.disabled=true);
@@ -2727,30 +2898,39 @@ async function submit(onlyHeld){
 }
 function practice(replay=false,lesson=false){
   if(!drill)drillFrom=view;
-  drill=lesson?startCompany(freshHQ(),0,18):replay&&profile.diceRun?.lastTurn?structuredClone(profile.diceRun.lastTurn):startCompany(profile.hq,0,newSeed(),profile.diceTraining,activeKit());
+  drill=lesson?startMixedCompany(freshHQ(),0,1018237009):replay&&profile.diceRun?.lastTurn?structuredClone(profile.diceRun.lastTurn):startMixedCompany(profile.hq,0,newSeed(),profile.diceTraining,activeKit());
   practiceAgain=lesson?'lesson':replay?'replay':'practice';receipt=lesson?'lesson':'';go('run');if(!replay)animateRoll();
-  if(lesson)openSheet('Try Called shot','<p>Hold the <b>Rifle section (die 1)</b> and the <b>Garand (die 2)</b>, then reroll the other two dice for Spotter call. Together they multiply the set’s damage by <b>1.5</b>.</p><p>This practice roll is repeatable. Your campaign uses its own rolls.</p>'+ctl('close','Try the roll','primary'));
+  if(lesson)openSheet('Capture with a pair','<p>The beach exit needs <b>8 ground</b>. Hold the <b>4 on die 1</b> and <b>Scouts on die 4</b>. Reroll the middle two dice.</p><p>Tap <b>Choose effect</b>. Compare extra damage with doubling the carbine and see which captures the exit.</p>'+ctl('close','Try the roll','primary'));
 }
 async function onAction(event){
   const el=event.target.closest('[data-do]');if(!el||el.disabled||lockedUI)return;
   const a=el.dataset.do,i=Number(el.dataset.n),id=el.dataset.id,r=runNow();
   if(a==='close'){shut();return;}if(a==='menu'){showMenu();return;}
+  if(a==='restart'){
+    openSheet('Restart from scratch?','<p>Erase this device’s Western Front campaign, merits, training, unlocks and run history. You’ll choose four starting dice for Normandy.</p>'+ctl('close','Keep my campaign','quiet')+ctl('freshStart','Erase progress &amp; start fresh','danger'));return;
+  }
+  if(a==='freshStart'){
+    try{const fresh=restartCampaign(localStorage,journal);profile=fresh.data;journal=fresh.raw;}
+    catch(e){if(e.message.includes('Another tab')){const current=load(localStorage);profile=current.data;journal=current.raw;drill=null;go('home');}
+      notify(e.message.includes('Another tab')?'Save changed in another tab. Review before restarting.':'Could not save the fresh campaign.');return;}
+    drill=null;receipt='';shopChoice=-1;shelfPage=0;editingBase=0;practiceReserve=4;go('kit');notify('Fresh campaign · Normandy');return;
+  }
   if(a==='leave'){drill=null;receipt='';go(drillFrom);return;}
   if(a==='home'||a==='hq'){drill=null;go(a);return;}
   if(a==='resume'){drill=null;go('run');return;}
   if(a==='kit'){if(activePhase(profile.diceRun)){go('run');return;}drill=null;go('kit');return;}
   if(a==='baseSlot'&&i>=0&&i<activeKit().length){editingBase=i;
-    openSheet('Choose base · die '+(i+1),Object.entries(dieBases).map(([key,base])=>ctl('basePick','<b>'+base.name+(baseKit()[i]===key?' ✓':'')+'</b><br><small>'+faceCounts(base.faces)+'</small>','quiet',false,idAttr(key))).join(''));return;}
-  if(a==='basePick'&&Object.hasOwn(dieBases,id)){profile.dieLoadout=[...baseKit()];profile.dieLoadout[editingBase]=id;persistGame();shut();drawScreen();notify('Die '+(editingBase+1)+' · '+dieBases[id].name);return;}
-  if(a==='kitOdds'){const bases=activeKit();diceSheet({bases,deck:bases.flatMap(id=>dieBases[id].faces)});return;}
-  if(a==='deploy'){if(!activePhase(profile.diceRun)){profile.diceRun=startCompany(profile.hq,profile.sector,newSeed(),profile.diceTraining,activeKit());persistGame();}go('run');animateRoll();return;}
+    openSheet('Choose base · die '+(i+1),Object.entries(dieBases).map(([key,base])=>ctl('basePick','<b>'+base.name+(baseKit()[i]===key?' ✓':'')+'</b><br><small>'+faceCounts(baseSides(key,true))+'</small>','quiet',key==='numbers'&&activeKit().some((v,n)=>v==='numbers'&&n!==i),idAttr(key))).join(''));return;}
+  if(a==='basePick'&&Object.hasOwn(dieBases,id)&&!(id==='numbers'&&activeKit().some((v,n)=>v==='numbers'&&n!==editingBase))){profile.dieLoadout=[...baseKit()];profile.dieLoadout[editingBase]=id;persistGame();shut();drawScreen();notify('Die '+(editingBase+1)+' · '+dieBases[id].name);return;}
+  if(a==='kitOdds'){const bases=activeKit();diceSheet({bases,deck:bases.flatMap(id=>baseSides(id,true))});return;}
+  if(a==='deploy'){if(!activePhase(profile.diceRun)){profile.diceRun=startMixedCompany(profile.hq,profile.sector,newSeed(),profile.diceTraining,activeKit());persistGame();}go('run');animateRoll();return;}
   if(a==='trial'){
     if(!drill)drillFrom=view;
-    practiceAgain='trial';practiceReserve=4;receipt='four';drill=startCompany(freshHQ(),0,newSeed(),{slot:1},baseKit());go('run');
+    practiceAgain='trial';practiceReserve=4;receipt='four';drill=startMixedCompany(freshHQ(),0,newSeed(),{slot:1},baseKit());go('run');
     openSheet('Roll five, play four','<p>Four dice score. The fifth starts in reserve. Tap <b>Choose four</b> to compare outcomes and switch the reserve die. Hold and reroll as usual. This practice fight uses a separate roster.</p>'+ctl('close','Start practice','primary'));return;
   }
   if(a==='practice'||a==='replay'||a==='lesson'){practice(a==='replay',a==='lesson');return;}
-  if(a==='help'){openSheet('How to play','<p>Each new company carries individual six-sided dice. The base sets the six faces. At a shop you can replace one side on one die. Tap the faces you want to hold, then reroll the loose ones once. You can play the first roll immediately.</p><p>One troop can operate one weapon. Smoke and supply work even alone. Make active pairs or combine a troop, weapon and tactic for a bonus.</p><p>Damage reduces defense, ground advances the flag, and cover protects your troops. Either 0 defense or the ground target wins. Supply lasts one run. Merits pay for permanent training.</p>'+ctl('linkBook','Three named combinations','quiet')+ctl('lesson','Practice a combo','primary'));return;}
+  if(a==='help'){openSheet('How to play','<p>Each standard die starts with four symbol sides and two numbers. Symbols act. The highest number adds damage if a symbol attacks. Matching numbers can double or triple one symbol’s damage, ground and cover. Three consecutive numbers can double ground and cover. Choose one number effect per play. At a shop you can replace one side on one die. Tap the faces you want to hold, then reroll the loose ones once. You can play the first roll immediately.</p><p>One troop can operate one weapon. Smoke and supply work even alone. Make active pairs or combine a troop, weapon and tactic for a bonus.</p><p>Damage reduces defense, ground advances the flag, and cover protects your troops. Either 0 defense or the ground target wins. Supply lasts one run. Merits pay for permanent training.</p>'+ctl('linkBook','Three named combinations','quiet')+ctl('lesson','Practice a combo','primary'));return;}
   if(a==='backup'){backupSheet();return;}
   if(a==='copy'){const box=document.querySelector('#rdBackup');try{await navigator.clipboard.writeText(box.value);notify('Campaign copied');}catch{box.focus();box.select();notify('Save selected · use Copy');}return;}
   if(a==='restore'){const restored=decode(document.querySelector('#rdBackup').value);if(!restored){notify('This backup could not be read');return;}
@@ -2771,8 +2951,14 @@ async function onAction(event){
   if(a==='roster'){if(r.bases)diceSheet(r);else rosterSheet(r.deck,r.rank);return;}if(a==='brief'){briefSheet(r);return;}
   if(a==='last'&&r.report){const p=r.report;openSheet('Last turn','<p><b>'+damageLine(p)+'</b></p>'+p.faces.map(f=>'<p><b>'+safe(rollCards[f.id].name)+'</b> · '+safe(explainFace(f)||'No effect')+' '+safe(partnerNote(f,p))+'</p>').join('')+setBonuses(p)+'<p>'+p.losses+' troops lost · '+p.endTroops+' left.</p>');return;}
   if(a==='keep'&&rollKeep(r,i)){saveCurrent();drawScreen();return;}
-  if(a==='reroll'){const changed=r.b.held.map(k=>!k);if(rollAgain(r)){saveCurrent();drawScreen();animateRoll(changed);if(receipt==='lesson'&&rollPreview(r).damage?.called>1){notify('Called shot · '+damageLine(rollPreview(r)));return;}notify('Rolled '+fmt(changed.filter(Boolean).length,'die').replace('dies','dice'));}return;}
+  if(a==='reroll'){const changed=r.b.held.map(k=>!k);if(rollAgain(r)){saveCurrent();drawScreen();animateRoll(changed);if(receipt==='lesson'&&rollPreview(r).choices?.length>1){notify('Two 4s! Choose effect to compare outcomes');return;}notify('Rolled '+fmt(changed.filter(Boolean).length,'die').replace('dies','dice'));}return;}
   if(a==='crew'&&rollSetCrew(r,i)){saveCurrent();drawScreen();planSheet(r);return;}
+  if(a==='impact'&&r.phase==='battle'){impactSheet(r);return;}
+  if(a==='power'&&r.phase==='battle'){
+    const p=rollSelected(r,rollSetIndices(r,false,fourDrill()?practiceReserve:null));
+    const pick=p.choices?.find(o=>o.key===id);
+    if(pick){r.b.power=pick.key;saveCurrent();shut();drawScreen();notify(pick.name);}return;
+  }
   if(a==='plan'){planSheet(r);return;}
   if(a==='heldPreview'){const kept=r.b.slots.map((_,n)=>n).filter(n=>r.b.held[n]);const p=rollPreview(r,kept.map(n=>r.b.slots[n]),kept.indexOf(r.b.prefer));openSheet('Play held dice only','<p>'+p.hits+' hits · '+p.ground+' ground · '+p.cover+' cover · '+p.supply+' supply.</p><p>'+(p.win?'Position taken':p.defeat||p.losses+' troops lost')+'</p>'+ctl('heldPlay','Play '+kept.length+' held','primary')+ctl('plan','Back to full set','quiet'));return;}
   if(a==='play'||a==='heldPlay'){await submit(a==='heldPlay');return;}
@@ -2788,6 +2974,20 @@ async function onAction(event){
     if(r.bases&&r.offers?.[i]?.kind==='face'){shopChoice=i;fitFaceSheet(r,i);}else offerSheet(r,i);
     return;
   }
+  if(a==='numberRack'&&r.mixed&&r.phase==='shop'){
+    openSheet('Fit a number','<p>Choose a number to put on one side. A pair doubles one symbol. Three consecutive numbers double symbol ground and cover.</p>'+numberIds.map(key=>ctl('numberDie',rollCards[key].name,'quiet',false,idAttr(key))).join(''));return;
+  }
+  if(a==='numberDie'&&r.mixed&&r.phase==='shop'&&numberIds.includes(id)){
+    openSheet('Choose a die for '+rollCards[id].name,r.bases.map((base,n)=>ctl('numberSide','Die '+(n+1)+' · '+dieBases[base].name+'<br><small>'+faceCounts(dieFaces(r,n))+'</small>','quiet',dieFaces(r,n).every(f=>f===id),idx(n)+' '+idAttr(id))).join(''));return;
+  }
+  if(a==='numberSide'&&r.mixed&&r.phase==='shop'&&r.bases[i]&&numberIds.includes(id)){
+    const faces=dieFaces(r,i);
+    openSheet('Refit die '+(i+1),'<p>Wallet '+r.supply+' → '+(r.supply-2)+' supply. Pick the face to remove.</p>'+[...new Set(faces)].filter(f=>f!==id).map(f=>{
+      const n=i*6+faces.indexOf(f);
+      return ctl('fitPip','Replace '+rollCards[f].name+' · 2 supply<br><small>'+sideChange(r,n,id)+'</small>','quiet',r.supply<2,idx(n)+' '+idAttr(id));
+    }).join(''));return;
+  }
+  if(a==='fitPip'&&fitNumber(r,id,i)){saveCurrent();shut();drawScreen();notify('Die '+(1+Math.floor(i/6))+' · '+rollCards[id].name+' fitted');return;}
   if(a==='fitDie'&&r.bases&&r.phase==='shop'){fitSideSheet(r,shopChoice,i);return;}
   if(a==='fitSide'&&r.bases&&r.phase==='shop'&&rollBuy(r,shopChoice,i)){
     const slot=Math.floor(i/6);saveCurrent();shut();drawScreen();notify('Die '+(slot+1)+' · '+rollCards[r.deck[i]].name+' fitted');return;

@@ -3,7 +3,7 @@
 import {pathToFileURL} from 'node:url';
 import {freshHQ} from './rules.mjs';
 import {rollCards,dieFaces,issuedDice} from './roll-catalog.mjs';
-import {startCompany,rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
+import {startMixedCompany,startCompany,rollStart,rollSetCrew,rollKeep,rollAgain,rollPreview,rollCommit,rollBuyReason,rollBuy,rollMarch} from './roll-rules.mjs';
 
 const starts=[];
 for(const troop of ['rifle','scout','sapper']){
@@ -38,6 +38,15 @@ function chooseRoll(r,style,rand,forecast){
   if(style==='learn'){
     // An ordinary new player tries to find the missing family, then builds on that hand.
     const families=ids.map(id=>rollCards[id].family);
+    if(r.mixed){
+      const high=Math.max(...ids.map(id=>rollCards[id].pip||0));
+      return families.map((family,i)=>{
+        if(family==='number')return high>=4&&rollCards[ids[i]].pip===high&&families.includes('troop');
+        if(family==='weapon')return families.indexOf('weapon')===i;
+        if(family==='troop')return families.indexOf('troop')===i||p.faces[i].hits>=2;
+        return p.faces[i].active&&p.faces[i].cover>=p.enemy.loss;
+      });
+    }
     const kept=new Set();
     const mask=families.map((family,i)=>{
       if(!kept.has(family)){kept.add(family);return true;}
@@ -114,15 +123,25 @@ function shop(r,rand,style){
 function seedOf(i,salt){return (Math.imul(i+1349,0x9e3779b1)^Math.imul(salt+71,0x85ebca6b))>>>0;}
 export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,shopStyle='balanced'}){
   const h=freshHQ();h.cleared=Array.from({length:sector},(_,i)=>i);
-  if(!['fresh','forged','issued'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
-  const training=['trained','forged-trained'].includes(stage)?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
+  if(stage==='mixed-reserve'){h.runs=1;h.best=3;h.ranks.reserve=1;}
+  else if(!['fresh','forged','issued','mixed'].includes(stage)){h.runs=12;h.best=10;h.wins=1;h.ranks.reserve=1;h.ranks.fund=1;}
+  const training=['trained','forged-trained','mixed-trained'].includes(stage)?{reroll:1,slot:1}:stage==='reroll'?{reroll:1}:['slot','reserve'].includes(stage)?{slot:1}:{};
   const choice=starts[index%starts.length],seed=seedOf(index+offset,sector);
   const forged=stage==='issued'||stage.startsWith('forged');
-  const bases=stage==='issued'?issuedDice.slice(0,4):[
+  const bases=stage.startsWith('mixed')?issuedDice.slice(0,training.slot?5:4):stage==='issued'?issuedDice.slice(0,4):[
     {rifle:'line',scout:'recon',sapper:'works'}[choice.troop],choice.weapon==='m1'?'arms':'recon',
     {mark:'signals',smoke:'works',cache:'support'}[choice.tactic],'recon',...(training.slot?['works']:[])];
-  const r=forged?startCompany(h,sector,seed,training,bases):rollStart(h,sector,seed,choice,training);
-  const forecast=stage==='reserve'?(run,slots,prefer)=>reservePlan(run,slots,prefer).p:rollPreview;
+  const r=stage.startsWith('mixed')?startMixedCompany(h,sector,seed,training,bases):forged?startCompany(h,sector,seed,training,bases):rollStart(h,sector,seed,choice,training);
+  function bestNumber(run,slots=run.b.slots,prefer=run.b.prefer){
+    const initial=rollPreview(run,slots,prefer,'high');
+    let best=initial,score=term(run,initial);
+    for(const option of (initial.choices||[]).slice(1)){
+      const p=rollPreview(run,slots,prefer,option.key),candidate=term(run,p);
+      if(candidate>score){best=p;score=candidate;}
+    }
+    return best;
+  }
+  const forecast=r.mixed?bestNumber:stage==='reserve'?(run,slots,prefer)=>reservePlan(run,slots,prefer).p:rollPreview;
   let changedReserve=0;
   const dice=policyRandom(seedOf(index+offset,89)),shopping=policyRandom(seedOf(index+offset,157));
   let turns=0,rerolls=0,withoutCrew=0,blankCombat=0,utilityOnly=0,rolledToCrew=0;
@@ -148,7 +167,7 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
     if(style==='study')chooseCrew(r,forecast);
     const pick=stage==='reserve'?reservePlan(r):null;
     if(pick&&pick.i!==4)changedReserve++;
-    const p=pick?.p||rollPreview(r);
+    const p=pick?.p||forecast(r);if(r.mixed)r.b.power=p.impact?.key||'high';
     if(!openingHasCrew&&hasTroop(r.b.slots))rolledToCrew++;
     if(!hasTroop(r.b.slots)){
       if(!p.hits&&!p.ground&&!p.cover&&!p.supply&&!p.heal)blankCombat++;
@@ -157,7 +176,7 @@ export function runSample({index,style='learn',stage='fresh',sector=0,offset=0,s
     patterns.add([p.hits,p.ground,p.cover,p.supply,p.heal].join('/'));
     rollCommit(r,false,pick?.i??null);
   }
-  return {won:r.won,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:(forged?bases:Object.values(choice)).join('/')};
+  return {won:r.won,changedReserve,turns,rerolls,withoutCrew,blankCombat,utilityOnly,rolledToCrew,patterns,baskets,loadout:(forged||r.mixed?bases:Object.values(choice)).join('/')};
 }
 export function cohort(n,style,stage,sector=0,offset=0,shopStyle='balanced'){
   const cleared=Array(11).fill(0),patterns=new Set(),baskets=new Set(),byBuild={};
