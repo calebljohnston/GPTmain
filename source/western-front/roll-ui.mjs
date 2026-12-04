@@ -11,7 +11,8 @@ import {barrageTurn,barragePractice,startMixedCompany,startFieldCompany,previewT
 import {regions,missions} from './content.mjs';
 import {rivalAt,rivalGoal,atFork} from './campaign.mjs';
 import {blank,load,persist,decode,saveKey,restartCampaign} from './save.mjs';
-import {rollField,playRollField} from './roll-field.mjs';
+import {mountTurnTally} from './turn-tally.mjs';
+import {rollField,playRollField,enterFieldRoll} from './roll-field.mjs';
 import {readingPages} from './pages.mjs';
 import {lessonSeed,lessonGuide,lessonRecap,startDecision,decisionChoices,decisionGuide,decisionRecap} from './lesson.mjs';
 import {symbol} from './display.mjs';
@@ -127,7 +128,7 @@ function fieldScreen(r,guide){
   const b=r.b,trial=fourDrill(),indices=rollSetIndices(r,false,trial?practiceReserve:null),p=rollSelected(r,indices),e=b.enemy,held=b.held.filter(Boolean).length,free=r.width-held;
   const hint=trial?'':holdOdds(r);
   const next=p.win?'Capture · no enemy reply':p.defeat?(p.defeat==='Time ran out'?'Last turn · position lost':'Company overrun'):p.losses?'Lose '+fmt(p.losses,'troop'):'Troops safe';
-  const summary=p.gear?fieldGear[p.gear].name+' · '+fieldGear[p.gear].bonus:p.specialty?p.specialty.name+' · '+p.specialty.text:p.impact&&!p.strikeout?p.impact.name:p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
+  const summary=p.damage?.called>1?'Called shot · ×1.5 damage':p.damage?.colors>1?'Company colors · ×1.25 damage':p.gear?fieldGear[p.gear].name+' · '+fieldGear[p.gear].bonus:p.specialty?p.specialty.name+' · '+p.specialty.text:p.impact&&!p.strikeout?p.impact.name:p.links.length?p.links[0].text:p.strikeout?'No active faces':p.combos.length?p.combos[0].split(' · ')[0]:p.idle?fmt(p.idle,'idle weapon'):p.faces.some(f=>f.family==='troop')?'Company ready':'Support only';
   return '<header class="rdBattleHead"><div><span class="rdKicker">'+(drill?'Practice':safe(regions[r.sector].name))+' · '+(b.boss?'Boss':'Position '+(r.step+1)+' / 10')+'</span><h1>'+safe(b.name)+'</h1></div><div class="rdHeaderStat"><b>'+r.troops+'</b> troops</div><div class="rdHeaderStat">Turn <b>'+b.turn+'/'+b.limit+'</b></div>'+ctl(r.company?'orders':'brief',r.company&&!b.turned&&r.supply>=2?'Turn die · 2':r.company?'Field orders':guide?'Lesson goal':'Briefing','quiet small')+ctl(drill?'leave':'menu',drill?'Leave':'Menu','quiet small')+'</header>'+
     rollField(trial?{...r,b:{...b,held:indices.map(i=>b.held[i])}}:r,p)+'<div class="rdBoard">'+rdMeter('Break defense',b.def,b.defense,p.endDef,'hits')+rdMeter('Or take ground',b.ground,b.target,p.endGround,'ground')+(barrageTurn(r)?ctl('aimSheet','<b>'+ (p.interrupted?'Barrage interrupted':'Barrage incoming')+'</b><span>Choose target ▸</span>','rdThreat aimTarget'):'<div class="rdThreat"><b>Enemy threatens '+fmt(e.loss,'troop')+'</b><span>'+safe(e.name)+(e.retreat?' · −'+e.retreat+' ground':'')+(e.repair?' · +'+e.repair+' defense':'')+'</span></div>')+'</div>'+
     '<div class="rdTray"><div class="rdTrayHead">'+(guide?'<strong>'+(guide.decision?'Field decision':'Lesson '+guide.step+'/4')+'</strong><span class="lessonCue">'+safe(guide.cue)+'</span><b>Roll '+b.rollNumber+'/'+r.rolls+'</b>':'<strong>Roll '+b.rollNumber+' of '+r.rolls+'</strong><span>'+(b.rollsLeft?(hint||(held?held+' held · '+free+' loose':'Tap a die to keep it')):'Final roll')+'</span><b>'+safe(summary)+'</b>')+'</div><div class="rdDiceGrid count'+r.width+'" style="--dice:'+r.width+'">'+b.slots.map((id,i)=>{
@@ -295,6 +296,7 @@ function animateRoll(changed){
     setTimeout(()=>el.classList.remove('rolling'),700+n*24);
   });
   if(!r?.bases||!field||!loose.length)return;
+  enterFieldRoll(field,loose);
   const layer=document.createElement('div');layer.className='throwLayer';layer.setAttribute('aria-hidden','true');
   layer.innerHTML=loose.map((i,n)=>'<div class="throwDie" style="--order:'+n+';--offset:'+(n%2?-1:1)+'"><i class="throwShadow"></i>'+cubeModel(dieFaces(r,i),r.b.sides[i],dieBases[r.bases[i]].color)+'</div>').join('');
   field.append(layer);setTimeout(()=>layer.remove(),1050);
@@ -375,7 +377,7 @@ function trainingSheet(id){const t=rollTrainingInfo(profile,id);if(!t)return;
 }
 function showMenu(){
   const r=profile.diceRun;
-  openSheet('Command menu',(activePhase(r)&&!drill?ctl('operationMap','Operation map','primary'):'')+ctl('restart','Restart from scratch','danger')+ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('bossDrill','Practice · stop the barrage','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
+  openSheet('Command menu',(activePhase(r)&&!drill?ctl('operationMap','Operation map','primary'):'')+ctl('restart','Restart from scratch','danger')+ctl('home','Title screen','quiet')+ctl('hq','Headquarters','quiet')+ctl('help','How to play','quiet')+ctl('comboDrill','Practice · Called shot ×1.5','quiet')+ctl('bossDrill','Practice · stop the barrage','quiet')+ctl('trial','Practice · roll five, play four','quiet')+ctl('backup','Copy or restore save','quiet')+(runNow()?.report?ctl('last','Last set and bonuses','quiet'):'')+
     (activePhase(r)?ctl('retire','End dice operation','quiet'):'')+'<a class="btn quiet" href="card-front.html">'+(activePhase(profile.r)?'Resume card campaign':'Earlier card campaign')+'</a>');
 }
 function backupSheet(){
@@ -394,7 +396,10 @@ async function submit(onlyHeld){
   lockedUI=true;shut();root.querySelectorAll('[data-do]').forEach(btn=>btn.disabled=true);
   if(!drill){rollSettle(profile,r);persistGame();}
   try{
+    root.classList.add('rdResolving');
+    const updateScore=mountTurnTally(root.querySelector('.rdBattleFoot'),p);
     if(!conflict)await playRollField(oldScene,before,p,beat=>{
+      updateScore(beat);
       root.querySelectorAll('.rdDie').forEach((el,i)=>el.classList.toggle('acting',(beat.kind==='face'&&i===submitted[beat.index])||(beat.kind==='link'&&beat.members.some(n=>submitted[n]===i))));
     });
   }finally{
@@ -420,6 +425,10 @@ function practice(replay=false,lesson=false){
   drill=lesson?startMixedCompany(freshHQ(),0,lessonSeed):replay&&profile.diceRun?.lastTurn?structuredClone(profile.diceRun.lastTurn):startMixedCompany(profile.hq,0,newSeed(),profile.diceTraining,activeKit());
   practiceAgain=lesson?'lesson':replay?'replay':'practice';receipt=lesson?'lesson':'';go('run');if(!replay)animateRoll();
   if(lesson)lessonGoal();
+}
+function practiceCalledShot(){
+  if(!drill)drillFrom=view;
+  practiceAgain='comboDrill';receipt='';drill=startFieldCompany(freshHQ(),0,1);go('run');animateRoll();
 }
 function practiceBarrage(){
   if(!drill)drillFrom=view;
@@ -497,6 +506,7 @@ async function onAction(event){
   if(a==='train'&&rollTrain(profile,id)){persistGame();shut();drawScreen();notify('Permanent training purchased');return;}
   if(a==='regions'){openSheet('Choose operation',regions.map((reg,n)=>ctl('sector',reg.name+(n===profile.sector?' · Selected':n&&!profile.hq.cleared.includes(n-1)?' · Locked':''),'quiet',!!(n&&!profile.hq.cleared.includes(n-1))||activePhase(profile.diceRun),idx(n))).join(''));return;}
   if(a==='sector'&&regions[i]&&(!i||profile.hq.cleared.includes(i-1))&&!activePhase(profile.diceRun)){profile.sector=i;persistGame();shut();drawScreen();return;}
+  if(a==='comboDrill'){practiceCalledShot();return;}
   if(a==='bossDrill'){practiceBarrage();return;}
   if(!r)return;
   if(a==='orders'&&r.company&&r.phase==='battle'){
@@ -598,5 +608,5 @@ window.addEventListener('resize',fitSheet);
 document.fonts?.ready.then(fitSheet);
 window.addEventListener('storage',e=>{if(e.key!==saveKey)return;const current=load(localStorage);profile=current.data;journal=current.raw;if(drill)return;shut();view='home';if(lockedUI)conflict=true;else drawScreen();notify('Campaign updated in another tab');});
 sheet.classList.add('rdModal');
-if(window.location.hash==='#barrage')practiceBarrage();else drawScreen();
+if(window.location.hash==='#combo')practiceCalledShot();else if(window.location.hash==='#barrage')practiceBarrage();else drawScreen();
 if(initial.recovered||initial.broken)notify(initial.recovered?'Recovered the previous autosave':'Save unavailable · restore a backup from Menu');

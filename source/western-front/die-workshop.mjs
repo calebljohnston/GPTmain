@@ -10,6 +10,7 @@ function workshopArt(id){
     const row=['rifle','scout','sapper','medic','radio','driver','leader'].indexOf(id);
     return '<i class="diePerson" style="--portrait-row:'+row*12.5+'%"></i>';
   }
+  if(['halftrack','bridge','cache','colors'].includes(id))return '<i class="dieProp" data-item="'+id+'"></i>';
   if(id==='m1'||id==='carbine')return '<i class="rfGun '+(id==='m1'?'longGun':'carbine')+'"></i>';
   return '<i class="sprite '+c.art+'"></i>';
 }

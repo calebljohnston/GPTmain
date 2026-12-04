@@ -9,28 +9,20 @@
   container-type:size;background:#b3afa0;
   --rf-figure:min(10.3cqw,65cqh,104px);
 }
-/* Each atlas has three continuous painted environments. The two planes use the
-   same register so the foreground can travel faster without hiding the road. */
-.rfWorld{--rf-atlas:url("art/normandy-panoramas.webp");--rf-row:0%;--rf-wash:#ffdcad12}
-.rfTerrain-pasture{--rf-row:50%;--rf-wash:#d6de8212}
-.rfTerrain-crossing{--rf-row:100%;--rf-wash:#9dcbf01b}
-.rfTerrain-ridge,.rfTerrain-depot,.rfTerrain-battery{--rf-atlas:url("art/inland-panoramas.webp")}
-.rfTerrain-ridge{--rf-row:50%;--rf-wash:#d3f1ff24}
-.rfTerrain-battery{--rf-row:100%;--rf-wash:#e5afcf18}
+/* Each terrain is a frame with a matching transparent foreground. The two
+   passes use one projection so its bridge, ground and railings align. */
+.rfWorld{--rf-row:0%;--rf-frame-width:max(104%,270cqh);--rf-frame-anchor:52%;--rf-wash:#edcd8b0c}
+.rfTerrain-pasture{--rf-row:20%}.rfTerrain-crossing{--rf-row:40%}
+.rfTerrain-depot{--rf-row:60%}.rfTerrain-ridge{--rf-row:80%}
+.rfTerrain-battery{--rf-row:100%;--rf-frame-anchor:78%}
 .rfFarPlane,.rfNearPlane,.rfAtmosphere,.rfFieldLight,.rfAllies,.rfFireLayer{position:absolute;inset:0;pointer-events:none}
-.rfFarPlane,.rfNearPlane{transition:transform .44s ease-out}
-.rfFarPlane{transform:translateX(calc(var(--rf-advance) * -.12))}
-.rfNearPlane{
-  transform:translateX(calc(var(--rf-advance) * -.34));
-  -webkit-mask-image:linear-gradient(to bottom,transparent 72%,#000 90%);
-  mask-image:linear-gradient(to bottom,transparent 72%,#000 90%)
-}
+.rfFarPlane,.rfNearPlane{transform:translateX(calc(var(--rf-advance) * -.09));transition:transform var(--rf-step-time,.38s) linear}
 .rfPanorama{
-  display:block;position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-  width:max(123%,360cqh);height:clamp(100%,15cqw,126%);
-  background-image:var(--rf-atlas);background-position:50% var(--rf-row);
-  background-size:100% 300%;background-repeat:no-repeat
+  display:block;position:absolute;left:var(--rf-frame-anchor);bottom:0;transform:translateX(calc(-1 * var(--rf-frame-anchor)));
+  width:var(--rf-frame-width);height:100%;background-image:url("art/frontline-terrain.webp");
+  background-position:center var(--rf-row);background-size:100% 600%;background-repeat:no-repeat;image-rendering:pixelated
 }
+.rfNearPlane .rfPanorama{background-image:url("art/frontline-verge.webp")}
 .rfAtmosphere{background:linear-gradient(180deg,transparent 22%,var(--rf-wash) 61%,transparent 86%)}
 .rfFieldLight{z-index:4;box-shadow:inset 0 -3px 9px #231f2633; background:linear-gradient(90deg,#26231917,transparent 10% 91%,#29262415)}
 .rfFlag,.rfColors{
@@ -41,7 +33,7 @@
   display:block;width:min(4cqw,25px);height:min(8cqh,15px);background:#a9583c;
   clip-path:polygon(0 0,100% 15%,78% 53%,100% 89%,0 100%);box-shadow:inset 0 2px #ffe3a45c;
 }
-.rfAllies{inset:0;transform:translateX(var(--rf-advance));transition:transform .38s ease-out}
+.rfAllies{inset:0;transform:translateX(var(--rf-advance));transition:transform var(--rf-step-time,.38s) linear}
 .rfActor{
   position:absolute;z-index:3;left:var(--rf-x);bottom:var(--rf-depth);width:var(--rf-figure);aspect-ratio:1;
   transform:translateX(-50%);pointer-events:none;
@@ -117,9 +109,9 @@
 .rfActor[data-effect~="supply"] .rfEffect:before{color:#ffe193}
 .rfFoe[data-effect~="spotted"] .rfFigure:after{content:"";position:absolute;inset:19% 16% 15%;border:2px dashed #ffdd81;border-radius:50%}
 .rfCaptured .rfFlag i{background:#498977}.rfCaptured .rfFoe{opacity:0;transition:opacity .35s}
-.rfCaptured .rfFarPlane{transform:translateX(-4%);transition:transform .7s ease-in-out}
-.rfCaptured .rfNearPlane{transform:translateX(-10%);transition:transform .7s ease-in-out}
-.rfCaptured .rfAllies{transform:translateX(calc(var(--rf-advance) + 12%));transition:transform .55s ease}
+
+
+@media(prefers-reduced-motion:no-preference){.rfCaptured .rfAllies{transform:translateX(calc(var(--rf-advance) + 9%));transition:transform .66s linear}}
 @keyframes rfFireAcross{0%{opacity:0;transform:translateX(0)}8%{opacity:1}91%{opacity:1}100%{opacity:0;transform:translateX(calc(var(--rf-travel) - 100%))}}
 @keyframes rfFlash{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.42)}38%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
 @keyframes rfEnemyRecoil{50%{transform:translateX(5%);filter:brightness(1.18)}}
@@ -158,31 +150,31 @@
 .rfCaptured .rfFlag i{background:#74bea0}
 @media(prefers-reduced-motion:no-preference){
   .rfFriend[data-effect~="firing"] .rfFigure{animation:rfFriendlyRecoil .23s both}
-  .rfPlaying .rfFriend[data-effect~="advance"] .rfFigure{animation:rfAdvance .42s ease-out both}
+
   .rfPlaying .rfFlag{transition:translate .4s ease}
   .rfCaptured .rfFlag{translate:-1.7cqw 0}
 }
 @keyframes rfFriendlyRecoil{0%{transform:none}23%{transform:translate(-6%,1%) rotate(-2deg)}70%{transform:translate(1%,-1%)}}
-@keyframes rfAdvance{0%{transform:none}25%{transform:translate(3%,-5%) rotate(2deg)}58%{transform:translate(6%,0)}100%{transform:translate(9%,-1%)}}
+
 
 
 /* A single camera sees the horizon, the figures, and the near lip of the
    same painting. Only that ragged lip crosses in front of their boots. */
 .rfWorld{
-  --rf-figure:min(13.5cqw,73cqh,151px);--rf-cast-angle:-18deg;--rf-cast-height:.24;
-  --rf-sun:saturate(.85) sepia(.22) brightness(.90);--rf-cast-opacity:.31;
-  --rf-front-edge:polygon(0 86%,4% 89%,9% 92%,14% 95%,20% 94%,26% 91%,30% 93%,43% 97%,53% 95%,61% 97%,70% 95%,79% 91%,86% 93%,94% 89%,100% 85%,100% 100%,0 100%);
+  --rf-figure:min(13.5cqw,73cqh,151px);--rf-cast-angle:-18deg;--rf-cast-height:.15;
+  --rf-sun:saturate(.85) sepia(.22) brightness(.90);--rf-cast-opacity:.22;
+
 }
-.rfTerrain-beach{--rf-sun:sepia(.18) saturate(.90) brightness(.95);--rf-cast-angle:-33deg;--rf-cast-height:.32}
+.rfTerrain-beach{--rf-sun:sepia(.18) saturate(.90) brightness(.95);--rf-cast-angle:-33deg;--rf-cast-height:.18}
 .rfTerrain-pasture{--rf-sun:sepia(.14) saturate(.83) brightness(.94);--rf-cast-angle:22deg}
 .rfTerrain-crossing{--rf-sun:sepia(.13) saturate(.69) brightness(.87);--rf-cast-angle:-19deg;--rf-cast-opacity:.23}
 .rfTerrain-depot{--rf-sun:sepia(.15) saturate(.80) brightness(.90);--rf-cast-angle:20deg}
 .rfTerrain-ridge{--rf-sun:saturate(.60) brightness(.96);--rf-cast-angle:15deg;--rf-cast-opacity:.22}
-.rfTerrain-battery{--rf-sun:sepia(.12) saturate(.94) brightness(.98);--rf-cast-angle:-34deg;--rf-cast-height:.32}
-.rfNearPlane{z-index:5;clip-path:var(--rf-front-edge);mask-image:none;-webkit-mask-image:none}
+.rfTerrain-battery{--rf-sun:sepia(.12) saturate(.94) brightness(.98);--rf-cast-angle:-34deg;--rf-cast-height:.18}
+.rfNearPlane{z-index:5}
 .rfFarPlane{z-index:0}
 .rfWorld:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(0deg,#1e231b25,transparent 30%)}
-.rfTerrain-crossing .rfNearPlane{clip-path:polygon(0 81%,6% 85%,11% 87%,14% 86%,20% 91%,31% 90%,39% 95%,57% 96%,67% 98%,77% 97%,91% 95%,96% 90%,100% 91%,100% 100%,0 100%)}
+
 .rfAllies{z-index:2}
 .rfWorld .rfBossPiece{z-index:1}
 .rfFoe.rfBack{z-index:2}
@@ -198,12 +190,20 @@
 .rfIssued .rfHeldMark{left:65%}
 .rfWorld .rfRepairKit{width:calc(var(--rf-figure)*.27);z-index:2;left:87%;bottom:8%}
 .rfSoldier{position:absolute;inset:0;background-image:url("art/field-company.webp");background-size:800% 900%;background-repeat:no-repeat;background-position:var(--rf-pose,0%) var(--rf-row-soldier)}
-.rfArmed,.rfFrontGuard{--rf-pose:14.285714%}
+.rfArmed{--rf-pose:14.285714%}
+.rfFoe[data-post=crouch]{--rf-pose:85.714286%}
+.rfFoe[data-post=aim]{--rf-pose:14.285714%}
+.rfActor[data-effect~=aiming]{--rf-pose:14.285714%}
 .rfFigure{filter:var(--rf-sun)}
 .rfBack .rfFigure{filter:var(--rf-sun) contrast(.88) saturate(.85)}
-.rfFigure>.rfMuzzleOrigin{position:absolute;top:33%;left:88.5%;width:0;height:0}
-.rfFoe .rfFigure>.rfMuzzleOrigin{left:11.5%}
-.rfFoe[data-role="enemyHeavy"] .rfMuzzleOrigin{left:7.3%;top:49%}
+.rfFigure>.rfMuzzleOrigin{position:absolute;top:29.17%;left:94.79%;width:0;height:0}
+.rfFriend[data-face-id=scout] .rfMuzzleOrigin{left:86.46%;top:39.58%}
+.rfFriend[data-face-id=sapper] .rfMuzzleOrigin{top:33.33%}
+.rfFriend[data-face-id=radio] .rfMuzzleOrigin{top:32.29%}
+.rfFriend[data-face-id=leader] .rfMuzzleOrigin{top:28.13%}
+.rfGroundTarget{position:absolute;left:77%;top:89%;width:1px;height:1px}
+.rfFoe .rfFigure>.rfMuzzleOrigin{left:4.17%}
+.rfFoe[data-role="enemyHeavy"] .rfMuzzleOrigin{left:6.25%;top:41.67%}
 .rfShadow{bottom:3%;height:6%;width:45%;left:28%;filter:blur(.7px);background:radial-gradient(ellipse,#262e26bb,transparent 72%)}
 .rfCast{transform-origin:50% 94%;transform:skewX(var(--rf-cast-angle)) scaleY(calc(-1 * var(--rf-cast-height)));
   filter:brightness(0) blur(.7px);opacity:var(--rf-cast-opacity);pointer-events:none}
@@ -212,7 +212,7 @@
 .rfActor .rfHeldMark{bottom:0;z-index:3}
 .rfActor[data-effect~="cover"]{--rf-pose:85.714286%}
 .rfActor[data-effect~="cover"] .rfEffect{border:none;background:none}
-.rfActor[data-effect~="heal"],.rfActor[data-effect~="supply"]{--rf-pose:100%}
+.rfActor[data-effect~="heal"],.rfActor[data-effect~="supply"],.rfActor[data-effect~="work"]{--rf-pose:100%}
 .rfActor[data-effect~="firing"]{--rf-pose:28.571429%}
 .rfActor[data-effect~="advance"],.rfActor[data-effect~="counter"]{--rf-pose:57.142857%}
 .rfActor[data-effect~="hit"],.rfActor[data-effect~="loss"]{--rf-pose:85.714286%}
@@ -309,7 +309,7 @@
 }
 .rfBoss-redoubt .rfBossLamp{left:71%;top:25%}
 .rfBossField:not(.rfPlaying) .rfCaption{background:linear-gradient(95deg,#462f26,#373b2e);border-top-color:#c09a67}
-.rfBossField .rfFlag{left:90%}
+.rollField .rfFlag{left:var(--rf-flag-x,83%);bottom:var(--rf-flag-depth,16%)}
 @media(max-width:440px) and (orientation:portrait){
   .rfBossField{--rf-caption-height:30px}
 }
@@ -326,14 +326,15 @@
 
 /* The battery gunports and bridge piers are already in the painting.
    Anchor a small signal to the art itself so it survives portrait crops. */
-.rfTerrain-battery .rfPanorama{left:77%;transform:translateX(-77%)}
-.rfPanorama>.rfBossPiece{width:2.5%;height:5.5%;top:47%;left:77.2%;bottom:auto;aspect-ratio:auto;filter:none}
+
+.rfPanorama>.rfBossPiece{width:2%;height:4%;top:48%;left:77%;bottom:auto;aspect-ratio:auto;filter:none}
 .rfPanorama>.rfBossPiece:before,.rfPanorama>.rfBossPiece>.rfBossTrim,.rfPanorama>.rfBossPiece>.rfBossBody{display:none}
 .rfPanorama>.rfBossPiece>.rfBossLamp{left:57%;top:45%;width:2px;height:2px;min-width:0;min-height:0;
   border-radius:50%;background:#bf9c61;box-shadow:0 0 2px #6d4219}
 .rfPanorama>.rfBossPiece[data-ready=true]>.rfBossLamp{background:#ffdf98;box-shadow:0 0 2px 1px #ec9c4c,0 0 6px 2px #da854e}
-.rfPanorama>.rfBoss-gate{left:50%;top:61%;width:2%;height:5%}
-.rfPanorama>.rfBoss-redoubt[data-stance=ground]{top:53%}
+.rfPanorama>.rfBoss-battery,.rfPanorama>.rfBoss-redoubt{left:71.86%;top:42.7%}
+.rfPanorama>.rfBoss-gate{left:50.86%;top:45.75%;width:2%;height:5%}
+.rfPanorama>.rfBoss-redoubt[data-stance=ground]>.rfBossLamp{background:#badfe1;box-shadow:0 0 4px 1px #86c9cf}
 .rfBoss-convoy,.rfBoss-winter{width:min(15.5cqw,66cqh,140px);bottom:17%;filter:sepia(.2) saturate(.72) contrast(.89) drop-shadow(1px 1px 0 #29292173)}
 .rfBoss-winter{bottom:21%;width:min(12.5cqw,60cqh,115px)}
 .rfBoss-battery[data-effect="interrupted"]>.rfBossLamp{opacity:0}
@@ -345,3 +346,27 @@
 }
 @keyframes rfSignalPulse{50%{opacity:.48}}
 @keyframes rfVentSmoke{0%{opacity:0;transform:scale(.2)}30%{opacity:.95}100%{opacity:.45;transform:translate(14%,-17%) scale(1.1)}}
+
+/* The wall's top sits at the defenders' knees and belongs to their line in
+   the stage depth order. When suppressed they hunker down below its lip. */
+.rfDressing{display:block;position:absolute;z-index:4;pointer-events:none;left:74%;bottom:5.5%;
+  width:calc(var(--rf-figure)*1.09);height:calc(var(--rf-figure)*.31);transform:translateX(-49%);image-rendering:pixelated}
+.rfWorld .rfDressing[data-rank=far]{z-index:2}
+.rfActor[data-effect~=aiming],.rfActor[data-effect~=firing]{--rf-pose:14.285714%}
+.rfWorld .rfFriend.rfArriving{animation:rfArrival .58s ease-out both}
+.rfWorld .rfFriend.rfUnpacked{animation:rfUnpack .4s ease-out both}
+.rfWorld .rfFriend.rfArriving .rfSoldier,.rfWorld .rfMarching .rfSoldier{animation:rfWalkPose .34s steps(1,end) infinite}
+.rfWorld .rfFriend.rfMarching .rfFigure{animation:none}
+.rfActor[data-effect~=firing] .rfFigure{animation:rfShoulderKick .24s ease-out both}
+.rfFoe[data-effect~=firing] .rfFigure{--rf-recoil:4%}
+.rfActor[data-effect~=aiming] .rfFigure{animation:none}
+.rfActor[data-effect~=hit] .rfFigure{animation:rfBrace .22s ease-out both}
+.rfWorld .rfSoldier{image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){
+  .rollField:not(.rfPlaying) .rfFoe[data-post=crouch] .rfFigure{animation:rfWatchLine 6s steps(1,end) infinite}
+}
+@keyframes rfWatchLine{0%,64%,100%{--rf-pose:85.714286%}69%,91%{--rf-pose:14.285714%}}
+@keyframes rfBrace{0%{transform:translateX(2%)}40%{transform:translateX(4%)}100%{transform:none}}
+@keyframes rfArrival{0%{translate:-2.2cqw 0;opacity:.2}34%{opacity:1}100%{translate:0 0;opacity:1}}
+@keyframes rfUnpack{from{opacity:0;translate:0 -3px}to{opacity:1;translate:0 0}}
+@keyframes rfShoulderKick{0%,100%{transform:none}32%{transform:translateX(var(--rf-recoil,-4%))}}

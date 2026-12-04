@@ -1,0 +1,51 @@
+/* Objects and people share a low pixel resolution and one ground plane. */
+.rfWorld :is(.rfDressing,.rfVehicle,.rfBridge,.rfColors,.rfFlag,.rfArt.crate,.rfGunCrate,.rfRepairKit){
+  background-image:url("art/frontline-props.webp");background-size:300% 200%;
+  background-repeat:no-repeat;background-color:transparent;image-rendering:pixelated;
+}
+.rfWorld .rfDressing[data-kind=bags]{height:auto;aspect-ratio:2.46;background-position:0 0}
+.rfWorld .rfDressing[data-kind=wall]{height:auto;aspect-ratio:1.84;background-position:50% 0}
+.rfWorld .rfVehicle{inset:auto -8% 0;height:auto;aspect-ratio:2.26;background-position:0 100%;filter:none}
+.rfWorld .rfBridge{inset:auto 0 1%;height:auto;aspect-ratio:2.86;background-position:50% 100%;border:0;box-shadow:none;transform:none}
+.rfWorld .rfColors{inset:auto auto 0 8%;width:80%;height:auto;aspect-ratio:1.1;box-shadow:none;background-position:100% 100%}
+.rfWorld .rfFlag{left:var(--rf-flag-x,83%);bottom:var(--rf-flag-depth,14%);width:auto;aspect-ratio:1.1;height:min(5cqw,27cqh);background-position:100% 100%;box-shadow:none}
+
+.rfCaptured .rfFlag{filter:brightness(1.28)}
+.rfWorld .rfVehicle>i,.rfWorld .rfBridge>i,.rfWorld .rfColors>i,.rfWorld .rfFlag>i{display:none}
+.rfWorld .rfArt.crate,.rfWorld .rfGunCrate,.rfWorld .rfRepairKit{background-position:100% 0;height:auto;aspect-ratio:1.43}
+.rfWorld .rfActor .rfArt.crate{inset:auto 3% 0;width:94%}
+
+/* When the order is committed, trade the controls for the running score. */
+.rdResolving .rdBattleFoot{display:block;padding-block:2px}
+.rdTally{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.6vw,32px);min-height:30px}
+.rdTotal{display:inline-flex;align-items:baseline;gap:.38em;color:#e9e7d4;font:650 clamp(11px,2vmin,15px)/1 var(--body)}
+.rdTotal strong{font:clamp(20px,4vmin,28px)/1 var(--display);color:#f3b191;min-width:1.1em;text-align:right;font-variant-numeric:tabular-nums}
+.rdTotal[data-axis=ground] strong{color:#bbdf8f}.rdTotal[data-axis=cover] strong{color:#a5d9e7}
+.rdMultiplier{font:800 clamp(11px,2vmin,14px)/1 var(--body);color:#ffe1a1}
+.rdMultiplier:empty{display:none}
+.rdResolving .rdDiceGrid .rdDie:disabled{opacity:.65}
+.rdResolving .rdDiceGrid .rdDie.acting:disabled{opacity:1;border-color:#ffda8b;outline:2px solid #ffda8b;outline-offset:-2px;box-shadow:inset 0 0 14px #a27a353b}
+@media(orientation:landscape){
+  .rdResolving .rdTrayHead,.rdResolving .rdDieTop,.rdResolving .rdDieBottom,.rdResolving .rdDieEffect{display:none}
+  .rdResolving .rdTray{padding-block:4px}
+  .rdResolving .rdDiceGrid .rdDie{height:clamp(35px,10dvh,58px);min-height:0;grid-template:1fr / auto minmax(0,1fr);align-items:center;column-gap:4px;padding:1px 5px}
+  .rdResolving .rdDiceGrid .rdDie.forged .dieStage{position:relative;inset:auto;grid-area:1/1;--size:clamp(20px,5.8dvh,34px);margin:0 5px}
+  .rdResolving .rdDiceGrid .dieLegend{grid-area:1/2;align-self:center}
+  .rdResolving .rdDiceGrid .rdDieName{margin:0;align-self:center;font-size:clamp(13px,2.1vw,23px);line-height:1.03}
+}
+@media (prefers-reduced-motion:no-preference){
+  .rdResolving .rdDie{transition:opacity .14s,translate .14s}
+  .rdResolving .rdDie.acting{translate:0 -2px}
+}
+.diePlane .dieProp{position:absolute;left:6%;top:50%;width:88%;translate:0 -50%;background-image:url("art/frontline-props.webp");background-size:300% 200%;background-repeat:no-repeat;image-rendering:pixelated}
+.dieProp[data-item=halftrack]{aspect-ratio:2.26;background-position:0 100%}
+.dieProp[data-item=bridge]{aspect-ratio:2.86;background-position:50% 100%}
+.dieProp[data-item=cache]{aspect-ratio:1.43;background-position:100% 0}
+.dieProp[data-item=colors]{aspect-ratio:1.1;background-position:100% 100%}
+@media(prefers-reduced-motion:no-preference){.rdTotal.changed strong{animation:rdCountUp .28s ease-out}@keyframes rdCountUp{35%{scale:1.19}100%{scale:1}}}
+@media(orientation:portrait){
+  .rfWorld{--rf-frame-width:max(112%,238cqh)}
+  .rfTerrain-battery{--rf-frame-anchor:67%}
+  .rfFarPlane .rfPanorama{background-image:url("art/frontline-terrain-portrait.webp")}
+  .rfNearPlane .rfPanorama{background-image:url("art/frontline-verge-portrait.webp")}
+}

@@ -103,3 +103,22 @@ test('A numbers-only roll leaves the road empty of friendly figures and retains 
   assert.match(html,/rfFoe rfFrontGuard/);
   assert.match(html,/No troop rolled|Numbers need a symbol|Barrage on turn/);
 });
+
+test('Each terrain places the same company at its own set of stations alongside matching cover',()=>{
+  const run=bossAt(0);
+  const formations=new Set();
+  const objectives=new Set();
+  for(const art of ['beach','pasture','crossing','depot','ridge','battery']){
+    Object.assign(run.b,{art,boss:false});
+    run.step=art==='beach'?0:1;
+    const html=scene(run,['rifle','scout','cache','pip2']);
+    assert.match(html,new RegExp('rfTerrain-'+art+'[" ]'));
+    const depth=art==='depot'||art==='crossing'?'far':'near';
+    assert.match(html,new RegExp('class="rfDressing" data-kind="(?:bags|wall)" data-rank="'+depth+'"'));
+    const positions=Array.from(html.matchAll(/--rf-x:([.\d]+%);--rf-depth:([.\d]+%)/g),m=>m.slice(1).join(','));
+    formations.add(positions.join(' '));
+    objectives.add(html.match(/--rf-flag-x:([.\d]+%);--rf-flag-depth:([.\d]+%)/)[0]);
+  }
+  assert.equal(formations.size,6);
+  assert.equal(objectives.size,6);
+});
