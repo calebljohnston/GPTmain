@@ -15,6 +15,15 @@ const huEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 const huBtn=(key,html,cls='',attrs='')=>'<button type="button" data-do="'+key+'" class="'+cls+'" '+attrs+'>'+html+'</button>';
 const huName=(n,one,many)=>n+' '+(n===1?one:many);
 const huFinished=r=>r&&['victory','defeat'].includes(r.phase);
+const huSpeedKey='foothold.western-front.playback-speed';
+const huSpeeds=[1,2,3];
+function huReadSpeed(){
+  try{
+    const speed=Number(window.localStorage.getItem(huSpeedKey));
+    return huSpeeds.includes(speed)?speed:1;
+  }catch{return 1;}
+}
+let huSpeed=huReadSpeed(),huPlayback=null;
 const huGroups={action:handSpecialSlots,numbers:handNumberSlots,both:handAllSlots};
 const huFamilies={person:'Soldier',weapon:'Weapon',tactic:'Action',number:'Number',special:'Special'};
 
@@ -419,33 +428,107 @@ function huHelp(){
     '<p><b>Build a squad.</b> A soldier attacks for 10 base damage. One weapon can join each soldier for 10 more. Actions support the squad. A hand without a soldier can still use ground, cover and recovery.</p>'+
     '<p><b>Look for ◆ links.</b> A face can trigger an extra effect when its exact number combination scores. Tap a special die to inspect its link. The diamond appears on both ends of an active link.</p>'+
     '<p><b>Hold the faces you want.</b> Tap any rolled special or number die to hold it. Tap it again to release it. Roll both spends one throw and rerolls every loose die across the two rows. Roll specials or Roll numbers to reroll loose dice in just that row.</p>'+
-    '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. A total of '+handPipDivisor+' or more dots on your five scoring dice adds '+handPoints(1)+' base damage, then your number combination multiplies the total. Armor absorbs damage first. The rest reduces one shared enemy health bar. Every '+handHealthPerDie+' enemy health, rounded up, supplies a reply die. A die at or above the shown threshold scores one hit. Each hit costs one of your troops unless cover blocks it. Bring enemy health to zero to take the position.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
+    '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. A total of '+handPipDivisor+' or more dots on your five scoring dice adds '+handPoints(1)+' base damage, then your number combination multiplies the total. Armor absorbs damage first. The rest reduces one shared enemy health bar. Every '+handHealthPerDie+' enemy health, rounded up, supplies a reply die. A die at or above the shown threshold scores one hit. Each hit costs one of your troops unless cover blocks it. Bring enemy health to zero to take the position. During playback, Speed changes how long each effect stays on screen. Skip to result takes you to the completed roll.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
 }
 function huBackup(){
   huSheet('Save backup','<label for="huBackupText">Copy your save or paste a backup to restore.</label><textarea id="huBackupText" spellcheck="false"></textarea><div class="triTargets">'+(huRun?huBtn('huCopy','Copy save','triQuiet'):'')+huBtn('huSaveRead','Restore save','triQuiet')+'</div>');
   huBody.querySelector('textarea').value=huRun?handExport(huRun):'';
 }
+function huSpeedLabel(){
+  const next=huSpeeds[(huSpeeds.indexOf(huSpeed)+1)%huSpeeds.length];
+  return '<b>Speed '+huSpeed+'×</b><small>Tap for '+next+'×</small>';
+}
+function huChangeSpeed(el){
+  huSpeed=huSpeeds[(huSpeeds.indexOf(huSpeed)+1)%huSpeeds.length];
+  try{window.localStorage.setItem(huSpeedKey,String(huSpeed));}catch{/* Keep the selection for this session. */}
+  el.innerHTML=huSpeedLabel();
+  huRoot.querySelector('.handField')?.dispatchEvent(new Event('handplaybackspeed'));
+}
+
+function huStartPlayback(field){
+  const focusWasInGame=huRoot.contains(document.activeElement);
+  huRoot.classList.add('huPlayback');
+  huRoot.querySelectorAll('button[data-do]').forEach(button=>button.disabled=true);
+  for(const die of huRoot.querySelectorAll('.tdRolling,.tdFocused')){
+    die.classList.remove('tdRolling','tdFocused');
+    die.removeAttribute('aria-current');die.removeAttribute('aria-describedby');
+  }
+  while(field.nextElementSibling)field.nextElementSibling.remove();
+  field.insertAdjacentHTML('afterend','<section class="huPlayReadout" aria-label="Attack sequence">'+
+    '<div class="huPlayStep" role="status" aria-live="polite" aria-atomic="true"><small data-hu-count></small>'+
+    '<strong data-hu-step-title></strong><span data-hu-step-detail></span></div>'+
+    '<div class="huPlayScore"><span data-hu-score-name>Base</span><strong data-hu-score>0</strong></div></section>');
+  huRoot.querySelector('.huRollFooter').innerHTML=huBtn('huSpeed',huSpeedLabel(),'huSpeed')+
+    huBtn('huSkip','Skip to result','huSkip');
+  if(focusWasInGame)huRoot.querySelector('[data-do=huSpeed]').focus({preventScroll:true});
+}
+
+const huCueTargets={
+  ground:'[data-hu-ground]',armor:'[data-hu-armor]',troops:'[data-hu-troops]',
+  'enemy-hp':'[data-hu-enemy-hp]',multiplier:'.huPattern strong b',base:'.huPlayScore',cover:'.huPlayScore'
+};
+function huShowBeat(sample,run,report){
+  const put=(key,value)=>{
+    const el=huRoot.querySelector('[data-hu-'+key+']');
+    if(el&&value!=null)el.textContent=String(value);
+  };
+  for(const [key,value,max] of [['troops',sample.troops,run.maxTroops],['enemy-hp',sample.enemyHP,run.maxEnemyHP]]){
+    if(value==null)continue;
+    const meter=huRoot.querySelector('[data-hu-meter="'+key+'"]');
+    if(meter){
+      meter.setAttribute('aria-valuenow',String(value));
+      meter.firstElementChild.style.width=100*value/max+'%';
+    }
+    put(key,value);
+  }
+  put('ground',sample.ground);
+  if(sample.armor!=null)put('armor',handPoints(sample.armor));
+  const beat=sample.beat;
+  if(!beat)return;
+  put('count','Step '+(sample.index+1)+' / '+sample.total);
+  put('step-title',beat.title);
+  put('step-detail',beat.detail);
+  if(beat.kind==='block'){
+    put('score-name','Blocked');put('score',report.blockedHits);
+  }else if(beat.target==='cover'&&beat.cover!=null){
+    put('score-name','Cover');put('score',beat.cover);
+  }else if(beat.kind==='enemy-roll'||beat.kind==='reply'){
+    put('score-name',beat.kind==='enemy-roll'?'Hits':'Lost');
+    put('score',beat.kind==='enemy-roll'?report.enemyHits:report.losses);
+  }else if(beat.attackPoints!=null||beat.basePoints!=null){
+    put('score-name',beat.attackPoints!=null?'Attack':'Base');
+    put('score',beat.attackPoints??beat.basePoints);
+  }
+  for(const previous of huRoot.querySelectorAll('[data-hu-cue]'))delete previous.dataset.huCue;
+  const selector=huCueTargets[beat.target];
+  const target=selector?huRoot.querySelector(selector):null;
+  if(target)target.dataset.huCue='result';
+  const group=beat.kind==='multiply'||beat.kind==='numbers';
+  for(const [order,slot] of beat.slots.entries()){
+    const die=huRoot.querySelector('[data-do="huHold"][data-n="'+slot+'"]');
+    if(die)die.dataset.huCue=group||order===0?'source':'linked';
+  }
+}
+
 async function huSubmit(){
   if(huBusy||huRun?.phase!=='battle')return;
   const run=huRun,field=huRoot.querySelector('.huFieldHost'),report=handAttack(run);
   if(!report)return;
-  huBusy=true;huRoot.querySelectorAll('button[data-do]').forEach(b=>b.disabled=true);huPersist();huClose();
-  const beat=b=>{
-    if(!field?.isConnected)return;
-    const put=(key,value)=>{const el=huRoot.querySelector('[data-hu-'+key+']');if(el&&value!=null)el.textContent=String(value);};
-    for(const [key,value,max] of [['troops',b.troops,run.maxTroops],['enemy-hp',b.enemyHP,run.maxEnemyHP]]){
-      if(value==null)continue;
-      const meter=huRoot.querySelector('[data-hu-meter="'+key+'"]');
-      if(meter){
-        meter.setAttribute('aria-valuenow',String(value));
-        meter.firstElementChild.style.width=100*value/max+'%';
-      }
-      put(key,value);
-    }
-    put('ground',b.ground);if(b.armor!=null)put('armor',handPoints(b.armor));
-  };
-  try{if(run===huRun)await handAttackField(field,report,beat);}
-  finally{huBusy=false;huSelected=0;huReward='';huRender();}
+  huBusy=true;
+  huPersist();huClose();
+  const controller=new AbortController();
+  huPlayback=controller;
+  try{
+    if(run!==huRun||!field?.isConnected)return;
+    huStartPlayback(field);
+    if(document.hidden)controller.abort();
+    const show=sample=>{if(field.isConnected)huShowBeat(sample,run,report);};
+    await handAttackField(field,report,show,{getSpeed:()=>huSpeed,signal:controller.signal,onImpact:show});
+  }finally{
+    const focusWasOnPlayback=huRoot.contains(document.activeElement);
+    huPlayback=null;huBusy=false;huSelected=0;huReward='';huRender();
+    if(focusWasOnPlayback)huRoot.querySelector('[data-do=huRollBoth]:enabled,[data-do=huReward]:enabled,[data-do=huHome]:enabled')?.focus({preventScroll:true});
+  }
 }
 function huRollGroup(mode){
   const run=huRun,slots=huGroups[mode];
@@ -456,7 +539,12 @@ function huRollGroup(mode){
   huRender(changed);
 }
 async function huClick(event){
-  const el=event.target.closest('[data-do]');if(!el||el.disabled||huBusy)return;
+  const el=event.target.closest('[data-do]');if(!el||el.disabled)return;
+  if(huBusy){
+    if(el.dataset.do==='huSpeed')huChangeSpeed(el);
+    if(el.dataset.do==='huSkip')huPlayback?.abort();
+    return;
+  }
   const act=el.dataset.do,n=Number(el.dataset.n),run=huRun;
   if(act==='huClose'){huClose();return;}
   if(act==='huMenu'){huMenu();return;}
@@ -504,9 +592,20 @@ async function huClick(event){
 huDialog.className='triDialog huDialog';
 document.addEventListener('click',huClick);
 huDialog.addEventListener('click',e=>{if(e.target===huDialog)huClose();});
-window.addEventListener('storage',()=>{
+document.addEventListener('visibilitychange',()=>{if(document.hidden)huPlayback?.abort();});
+window.addEventListener('pagehide',()=>huPlayback?.abort());
+window.addEventListener('storage',event=>{
+  if(event.key===huSpeedKey){
+    huSpeed=huReadSpeed();
+    const button=huRoot.querySelector('[data-do="huSpeed"]');
+    if(button){
+      button.innerHTML=huSpeedLabel();
+      huRoot.querySelector('.handField')?.dispatchEvent(new Event('handplaybackspeed'));
+    }
+    return;
+  }
   const next=handLoad();if(next.token===huToken)return;
-  huRun=next.run;huToken=next.token;huScreen='home';huClose();huRender();huTell('Your latest operation is ready.');
+  huPlayback?.abort();huRun=next.run;huToken=next.token;huScreen='home';huClose();huRender();huTell('Your latest operation is ready.');
 });
 if(location.hash==='#hands'){if(huRun){huScreen='run';huRender();}else huNew();}else huRender();
 if(huInitial.broken||huInitial.recovered)huTell(huInitial.recovered?'Recovered the previous autosave.':'Save unavailable. Restore a backup from Menu.');

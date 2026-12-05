@@ -1,0 +1,155 @@
+// Presentation reads a committed receipt. Replaying or skipping it must never roll dice.
+import {handFaces} from './hand-dice.mjs';
+import {handToPoints} from './hand-points.mjs';
+
+const sequenceGround={scout:1,carbine:1,advance:2,flank:1};
+const sequenceRecovery={medic:1,rally:1};
+const sequenceCover={rally:1,smoke:2};
+const sequenceName=face=>handFaces[face]?.name||face;
+const sequencePlural=(n,singular,plural)=>n+' '+(n===1?singular:plural);
+const sequenceTermSum=terms=>terms.reduce((sum,term)=>sum+handToPoints(term.value),0);
+
+function sequenceSpecials(report){
+  if(report.specials)return report.specials;
+  // Prior editions can finish an already rolled hand with dedicated dice.
+  const faces=[report.person,report.weapon,report.fieldSixMode?'pip6':report.tactic];
+  return faces.map((face,slot)=>({face,slot,active:true,kind:handFaces[face]?.kind,
+    partner:slot===0?1:slot===1?0:null,rule:slot===1?'Carried by '+sequenceName(report.person):''})).filter(s=>s.face);
+}
+
+function sequenceSetup(report,add){
+  const specials=sequenceSpecials(report),category={person:0,weapon:1,tactic:2,number:3};
+  const ordered=[...specials].sort((a,b)=>category[a.kind]-category[b.kind]);
+  const deferred=new Set(report.baseTerms||[]);
+  let basePoints=0,ground=report.beforeGround,troops=report.beforeTroops,cover=0;
+  const recovered=report.beforeTroops+report.heal;
+  let aimShown=false;
+  const matched=report.pattern.slots;
+  for(const s of ordered){
+    const name=sequenceName(s.face),linked=s.link?.active?s.link:null;
+    const slots=s.partner==null?[s.slot]:[s.slot,s.partner];
+    const terms=[...deferred].filter(t=>t.slot===s.slot&&!(report.groundGain>0&&['Rifle range','Mortar range'].includes(t.name))&&!(linked?.type==='base'&&t.name===name+' + '+linked.label));
+    terms.forEach(t=>deferred.delete(t));
+    const points=sequenceTermSum(terms);
+    basePoints+=points;
+    const details=[];
+    if(s.kind==='weapon'&&s.active&&s.partner!=null)details.push(sequenceName(specials[s.partner].face)+' equips it');
+    if(terms.length>1)details.push(terms.map(t=>t.name+' +'+handToPoints(t.value)).join(' · '));
+    let destination=points?'base':'company';
+    let result={basePoints};
+    if(!s.active)details.push(s.rule+' · 0 damage');
+    else if(s.kind==='number'&&report.fieldSixMode==='number')details.push('Joins the five scoring dice');
+    else if(s.face==='engineer')details.push('Up to 20 through armor');
+    else if(s.face==='bazooka')details.push('Up to 40 through armor');
+    else if(['spotter','precision','marksman'].includes(s.face)||(s.face==='pip6'&&report.fieldSixMode==='aim')){
+      details.push(aimShown?'Aim already active':'Aim can pierce 10');
+      aimShown=true;
+    }
+    if(s.active&&sequenceGround[s.face]){
+      const moved=Math.min(report.attackGround-ground,sequenceGround[s.face]);
+      ground+=moved;
+      const movement={ground,basePoints};
+      if(points){
+        add('special',name+' +'+points,details.join(' · ')||'Adds to base attack',slots,'base',700,{basePoints});
+        add('ground',name, moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',[s.slot],'ground',580,movement);
+      }else{
+        add('special',name,moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',slots,'ground',660,movement);
+      }
+    }else{
+      if(s.active&&sequenceCover[s.face]){
+        cover+=sequenceCover[s.face];
+        details.push('+'+sequenceCover[s.face]+' cover'); destination='cover';result={basePoints,cover};
+      }
+      if(s.active&&sequenceRecovery[s.face]&&troops>=recovered)details.push('No recovery this hand');
+      add('special',name+(points?' +'+points:''),details.join(' · ')||s.rule||'Supports this hand',slots,destination,680,result);
+    }
+    if(s.active&&sequenceRecovery[s.face]&&troops<recovered){
+      troops++;
+      add('recover',name+' recovers 1',sequencePlural(troops,'troop','troops')+' ready',[s.slot],'troops',650,{troops});
+    }
+  }
+  // Each link gets its own source and exact matching dice. Ground and healing
+  // remain bounded by the committed receipt, including a full field/company.
+  for(const s of ordered.filter(s=>s.link?.active)){
+    const {type,label,effect}=s.link,name=sequenceName(s.face);
+    const destination=type==='heal'?'troops':type==='pierce'?'armor':type;
+    let detail=effect,change={};
+    if(type==='base'){
+      const term=[...deferred].find(t=>t.name===name+' + '+label);
+      if(term){deferred.delete(term);basePoints+=handToPoints(term.value);change={basePoints};}
+    }else if(type==='ground'){
+      const before=ground;
+      ground=Math.min(report.attackGround,ground+1);
+      detail=ground>before?'Ground '+before+' → '+ground:'Ground already full';change={ground};
+    }else if(type==='heal'){
+      const before=troops;
+      troops=Math.min(recovered,troops+1);
+      detail=troops>before?'Recover 1 troop':'No more troops to recover';change={troops};
+    }else if(type==='cover'){
+      cover++;change={cover};
+    }else if(type==='pierce')detail='Up to 20 more through armor';
+    add('link',name+' + '+label,detail,[s.slot,...matched],destination,790,change);
+  }
+  for(const term of deferred){
+    const points=handToPoints(term.value);basePoints+=points;
+    add('base',term.name+' +'+points,'Base attack reaches '+basePoints,term.slot==null?[]:[term.slot],'base',680,{basePoints});
+  }
+  if(cover<report.cover){
+    const remaining=report.cover-cover;
+    const scouts=remaining-Number(report.goodGround);
+    const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:''].filter(Boolean).join(' · ');
+    add('cover',report.cover+' cover',source,[],'cover',660,{cover:report.cover});
+  }
+}
+
+export function handSequence(report){
+  if(!report?.pattern||!Array.isArray(report.enemyDice))return [];
+  const steps=[];
+  function add(kind,title,detail,slots,target,ms,changes={}){
+    steps.push({kind,title,detail,slots:[...new Set(slots)],target,ms,...changes});
+  }
+  sequenceSetup(report,add);
+  const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
+  add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' base',
+    p.numberSlots,'base',720,{basePoints:base+dots});
+  const product=(base+dots)*report.multiplier;
+  add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
+    p.slots,'multiplier',880,{attackPoints:attack});
+  const bonus=handToPoints(report.directBonus||0);
+  const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
+  if(bonus){
+    const aimSlots=sequenceSpecials(report).filter(s=>s.active&&['spotter','marksman','precision','pip6'].includes(s.face)&&
+      (s.face!=='pip6'||report.fieldSixMode==='aim')).map(s=>s.slot);
+    add('hunter','Hunter · '+bonus+' direct','Aim + Pair on a wounded line',[...aimSlots,...p.slots],'enemy-hp',780,{enemyHP:report.beforeEnemyHP-bonus});
+  }
+  if(armorLoss)add('armor','Armor absorbs '+armorLoss,handToPoints(report.beforeArmor)+' → '+handToPoints(report.endArmor)+' armor',
+    [],'armor',730,{armor:report.endArmor});
+  const normalDamage=damage-bonus;
+  if(normalDamage>0){
+    const pierced=Math.max(0,handToPoints(report.pierced)-bonus);
+    const excess=attack-armorLoss-normalDamage;
+    const detail=[pierced?pierced+' through armor':'',excess?excess+' excess':'',
+      (report.beforeEnemyHP-bonus)+' → '+report.afterEnemyHP+' HP'].filter(Boolean).join(' · ');
+    add('health','Enemy health −'+normalDamage,detail,[],'enemy-hp',790,{enemyHP:report.afterEnemyHP});
+  }
+  if(report.win){
+    add('capture','Position secured','Enemy health is zero · no reply',[],'enemy',850);
+  }else{
+    const dice=report.enemyDice.length,hits=report.enemyHits,blocked=report.blockedHits,losses=report.losses;
+    add('enemy-roll','Enemy rolls '+sequencePlural(dice,'die','dice'),report.pressure.hitAt+'+ hits · '+sequencePlural(hits,'hit','hits'),[],'enemy-dice',1050);
+    if(blocked){
+      const sources=sequenceSpecials(report).filter(s=>s.active&&(sequenceCover[s.face]||s.link?.active&&s.link.type==='cover'));
+      add('block','Cover blocks '+sequencePlural(blocked,'hit','hits'),
+        hits+' hits − '+blocked+' blocked = '+(hits-blocked)+' left',sources.map(s=>s.slot),'cover',590,{hitsLeft:hits-blocked});
+    }
+    const excess=hits-blocked-losses;
+    const detail=hits+' '+(hits===1?'hit':'hits')+' − '+blocked+' blocked'+(excess?' · '+excess+' excess':'');
+    add('reply',losses?sequencePlural(losses,'troop lost','troops lost'):'No troops lost',detail,[],'troops',950,{troops:report.endTroops});
+    if(report.retreat||report.retreatPrevented){
+      add('retreat',report.retreat?'Surge pushes you back':'Support holds ground',
+        report.retreat?'Ground '+report.attackGround+' → '+report.endGround:'Kept '+report.retreatPrevented+' ground',
+        report.retreat?[]:p.slots,'ground',720,{ground:report.endGround});
+    }
+  }
+  return steps;
+}

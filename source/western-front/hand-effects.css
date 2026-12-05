@@ -1,19 +1,42 @@
+/* Each cue lives only for its beat. Muzzle and impact coordinates share the track's geometry. */
 .handField .hxProjectile,.handField .hxContact{position:absolute;pointer-events:none}
-.handField .hxProjectile{
-  top:0;left:0;width:9px;height:2px;border-radius:50%;
-  background:#ffe6ab;box-shadow:0 .6px 0 #785736;offset-rotate:auto;
-  animation:hxTravel 128ms linear both;
-}
-.handField .hxProjectile[data-kind=shell]{width:6px;height:4px;background:#e1bc82}
-.handField .hxContact{
-  width:14px;height:8px;translate:-50% -50%;border-radius:50%;
-  background:radial-gradient(ellipse at 45% 65%,#e0cfac 0 20%,#9d8767aa 38% 54%,transparent 72%);
-  animation:hxLift 255ms ease-out both;
-}
-.handField .hxContact[data-tone=armor]{
-  width:11px;height:10px;
-  background:radial-gradient(ellipse at center,#f8e9c6 12%,#cedaddab 35%,transparent 70%);
-}
-@keyframes hxTravel{0%{offset-distance:0;opacity:0}15%,90%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@keyframes hxLift{0%{scale:.45;opacity:0}25%{opacity:.9}100%{scale:1.25;transform:translateY(-4px);opacity:0}}
+.handField .hxProjectile{top:0;left:0;offset-rotate:auto;animation:hxTravel linear both}
+.handField .hxContact{translate:-50% -50%;border-radius:50%;animation:hxLift ease-out both}
+@keyframes hxTravel{0%{offset-distance:0%;opacity:0}15%,90%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes hxLift{0%{scale:.45;opacity:0}25%{scale:1.25;opacity:1}100%{scale:1;translate:-50% -80%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.handField .hxContact,.handField .hxProjectile{display:none}}
+
+/* Keep the effect at the scale of the miniature. One lit surface, a darker
+   underside and a compact impact read well over both sky and ground. */
+.handField .hxProjectile{
+  width:9px;height:3px;border-radius:45% 65% 55% 40%;
+  background:linear-gradient(#fffbd3 0 26%,#ecbe67 35% 62%,#ae7138 65%);
+  box-shadow:-1px 0 1px #eabc6d;
+}
+.handField .hxProjectile[data-kind=shell]{
+  width:7px;height:5px;border-radius:45% 60% 55% 40%;
+  background:linear-gradient(#efe6ab 0 17%,#9e9b75 22% 49%,#5c604c 55% 79%,#383c33 85%);
+}
+.handField .hxProjectile[data-kind=rocket]{
+  width:12px;height:4px;background:linear-gradient(#e9df9e 0 27%,#a1a77e 32% 58%,#555c45 65%);
+  box-shadow:-3px 0 2px #f4b365;
+}
+.handField .hxContact{
+  width:16px;height:13px;
+  background:
+    radial-gradient(ellipse at 29% 70%,#bcac89 7%,#928268 20%,transparent 24%),
+    radial-gradient(ellipse at 58% 56%,#e0cfab 8%,#b4a488 35%,#83785f 57%,transparent 61%);
+}
+.handField .hxContact[data-tone=armor],.handField .hxContact[data-tone=cover]{
+  width:13px;height:12px;clip-path:polygon(4% 68%,36% 51%,17% 10%,51% 40%,61% 0,68% 36%,99% 29%,78% 54%,94% 85%,59% 68%,43% 100%,41% 72%);
+  background:radial-gradient(ellipse at 54% 48%,#fff8cd 0 14%,#e5b56d 38%,#827b68 70%);
+}
+.handField .rfActor[data-effect=selected] .tfFocusMark{opacity:1;border-color:#ffe4a3}
+.handField.hfPlaying .rfActor.tfFocused:not([data-effect]) .tfFocusMark{opacity:0}
+.handField .rfActor[data-effect=cover] .tfFocusMark{opacity:1;border-color:#a5d4d4}
+@media(prefers-reduced-motion:no-preference){
+  .handField .rfFriend[data-effect=firing] .rfFigure{animation:hxRecoil .22s ease-out}
+  .handField .hfEnemy[data-effect=firing] .rfFigure{animation:hxReplyRecoil .22s ease-out}
+  @keyframes hxRecoil{20%{translate:-2px 0}100%{translate:0 0}}
+  @keyframes hxReplyRecoil{20%{translate:2px 0}100%{translate:0 0}}
+}

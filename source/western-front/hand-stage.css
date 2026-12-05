@@ -1,100 +1,75 @@
-/* Register scenery to the road, so increasing the size of the phone's field
-   reveals sky and foreground without changing the projection of buildings. */
-.handField .rfWorld {
+/* The scenery, emplacements and figures share one side-elevation coordinate
+   system. As the company advances the camera follows part of its movement. */
+.handField .rfWorld{
   --rf-camera-height:100cqh;
-  --rf-unit:clamp(25px,min(13.4cqw,30cqh),100px);
-  --hf-col:0%;--hf-row:0%;--hf-anchor:21%;
-  --hf-art-width:max(105cqw,225cqh);
-  --hf-art-height:max(46.6667cqw,100cqh);
-  --hf-grade:saturate(.92);
-  --rf-sun:saturate(.91) brightness(1.02);
-  --rf-cast-x:-.45;--rf-cast-y:-.10;--rf-cast-opacity:.30;
-  background:#98a59f;
+  --rf-unit:clamp(20px,min(var(--hf-cell-width),51cqh),68px);
+  --rf-step-time:calc(.42s / var(--hf-speed,1));--hf-march:0%;--hf-camera:0%;
+  --rf-sun:none;--hf-scenery:url("art/sidefront-beach.webp");
+  background:#8199a1;
 }
-.handField .rfTerrain-pasture {
-  --hf-col:100%;--hf-anchor:83%;--rf-sun:sepia(.09) saturate(.96);
-  --rf-cast-x:-.52;--rf-cast-opacity:.36;
+.handField .rfTerrain-pasture{--hf-scenery:url("art/sidefront-pasture.webp")}
+.handField .rfTerrain-crossing{--hf-scenery:url("art/sidefront-crossing.webp")}
+.handField .rfTerrain-depot{--hf-scenery:url("art/sidefront-depot.webp")}
+.handField .rfTerrain-ridge{--hf-scenery:url("art/sidefront-ridge.webp")}
+.handField .rfTerrain-battery{--hf-scenery:url("art/sidefront-battery.webp")}
+.handField .rfWorld:after{content:none}
+.hfSideTrack{
+  position:absolute;inset:0;
+  transform:translateX(calc(var(--rf-advance)*-.5 - var(--hf-camera)));
+  transition:transform var(--rf-step-time) ease-in-out;
 }
-.handField .rfTerrain-crossing {
-  --hf-row:50%;--hf-anchor:52%;--rf-sun:saturate(.86) brightness(.99);
-  --rf-cast-x:-.31;
+.hfScenery{
+  position:absolute;inset:0 -27% 0 0;background-image:var(--hf-scenery);
+  background-size:cover;background-position:50% 75%;background-repeat:no-repeat;image-rendering:pixelated;
 }
-.handField .rfTerrain-depot {
-  --hf-col:100%;--hf-row:50%;--hf-anchor:58%;--rf-sun:saturate(.80) brightness(.98);
-  --rf-cast-x:.29;
+.handField .rfActor{
+  --rf-perspective:1;--rf-step-size:var(--rf-unit);--rf-pose:var(--hf-post,0%);
+  width:var(--rf-unit);aspect-ratio:1;z-index:2;
+  /* The atlas boots touch row 91 of 96. Register their soles to the painted track. */
+  bottom:calc(25% - var(--rf-unit)*.05);
 }
-.handField .rfTerrain-ridge {
-  --hf-row:100%;--hf-anchor:50%;--rf-sun:saturate(.76) brightness(1.05);
-  --rf-cast-x:-.38;--rf-cast-opacity:.30;
+.handField .rfFriend{left:calc(var(--rf-x) + var(--rf-advance) + var(--hf-march))}
+.handField .rfWorld.tfBreakthrough{--hf-march:37%;--hf-camera:18%;--rf-step-time:calc(.65s / var(--hf-speed,1))}
+.handField .rfShadow{
+  left:27%;width:47%;bottom:3%;height:4.5%;border-radius:50%;filter:none;
+  background:#39372d78;
 }
-.handField .rfTerrain-battery {
-  --hf-col:100%;--hf-row:100%;--hf-anchor:79%;--rf-sun:saturate(.88) sepia(.06);
-  --rf-cast-x:-.48;
+.handField .rfWorld .rfActor .rfFigure{filter:drop-shadow(0 .6px 0 #292b2980)}
+.handField .rfActor .tfPerson{image-rendering:pixelated}
+.handField .hfReservePose{
+  position:absolute;inset:0;background:url("art/field-support.webp") var(--hf-rest-pose) var(--tf-person-y) / 200% 600% no-repeat;
 }
-.handField .rfSkyPlane,.handField .rfFarPlane {
-  display:block;inset:0;z-index:0;
+.handField .tfFocusMark{
+  left:29%;right:22%;bottom:.6%;height:2px;border:0;border-radius:1px;background:#e6e09e;box-shadow:0 1px #393e35;
 }
-.handField .rfSkyPlane {transform:translateX(calc(var(--rf-advance)*-.025))}
-.handField .rfFarPlane {
-  transform:translateX(calc(var(--rf-advance)*-.15));
-  mask-image:linear-gradient(transparent 43%,#000 64%);
-  -webkit-mask-image:linear-gradient(transparent 43%,#000 64%);
+.handField .tfFocusMark:after{display:none}
+.handField .hfArmor{
+  z-index:3;left:64%;bottom:25%;width:calc(var(--rf-unit)*1.33);aspect-ratio:1.5;
 }
-.handField .rfSkyPlane .rfPanorama,.handField .rfFarPlane .rfPanorama {
-  left:var(--hf-anchor);top:calc((100cqh - var(--hf-art-height))*.42);bottom:auto;
-  width:var(--hf-art-width);height:var(--hf-art-height);
-  transform:translateX(calc(-1 * var(--hf-anchor)));
-  background:url("art/hand-stage.webp") var(--hf-col) var(--hf-row)/200% 300% no-repeat;
-  image-rendering:auto;filter:var(--hf-grade);
+.handField .hfArmor[data-kind=fort]{width:calc(var(--rf-unit)*1.65)}
+.handField .hfArmor .hfArmorArt{
+  background-image:url("art/sidefront-defense.webp");background-size:300% 300%;background-position-y:0%;
 }
-.handField .rfAtmosphere,.handField .rfWorld:after {background:none}
-.handField .rfNearPlane {display:none}
-.handField .rfMidDress,.handField .rfNearDress {display:block}
-.handField .rfMidDress {
-  --mid-x:98%;--mid-y:.39;
-  z-index:1;transform:translateX(calc(var(--rf-advance)*-.16));
+.handField .hfArmor[data-kind=berm] .hfArmorArt{background-position-y:50%}
+.handField .hfArmor[data-kind=fort] .hfArmorArt{background-position-y:100%}
+.handField .hfArmor .tfIntercept{left:24%;top:63%}
+.hfFigureKey{
+  position:absolute;bottom:3px;left:5px;pointer-events:none;
+  color:#fff0d1;background:#302e25c7;padding:2px 5px;border-radius:3px;
+  font:600 10px/1.2 system-ui;letter-spacing:.015em;
 }
-.handField .rfMidDress>i {
-  width:clamp(18px,min(10cqw,14cqh),58px);
-  filter:var(--rf-sun) contrast(.83);image-rendering:auto;
+.handField.hfPlaying .hfFigureKey{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .handField [data-effect=advance] .hfReservePose,.handField .tfBreakthrough .hfReservePose{
+    animation:hfMarchStep calc(.2s / var(--hf-speed,1)) steps(2,end) 3 alternate both;
+  }
+  @keyframes hfMarchStep{0%{transform:none}50%{transform:translate(2%,-3%) scaleX(.98)}100%{transform:translateX(3%)}}
 }
-.handField .rfMidDress:before {width:7cqw;height:1.1cqh;opacity:.7}
-.handField .rfNearDress {
-  --near-x:0%;--near-y:-.056;
-  z-index:5;transform:translateX(calc(var(--rf-advance)*-.32));
+.handField .hfSmoke{display:none}
+.handField [data-tactic=smoke] .hfSmoke{
+  display:block;position:absolute;pointer-events:none;z-index:3;bottom:25%;
+  left:calc(34% + var(--rf-advance));width:calc(var(--rf-unit)*1.1);height:calc(var(--rf-unit)*.37);
+  background:radial-gradient(ellipse at 25% 80%,#cbd0becc 0 29%,transparent 34%),
+    radial-gradient(ellipse at 58% 64%,#d9d9c9d9 0 37%,transparent 43%),
+    radial-gradient(ellipse at 76% 84%,#979d91cf 0 24%,transparent 31%);
 }
-.handField .rfNearDress>i {
-  width:clamp(32px,min(20cqw,33cqh),128px);
-  filter:var(--rf-sun) brightness(.77);image-rendering:auto;
-}
-.handField .rfNearDress:before {width:18cqw;height:2.6cqh}
-.handField .rfTerrain-beach .rfNearDress {--near-col:0%;--near-row:0%}
-.handField .rfTerrain-pasture .rfNearDress,.handField .rfTerrain-ridge .rfNearDress {--near-x:100%}
-.handField .rfTerrain-crossing .rfNearDress {--near-x:100%;--near-y:-.072}
-.handField .rfFieldLight {
-  z-index:4;pointer-events:none;
-  background:linear-gradient(0deg,#1a242119,transparent 12%);
-  box-shadow:inset 0 1px #cccfaf38;
-}
-.handField .rfShadow {
-  left:20%;bottom:3%;width:61%;height:9%;
-  background:radial-gradient(ellipse,#222522af 10%,#302c2380 38%,transparent 74%);
-}
-.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(.48px .6px 0 #302f2e66)}
-.handField .rfWorld .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) contrast(.9) saturate(.89)}
-.handField .rfWorld .rfActor .rfSoldier,.handField .rfWorld .rfActor .tfLoadout {image-rendering:auto}
-.handField .rfActor .rfCast {opacity:var(--rf-cast-opacity)}
-.handField .hfEnemy {--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective))}
-.handField .hfArmor {left:63%;bottom:max(14px,8.5cqh);width:calc(var(--rf-unit)*.90);z-index:4}
-.handField .hfArmor .tfIntercept {left:16%}
-.handField .hfArmor:before {
-  content:"";position:absolute;bottom:0;left:3%;right:0;height:14%;
-  background:radial-gradient(ellipse,#383429a6,transparent 74%);
-}
-
-/* Both sections occupy the same road plane. Leave open ground between them. */
-.handField .rfWorld {--rf-unit:clamp(30px,min(16.5cqw,34cqh),102px)}
-.handField .hfArmor {left:67%;bottom:8.8cqh;width:calc(var(--rf-unit)*.72)}
-.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(.45px .7px 0 #302f2e66)}
-.handField .tfFocusMark {left:29%;right:20%;height:6%;border:1px solid #d9d0ad;box-shadow:none}
-.handField .tfFocusMark:after {display:none}

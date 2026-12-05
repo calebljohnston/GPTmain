@@ -1,13 +1,8 @@
 .handField{container-type:size;isolation:isolate}
 .handField .rfWorld{inset:0}
-.handField .hfEnemy{--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective)*.86);--rf-pose:var(--hf-post)}
 .handField .hfEnemy[data-effect="aiming"],.handField .hfEnemy[data-effect="firing"]{--rf-pose:14.285714%}
-.hfArmor{
-  position:absolute;left:47%;bottom:calc(var(--rf-camera-height)*.215);z-index:2;
-  width:calc(var(--rf-unit)*.65);aspect-ratio:1.9;transform:translateX(-50%);pointer-events:none;
-}
-.hfArmorArt{position:absolute;inset:0;background:url("art/field-cover.webp") 0 0/300% 200% no-repeat;filter:var(--rf-sun);image-rendering:pixelated}
-.hfArmor[data-kind=wall] .hfArmorArt{background-position-y:100%}
+.hfArmor{position:absolute;transform:translateX(-50%);pointer-events:none}
+.hfArmorArt{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated}
 .hfArmor[data-wear="1"] .hfArmorArt{background-position-x:50%}.hfArmor[data-wear="2"] .hfArmorArt{background-position-x:100%}
 .hfArmor .tfIntercept{left:32%;top:42%}
 .hfArmor[data-effect=block] .hfArmorArt{filter:var(--rf-sun) brightness(1.4)}
