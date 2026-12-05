@@ -25,7 +25,7 @@ test('different faces that make the same Full house advertise only their actual 
   const r=handNew(3);handRoll(r,'both');
   const p=handPreview(r),old=handNearPattern(r),h=handTacticalHint(r,p);
   assert.equal(h.name,'Full house');assert.deepEqual(old.faces,[1,5]);assert.deepEqual(h.faces,[5]);assert.equal(h.slot,4);
-  assert.equal(h.hpGain,0);assert.equal(h.armorGain,1);assert.match(h.text,/break 100 more armor/);
+  assert.equal(h.hpGain,0);assert.equal(h.armorGain,1);assert.match(h.text,/break 10 more armor/);
   const copy=structuredClone(r);copy.dice[h.slot].face='pip1';
   const worse=handPreview(copy);assert.equal(worse.pattern.name,'Full house');
   assert.equal(worse.damage,p.damage);assert.equal(worse.armorSpent,p.armorSpent-1);

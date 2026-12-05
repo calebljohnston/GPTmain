@@ -12,12 +12,12 @@ export const handPositions=[
 ];
 export const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},
-  {id:'training',name:'Weapons drill',description:'Gain +100 base damage on the first and every fourth hand at each position. Stacks.'},
+  {id:'training',name:'Weapons drill',description:'Gain +10 base damage on the first and every fourth hand at each position. Stacks.'},
   {id:'scout',name:'Forward scouts',description:'Start future positions with +1 ground and gain +1 cover on the first three hands. Stacks.'},
   {id:'fieldSix',name:'Field modification',description:'Called shot becomes a 6. If the 6 improves your number pattern, it scores. Otherwise, it gives you Aim. One per campaign.',once:true}
 ];
 export const handSpecialties=[
-  {id:'hunter',name:'Hunter section',description:'With exactly one Pair and Aim, deal up to 300 extra damage directly to your wounded target before the normal shot. Excess bonus damage is lost.'},
+  {id:'hunter',name:'Hunter section',description:'With exactly one Pair and Aim, deal up to 30 extra damage directly to your wounded target before the normal shot. Excess bonus damage is lost.'},
   {id:'support',name:'Support section',description:'During an enemy surge, a Support gun or Field mortar with a Small or Large Straight holds the ground you would otherwise lose.'}
 ];
 export function handCanSpecialize(run){
@@ -32,26 +32,26 @@ export const handPipDivisor=17;
 export const handRegroup=5;
 const handRule=(cue,description)=>({cue,description});
 export const handFaceRule={
-  rifleman:handRule('Rifle drill','Add 100 base damage with a service rifle or support gun.'),
-  scout:handRule('+1 ground','Gain 1 ground before shooting. With a carbine also add 100 base damage.'),
-  engineer:handRule('Pierce 200','Up to 200 damage goes directly to enemy HP through shared armor.'),
+  rifleman:handRule('Rifle drill','Add 10 base damage with a service rifle or support gun.'),
+  scout:handRule('+1 ground','Gain 1 ground before shooting. With a carbine also add 10 base damage.'),
+  engineer:handRule('Pierce 20','Up to 20 damage goes directly to enemy HP through shared armor.'),
   medic:handRule('Recover 1','Recover one troop lost in the previous enemy reply.'),
   spotter:handRule('Aim','Choose a specific enemy. By default aim at the most wounded survivor.'),
-  veteran:handRule('Finish wounds','Add 100 base damage when any enemy was already wounded before this hand.'),
-  rifle:handRule('Range +100','Add 100 base damage on good ground.'),
-  carbine:handRule('+1 ground','Take 1 ground. A Scout with this weapon also gains 100 base damage.'),
+  veteran:handRule('Finish wounds','Add 10 base damage when any enemy was already wounded before this hand.'),
+  rifle:handRule('Range +10','Add 10 base damage on good ground.'),
+  carbine:handRule('+1 ground','Take 1 ground. A Scout with this weapon also gains 10 base damage.'),
   marksman:handRule('Aim','Choose a specific enemy. Focused damage stays on that person until they fall.'),
-  automatic:handRule('Steady fire','Add 100 base damage with Chance or a single Pair.'),
-  bazooka:handRule('Pierce 400','Up to 400 damage goes directly to enemy HP through shared armor.'),
-  mortar:handRule('Range +100','Add 100 base damage on good ground or when used by a Spotter.'),
+  automatic:handRule('Steady fire','Add 10 base damage with Chance or a single Pair.'),
+  bazooka:handRule('Pierce 40','Up to 40 damage goes directly to enemy HP through shared armor.'),
+  mortar:handRule('Range +10','Add 10 base damage on good ground or when used by a Spotter.'),
   smoke:handRule('2 cover','Block up to 2 incoming hits this hand. Cover is spent after the reply.'),
   advance:handRule('+2 ground','Gain 2 ground before shooting. Ground carries over into the next hand.'),
-  crossfire:handRule('+100 base','Add 100 base damage when at least two enemies remain.'),
+  crossfire:handRule('+10 base','Add 10 base damage when at least two enemies remain.'),
   flank:handRule('Flank armor','Gain 1 ground. If this puts you on good ground, all damage bypasses armor.'),
   rally:handRule('Recover 1 · cover 1','Recover one troop lost in the previous enemy reply and block one hit this hand.'),
   precision:handRule('Aim','Choose one enemy to concentrate fire on. By default aim at the weakest survivor.')
 };
-for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips','Counts toward a five-die pattern. Each full '+handPipDivisor+' counted pips adds 100 base damage.');
+for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips','Counts toward a five-die pattern. Each full '+handPipDivisor+' counted pips adds 10 base damage.');
 
 function handEnter(run,step){
   const p=handPositions[step];

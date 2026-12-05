@@ -87,8 +87,6 @@ function hfFormation(index,count){
   const x=left+(column+.18+[0,.55,.28][lane])*span/cols;
   return [Math.min(96,x),[.05,.235,.14][lane],[.86,.61,.74][lane],[4,2,3][lane]];
 }
-// The full-health badge has only as much room as a die face in a dense line.
-function hfHealthText(hp){return hp===10?'1k':handPoints(hp);}
 function hfHealthLabel(id,hp){return 'Enemy '+(id+1)+', '+handPoints(hp)+' of '+handPoints(10)+' health';}
 function hfEnemy(enemy,index,count,targets,focus){
   const [x,z,size,layer]=hfFormation(index,count);
@@ -100,7 +98,7 @@ function hfEnemy(enemy,index,count,targets,focus){
     (targets.has(id)?' data-targeted':'')+(focus?.selected===id?' data-chosen':'')+(hp?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="rfCast rfSoldier"></i><span class="rfFigure"><i class="tfPerson rfSoldier" data-kit="'+(heavy?'automatic':'rifle')+'"></i>'+
     '<i class="tfMuzzle"></i><i class="tfTarget"></i></span><span class="hfHealth" aria-label="'+hfHealthLabel(id,hp)+'">'+
-    '<b>'+hfHealthText(hp)+'</b><i></i><em class="hfRolledFace"></em></span>'+(focus&&hp?'<button type="button" class="hfPick" data-do="huTarget" data-id="'+id+'" aria-pressed="'+
+    '<b>'+handPoints(hp)+'</b><i></i><em class="hfRolledFace"></em></span>'+(focus&&hp?'<button type="button" class="hfPick" data-do="huTarget" data-id="'+id+'" aria-pressed="'+
       (focus.selected===id)+'" aria-label="Aim at enemy '+(id+1)+', '+handPoints(hp)+' health"></button>':'')+'</div>';
 }
 function hfWear(armor,max){return Math.min(2,Math.max(0,Math.floor(3*(1-armor/Math.max(1,max)))));}
@@ -184,7 +182,7 @@ function hfPaintHP(world,enemy){
   const hp=hfNumber(enemy.hp,10);
   actor.dataset.hp=String(hp);actor.style.setProperty('--hf-life',hp);actor.hidden=!hp;
   const badge=actor.querySelector('.hfHealth');
-  badge.querySelector('b').textContent=hfHealthText(hp);
+  badge.querySelector('b').textContent=handPoints(hp);
   badge.setAttribute('aria-label',hfHealthLabel(enemy.id,hp));
   return actor;
 }

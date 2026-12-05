@@ -10,16 +10,16 @@ test('fractional combo forecasts show scaled input and applied damage',()=>{
   const run=handNew(0);
   handRoll(run,'both');
   const preview=handPreview(run);
-  assert.equal(handPoints(preview.rolledDamage),'500');
-  assert.equal(handPoints(17),'1,700');
+  assert.equal(handPoints(preview.rolledDamage),'50');
+  assert.equal(handPoints(17),'170');
   for(const equation of [handPointEquation(preview),handPointFormula(preview)]){
-    assert.match(equation,/\b200\b.*\b100\b.*1\.75.*\b500\b/);
+    assert.match(equation,/\b20\b.*\b10\b.*1\.75.*\b50\b/);
   }
-  assert.match(handPointFormula(preview),/525.*rounded down to 500/);
+  assert.match(handPointFormula(preview),/52\.5.*rounded down to 50/);
   assert.equal(handAttack(run).armorSpent,5);
 });
 
-test('a previous save displays its 200 HP and 100 armor outcome while retaining troop and die counts',()=>{
+test('a previous save displays its 20 HP and 10 armor outcome while retaining troop and die counts',()=>{
   const run=handNew(7);
   handRoll(run,'both');
   const report=handAttack(run);
@@ -27,12 +27,12 @@ test('a previous save displays its 200 HP and 100 armor outcome while retaining 
   const restored=handImport(handExport(run));
   assert.ok(restored);
   const formula=handPointFormula(restored.report);
-  assert.match(formula,/\b100\b.*\b100\b.*1\.5.*\b300\b/);
+  assert.match(formula,/\b10\b.*\b10\b.*1\.5.*\b30\b/);
   const receipt=handFieldReceipt(restored.report);
-  assert.match(receipt,/200 enemy HP/);
-  assert.match(receipt,/100 armor/);
+  assert.match(receipt,/20 enemy HP/);
+  assert.match(receipt,/10 armor/);
   assert.equal((receipt.match(/class="hfReplyDie"/g)||[]).length,10);
   const field=handField(restored,handPreview(restored));
-  assert.match(field,/36 company troops\. 10 enemies\. 1,600 shared armor/);
-  assert.match(field,/1,000 of 1,000/);
+  assert.match(field,/36 company troops\. 10 enemies\. 160 shared armor/);
+  assert.match(field,/100 of 100/);
 });

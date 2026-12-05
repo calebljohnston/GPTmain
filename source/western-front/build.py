@@ -33,7 +33,7 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-dice', 'hand-points', 'hand-combat', 'hand-hint', 'hand-record', 'hand-save', 'hand-field', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui'],
-    'western-front-hands-30',
+    'western-front-hands-31',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))

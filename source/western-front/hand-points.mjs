@@ -1,5 +1,5 @@
-// Combat and saved receipts use whole damage units. Display each unit as 100 points.
-const handPointScale=100;
+// Combat and saved receipts use whole damage units. Display each unit as 10 points.
+const handPointScale=10;
 const handPointNumbers=new Intl.NumberFormat('en-US');
 export function handPoints(units){
   return handPointNumbers.format(units*handPointScale);

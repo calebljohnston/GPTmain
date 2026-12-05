@@ -59,7 +59,7 @@ export function handRecordDebrief(run){
   if(record.best<handPositions.length)goal='Next time, take '+handPositions[record.best].name+' to set a new best. ';
   else if(run.phase==='defeat')goal='Next time, get past '+handPositions[run.step].name+'. ';
   const next=run.specialty==='hunter'?'Try Support section next run. A straight with a Support gun or Field mortar prevents surge retreat.':
-    run.specialty==='support'?'Try Hunter section next run. Aim a single Pair at a wounded target for up to 300 direct bonus damage.':
+    run.specialty==='support'?'Try Hunter section next run. Aim a single Pair at a wounded target for up to 30 direct bonus damage.':
     'Next run, choose Hunter or Support on turn 6 at the beach or when you reach the next position.';
   return '<p>Secured '+taken+' of '+handPositions.length+' positions · Best '+record.best+'/'+handPositions.length+'.</p>'+
     (kit.length?'<p><b>Field kit</b> · '+kit.join(' · ')+'</p>':'')+'<p>'+goal+next+'</p>';
