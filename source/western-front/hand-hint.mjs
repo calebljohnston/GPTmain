@@ -1,13 +1,14 @@
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
 import {handNumberSlots,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
+import {handPoints} from './hand-points.mjs';
 import {handPreview} from './hand-combat.mjs';
 
 function handHintEffect(option){
   const parts=[];
   if(option.capture)parts.push('capture');
-  if(option.hpGain)parts.push('+'+option.hpGain+' damage to troops');
-  if(option.armorGain)parts.push('break '+option.armorGain+' more armor');
+  if(option.hpGain)parts.push('+'+handPoints(option.hpGain)+' damage to troops');
+  if(option.armorGain)parts.push('break '+handPoints(option.armorGain)+' more armor');
   if(option.replyDiceRemoved)parts.push(option.replyDiceRemoved+' fewer reply '+(option.replyDiceRemoved===1?'die':'dice'));
   return parts.join(' · ');
 }
@@ -65,14 +66,14 @@ export function handTacticalHint(run,preview){
   const short=[];
   if(best.capture)short.push('Capture');
   else{
-    if(best.hpGain)short.push('−'+best.hpGain+' HP');
-    if(best.armorGain)short.push('−'+best.armorGain+' armor');
+    if(best.hpGain)short.push('−'+handPoints(best.hpGain)+' HP');
+    if(best.armorGain)short.push('−'+handPoints(best.armorGain)+' armor');
     if(best.replyDiceRemoved)short.push('−'+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
   }
   const compact='Die '+die+' → '+best.faces.join('/')+' · '+short.join(' · ');
   const gains=[];
-  if(best.hpGain)gains.push('deal '+best.hpGain+' more damage to troops');
-  if(best.armorGain)gains.push('break '+best.armorGain+' more armor');
+  if(best.hpGain)gains.push('deal '+handPoints(best.hpGain)+' more damage to troops');
+  if(best.armorGain)gains.push('break '+handPoints(best.armorGain)+' more armor');
   if(best.capture)gains.push('capture the position before the reply');
   else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
   const text='Hold the other '+(keep.length===5?'five':'four')+' numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+

@@ -1,4 +1,5 @@
 import {handFaces} from './hand-dice.mjs';
+import {handPoints} from './hand-points.mjs';
 
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
 const hfRoles=['rifle','scout','engineer','medic','operator','officer'];
@@ -16,6 +17,9 @@ const hfAlliesX={beach:24,pasture:27,crossing:21,depot:26,ridge:24,battery:22};
 const hfEscape=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const hfNumber=(value,ceiling=100000)=>Math.min(ceiling,Math.max(0,Number(value)||0));
 const hfAdvance=ground=>Math.min(12,hfNumber(ground)*1.5);
+// Both friendly sprite sheets use 96px cells and the same standing height.
+// Keep every member, including the active soldier, on one perspective scale.
+const hfTroopScale=depth=>.60-.62*depth;
 function hfPlace(x,z,scale,layer){
   return '--rf-x:'+x+'%;--rf-z:'+z+';--rf-perspective:'+scale+';--rf-layer:'+layer;
 }
@@ -25,7 +29,8 @@ function hfLead(run,terrain,focusedIds){
   const row=Math.max(0,hfRoles.indexOf(role));
   const kit=person&&hfKits.includes(weapon)?weapon:'none';
   const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const style=hfPlace(hfAlliesX[terrain],.069,1,4)+
+  const depth=.069;
+  const style=hfPlace(hfAlliesX[terrain]+5,depth,hfTroopScale(depth),4)+
     ';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=Array.isArray(focusedIds)&&focusedIds.some(i=>[0,1,'person','weapon'].includes(i));
@@ -39,12 +44,12 @@ function hfLead(run,terrain,focusedIds){
 function hfReserve(id,troops,terrain){
   const index=id-1,row=Math.floor(index/6),column=index%6;
   const stagger=row%2===0?0:1.3;
-  const x=2.5+column*4.45+stagger+(hfAlliesX[terrain]-24)*.22;
-  const depth=.09+row*.038+(5-column)*.005;
-  const scale=.48-row*.025;
+  // Fill each rank from the front so even the last two survivors stay together.
+  const x=hfAlliesX[terrain]-(hfAlliesX[terrain]-3)*column/5+stagger;
+  const depth=.09+row*.038+column*.005;
   const role=[0,1,0,2,0,3,0,1,4][index%9];
   const pose=(index%4===0?0:index%4===2?85.714:14.286);
-  const style=hfPlace(x,depth,scale,Math.max(1,3-Math.floor(row/2)))+';--rf-row-soldier:'+role*12.5+'%;--rf-pose:'+pose+'%';
+  const style=hfPlace(x,depth,hfTroopScale(depth),Math.max(1,3-Math.floor(row/2)))+';--rf-row-soldier:'+role*12.5+'%;--rf-pose:'+pose+'%';
   return '<div class="rfActor rfFriend hfReserve" data-company-troop="'+id+'"'+(id>=troops?' hidden':'')+
     ' aria-hidden="true" style="'+style+'"><i class="rfShadow"></i><span class="rfFigure"><i class="rfSoldier"></i><i class="tfTarget"></i></span></div>';
 }
@@ -82,6 +87,9 @@ function hfFormation(index,count){
   const x=left+(column+.18+[0,.55,.28][lane])*span/cols;
   return [Math.min(96,x),[.05,.235,.14][lane],[.86,.61,.74][lane],[4,2,3][lane]];
 }
+// The full-health badge has only as much room as a die face in a dense line.
+function hfHealthText(hp){return hp===10?'1k':handPoints(hp);}
+function hfHealthLabel(id,hp){return 'Enemy '+(id+1)+', '+handPoints(hp)+' of '+handPoints(10)+' health';}
 function hfEnemy(enemy,index,count,targets,focus){
   const [x,z,size,layer]=hfFormation(index,count);
   const id=hfNumber(enemy.id),hp=hfNumber(enemy.hp,10),heavy=index%3===1;
@@ -91,15 +99,15 @@ function hfEnemy(enemy,index,count,targets,focus){
   return '<div class="rfActor rfFoe hfEnemy" data-enemy-id="'+id+'" data-hp="'+hp+'" data-max-hp="10" data-rank="'+layer+'"'+
     (targets.has(id)?' data-targeted':'')+(focus?.selected===id?' data-chosen':'')+(hp?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="rfCast rfSoldier"></i><span class="rfFigure"><i class="tfPerson rfSoldier" data-kit="'+(heavy?'automatic':'rifle')+'"></i>'+
-    '<i class="tfMuzzle"></i><i class="tfTarget"></i></span><span class="hfHealth" aria-label="Enemy '+(id+1)+', '+hp+' of 10 health">'+
-    '<b>'+hp+'</b><i></i><em class="hfRolledFace"></em></span>'+(focus&&hp?'<button type="button" class="hfPick" data-do="huTarget" data-id="'+id+'" aria-pressed="'+
-      (focus.selected===id)+'" aria-label="Aim at enemy '+(id+1)+', '+hp+' health"></button>':'')+'</div>';
+    '<i class="tfMuzzle"></i><i class="tfTarget"></i></span><span class="hfHealth" aria-label="'+hfHealthLabel(id,hp)+'">'+
+    '<b>'+hfHealthText(hp)+'</b><i></i><em class="hfRolledFace"></em></span>'+(focus&&hp?'<button type="button" class="hfPick" data-do="huTarget" data-id="'+id+'" aria-pressed="'+
+      (focus.selected===id)+'" aria-label="Aim at enemy '+(id+1)+', '+handPoints(hp)+' health"></button>':'')+'</div>';
 }
 function hfWear(armor,max){return Math.min(2,Math.max(0,Math.floor(3*(1-armor/Math.max(1,max)))));}
 function hfProtection(armor,max,terrain){
   const kind=['beach','depot','battery'].includes(terrain)?'bags':'wall';
   return '<div class="hfArmor" data-armor="'+hfNumber(armor)+'" data-max="'+hfNumber(max)+'" data-wear="'+hfWear(armor,max)+'" data-kind="'+kind+'"'+(armor?'':' hidden')+'>'+
-    '<i class="hfArmorArt"></i><i class="tfIntercept"></i><span class="hfArmorLabel">Armor <b>'+hfNumber(armor)+'</b></span></div>';
+    '<i class="hfArmorArt"></i><i class="tfIntercept"></i><span class="hfArmorLabel">Armor <b>'+handPoints(armor)+'</b></span></div>';
 }
 function hfTargetSet(preview){
   const ids=new Set();
@@ -109,7 +117,7 @@ function hfTargetSet(preview){
 export function handField(run,preview,focusedIds=[]){
   const terrain=hfTerrains.includes(run.position?.art)?run.position.art:'beach';
   const targets=hfTargetSet(preview),enemies=run.enemies||[],focus=preview?.canFocus?{selected:preview.targetId}:null;
-  const accessible=hfEscape(run.position?.name||'Battlefield')+'. '+hfNumber(run.troops)+' company troops. '+enemies.filter(e=>e.hp>0).length+' enemies. '+hfNumber(run.armor)+' shared armor.';
+  const accessible=hfEscape(run.position?.name||'Battlefield')+'. '+hfNumber(run.troops)+' company troops. '+enemies.filter(e=>e.hp>0).length+' enemies. '+handPoints(run.armor)+' shared armor.';
   return '<section class="handField triField rollField" data-density="'+(enemies.length>6?'many':'few')+'" data-beat="planning" aria-label="Battlefield">'+
     '<div class="rfWorld rfTerrain-'+terrain+'" data-troops="'+hfNumber(run.troops)+'" aria-label="'+accessible+'" role="'+(focus?'group':'img')+'" style="--rf-advance:'+hfAdvance(run.ground)+'%">'+
     '<div class="rfSkyPlane"><i class="rfPanorama"></i></div><div class="rfFarPlane"><i class="rfPanorama"></i></div>'+
@@ -132,8 +140,8 @@ function hfLossText(losses){
 }
 export function handReceiptOutcome(report){
   const defeated=report.beforeEnemies.filter(e=>e.hp>0).length-report.remainingEnemies;
-  const attack=[(report.damage?'−':'')+report.damage+' enemy HP'];
-  if(report.armorSpent)attack.push('−'+report.armorSpent+' armor'+(report.endArmor===0?' (broken)':''));
+  const attack=[(report.damage?'−':'')+handPoints(report.damage)+' enemy HP'];
+  if(report.armorSpent)attack.push('−'+handPoints(report.armorSpent)+' armor'+(report.endArmor===0?' (broken)':''));
   if(defeated)attack.push(defeated+' defeated');
   return {attack:attack.join(' · '),defeated};
 }
@@ -176,15 +184,15 @@ function hfPaintHP(world,enemy){
   const hp=hfNumber(enemy.hp,10);
   actor.dataset.hp=String(hp);actor.style.setProperty('--hf-life',hp);actor.hidden=!hp;
   const badge=actor.querySelector('.hfHealth');
-  badge.querySelector('b').textContent=hp;
-  badge.setAttribute('aria-label','Enemy '+(enemy.id+1)+', '+hp+' of 10 health');
+  badge.querySelector('b').textContent=hfHealthText(hp);
+  badge.setAttribute('aria-label',hfHealthLabel(enemy.id,hp));
   return actor;
 }
 function hfPaintArmor(world,armor){
   const obstacle=world.querySelector('.hfArmor');if(!obstacle)return;
   obstacle.hidden=!armor;obstacle.dataset.armor=String(armor);
   obstacle.dataset.wear=String(hfWear(armor,Number(obstacle.dataset.max)));
-  obstacle.querySelector('b').textContent=armor;
+  obstacle.querySelector('b').textContent=handPoints(armor);
 }
 function hfCall(field,caption,tone){
   const node=field.querySelector('.hfAnnounce');
@@ -227,7 +235,7 @@ export async function handAttackField(root,report,onBeat){
       lead?.setAttribute('data-effect',report.weapon?'firing':'support');
       shield?.setAttribute('data-effect','block');
       hfShot(world,lead?.querySelector('.tfMuzzle'),shield?.querySelector('.tfIntercept'),'block',report.weapon);
-      hfCall(field,'Armor absorbs '+report.armorSpent,'block');armor=report.endArmor;
+      hfCall(field,'Armor absorbs '+handPoints(report.armorSpent),'block');armor=report.endArmor;
       tick('strike');await delay(350);hfPaintArmor(world,armor);hfClear(world);
     }
     const strikes=report.strikes.filter(s=>s.enemyId!==null&&s.damage>0);
@@ -239,7 +247,7 @@ export async function handAttackField(root,report,onBeat){
       lead?.setAttribute('data-effect',report.weapon?'firing':'support');target?.setAttribute('data-effect','hit');
       hfShot(world,lead?.querySelector('.tfMuzzle'),target?.querySelector('.tfTarget'),strike.pierced?'bypass':'hit',report.weapon);
       enemy.hp=strike.afterHP;
-      hfCall(field,'Enemy '+(enemy.id+1)+' · '+strike.beforeHP+' → '+enemy.hp+' HP','hit');
+      hfCall(field,'Enemy '+(enemy.id+1)+' · '+handPoints(strike.beforeHP)+' → '+handPoints(enemy.hp)+' HP','hit');
       tick('strike',enemy.id);await delay(strikes.length>4?235:340);
       hfPaintHP(world,enemy);hfClear(world);
     }

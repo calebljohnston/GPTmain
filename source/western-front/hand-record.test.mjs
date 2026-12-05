@@ -56,7 +56,7 @@ test('repeated defeat, restore, reload and alternate finish keep a single comple
   assert.match(handRecordDebrief(retry),/Field modification/);assert.match(handRecordDebrief(retry),/Weapons drill ×4/);
   assert.match(handRecordDebrief(retry),/Secured 6 of 6/);
   assert.match(handRecordDebrief({...retry,specialty:'hunter'}),/Field kit.*Hunter section.*Try Support section.*Field mortar prevents surge retreat/);
-  assert.match(handRecordDebrief({...retry,specialty:'support'}),/Field kit.*Support section.*Try Hunter section.*3 direct bonus damage/);
+  assert.match(handRecordDebrief({...retry,specialty:'support'}),/Field kit.*Support section.*Try Hunter section.*300 direct bonus damage/);
   assert.match(handRecordDebrief(retry),/choose Hunter or Support on turn 6/);
   const old=handImport(savedLoss);handStore(old,token,store);
   assert.deepEqual(handRecordFor(old).finished,{[r.operationId]:1});

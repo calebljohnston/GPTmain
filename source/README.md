@@ -2,9 +2,9 @@
 
 ## Two Hands
 
-Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and six number dice. The strongest five make your combo; ties count the higher five-die sum. Roll both to throw all nine, or keep dice and reroll just one hand. At 17 or more dots, the scoring five add 1 damage before the combo multiplier. Five of a kind multiplies damage by 3.5. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
+Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and six number dice. The strongest five make your combo; ties count the higher five-die sum. Roll both to throw all nine, or keep dice and reroll just one hand. At 17 or more dots, the scoring five add 100 damage before the combo multiplier. Five of a kind multiplies damage by 3.5. After multiplication, damage rounds down to the nearest 100. Each enemy starts with 1,000 HP. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
 
-After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Pair against a wounded enemy adds up to three direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
+After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Pair against a wounded enemy adds up to 300 direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
 
 Between positions, compare the troop count each reward gives you after regrouping. Field modification changes one face of your action die. A six that improves your number set joins the best five. Otherwise it acts as Called shot and lets you aim. The title tracks your operation record. Use **Menu** to copy or restore your campaign save.
 

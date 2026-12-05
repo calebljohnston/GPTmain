@@ -36,7 +36,7 @@
 .hfArmor[data-kind=wall] .hfArmorArt{background-position-y:100%}
 .hfArmor[data-wear="1"] .hfArmorArt{background-position-x:50%}.hfArmor[data-wear="2"] .hfArmorArt{background-position-x:100%}
 .hfArmor .tfIntercept{left:32%;top:42%}
-.hfArmorLabel{position:absolute;bottom:95%;left:50%;translate:-50% 0;padding:1px 4px;white-space:nowrap;
+.hfArmorLabel{position:absolute;bottom:95%;right:35%;padding:1px 4px;white-space:nowrap;
   background:#2c3b3ded;color:#d1e6e8;border-bottom:2px solid #8db8c3;border-radius:3px 3px 1px 1px;font:650 clamp(9px,2.8cqh,12px)/1.06 system-ui}
 .hfArmor[data-effect=block] .hfArmorArt{filter:var(--rf-sun) brightness(1.4)}
 .hfReceipt{display:grid;gap:4px;min-width:0;color:inherit}

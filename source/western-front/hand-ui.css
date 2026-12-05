@@ -12,7 +12,7 @@
 .huKitOwned dd,.huKitPreview dd{margin:2px 0 0;color:var(--tri-muted);font-size:13px;line-height:1.25}
 .huAfter .huTroopAfter{color:#f1d297;font-variant-numeric:tabular-nums;font-weight:650}
 .huTurn{margin-left:auto;white-space:nowrap;font:650 13px var(--tri-body);color:var(--tri-muted)}
-.huBoard{display:grid;grid-template-rows:auto minmax(0,1fr) auto 44px;gap:4px;min-width:0;min-height:0}
+.huBoard{display:grid;grid-template-rows:auto minmax(0,1fr) auto minmax(44px,auto);gap:4px;min-width:0;min-height:0}
 .huStatus{display:grid;grid-template-columns:1.2fr 1.15fr .7fr .7fr;align-items:center;gap:6px;font-size:12px}
 .huStatus>div{display:grid;gap:1px;min-width:0}
 .huStatus small{font:650 clamp(9px,1.5vmin,12px)/1.05 var(--tri-body);color:var(--tri-muted)}
