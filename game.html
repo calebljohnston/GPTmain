@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-40"><head>
+<html lang="en" data-foothold-build="western-front-hands-41"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1367,7 +1367,8 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   background:#39372d78;
 }
 .handField .rfWorld .rfActor .rfFigure{filter:drop-shadow(0 .6px 0 #292b2980)}
-.handField .rfActor .tfPerson{image-rendering:pixelated}
+.handField .rfWorld .rfActor .tfPerson{image-rendering:auto}
+.handField .hfScenery,.handField .hfArmor .hfArmorArt{image-rendering:auto}
 .handField .hfReservePose{
   position:absolute;inset:0;background:url("art/field-support.webp") var(--hf-rest-pose) var(--tf-person-y) / 200% 600% no-repeat;
 }
@@ -1400,15 +1401,6 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
     radial-gradient(ellipse at 76% 84%,#979d91cf 0 24%,transparent 31%);
 }
 
-/* Each kit is painted into the same indexed cel as the hands carrying it. */
-.handField .rfWorld .rfFriend .tfPerson,
-.handField .rfWorld .rfFriend[data-effect] .tfPerson{
-  background-image:url("art/squad-cels.webp");background-size:700% 1800%;
-  background-position:var(--tf-kit-x) var(--hf-rest-row);background-repeat:no-repeat
-}
-.handField .rfWorld .rfFriend:is([data-effect=firing],[data-effect=throwing],[data-effect=selected],[data-effect=heal]) .tfPerson{
-  background-position-y:var(--hf-action-row)
-}
 @media(prefers-reduced-motion:no-preference){
   .handField .rfFriend[data-effect=throwing] .rfFigure{animation:hxPitch calc(.42s / var(--hf-speed,1)) ease-out both}
   @keyframes hxPitch{0%{rotate:-9deg}38%{rotate:8deg;translate:3px 0}100%{rotate:0deg;translate:0 0}}
@@ -3086,8 +3078,15 @@ function handFieldShot(world,{from,to,tone,weapon,label,speed=1}){
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
 const hfRoles=['rifle','scout','engineer','medic','operator','officer'];
 const hfKits=['none','rifle','carbine','marksman','automatic','bazooka','mortar'];
-// Pixel coordinates in the 32px squad cels; the Scout aims from a crouch.
-const hfBarrels=[null,29,27,30,29,30,24];
+// Barrel endpoints in the 96px illustrated cels, by role and equipped kit.
+const hfMuzzles=[
+  [null,[93,34],[90,32],[93,33],[93,34],[92,32],[62,55]],
+  [null,[93,36],[87,34],[91,36],[91,36],[89,34],[59,63]],
+  [null,[93,34],[91,32],[93,34],[93,34],[93,32],[62,58]],
+  [null,[93,36],[91,34],[93,36],[93,36],[93,34],[60,59]],
+  [null,[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
+  [null,[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
+];
 const hfTerrains=['beach','pasture','crossing','depot','ridge','battery'];
 const hfDefenses={beach:'sandbags',pasture:'berm',crossing:'sandbags',depot:'fort',ridge:'berm',battery:'fort'};
 const hfEscape=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3120,9 +3119,9 @@ function hfUniform(id,count,soldier,focusedIds){
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
   const kit=person&&hfKits.includes(weapon)?weapon:'none';
-  const col=hfKits.indexOf(kit),muzzle=hfBarrels[col];
-  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-row:'+((person?row:6+row)*100/17)+'%;--hf-action-row:'+((12+row)*100/17)+'%'+
-    (muzzle?';--tf-mx:'+muzzle/32*100+'%;--tf-my:'+(col===6?19:11+(row===1?3:0))/32*100+'%':'');
+  const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
+  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
+    (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
     (muzzle?' data-weapon="'+kit+'"':'')+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
