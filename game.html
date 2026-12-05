@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-38"><head>
+<html lang="en" data-foothold-build="western-front-hands-39"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1442,6 +1442,40 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   @keyframes hxRecoil{20%{translate:-2px 0}100%{translate:0 0}}
   @keyframes hxReplyRecoil{20%{translate:2px 0}100%{translate:0 0}}
 }
+
+.handField .hxEquation{
+  position:absolute;top:7%;left:50%;transform:translateX(-50%);width:max-content;
+  padding:4px 13px 6px;border-radius:4px;border-bottom:2px solid #c6a264;
+  background:#233531f5;color:#fff5d9;text-align:center;font-family:system-ui;
+  font-variant-numeric:tabular-nums;box-shadow:0 2px 3px #15232055
+}
+.hxEquation small{display:block;font-size:10px;font-weight:720;color:#e1d5b8}
+.hxEquation div{display:flex;gap:.35em;align-items:baseline;font-size:clamp(17px,7cqh,26px);line-height:1.05}
+.hxEquation div b:nth-child(2){color:#ffcc72}
+.hxEquation strong{color:#d2efac;font-size:1.22em}
+.handField .hxDamage{
+  position:absolute;transform:translateX(-50%);padding:2px 5px;border-radius:3px;
+  white-space:nowrap;color:#fff1ca;background:#492d22f2;box-shadow:0 2px #271e17;
+  font:800 clamp(12px,4cqh,18px)/1.1 system-ui;font-variant-numeric:tabular-nums
+}
+.hxDamage:is([data-tone=armor],[data-tone=cover]){background:#304751;color:#e4f4f3}
+.handField .hxFlash{
+  position:absolute;width:15px;height:9px;transform-origin:left center;
+  transform:translateY(-50%) scaleX(var(--hx-facing));
+  background:linear-gradient(90deg,#fffad1 25%,#ffbc55 66%,#db7e36);
+  clip-path:polygon(0 40%,44% 27%,37% 0,100% 42%,68% 56%,90% 90%,42% 73%,0 64%);
+  animation:hxFlashOut calc(95ms / var(--hf-speed,1)) step-end both
+}
+.handField .hxContact{width:22px;height:17px}
+.handField .hxContact[data-tone=armor]{width:21px;height:17px}
+@keyframes hxFlashOut{to{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  .hxEquation b:nth-child(2),.hxEquation strong{animation:hxFactorIn calc(190ms / var(--hf-speed,1)) ease-out backwards}
+  .hxEquation b:nth-child(2){animation-delay:calc(200ms / var(--hf-speed,1))}
+  .hxEquation strong{animation-delay:calc(490ms / var(--hf-speed,1))}
+  .handField .hxDamage{animation:hxFactorIn calc(150ms / var(--hf-speed,1)) ease-out backwards}
+  @keyframes hxFactorIn{from{opacity:0;translate:0 4px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -2689,7 +2723,7 @@ function handSequence(report){
     p.numberSlots,'base',720,{basePoints:base+dots});
   const product=(base+dots)*report.multiplier;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
-    p.slots,'multiplier',880,{attackPoints:attack});
+    p.slots,'multiplier',1450,{attackPoints:attack,basePoints:base+dots});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){
@@ -2966,16 +3000,17 @@ function hxAnchor(actor,selector,bounds){
   const rect=mark.getBoundingClientRect();
   return {x:rect.left-bounds.left+rect.width/2,y:rect.top-bounds.top+rect.height/2};
 }
-function handFieldShot(world,{from,to,tone,weapon,speed=1}){
+function handFieldShot(world,{from,to,tone,weapon,label,speed=1}){
   const layer=world.querySelector('.tfFx');
-  if(!layer||world.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
+  if(!layer)return 0;
+  const reduced=world.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const bounds=layer.getBoundingClientRect();
   const impact=hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
   if(!impact)return 0;
   const muzzle=weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null;
   const doc=world.ownerDocument;
   let flight=0;
-  if(muzzle){
+  if(muzzle&&!reduced){
     const shell=weapon==='mortar',heavy=weapon==='bazooka';
     const round=doc.createElement('i');
     flight=(shell?205:heavy?168:115)/speed;
@@ -2983,13 +3018,24 @@ function handFieldShot(world,{from,to,tone,weapon,speed=1}){
     round.className='hxProjectile';round.dataset.kind=shell?'shell':heavy?'rocket':'shot';
     round.style.offsetPath='path("M '+muzzle.x+' '+muzzle.y+arc+' '+impact.x+' '+impact.y+'")';
     round.style.animationDuration=flight+'ms';
-    layer.append(round);
+    const flash=doc.createElement('i');
+    flash.className='hxFlash';flash.style.left=muzzle.x+'px';flash.style.top=muzzle.y+'px';
+    flash.style.setProperty('--hx-facing',impact.x>=muzzle.x?'1':'-1');
+    layer.append(flash,round);
   }
   const hit=doc.createElement('i');
   hit.className='hxContact';hit.dataset.tone=tone;
   hit.style.left=impact.x+'px';hit.style.top=impact.y+'px';hit.style.animationDelay=flight+'ms';
   hit.style.animationDuration=235/speed+'ms';
   layer.append(hit);
+  if(label){
+    const number=doc.createElement('b');
+    number.className='hxDamage';number.textContent=label;number.dataset.tone=tone;
+    number.style.left='clamp(40px,'+impact.x+'px,calc(100% - 40px))';
+    number.style.top='clamp(4px,'+(impact.y-32)+'px,calc(100% - 25px))';
+    number.style.animationDelay=flight+'ms';
+    layer.append(number);
+  }
   return Math.round(flight*speed);
 }
 
@@ -3188,7 +3234,13 @@ function hfStageBeat(world,beat,report,projection,speed){
   const lead=world.querySelector('.hfLead:not([hidden])');
   const enemy=world.querySelector('.hfEnemy:not([hidden])');
   const actor=hfSource(world,slots)||lead;
-  if(beat.target==='ground'&&beat.ground>projection.ground){
+  if(kind==='multiply'){
+    const equation=world.ownerDocument.createElement('div');
+    equation.className='hxEquation';
+    const exact=beat.basePoints*report.multiplier===beat.attackPoints;
+    equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
+    world.querySelector('.tfFx').append(equation);
+  }else if(beat.target==='ground'&&beat.ground>projection.ground){
     actor?.setAttribute('data-effect','advance');
   }else if(beat.cover>projection.cover){
     actor?.setAttribute('data-effect','cover');
@@ -3204,13 +3256,14 @@ function hfStageBeat(world,beat,report,projection,speed){
     const fired=kind!=='health'||!report.armorSpent;
     if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'support');
     const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?shooter?.dataset.weapon:null,
-      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',speed});
+      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
+      label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
   }else if(kind==='block'||(kind==='reply'&&report.losses)){
     const blocked=kind==='block';
     const receiving=world.querySelector('.rfFriend:not([hidden])');
     enemy?.setAttribute('data-effect','firing');
-    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':'reply',speed});
+    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':'reply',label:blocked?report.blockedHits+' blocked':'−'+report.losses+(report.losses===1?' troop':' troops'),speed});
     return {flight,target:receiving,effect:blocked?'cover':'loss'};
   }else if(kind==='capture'){
     world.classList.add('tfBreakthrough');

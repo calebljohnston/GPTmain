@@ -193,7 +193,13 @@ function hfStageBeat(world,beat,report,projection,speed){
   const lead=world.querySelector('.hfLead:not([hidden])');
   const enemy=world.querySelector('.hfEnemy:not([hidden])');
   const actor=hfSource(world,slots)||lead;
-  if(beat.target==='ground'&&beat.ground>projection.ground){
+  if(kind==='multiply'){
+    const equation=world.ownerDocument.createElement('div');
+    equation.className='hxEquation';
+    const exact=beat.basePoints*report.multiplier===beat.attackPoints;
+    equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
+    world.querySelector('.tfFx').append(equation);
+  }else if(beat.target==='ground'&&beat.ground>projection.ground){
     actor?.setAttribute('data-effect','advance');
   }else if(beat.cover>projection.cover){
     actor?.setAttribute('data-effect','cover');
@@ -209,13 +215,14 @@ function hfStageBeat(world,beat,report,projection,speed){
     const fired=kind!=='health'||!report.armorSpent;
     if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'support');
     const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?shooter?.dataset.weapon:null,
-      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',speed});
+      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
+      label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
   }else if(kind==='block'||(kind==='reply'&&report.losses)){
     const blocked=kind==='block';
     const receiving=world.querySelector('.rfFriend:not([hidden])');
     enemy?.setAttribute('data-effect','firing');
-    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':'reply',speed});
+    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':'reply',label:blocked?report.blockedHits+' blocked':'−'+report.losses+(report.losses===1?' troop':' troops'),speed});
     return {flight,target:receiving,effect:blocked?'cover':'loss'};
   }else if(kind==='capture'){
     world.classList.add('tfBreakthrough');

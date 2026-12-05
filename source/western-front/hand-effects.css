@@ -40,3 +40,37 @@
   @keyframes hxRecoil{20%{translate:-2px 0}100%{translate:0 0}}
   @keyframes hxReplyRecoil{20%{translate:2px 0}100%{translate:0 0}}
 }
+
+.handField .hxEquation{
+  position:absolute;top:7%;left:50%;transform:translateX(-50%);width:max-content;
+  padding:4px 13px 6px;border-radius:4px;border-bottom:2px solid #c6a264;
+  background:#233531f5;color:#fff5d9;text-align:center;font-family:system-ui;
+  font-variant-numeric:tabular-nums;box-shadow:0 2px 3px #15232055
+}
+.hxEquation small{display:block;font-size:10px;font-weight:720;color:#e1d5b8}
+.hxEquation div{display:flex;gap:.35em;align-items:baseline;font-size:clamp(17px,7cqh,26px);line-height:1.05}
+.hxEquation div b:nth-child(2){color:#ffcc72}
+.hxEquation strong{color:#d2efac;font-size:1.22em}
+.handField .hxDamage{
+  position:absolute;transform:translateX(-50%);padding:2px 5px;border-radius:3px;
+  white-space:nowrap;color:#fff1ca;background:#492d22f2;box-shadow:0 2px #271e17;
+  font:800 clamp(12px,4cqh,18px)/1.1 system-ui;font-variant-numeric:tabular-nums
+}
+.hxDamage:is([data-tone=armor],[data-tone=cover]){background:#304751;color:#e4f4f3}
+.handField .hxFlash{
+  position:absolute;width:15px;height:9px;transform-origin:left center;
+  transform:translateY(-50%) scaleX(var(--hx-facing));
+  background:linear-gradient(90deg,#fffad1 25%,#ffbc55 66%,#db7e36);
+  clip-path:polygon(0 40%,44% 27%,37% 0,100% 42%,68% 56%,90% 90%,42% 73%,0 64%);
+  animation:hxFlashOut calc(95ms / var(--hf-speed,1)) step-end both
+}
+.handField .hxContact{width:22px;height:17px}
+.handField .hxContact[data-tone=armor]{width:21px;height:17px}
+@keyframes hxFlashOut{to{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  .hxEquation b:nth-child(2),.hxEquation strong{animation:hxFactorIn calc(190ms / var(--hf-speed,1)) ease-out backwards}
+  .hxEquation b:nth-child(2){animation-delay:calc(200ms / var(--hf-speed,1))}
+  .hxEquation strong{animation-delay:calc(490ms / var(--hf-speed,1))}
+  .handField .hxDamage{animation:hxFactorIn calc(150ms / var(--hf-speed,1)) ease-out backwards}
+  @keyframes hxFactorIn{from{opacity:0;translate:0 4px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+}

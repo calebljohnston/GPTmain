@@ -114,7 +114,7 @@ export function handSequence(report){
     p.numberSlots,'base',720,{basePoints:base+dots});
   const product=(base+dots)*report.multiplier;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
-    p.slots,'multiplier',880,{attackPoints:attack});
+    p.slots,'multiplier',1450,{attackPoints:attack,basePoints:base+dots});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){
