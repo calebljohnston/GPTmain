@@ -54,9 +54,10 @@ function huHome(){
 function huNav(run){
   const position=(run.step+1)+' / '+handPositions.length;
   const rollLimit=handRollLimit(run);
+  const specialtyReady=handCanSpecialize(run);
   const rollMarks='<i class="huRollMarks" aria-hidden="true">'+Array.from({length:rollLimit},(_,i)=>'<i'+(i<run.rollsUsed?' class="used"':'')+'></i>').join('')+'</i>';
   return '<header class="huNav triNav"><div class="huPosition"><h1>'+huEsc(run.position.name)+'</h1>'+
-    huBtn('huKit','<span>'+position+' · <u>Company kit</u> ›</span>','huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc('Company kit for '+run.position.name+', position '+(run.step+1)+' of '+handPositions.length)+'"')+'</div>'+
+    huBtn('huKit','<span>'+position+' · <u>'+(specialtyReady?'Kit · Specialty ready':'Company kit')+'</u> ›</span>',specialtyReady?'huKitOpen huKitReady':'huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc((specialtyReady?'Company kit, specialty ready for ':'Company kit for ')+run.position.name+', position '+(run.step+1)+' of '+handPositions.length)+'"')+'</div>'+
     '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / '+rollLimit+'</small>'+rollMarks+'</span>'+huBtn('huMenu','Menu','triQuiet')+'</header>';
 }
 function huGroundReadout(run,p){
@@ -220,7 +221,7 @@ function huForecast(run,p){
   const utility=[p.groundGain?'+'+p.groundGain+' ground':'',p.cover?p.cover+' cover':'',p.heal?'recover '+p.heal:''].filter(Boolean).join(' · ');
   const retry=run.rollsUsed===handRollLimit(run)?'End hand for the enemy reply':handCanRoll(run,'action')?'Reroll specials for a soldier':'Release a special die to reroll';
   const equation=p.dud?(utility?utility+' · ':'')+retry:handPointEquation(p);
-  const effect=p.dud?'No soldier · 0 damage':handPoints(p.armorSpent)+' to armor · '+handPoints(p.damage)+' to troops';
+  const effect=p.dud?'No soldier · 0 damage':(p.armorSpent?'−':'')+handPoints(p.armorSpent)+' armor · '+(p.damage?'−':'')+handPoints(p.damage)+' enemy HP';
   const bonus=p.directBonus?'Hunter +'+handPoints(p.directBonus)+' damage':p.retreatPrevented?'Support saves '+p.retreatPrevented+' ground':'';
   const trigger=bonus?'<small class="huTriggered" data-hu-trigger="'+huEsc(p.specialty)+'">'+huEsc(bonus)+'</small>':'';
   return '<div class="huForecastRow">'+huBtn('huDetails','<span><strong>'+huEsc(effect)+'</strong><small class="huEquation">'+huEsc(equation)+'</small></span>'+

@@ -73,3 +73,7 @@
   .huRack .tdCue {font-size:9px}
   .huPosition h1 {font-size:18px;letter-spacing:.01em}
 }
+.huRoot .huKitReady>span {color:#ffdda1}
+.huKitReady u {color:#ffde9f;text-decoration-thickness:2px}
+.huRoot .huBoard .huSpecialtyPrompt {background:linear-gradient(115deg,#a47742,#705639);border-color:#f6ce87;box-shadow:inset 3px 0 #ffe09c}
+.huRoot .huBoard .huSpecialtyPrompt strong,.huRoot .huBoard .huSpecialtyPrompt small {color:#fff2d9}

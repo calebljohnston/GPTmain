@@ -178,6 +178,8 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   assert.deepEqual(marked('data-hu-match'),[7,8]);
   assert.equal(marked('data-hu-counted').length,5);
   assert.match(main,/class="huEquation"/);assert.match(main,/huAttackForecast/);
+  assert.match(main,/<strong>−?\d+ armor · −?\d+ enemy HP<\/strong>/);
+  assert.match(main,/\d+ pips · (?:\+10 base damage|\d+ short of \+10)/);
   assert.equal((main.match(/data-weapon="rifle"/g)||[]).length,1);
   assert.doesNotMatch(main,/data-weapon="marksman"/);
   assert.match(main,/data-do="huLinks"/);
