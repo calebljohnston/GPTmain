@@ -20,7 +20,7 @@ const hfNumber=(value,ceiling=100000)=>Math.min(ceiling,Math.max(0,Number(value)
 const hfAdvance=ground=>Math.min(12,hfNumber(ground)*1.5);
 // Both friendly sprite sheets use 96px cells and the same standing height.
 // Keep every member, including the active soldier, on one perspective scale.
-const hfTroopScale=depth=>.84-1.04*depth;
+const hfTroopScale=depth=>1.02-1.33*depth;
 function hfPlace(x,z,scale,layer){
   return '--rf-x:'+x+'%;--rf-z:'+z+';--rf-perspective:'+scale+';--rf-layer:'+layer;
 }
@@ -52,23 +52,30 @@ function hfUniform(troops,id,soldier,place,focusedIds){
     '<i class="rfShadow"></i><i class="rfCast tfLoadout"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
     '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
-// The front figure is also a troop. Every other member keeps the same place
-// between hands, so a change of soldier die never empties or replaces the company.
-// Each five-person group occupies its own patch of road. Later recruits fill
-// the distant positions first when painting, leaving lanes between groups.
-const hfSquadPatches=[
-  [28,.13],[9,.07],[35,.24],[8,.225],[24,.36],
-  [43,.39],[8,.435],[35,.47],[21,.475]
+// Fixed places keep the company from rearranging when a die or its carrier changes.
+// The nearest five share a loose skirmish line. Each section behind it follows
+// a separate bend in the road, with space between faces and a clear route ahead.
+const hfFrontSection=[[35,.085],[21,.071],[28,.159],[8,.092],[13,.168]];
+const hfRearSections=[
+  [[19,.217],[8,.225],[14,.248],[4,.258],[20,.268],[10,.293],[16,.311],[4.5,.306],[13,.334],[19.5,.35]],
+  [[42,.212],[35,.238],[29,.259],[41,.274],[32.3,.293],[44,.316],[28,.323],[37,.342],[32,.365],[41,.377]],
+  [[24,.376],[12,.382],[7,.403],[18,.397],[27,.412],[12,.425],[22,.435],[4.5,.432],[16,.452],[28,.459]]
 ];
-const hfMemberOffsets=[[0,0],[-5,.029],[3,.057],[-2,.063],[-8,.005]];
-function hfReserve(id,troops,terrain,soldier,focusedIds){
-  const index=id-1,squad=Math.floor(index/5),seat=index%5;
-  const [anchor,road]=hfSquadPatches[squad];
-  const [offset,step]=hfMemberOffsets[seat];
-  const depth=(road+step*(road>.25?.64:1))*(terrain==='crossing'?.90:1);
-  const x=anchor+offset*(squad%2?-.85:1)+(hfAlliesX[terrain]-24)*.22;
-  const place=hfPlace(x,depth,hfTroopScale(depth),depth>.28?1:depth>.19?2:depth>.12?3:4);
-  if(soldier)return hfUniform(troops,id,soldier,place,focusedIds);
+const hfRecruits=[[7,.36],[35,.407],[7,.467],[40,.43],[22,.319],[2.8,.387],[33,.467],[25,.187],[44,.452],[24,.259],[21,.47]];
+function hfCompanyPlace(id,terrain){
+  let slot=hfFrontSection[id];
+  if(!slot){
+    const index=id-hfFrontSection.length;
+    const section=hfRearSections[index%hfRearSections.length];
+    const seat=Math.floor(index/hfRearSections.length);
+    slot=section[seat]||hfRecruits[index-hfRearSections.length*section.length];
+  }
+  const [x,depth]=slot;
+  const layer=depth>=.34?1:depth>=.22?2:depth>=.14?3:4;
+  return {depth,place:hfPlace(x+(hfAlliesX[terrain]-24)*.22,depth,hfTroopScale(depth),layer)};
+}
+function hfReserve(id,troops,place,depth){
+  const index=id-1;
   const role=[0,5,1,2,0,3,0,1,4,2,0,3,5][index%13];
   const pose=[0,85.714,14.286,42.857,0,14.286,85.714,100,0,57.143,14.286][index%11];
   const style=place+';--rf-row-soldier:'+role*12.5+'%;--rf-pose:'+pose+'%';
@@ -79,13 +86,12 @@ function hfCompany(run,preview,terrain,focusedIds){
   const showingLast=run.rollsUsed===0&&run.report;
   const soldiers=hfSoldiers(showingLast?run.report:preview);
   const focus=showingLast?[]:focusedIds;
-  const leadDepth=.098;
-  const leadPlace=hfPlace(36+(hfAlliesX[terrain]-24)*.22,leadDepth,hfTroopScale(leadDepth),4);
   const capacity=Math.max(1,Math.floor(hfNumber(run.maxTroops||run.troops,46)));
-  let ranks='';
-  // Distant ranks paint first, even when several share a stacking level.
-  for(let id=capacity-1;id>0;id--)ranks+=hfReserve(id,run.troops,terrain,soldiers[id],focus);
-  return ranks+hfUniform(run.troops,0,soldiers[0],leadPlace,focus);
+  return Array.from({length:capacity},(_,id)=>({id,...hfCompanyPlace(id,terrain)}))
+    .sort((a,b)=>b.depth-a.depth)
+    .map(({id,place,depth})=>id===0||soldiers[id]
+      ?hfUniform(run.troops,id,soldiers[id],place,focus)
+      :hfReserve(id,run.troops,place,depth)).join('');
 }
 function hfTroopMarker(world,troop,recovered){
   const point=hfPosition(troop.querySelector('.tfTarget'),world);
@@ -133,7 +139,7 @@ function hfWear(armor,max){return Math.min(2,Math.max(0,Math.floor(3*(1-armor/Ma
 function hfProtection(armor,max,terrain){
   const kind=['beach','depot','battery'].includes(terrain)?'bags':'wall';
   return '<div class="hfArmor" data-armor="'+hfNumber(armor)+'" data-max="'+hfNumber(max)+'" data-wear="'+hfWear(armor,max)+'" data-kind="'+kind+'"'+(armor?'':' hidden')+'>'+
-    '<i class="hfArmorArt"></i><i class="tfIntercept"></i><span class="hfArmorLabel">Armor <b>'+handPoints(armor)+'</b></span></div>';
+    '<i class="hfArmorArt"></i><i class="tfIntercept"></i><span class="hfArmorLabel">Enemy armor <b>'+handPoints(armor)+'</b></span></div>';
 }
 function hfTargetSet(preview){
   const ids=new Set();
@@ -171,7 +177,7 @@ export function handReceiptOutcome(report){
   else if(report.specials&&!report.damage&&report.armorSpent)attack.push('Armor stopped the shot');
   else attack.push((report.damage?'−':'')+handPoints(report.damage)+' enemy HP');
   if(report.dud&&report.groundGain)attack.push('+'+report.groundGain+' ground');
-  if(report.dud&&report.heal)attack.push('+'+report.heal+' recovered');
+  if(report.heal)attack.push('+'+report.heal+' '+(report.heal===1?'troop':'troops')+' recovered');
   if(report.armorSpent)attack.push('−'+handPoints(report.armorSpent)+' armor'+(report.endArmor===0?' (broken)':''));
   if(defeated)attack.push(defeated+' defeated');
   return {attack:attack.join(' · '),defeated};

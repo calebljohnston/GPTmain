@@ -1,75 +1,107 @@
-/* Six painted side views share the same camera and a clear strip of playable ground.
-   Render each atlas tile at its native ratio, cropping around the landmark on tall phones. */
+/* Register scenery to the road, so increasing the size of the phone's field
+   reveals sky and foreground without changing the projection of buildings. */
 .handField .rfWorld {
-  --hf-plate-x:0%; --hf-plate-y:0%; --hf-anchor:55%;
   --rf-camera-height:100cqh;
   --rf-unit:clamp(25px,min(13.4cqw,30cqh),100px);
-  --rf-sun:saturate(.90) sepia(.13) brightness(.92);
-  background:#5c625f;
+  --hf-col:0%;--hf-row:0%;--hf-anchor:21%;
+  --hf-art-width:max(105cqw,225cqh);
+  --hf-art-height:max(46.6667cqw,100cqh);
+  --hf-grade:saturate(.92);
+  --rf-sun:saturate(.91) brightness(1.02);
+  --rf-cast-x:-.45;--rf-cast-y:-.10;--rf-cast-opacity:.30;
+  background:#98a59f;
 }
-.handField .rfTerrain-pasture {--hf-plate-x:100%;--hf-anchor:55%;--rf-sun:saturate(1.04) sepia(.11) brightness(1.02)}
-.handField .rfTerrain-crossing {--hf-plate-y:50%;--hf-anchor:59%;--rf-sun:saturate(.93) sepia(.07) brightness(.97)}
-.handField .rfTerrain-depot {--hf-plate-x:100%;--hf-plate-y:50%;--hf-anchor:55%;--rf-sun:saturate(.76) brightness(.84)}
-.handField .rfTerrain-ridge {--hf-plate-y:100%;--hf-anchor:53%;--rf-sun:sepia(.16) saturate(.89) brightness(.94)}
-.handField .rfTerrain-battery {--hf-plate-x:100%;--hf-plate-y:100%;--hf-anchor:65%;--rf-sun:sepia(.20) saturate(.84) brightness(.94)}
-.handField .rfSkyPlane,.handField .rfNearPlane,.handField .rfMidDress,.handField .rfNearDress {display:none}
-.handField .rfFarPlane {inset:0 -1%;transform:translateX(calc(var(--rf-advance)*-.035))}
-.handField .rfFarPlane .rfPanorama {
-  left:var(--hf-anchor);bottom:0;transform:translateX(calc(-1 * var(--hf-anchor)));
-  height:max(100cqh,44.444cqw);width:max(225cqh,100%);
-  background-image:url("art/hand-stage.webp");background-size:200% 300%;
-  background-position:var(--hf-plate-x) var(--hf-plate-y);image-rendering:auto;
+.handField .rfTerrain-pasture {
+  --hf-col:100%;--hf-anchor:83%;--rf-sun:sepia(.09) saturate(.96);
+  --rf-cast-x:-.52;--rf-cast-opacity:.36;
 }
-/* Chiaroscuro across the road grounds the figures in the same light as the cliffs and trees. */
+.handField .rfTerrain-crossing {
+  --hf-row:50%;--hf-anchor:52%;--rf-sun:saturate(.86) brightness(.99);
+  --rf-cast-x:-.31;
+}
+.handField .rfTerrain-depot {
+  --hf-col:100%;--hf-row:50%;--hf-anchor:58%;--rf-sun:saturate(.80) brightness(.98);
+  --rf-cast-x:.29;
+}
+.handField .rfTerrain-ridge {
+  --hf-row:100%;--hf-anchor:50%;--rf-sun:saturate(.76) brightness(1.05);
+  --rf-cast-x:-.38;--rf-cast-opacity:.30;
+}
+.handField .rfTerrain-battery {
+  --hf-col:100%;--hf-row:100%;--hf-anchor:79%;--rf-sun:saturate(.88) sepia(.06);
+  --rf-cast-x:-.48;
+}
+.handField .rfSkyPlane,.handField .rfFarPlane {
+  display:block;inset:0;z-index:0;
+}
+.handField .rfSkyPlane {transform:translateX(calc(var(--rf-advance)*-.025))}
+.handField .rfFarPlane {
+  transform:translateX(calc(var(--rf-advance)*-.15));
+  mask-image:linear-gradient(transparent 43%,#000 64%);
+  -webkit-mask-image:linear-gradient(transparent 43%,#000 64%);
+}
+.handField .rfSkyPlane .rfPanorama,.handField .rfFarPlane .rfPanorama {
+  left:var(--hf-anchor);top:calc((100cqh - var(--hf-art-height))*.42);bottom:auto;
+  width:var(--hf-art-width);height:var(--hf-art-height);
+  transform:translateX(calc(-1 * var(--hf-anchor)));
+  background:url("art/hand-stage.webp") var(--hf-col) var(--hf-row)/200% 300% no-repeat;
+  image-rendering:auto;filter:var(--hf-grade);
+}
+.handField .rfAtmosphere,.handField .rfWorld:after {background:none}
+.handField .rfNearPlane {display:none}
+.handField .rfMidDress,.handField .rfNearDress {display:block}
+.handField .rfMidDress {
+  --mid-x:98%;--mid-y:.39;
+  z-index:1;transform:translateX(calc(var(--rf-advance)*-.16));
+}
+.handField .rfMidDress>i {
+  width:clamp(18px,min(10cqw,14cqh),58px);
+  filter:var(--rf-sun) contrast(.83);image-rendering:auto;
+}
+.handField .rfMidDress:before {width:7cqw;height:1.1cqh;opacity:.7}
+.handField .rfNearDress {
+  --near-x:0%;--near-y:-.056;
+  z-index:5;transform:translateX(calc(var(--rf-advance)*-.32));
+}
+.handField .rfNearDress>i {
+  width:clamp(32px,min(20cqw,33cqh),128px);
+  filter:var(--rf-sun) brightness(.77);image-rendering:auto;
+}
+.handField .rfNearDress:before {width:18cqw;height:2.6cqh}
+.handField .rfTerrain-beach .rfNearDress {--near-col:0%;--near-row:0%}
+.handField .rfTerrain-pasture .rfNearDress,.handField .rfTerrain-ridge .rfNearDress {--near-x:100%}
+.handField .rfTerrain-crossing .rfNearDress {--near-x:100%;--near-y:-.072}
 .handField .rfFieldLight {
-  pointer-events:none;z-index:4;
-  background:linear-gradient(0deg,#1e232a25,transparent 17% 93%,#16222913);
-  box-shadow:inset 0 -1px #241c1c88,inset 0 1px #c8b79d46;
+  z-index:4;pointer-events:none;
+  background:linear-gradient(0deg,#1a242119,transparent 12%);
+  box-shadow:inset 0 1px #cccfaf38;
 }
-.handField .rfWorld:after {background:none}
 .handField .rfShadow {
-  left:16%;bottom:3%;height:9%;width:66%;
-  background:radial-gradient(ellipse,#242226ad 5%,#26212f73 37%,transparent 73%);
+  left:20%;bottom:3%;width:61%;height:9%;
+  background:radial-gradient(ellipse,#222522af 10%,#302c2380 38%,transparent 74%);
 }
-.handField .rfActor .rfCast {opacity:.35}
-.handField .rfReserve .rfFigure,.handField .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(0 .5px .2px #302d3166)}
-.handField .rfActor[data-rank="2"] .rfFigure,.handField .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) contrast(.87) saturate(.83)}
-.handField .hfEnemy {--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective))}
-.handField .hfArmor {left:52%;bottom:21%;width:calc(var(--rf-unit)*.72)}
-.handField .hfArmor:before {content:"";position:absolute;bottom:1%;left:1%;right:0;height:16%;background:radial-gradient(ellipse,#34291da6,transparent 75%)}
-.handField .hfArmorLabel {right:15%}
-/* A low, side-lit edge of the terrain sits in front of boots at the nearest corners. */
-.handField .rfNearPlane {
-  display:block;inset:auto -2% 0;height:6%;z-index:5;
-  transform:translateX(calc(var(--rf-advance)*-.12));
-  background:linear-gradient(0deg,#131b22a3,transparent 90%);
-  clip-path:polygon(0 0,14% 46%,28% 81%,46% 100%,66% 92%,84% 52%,100% 4%,100% 100%,0 100%);
-}
-.handField .rfNearPlane>.rfPanorama {display:none}
-/* Small, downsampled cels keep the contour of arms and helmets on the phone.
-   Every individual casts the same directional shadow as the selected soldier. */
+.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(.48px .6px 0 #302f2e66)}
+.handField .rfWorld .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) contrast(.9) saturate(.89)}
 .handField .rfWorld .rfActor .rfSoldier,.handField .rfWorld .rfActor .tfLoadout {image-rendering:auto}
-.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) contrast(1.09) drop-shadow(.65px .8px 0 #282c31ab)}
-.handField .rfWorld .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) saturate(.84) brightness(1.07) drop-shadow(.5px .5px 0 #38404aa6)}
-.handField .rfReserve .rfCast {opacity:.27}
+.handField .rfActor .rfCast {opacity:var(--rf-cast-opacity)}
+.handField .hfEnemy {--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective))}
+.handField .hfArmor {left:63%;bottom:max(14px,8.5cqh);width:calc(var(--rf-unit)*.90);z-index:4}
+.handField .hfArmor .tfIntercept {left:16%}
+.handField .hfArmor:before {
+  content:"";position:absolute;bottom:0;left:3%;right:0;height:14%;
+  background:radial-gradient(ellipse,#383429a6,transparent 74%);
+}
+.handField .hfArmorLabel {
+  left:50%;right:auto;top:calc(100% - 1px);bottom:auto;transform:translateX(-50%);
+  padding:1px 4px;border-radius:1px 1px 3px 3px;border:0;border-top:1px solid #a8c9cf;
+  color:#e7eded;background:#213637ed;font:650 clamp(9px,2.6cqh,11px)/1 system-ui;
+}
 .handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth b {display:none}
 .handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth {min-width:11px;top:5%;bottom:auto;translate:-50% -100%}
 .handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth>i {height:3px;background:#dbb390;border-color:#55483f}
 .handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth:after {display:none}
-/* Tall cameras crop the painted near corners. A terrain-specific prop passes
-   the lens quicker than the line behind it when ground changes. */
-@container (max-aspect-ratio:7/4){
-  .handField .rfNearDress {display:block;--near-x:101%;--near-y:-.025;z-index:5;transform:translateX(calc(var(--rf-advance)*-.24))}
-  .handField .rfNearDress>i {width:clamp(28px,min(16cqw,22cqh),110px);filter:brightness(.69) saturate(.75) drop-shadow(0 1px 1px #382b2d);image-rendering:auto}
-  .handField .rfNearDress:before {display:none}
-  .handField .rfTerrain-beach .rfNearDress {--near-col:0%;--near-row:0%}
-}
-/* The inland paintings place their lanes below a higher bank. Pitch the
-   camera onto the road so rear squads stand on earth at the river as well. */
-.handField .rfWorld:not(.rfTerrain-beach) .rfFarPlane .rfPanorama {
-  transform:translateX(calc(-1 * var(--hf-anchor))) scale(1.06,1.45);
-  transform-origin:var(--hf-anchor) 100%;filter:blur(.24px);
-}
-.handField .rfWorld:not(.rfTerrain-beach) .rfAtmosphere {
-  z-index:0;background:linear-gradient(0deg,#b9987910,#aa927726 36%,transparent 61%);
+/* The front defenders stand just behind their shared cover. Put their HP
+   above the helmets so the sandbags can overlap their boots. */
+.handField[data-density] .hfEnemy[data-rank="4"]:is([data-chosen],[data-effect],:not([data-hp="10"])) .hfHealth {
+  top:3%;bottom:auto;translate:-50% -100%;
 }

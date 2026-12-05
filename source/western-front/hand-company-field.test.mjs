@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {handAdvance,handAttack,handNew,handPreview} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
-import {handField} from './hand-field.mjs';
+import {handField,handFieldReceipt} from './hand-field.mjs';
 import {handExport,handImport} from './hand-save.mjs';
 
 function visibleCompany(run){
@@ -62,4 +62,30 @@ test('recruits appear above initial capacity and actual company defeat leaves no
   assert.equal(visibleCompany(lastTroop).length,1);
   assert(fire(lastTroop).defeat);
   assert.equal(visibleCompany(lastTroop).length,0);
+});
+
+test('a damaging medic hand explains the recovered troop and the losses in the same receipt',()=>{
+  const run=handNew(1);
+  fire(run);
+  fire(run);
+  const report=fire(run);
+  assert(report.activeFaces.includes('medic'));
+  assert(report.damage>0);
+  assert.equal(report.heal,1);
+  assert.equal(report.losses,2);
+  assert.equal(report.endTroops,report.beforeTroops+report.heal-report.losses);
+  const receipt=handFieldReceipt(report);
+  assert.match(receipt,/\+1 troop recovered/);
+  assert.match(receipt,/Lost 2 troops/);
+});
+
+test('all five recruiting upgrades leave each living troop a distinct place on the road',()=>{
+  const run=handNew(0);
+  run.maxTroops=run.troops=46;
+  for(const terrain of ['beach','pasture','crossing','depot','ridge','battery']){
+    run.position={...run.position,art:terrain};
+    const seats=visibleCompany(run).map(tag=>tag.match(/--rf-x:([\d.]+)%;--rf-z:([\d.]+);/).slice(1).join(','));
+    assert.equal(seats.length,46);
+    assert.equal(new Set(seats).size,46);
+  }
 });
