@@ -2,7 +2,7 @@
    system. As the company advances the camera follows part of its movement. */
 .handField .rfWorld{
   --rf-camera-height:100cqh;
-  --rf-unit:clamp(20px,min(var(--hf-cell-width),51cqh),68px);
+  --rf-unit:clamp(18px,min(var(--hf-cell-width),45cqh),60px);
   --rf-step-time:calc(.42s / var(--hf-speed,1));--hf-march:0%;--hf-camera:0%;
   --rf-sun:none;--hf-scenery:url("art/sidefront-beach.webp");
   background:#8199a1;
@@ -19,7 +19,7 @@
   transition:transform var(--rf-step-time) ease-in-out;
 }
 .hfScenery{
-  position:absolute;inset:0 -27% 0 0;background-image:var(--hf-scenery);
+  position:absolute;inset:0 -24% 0 0;background-image:var(--hf-scenery);
   background-size:cover;background-position:50% 75%;background-repeat:no-repeat;image-rendering:pixelated;
 }
 .handField .rfActor{
@@ -28,7 +28,11 @@
   /* The atlas boots touch row 91 of 96. Register their soles to the painted track. */
   bottom:calc(25% - var(--rf-unit)*.05);
 }
-.handField .rfFriend{left:calc(var(--rf-x) + var(--rf-advance) + var(--hf-march))}
+.handField .rfWorld .rfFriend{
+  left:calc(36% - var(--hf-offset)*var(--rf-unit) + var(--rf-advance) + var(--hf-march));
+}
+.handField .hfSpecialist{z-index:3}
+.handField .hfLead,.handField .rfFriend.tfFocused{z-index:4}
 .handField .rfWorld.tfBreakthrough{--hf-march:37%;--hf-camera:18%;--rf-step-time:calc(.65s / var(--hf-speed,1))}
 .handField .rfShadow{
   left:27%;width:47%;bottom:3%;height:4.5%;border-radius:50%;filter:none;
@@ -53,12 +57,6 @@
 .handField .hfArmor[data-kind=berm] .hfArmorArt{background-position-y:50%}
 .handField .hfArmor[data-kind=fort] .hfArmorArt{background-position-y:100%}
 .handField .hfArmor .tfIntercept{left:24%;top:63%}
-.hfFigureKey{
-  position:absolute;bottom:3px;left:5px;pointer-events:none;
-  color:#fff0d1;background:#302e25c7;padding:2px 5px;border-radius:3px;
-  font:600 10px/1.2 system-ui;letter-spacing:.015em;
-}
-.handField.hfPlaying .hfFigureKey{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
   .handField [data-effect=advance] .hfReservePose,.handField .tfBreakthrough .hfReservePose{
     animation:hfMarchStep calc(.2s / var(--hf-speed,1)) steps(2,end) 3 alternate both;

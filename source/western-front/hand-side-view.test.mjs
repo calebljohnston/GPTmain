@@ -31,3 +31,16 @@ test('each position uses its own scenery, and damage changes the defensive sprit
     }
   }
 });
+
+test('a depleted squad keeps each rolled specialist in sight',()=>{
+  const run=handNew(5);
+  run.troops=1;
+  handRoll(run,'both');
+  for(const [i,face] of ['rifleman','spotter','veteran'].entries())run.dice[i].face=face;
+  const preview=handPreview(run);
+  const field=handField(run,preview);
+  const specialists=field.match(/<div class="rfActor rfFriend [^>]*hfSpecialist[^>]*>/g);
+  assert.equal(specialists.length,3);
+  assert.ok(specialists.every(actor=>!actor.includes(' hidden')));
+  assert.doesNotMatch(field,/troops per figure|groups of up to/);
+});

@@ -23,6 +23,9 @@ const hfAdvance=ground=>Math.min(6,hfNumber(ground))*2.5;
 const hfCompanyBand=maxTroops=>Math.max(4,Math.ceil(maxTroops/8));
 const hfCount=(strength,band)=>Math.ceil(Math.max(0,strength)/band);
 const hfEnemyBand=200;
+const hfSquadCount=(strength,band,rolled)=>strength>0?Math.max(hfCount(strength,band),rolled):0;
+// Offsets in sprite widths keep the silhouette of the front specialists clear.
+const hfSquadOffsets=[0,.61,1.18,1.57,1.99,2.36,2.8,3.2];
 function hfSoldiers(model){
   if(!model?.specials)return model?.person?[{person:model.person,weapon:model.weapon,slots:[0,1,2]}]:[];
   const tactics=model.specials.filter(s=>s.active&&s.kind==='tactic').map(s=>s.slot);
@@ -39,28 +42,24 @@ function hfSoldiers(model){
 // Membership runs from the front to the rear. A casualty band removes the
 // last member in line without moving any of the survivors.
 const hfReserveRoles=['rifle','operator','engineer','rifle','medic','rifle','scout','operator'];
-function hfUniform(id,count,soldier,x,focusedIds){
+function hfUniform(id,count,soldier,focusedIds){
   const {person,weapon,slots=[]}=soldier||{};
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
   const kit=person&&hfKits.includes(weapon)?weapon:'none';
   const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const style='--rf-x:'+x+'%;--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
+  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
-  return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
+  return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
     (muzzle?' data-weapon="'+kit+'"':'')+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
     '<i class="tfPerson '+(person?'tfLoadout':'hfReservePose')+'" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
-function hfCompany(run,preview,focusedIds,band){
-  const showingLast=run.rollsUsed===0&&run.report;
-  const soldiers=hfSoldiers(showingLast?run.report:preview);
-  const count=hfCount(run.troops,band),max=hfCount(run.maxTroops,band);
-  return Array.from({length:max},(_,i)=>{
-    const x=38-i*Math.min(7,32/Math.max(1,max-1));
-    return hfUniform(i,count,soldiers[i],x,showingLast?[]:focusedIds);
-  }).join('');
+function hfCompany(run,soldiers,focusedIds,band){
+  const count=hfSquadCount(run.troops,band,soldiers.length);
+  const max=Math.max(soldiers.length,hfCount(run.maxTroops,band));
+  return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds)).join('');
 }
 function hfEnemy(health,maxHealth){
   const count=hfCount(health,hfEnemyBand),max=hfCount(maxHealth,hfEnemyBand);
@@ -72,7 +71,7 @@ function hfEnemy(health,maxHealth){
   }).join('');
 }
 function hfPaintFormation(world,attribute,strength,maximum){
-  const count=hfCount(strength,attribute==='data-company-troop'?hfCompanyBand(maximum):hfEnemyBand);
+  const count=attribute==='data-company-troop'?hfSquadCount(strength,hfCompanyBand(maximum),Number(world.dataset.specialists)||0):hfCount(strength,hfEnemyBand);
   for(const actor of world.querySelectorAll('['+attribute+']'))actor.hidden=Number(actor.getAttribute(attribute))>=count;
 }
 function hfWear(armor,max){return Math.min(2,Math.max(0,Math.floor(3*(1-armor/Math.max(1,max)))));}
@@ -82,13 +81,15 @@ function hfProtection(armor,max,terrain){
 }
 export function handField(run,preview,focusedIds=[]){
   const terrain=hfTerrains.includes(run.position?.art)?run.position.art:'beach',band=hfCompanyBand(run.maxTroops);
-  const sceneScale=Math.min(11,64/hfCount(run.maxTroops,band));
-  const accessible=hfEscape(run.position?.name||'Battlefield')+'. '+run.troops+' company troops in groups of up to '+band+'. '+run.enemyHP+' enemy health. '+handPoints(run.armor)+' shared armor.';
+  const previous=run.rollsUsed===0&&run.report;
+  const soldiers=hfSoldiers(previous||preview);
+  const sceneScale=Math.min(9.6,60/hfCount(run.maxTroops,band));
+  const accessible=hfEscape(run.position?.name||'Battlefield')+'. '+run.troops+' company troops. '+run.enemyHP+' enemy health. '+handPoints(run.armor)+' shared armor.';
   return '<section class="handField triField rollField" data-beat="planning" aria-label="Battlefield">'+
-    '<div class="rfWorld rfTerrain-'+terrain+'" data-capacity="'+run.maxTroops+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
+    '<div class="rfWorld rfTerrain-'+terrain+'" data-capacity="'+run.maxTroops+'" data-specialists="'+soldiers.length+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
     '<div class="hfSideTrack"><div class="hfScenery"></div>'+
-    hfCompany(run,preview,focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i></div>'+
-    '<div class="tfFx"></div></div><span class="hfFigureKey" aria-hidden="true">Your line · ≈ '+band+' troops per figure</span><output class="hfAnnounce" hidden></output>'+
+    hfCompany(run,soldiers,previous?[]:focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i></div>'+
+    '<div class="tfFx"></div></div><output class="hfAnnounce" hidden></output>'+
     '<div class="hfReturnRoll" hidden></div><button type="button" class="tfSkip" data-hf-skip hidden aria-label="Skip attack animation">Skip</button></section>';
 }
 const hfPips=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];

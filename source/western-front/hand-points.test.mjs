@@ -34,7 +34,7 @@ test('a saved receipt shows 20 enemy HP damage, 10 armor spent and its actual re
   assert.match(receipt,/10 armor/);
   assert.equal((receipt.match(/class="hfReplyDie/g)||[]).length,10);
   const field=handField(restored,handPreview(restored));
-  assert.match(field,/36 company troops in groups of up to 5/);
+  assert.match(field,/36 company troops\./);
   assert.ok(field.includes('980 enemy health. '+handPoints(run.armor)+' shared armor'));
   assert.doesNotMatch(field,/100 of 100/);
 });
