@@ -28,7 +28,7 @@ export function handSpecialPlan(faces,pattern){
   for(const s of specials){
     const partner=s.partner===null?null:handFaces[specials[s.partner].face].name;
     if(s.kind==='person'){
-      s.active=true;s.rule=partner?'Carries '+partner:'Fights unarmed';
+      s.active=true;s.rule=partner?'Carries '+partner:'Carries a standard rifle';
     }else if(s.kind==='weapon'){
       s.active=!!partner;s.rule=partner?'Carried by '+partner:people.length?'No free soldier':'Needs a soldier';
     }else if(s.kind==='tactic'){

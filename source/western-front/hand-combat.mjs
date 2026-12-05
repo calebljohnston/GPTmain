@@ -324,7 +324,10 @@ function handReportValid(r){
       !p.activeFaces.every((f,i)=>f===expected.activeFaces[i]))return false;
     for(const [i,actual] of p.specials.entries()){
       const slot=expected.specials[i];
-      if(!['slot','face','kind','active','partner','rule'].every(k=>slot[k]===actual[k]))return false;
+      if(!['slot','face','kind','active','partner'].every(k=>slot[k]===actual[k]))return false;
+      // Earlier saves described soldiers with no rolled weapon as unarmed.
+      const oldRifleRule=slot.kind==='person'&&slot.partner===null&&actual.rule==='Fights unarmed';
+      if(slot.rule!==actual.rule&&!oldRifleRule)return false;
       if(slot.link?!actual.link||!Object.keys(slot.link).every(k=>slot.link[k]===actual.link[k]):actual.link!==null)return false;
     }
   }else{

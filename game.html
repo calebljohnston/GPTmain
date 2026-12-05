@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-41"><head>
+<html lang="en" data-foothold-build="western-front-hands-42"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2204,7 +2204,7 @@ function handSpecialPlan(faces,pattern){
   for(const s of specials){
     const partner=s.partner===null?null:handFaces[specials[s.partner].face].name;
     if(s.kind==='person'){
-      s.active=true;s.rule=partner?'Carries '+partner:'Fights unarmed';
+      s.active=true;s.rule=partner?'Carries '+partner:'Carries a standard rifle';
     }else if(s.kind==='weapon'){
       s.active=!!partner;s.rule=partner?'Carried by '+partner:people.length?'No free soldier':'Needs a soldier';
     }else if(s.kind==='tactic'){
@@ -2554,7 +2554,10 @@ function handReportValid(r){
       !p.activeFaces.every((f,i)=>f===expected.activeFaces[i]))return false;
     for(const [i,actual] of p.specials.entries()){
       const slot=expected.specials[i];
-      if(!['slot','face','kind','active','partner','rule'].every(k=>slot[k]===actual[k]))return false;
+      if(!['slot','face','kind','active','partner'].every(k=>slot[k]===actual[k]))return false;
+      // Earlier saves described soldiers with no rolled weapon as unarmed.
+      const oldRifleRule=slot.kind==='person'&&slot.partner===null&&actual.rule==='Fights unarmed';
+      if(slot.rule!==actual.rule&&!oldRifleRule)return false;
       if(slot.link?!actual.link||!Object.keys(slot.link).every(k=>slot.link[k]===actual.link[k]):actual.link!==null)return false;
     }
   }else{
@@ -3118,15 +3121,16 @@ function hfUniform(id,count,soldier,focusedIds){
   const {person,weapon,slots=[]}=soldier||{};
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
-  const kit=person&&hfKits.includes(weapon)?weapon:'none';
+  const equipped=person&&weapon&&hfKits.includes(weapon);
+  const kit=equipped?weapon:'rifle';
   const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
+  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
-    (muzzle?' data-weapon="'+kit+'"':'')+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
+    ' data-weapon="'+(equipped?kit:'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
-    '<i class="tfPerson '+(person?'tfLoadout':'hfReservePose')+'" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
+    '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function hfCompany(run,soldiers,focusedIds,band){
   const count=hfSquadCount(run.troops,band,soldiers.length);
@@ -3285,8 +3289,8 @@ function hfStageBeat(world,beat,report,projection,speed){
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
     const shooter=world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
     const fired=kind!=='health'||!report.armorSpent;
-    if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'throwing');
-    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'throw'):null,
+    if(fired)shooter?.setAttribute('data-effect','firing');
+    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
       tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
       label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};

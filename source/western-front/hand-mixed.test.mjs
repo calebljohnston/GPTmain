@@ -205,7 +205,8 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   const miss=await render(revealed(['mortar','rifle','marksman']),'miss');
   assert.match(miss,/No soldier · 0 damage/);
   assert.match(miss,/data-do="huAttack"[^>]*>[^<]*End hand/i);
-  assert.doesNotMatch(miss,/data-weapon=|data-hu-linked="true"/);
+  assert.match(miss,/data-weapon="standard"/);
+  assert.doesNotMatch(miss,/data-weapon="(?!standard")|data-hu-linked="true"/);
 });
 
 test('each contribution is attributed once and the enemy roll can be reopened after the next throw',async t=>{

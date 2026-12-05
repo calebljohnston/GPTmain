@@ -253,7 +253,7 @@ test('a shot reaches the last defense or last enemy before the sprite and meter 
   }
 });
 
-test('a soldier without a weapon visibly throws before the enemy loses health',async t=>{
+test('a soldier without a weapon die fires the standard rifle before the enemy loses health',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
   const run=handNew(2);
   run.armor=0;
@@ -263,6 +263,13 @@ test('a soldier without a weapon visibly throws before the enemy loses health',a
   const {field}=playbackFixture(report,false);
   const world=field.querySelector('.rfWorld');
   const lead=world.querySelectorAll('[data-company-troop]')[0];
+  lead.dataset.weapon='standard';
+  lead.querySelector=s=>s==='.tfMuzzle'?lead:null;
+  const markup=handField(run,report);
+  assert.match(markup,/data-weapon="standard"/);
+  assert.doesNotMatch(markup,/data-kit="none"/);
+  for(const special of report.specials)if(special.kind==='person')special.rule='Fights unarmed';
+  assert.ok(handImport(handExport(run)));
   const enemy=world.querySelectorAll('[data-enemy-seat]')[0];
   const fx=world.querySelector('.tfFx');
   const effects=[];
@@ -277,7 +284,5 @@ test('a soldier without a weapon visibly throws before the enemy loses health',a
   }}).then(()=>done=true);
   await drainTimers(t,()=>done);
   await playback;
-  const thrown=effects.find(el=>el.dataset.kind==='throw');
-  assert.ok(thrown);
-  assert.match(thrown.style.offsetPath,/ Q /);
+  assert.ok(effects.some(el=>el.dataset.kind==='shot'));
 });

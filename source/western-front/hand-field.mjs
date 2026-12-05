@@ -47,15 +47,16 @@ function hfUniform(id,count,soldier,focusedIds){
   const {person,weapon,slots=[]}=soldier||{};
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
-  const kit=person&&hfKits.includes(weapon)?weapon:'none';
+  const equipped=person&&weapon&&hfKits.includes(weapon);
+  const kit=equipped?weapon:'rifle';
   const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
+  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
-    (muzzle?' data-weapon="'+kit+'"':'')+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
+    ' data-weapon="'+(equipped?kit:'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
-    '<i class="tfPerson '+(person?'tfLoadout':'hfReservePose')+'" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
+    '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function hfCompany(run,soldiers,focusedIds,band){
   const count=hfSquadCount(run.troops,band,soldiers.length);
@@ -214,8 +215,8 @@ function hfStageBeat(world,beat,report,projection,speed){
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
     const shooter=world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
     const fired=kind!=='health'||!report.armorSpent;
-    if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'throwing');
-    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'throw'):null,
+    if(fired)shooter?.setAttribute('data-effect','firing');
+    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
       tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
       label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
