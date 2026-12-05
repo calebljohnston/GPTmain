@@ -1,10 +1,10 @@
 # Foothold — Two Hands
 
-The opening position has eight enemies with 100 HP each. A position aims to take about thirteen committed hands. Spending another throw does not start a new hand.
+The opening position has one enemy health bar worth 800 HP. A position aims to take about thirteen committed hands. Spending another throw does not start a new hand.
 
 A hand gives the player three manual throws across three mixed special dice and six number dice. Tapping any revealed die holds or releases it. Rolling either tray rerolls its loose dice. Rolling both rerolls the loose dice in both trays together for one throw. Every held face stays in place until released or the hand ends. A throw requires at least one loose die in the selected trays. Once both groups have faces the player can attack early. The strongest five scoring numbers multiply the attack. The optional Field modification makes the Called shot face a six when it improves the number pattern.
 
-Track wounds separately for each enemy. Shared armor absorbs incoming damage until spent. Bypass and aimed attacks let the player trade armor removal against eliminating a return die. Each survivor rolls exactly one die after player damage, including a survivor with only one health.
+Track a single health pool for the enemy position. Armor absorbs ordinary attack damage first. Penetrating damage can reach health while armor remains. After the shot, the enemy rolls one reply die for every 100 health remaining, rounding up. A hit costs one company troop unless cover blocks it. The attack receipt preserves the faces, hits, cover and final loss for review.
 
 ## Six-position playtest (v24)
 

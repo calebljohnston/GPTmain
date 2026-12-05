@@ -1,5 +1,5 @@
 import {handIsMixed,handReset} from './hand-dice.mjs';
-import {handCampaignValid} from './hand-combat.mjs';
+import {handCampaignValid,handMigrateHealth} from './hand-combat.mjs';
 import {triLoad,triLegacyAvailable} from './triad-save.mjs';
 import {handRecordFor,handRecordValid} from './hand-record.mjs';
 
@@ -20,6 +20,7 @@ export function handImport(text) {
       JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
     if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run)) {
       const run=backup.run;
+      handMigrateHealth(run);
       if(run.phase==='battle'&&!run.rollsUsed&&!handIsMixed(run))handReset(run);
       else if(run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
       return run;

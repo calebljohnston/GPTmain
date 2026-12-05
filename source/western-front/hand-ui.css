@@ -152,3 +152,33 @@
 .huSideList summary{cursor:pointer;color:var(--tri-gold);font-weight:650}
 .huSideList dl{margin:8px 0 0}.huSideList dl>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .huSideList dd{margin:0;text-align:right}.huSideList dt{font-weight:650}
+
+.huRoot .huHealthBars{
+  position:sticky;top:0;z-index:2;align-self:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  color:#e4e9d9;background:#1e2c29;border-block:1px solid #526159;padding:4px 0;
+}
+.huRoot .huHealthCard{display:grid;align-content:start;gap:3px;min-width:0;padding:0 4px}
+.huHealthCard+.huHealthCard{border-left:1px solid #526159}
+.huHealthCard .huHealthValue,.huHealthCard .huHealthCaption{display:flex;align-items:baseline;justify-content:space-between;gap:2px}
+.huHealthValue>span{font:650 clamp(10px,1.55vmin,14px)/1.1 var(--tri-body)}
+.huRoot .huHealthValue strong{white-space:nowrap;font:700 clamp(14px,2.3vmin,21px)/1 var(--tri-body);font-variant-numeric:tabular-nums}
+.huRoot .huHealthValue strong small{font:550 clamp(10px,1.45vmin,14px)/1 var(--tri-body);color:#d0d8cb}
+.huRoot .huHealthBars .huMeter{height:6px;margin:0;border-radius:2px;background:#424e47}
+.huHealthBars [data-hu-meter="enemy-hp"]>i{background:#e49b83}
+.huHealthCaption,.huRoot .huGroundLink{font:550 clamp(10px,1.5vmin,13px)/1.12 var(--tri-body);color:#d6dccc}
+.huHealthCaption b{font-weight:700;color:#cfdfec}
+.huRoot .huGroundLink{background:transparent;border:0;min-height:0;padding:0 1px;box-shadow:none;text-decoration:underline;text-underline-offset:2px}
+.huAfter .huHealthBars{margin:8px 0;position:static;text-align:left}
+.huHealthCaption{flex-wrap:wrap}
+@media(orientation:portrait){
+  .huRoot .huHealthBars{padding-block:5px}
+  .huRoot .huHealthValue>span{font-size:12px;color:#f4f2e7}
+  .huRoot .huHealthValue strong{font-size:clamp(19px,5.4vw,25px);letter-spacing:-.035em}
+  .huRoot .huHealthValue strong small{font-size:12px;color:#d9e1d6;letter-spacing:0}
+  .huRoot .huHealthBars .huMeter{height:8px;background:#48544b}
+  .huRoot .huHealthBars [data-hu-meter=troops]>i{background:#acda96}
+  .huRoot .huHealthBars [data-hu-meter=enemy-hp]>i{background:#efa085}
+}
+@media(orientation:portrait) and (max-width:350px){
+  .huHealthCard .huHealthValue{align-items:flex-start;flex-direction:column;gap:1px}
+}

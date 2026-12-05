@@ -2,32 +2,6 @@
 .handField .rfWorld{inset:0}
 .handField .hfEnemy{--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective)*.86);--rf-pose:var(--hf-post)}
 .handField .hfEnemy[data-effect="aiming"],.handField .hfEnemy[data-effect="firing"]{--rf-pose:14.285714%}
-.handField .hfReserve .rfSoldier{image-rendering:pixelated}
-.handField .hfReserve .rfFigure{filter:var(--rf-sun)}
-.handField .hfHealth{
-  position:absolute;left:45%;top:0;z-index:3;translate:-50% -75%;
-  display:grid;justify-items:center;min-width:17px;line-height:1;pointer-events:none;
-  text-shadow:0 1px 2px #172621;
-}
-.hfHealth b{padding:1px 3px;border-radius:3px 3px 1px 1px;font:750 clamp(9px,2.8cqh,12px)/1 system-ui;color:#f6ecd3;background:#2d302be6;font-variant-numeric:tabular-nums}
-.hfHealth>i{width:100%;height:3px;border:1px solid #302e27;background:linear-gradient(90deg,#d5ae79 calc(var(--hf-life)*10%),#3f3930 0)}
-.hfRolledFace{display:none}
-.hfRolledFace:not(:empty){position:absolute;inset:-1px -1px 0;display:grid;place-items:center;border:1px solid #9cb2a6;border-radius:3px;color:#e6ecdf;background:#405549;font:800 11px/1 system-ui;text-shadow:none}
-.hfRolledFace[data-hit=true]:not(:empty){color:#34271c;background:#f0c583;border-color:#ffe0a7}
-.hfEnemy[data-hp="10"] .hfHealth b{color:#e9e8d6;background:#343a31d9}
-.hfEnemy[data-chosen] .hfHealth b,.hfEnemy[data-effect="hit"] .hfHealth b{color:#33291c;background:#ffce71}
-.handField .hfEnemy[data-chosen] .rfShadow{height:10%;border:2px solid #ffd17e;box-shadow:0 1px 1px #3a3223}
-.handField[data-density=many] .hfEnemy[data-rank="4"] .hfHealth{top:auto;bottom:0;translate:-50% 42%}
-.handField[data-density=many] .hfEnemy[data-rank="2"] .hfHealth{translate:-50% -113%}
-.handField[data-density=many] .hfEnemy[data-rank="2"] .hfHealth:after{content:"";position:absolute;left:50%;top:100%;height:4px;width:1px;background:#dcc6a6}
-.handField[data-density=many] .hfEnemy[data-rank="3"] .hfHealth{translate:-50% -25%}
-.handField .hfEnemy[data-targeted]:not([data-chosen]) .hfHealth>i{border-color:#eaca91}
-.handField .hfEnemy button.hfPick{
-  position:absolute;bottom:0;left:50%;translate:-50% 0;min-width:44px;min-height:44px;
-  width:72%;height:88%;padding:0;margin:0;border:0;background:none;box-shadow:none;pointer-events:auto;
-}
-.handField .hfPick:focus-visible{outline:2px dashed #ffce72;outline-offset:1px}
-.handField.hfPlaying .hfPick{display:none}
 .hfArmor{
   position:absolute;left:47%;bottom:calc(var(--rf-camera-height)*.215);z-index:2;
   width:calc(var(--rf-unit)*.65);aspect-ratio:1.9;transform:translateX(-50%);pointer-events:none;
@@ -36,8 +10,6 @@
 .hfArmor[data-kind=wall] .hfArmorArt{background-position-y:100%}
 .hfArmor[data-wear="1"] .hfArmorArt{background-position-x:50%}.hfArmor[data-wear="2"] .hfArmorArt{background-position-x:100%}
 .hfArmor .tfIntercept{left:32%;top:42%}
-.hfArmorLabel{position:absolute;bottom:95%;right:35%;padding:1px 4px;white-space:nowrap;
-  background:#2c3b3ded;color:#d1e6e8;border-bottom:2px solid #8db8c3;border-radius:3px 3px 1px 1px;font:650 clamp(9px,2.8cqh,12px)/1.06 system-ui}
 .hfArmor[data-effect=block] .hfArmorArt{filter:var(--rf-sun) brightness(1.4)}
 .hfReceipt{display:grid;gap:4px;min-width:0;color:inherit}
 .hfReceiptCaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px}
@@ -59,20 +31,13 @@
 .hfReplyDie[data-hit=true]{background:linear-gradient(135deg,#f4d69b,#cc9865);border-color:#ffe3ab;box-shadow:inset 0 -2px #9e704a;color:#39291b}
 .hfReturnRoll{position:absolute;z-index:8;top:28px;left:8px;right:54px;pointer-events:none}
 .hfReturnRoll .hfReplyDice{display:inline-flex;gap:3px;padding:4px 5px;background:#20382fe6;border-radius:4px}
-.hfReturnRoll .hfReplyDie{opacity:.75}.hfReturnRoll .hfReplyDie.hfRead{opacity:1}
+.hfReplyMath{font-size:12px;font-weight:640;line-height:1.25;font-variant-numeric:tabular-nums}
 .hfAnnounce{position:absolute;z-index:8;left:8px;top:4px;max-width:calc(100% - 68px);padding:3px 7px;border:1px solid #cfb78d;border-radius:3px;background:#28382eeb;color:#ffedc9;font:740 clamp(11px,2.75cqh,15px)/1.13 system-ui;pointer-events:none}
 .hfAnnounce[data-tone=block]{background:#29444bee;color:#e5f3ec}.hfAnnounce[data-tone=reply]{background:#533a32f0}.hfAnnounce[data-tone=ground]{background:#31503bee}
 .handField .tfSkip{z-index:9}
 .handField [hidden]{display:none!important}
 @container (max-height:150px){
   .hfReturnRoll{top:23px}.hfReturnRoll .hfReplyDie{width:16px;height:16px}
-  .handField .hfHealth b{font-size:9px}
-}
-@container (max-width:450px) and (max-height:210px){
-  /* In a dense squad these hit boxes would cover other people's bodies.
-     The same targets remain available in the full-size target chooser. */
-  .handField[data-density=many] .hfPick{display:none}
-  .hfArmorLabel{font-size:9px}
 }
 @media(prefers-reduced-motion:no-preference){
   .hfReturnRoll .hfReplyDie{animation:hfSettleDie .28s ease-out both}
@@ -81,12 +46,3 @@
   @keyframes hfSettleDie{from{transform:translateY(-5px) rotate(-12deg)}to{transform:translateY(0) rotate(0)}}
 }
 
-.hfTroopMarker{
-  position:absolute;z-index:1;pointer-events:none;white-space:nowrap;
-  padding:1px 3px;border-radius:3px;translate:-50% -105%;
-  background:#39271eea;color:#ffbd9d;font:800 12px/1.1 system-ui;font-variant-numeric:tabular-nums;
-  animation:hfTroopChange .48s ease-out both;
-}
-.hfTroopMarker[data-change=recovered]{background:#20372cec;color:#bdf3c5}
-@keyframes hfTroopChange{0%,50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
-@media(prefers-reduced-motion:reduce){.hfTroopMarker{display:none}}

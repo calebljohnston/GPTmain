@@ -91,17 +91,10 @@
   content:"";position:absolute;bottom:0;left:3%;right:0;height:14%;
   background:radial-gradient(ellipse,#383429a6,transparent 74%);
 }
-.handField .hfArmorLabel {
-  left:50%;right:auto;top:calc(100% - 1px);bottom:auto;transform:translateX(-50%);
-  padding:1px 4px;border-radius:1px 1px 3px 3px;border:0;border-top:1px solid #a8c9cf;
-  color:#e7eded;background:#213637ed;font:650 clamp(9px,2.6cqh,11px)/1 system-ui;
-}
-.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth b {display:none}
-.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth {min-width:11px;top:5%;bottom:auto;translate:-50% -100%}
-.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth>i {height:3px;background:#dbb390;border-color:#55483f}
-.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth:after {display:none}
-/* The front defenders stand just behind their shared cover. Put their HP
-   above the helmets so the sandbags can overlap their boots. */
-.handField[data-density] .hfEnemy[data-rank="4"]:is([data-chosen],[data-effect],:not([data-hp="10"])) .hfHealth {
-  top:3%;bottom:auto;translate:-50% -100%;
-}
+
+/* Both sections occupy the same road plane. Leave open ground between them. */
+.handField .rfWorld {--rf-unit:clamp(30px,min(16.5cqw,34cqh),102px)}
+.handField .hfArmor {left:67%;bottom:8.8cqh;width:calc(var(--rf-unit)*.72)}
+.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(.45px .7px 0 #302f2e66)}
+.handField .tfFocusMark {left:29%;right:20%;height:6%;border:1px solid #d9d0ad;box-shadow:none}
+.handField .tfFocusMark:after {display:none}

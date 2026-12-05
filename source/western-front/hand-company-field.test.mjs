@@ -1,91 +1,73 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {handAdvance,handAttack,handNew,handPreview} from './hand-combat.mjs';
+import {handAttack,handNew,handPreview} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
-import {handField,handFieldReceipt} from './hand-field.mjs';
+import {handAttackField,handField,handFieldReceipt} from './hand-field.mjs';
 import {handExport,handImport} from './hand-save.mjs';
 
-function visibleCompany(run){
-  const field=handField(run,handPreview(run));
-  return (field.match(/<[^>]+\bdata-company-troop="\d+"[^>]*>/g)||[])
-    .filter(tag=>!(/\shidden\b/.test(tag)));
+function visibleSeats(field,attribute){
+  return [...field.matchAll(new RegExp('<div [^>]*'+attribute+'="(\\d+)"[^>]*>','g'))]
+    .filter(match=>!match[0].includes(' hidden')).map(match=>Number(match[1]));
 }
-
-function fire(run){
-  assert(handRoll(run,'both'));
-  return handAttack(run);
-}
-
-test('company strength follows casualties and recovery, including across a saved hand',()=>{
-  const run=handNew(16);
-  const opening=run.troops;
-  assert.equal(visibleCompany(run).length,opening);
-  const wounded=fire(run);
-  assert(wounded.losses>0);
-  assert.equal(run.rollsUsed,0);
-  assert.equal(visibleCompany(run).length,opening-wounded.losses);
-  const restored=handImport(handExport(run));
-  assert.deepEqual(visibleCompany(restored),visibleCompany(run));
-  const medic=fire(restored);
-  assert(medic.heal>0);
-  assert.equal(medic.losses,0);
-  assert.equal(visibleCompany(restored).length,opening-wounded.losses+medic.heal);
-});
-
-test('a full block preserves every troop through the next hand and its number roll',()=>{
-  const run=handNew(0);
-  assert(handRoll(run,'both'));
-  const before=visibleCompany(run);
-  const reply=handAttack(run);
-  assert(reply.enemyHits>0);
-  assert.equal(reply.blockedHits,reply.enemyHits);
-  assert.equal(reply.losses,0);
-  const liveSlots=tags=>tags.map(tag=>tag.match(/data-company-troop="(\d+)"/)[1]);
-  assert.equal(new Set(liveSlots(before)).size,run.troops);
-  assert.deepEqual(liveSlots(visibleCompany(run)),liveSlots(before));
-  assert(handRoll(run,'numbers'));
-  assert.deepEqual(liveSlots(visibleCompany(run)),liveSlots(before));
-});
-
-test('recruits appear above initial capacity and actual company defeat leaves no figures',()=>{
-  const almostWon=handNew(0);
-  const newCapacity=almostWon.maxTroops+2;
-  almostWon.armor=0;
-  almostWon.enemies.forEach((enemy,i)=>{enemy.hp=i===0?1:0;});
-  assert(fire(almostWon).win);
-  assert(handAdvance(almostWon,'recruit'));
-  assert.equal(almostWon.troops,newCapacity);
-  assert.equal(visibleCompany(almostWon).length,newCapacity);
-
-  const lastTroop=handNew(1);
-  lastTroop.troops=1;
-  assert.equal(visibleCompany(lastTroop).length,1);
-  assert(fire(lastTroop).defeat);
-  assert.equal(visibleCompany(lastTroop).length,0);
-});
-
-test('a damaging medic hand explains the recovered troop and the losses in the same receipt',()=>{
-  const run=handNew(1);
-  fire(run);
-  fire(run);
-  const report=fire(run);
-  assert(report.activeFaces.includes('medic'));
-  assert(report.damage>0);
-  assert.equal(report.heal,1);
-  assert.equal(report.losses,2);
-  assert.equal(report.endTroops,report.beforeTroops+report.heal-report.losses);
-  const receipt=handFieldReceipt(report);
-  assert.match(receipt,/\+1 troop recovered/);
-  assert.match(receipt,/Lost 2 troops/);
-});
-
-test('all five recruiting upgrades leave each living troop a distinct place on the road',()=>{
-  const run=handNew(0);
-  run.maxTroops=run.troops=46;
-  for(const terrain of ['beach','pasture','crossing','depot','ridge','battery']){
-    run.position={...run.position,art:terrain};
-    const seats=visibleCompany(run).map(tag=>tag.match(/--rf-x:([\d.]+)%;--rf-z:([\d.]+);/).slice(1).join(','));
-    assert.equal(seats.length,46);
-    assert.equal(new Set(seats).size,46);
+test('each side always has at most three figures; strength has no per-person targets or bars',()=>{
+  const run=handNew(42);
+  for(const [remaining,count] of [[1,3],[.5,2],[.1,1],[0,0]]){
+    run.troops=Math.floor(run.maxTroops*remaining);
+    run.enemyHP=Math.floor(run.maxEnemyHP*remaining);
+    const field=handField(run,null);
+    assert.equal(visibleSeats(field,'data-company-troop').length,count);
+    assert.equal(visibleSeats(field,'data-enemy-seat').length,count);
+    assert.ok(!field.includes('data-hp=')&&!field.includes('huTarget'));
+    assert.ok(field.includes(run.enemyHP+' enemy health'));
   }
+});
+
+test('a held loadout, exact strength and a finished exchange survive save and restore',()=>{
+  const run=handNew(16);
+  handRoll(run,'both');
+  const report=handAttack(run);
+  const restored=handImport(handExport(run));
+  const field=handField(restored,handPreview(restored));
+  assert.equal(field,handField(run,handPreview(run)));
+  assert.ok(field.includes(run.troops+' company troops'));
+  const receipt=handFieldReceipt(restored.report);
+  assert.equal((receipt.match(/class="hfReplyDie"/g)||[]).length,report.enemyDice.length);
+  assert.ok(receipt.includes(report.pressure.hitAt+'–6 hit'));
+  assert.ok(receipt.includes(report.blockedHits+' blocked = '));
+  assert.ok(receipt.includes(report.losses+' '+(report.losses===1?'troop lost':'troops lost')));
+});
+test('when troops are nearly gone, the arithmetic distinguishes unblocked hits from actual losses',()=>{
+  const run=handNew(1);
+  run.troops=1;
+  handRoll(run,'both');
+  const report=handAttack(run);
+  assert(report.enemyHits-report.blockedHits>report.losses);
+  assert.match(handFieldReceipt(report),/through · Lost 1 troop \(all remaining\)/);
+});
+
+test('reduced motion settles directly on the resolved health, armor and company figures',async()=>{
+  const run=handNew(16);
+  handRoll(run,'both');
+  const report=handAttack(run);
+  const node=()=>({style:{setProperty(){}},dataset:{},classList:{add(){},remove(){}},
+    addEventListener(){},removeEventListener(){},replaceChildren(){}});
+  const world=node(),armor=node(),skip=node(),tray=node(),announce=node(),field=node();
+  const company=[0,1,2].map(n=>({...node(),getAttribute:()=>String(n)}));
+  const enemies=[0,1,2].map(n=>({...node(),getAttribute:()=>String(n)}));
+  world.dataset.capacity=run.maxTroops;
+  armor.dataset.max=run.maxArmor;
+  world.querySelector=s=>({'.hfArmor':armor,'.tfFx':node()}[s]);
+  world.querySelectorAll=s=>({'[data-company-troop]':company,'[data-enemy-seat]':enemies}[s]||[]);
+  field.matches=()=>true;
+  field.ownerDocument={defaultView:{matchMedia:()=>({matches:true})}};
+  field.querySelector=s=>({'.rfWorld':world,'[data-hf-skip]':skip,'.hfReturnRoll':tray,'.hfAnnounce':announce}[s]);
+  const beats=[];
+  await handAttackField(field,report,b=>beats.push(b));
+  assert.deepEqual(beats.map(b=>b.step),['start','settled']);
+  assert.equal(beats[1].enemyHP,run.enemyHP);
+  assert.equal(beats[1].troops,run.troops);
+  assert.equal(beats[1].armor,run.armor);
+  assert.equal(tray.hidden,true);
+  assert.equal(skip.hidden,true);
+  assert.equal(announce.hidden,true);
 });

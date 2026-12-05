@@ -11,7 +11,7 @@ function recordMemory(){
 }
 function recordWinPosition(r){
   r.armor=0;
-  r.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
+  r.enemyHP=10;
   if(!r.rollsUsed)handRoll(r,'both');
   r.dice[0].face='rifleman'; // Keep this record fixture focused on a guaranteed capture.
   assert(handAttack(r).win);
@@ -57,7 +57,7 @@ test('repeated defeat, restore, reload and alternate finish keep a single comple
   assert.match(handRecordDebrief(retry),/Field modification/);assert.match(handRecordDebrief(retry),/Weapons drill ×4/);
   assert.match(handRecordDebrief(retry),/Secured 6 of 6/);
   assert.match(handRecordDebrief({...retry,specialty:'hunter'}),/Field kit.*Hunter section.*Try Support section.*Field mortar prevents surge retreat/);
-  assert.match(handRecordDebrief({...retry,specialty:'support'}),/Field kit.*Support section.*Try Hunter section.*30 direct bonus damage/);
+  assert.match(handRecordDebrief({...retry,specialty:'support'}),/Field kit.*Support section.*Try Hunter section.*30 bonus damage through armor/);
   assert.match(handRecordDebrief(retry),/choose Hunter or Support on turn 6/);
   const old=handImport(savedLoss);handStore(old,token,store);
   assert.deepEqual(handRecordFor(old).finished,{[r.operationId]:1});

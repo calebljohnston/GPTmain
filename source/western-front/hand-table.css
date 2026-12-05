@@ -77,3 +77,12 @@
 .huKitReady u {color:#ffde9f;text-decoration-thickness:2px}
 .huRoot .huBoard .huSpecialtyPrompt {background:linear-gradient(115deg,#a47742,#705639);border-color:#f6ce87;box-shadow:inset 3px 0 #ffe09c}
 .huRoot .huBoard .huSpecialtyPrompt strong,.huRoot .huBoard .huSpecialtyPrompt small {color:#fff2d9}
+
+.huBoard .huAttackForecast {width:100%;padding:6px 9px;gap:6px}
+.huBoard .huAttackForecast>span {min-width:0;gap:2px}
+.huBoard .huAttackForecast>b {display:grid;gap:2px;align-content:center;min-width:0}
+.huAttackForecast .huSplit {color:#e7e6d4}
+.huAttackForecast .huSeeMath {color:#f4d391;text-decoration:underline;text-underline-offset:2px}
+.huBoard .huSelectionRow {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;min-width:0}
+.huBoard .huLastReply {display:grid;align-content:center;gap:2px;border:1px solid #53685e;background:#22312d;color:#e6dab5;font-size:12px;text-align:left;padding:4px 7px}
+.huLastReply small {font-size:11px}

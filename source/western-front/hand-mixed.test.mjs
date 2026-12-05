@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {handAdvance,handAttack,handCampaignValid,handNew,handPreview,handTarget} from './hand-combat.mjs';
+import {handAdvance,handAttack,handCampaignValid,handNew,handPreview} from './hand-combat.mjs';
 import {handCanRoll,handDiceValid,handFaces,handHold,handIsMixed,handRoll,handRollLimit,handSidesFor} from './hand-dice.mjs';
 import {handPointEquation} from './hand-points.mjs';
 import {handExport,handImport,handSaveKey} from './hand-save.mjs';
@@ -32,7 +32,7 @@ test('each physical special die can roll soldiers, weapons and actions, includin
     assert.equal(preview.dud,!crew);
     if(crew)shots++;else misses++;
     const reply=handAttack(run);
-    assert.deepEqual(reply.afterEnemies,preview.afterEnemies);
+    assert.equal(reply.afterEnemyHP,preview.afterEnemyHP);
     assert.equal(reply.enemyDice.length,reply.remainingEnemies);
     assert.deepEqual(handImport(handExport(run)),run);
   }
@@ -50,7 +50,8 @@ test('a Pair without a matching face applies its multiplier between tens',()=>{
   assert.deepEqual(p.pattern.slots,[7,8]);
   assert(p.specials.every(s=>!s.link?.active));
   assert.equal(handPointEquation(p),'(10 + 10) × 1.25 = 25');
-  assert.equal(handAttack(run).armorSpent,2.5);
+  const shot=handAttack(run);
+  assert.equal(shot.pierced,1);assert.equal(shot.armorSpent,1.5);assert.equal(shot.damage,1);
 });
 
 test('a linked Pair adds to base before multiplication and skips the weapon with no carrier',()=>{
@@ -73,15 +74,15 @@ test('one tactic supports a squad of two and disconnected weapons cannot deal da
   const p=handPreview(two);
   assert(p.specials.every(s=>s.active));
   assert.equal(p.baseTerms.filter(t=>['Medic','Scout'].includes(t.name)).length,2);
-  assert(handTarget(two,2));assert.equal(handPreview(two).targetId,2);
+  assert(p.canFocus);assert.equal(p.pierced,1);
 
   const noCrew=revealed(['mortar','rifle','marksman']);
   const bad=handPreview(noCrew);
   assert(bad.specials.every(s=>!s.active&&!s.link.active));
-  assert(bad.dud);assert.equal(bad.rolledDamage,0);assert.equal(handTarget(noCrew,1),false);
-  assert.equal(bad.endArmor,noCrew.armor);assert.deepEqual(bad.beforeEnemies,bad.afterEnemies);
+  assert(bad.dud);assert.equal(bad.rolledDamage,0);assert.equal(bad.canFocus,false);
+  assert.equal(bad.endArmor,noCrew.armor);assert.equal(bad.beforeEnemyHP,bad.afterEnemyHP);
   const missed=handAttack(noCrew);
-  assert.equal(missed.enemyDice.length,missed.beforeEnemies.length);
+  assert.equal(missed.enemyDice.length,Math.ceil(missed.beforeEnemyHP/100));
   assert.equal(noCrew.turn,2);
   assert.equal(noCrew.rollsUsed,0);assert(noCrew.dice.every(d=>d.face===null));
 
@@ -99,7 +100,7 @@ test('only the credited five-die category enables a signature, and Field Six can
   assert(!full.specials[0].link.active);assert(!full.specials[1].link.active);
   assert(full.specials[2].link.active);
   assert.deepEqual(full.pattern.slots,[3,4,5,6,7]);
-  run.armor=0;run.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
+  run.armor=0;run.enemyHP=10;
   assert(handAttack(run).win);assert(handAdvance(run,'fieldSix'));
   revealed(['rifleman','spotter','pip6'],[6,2,6,1,6,6],run);
   const upgraded=handPreview(run);
@@ -150,11 +151,13 @@ test('a held legacy hand keeps its faces and five-roll budget, then starts the n
 });
 
 function screenFixture(t){
-  const game={innerHTML:''},dialog={addEventListener(){}},items=new Map();
+  const game={innerHTML:''},items=new Map();
+  const dialog={dataset:{},addEventListener(){},showModal(){this.open=true;}};
+  const body={innerHTML:'',querySelector:()=>({scrollTop:0})};
   let click;
   const globals={
     document:{
-      querySelector:selector=>selector==='#game'?game:dialog,
+      querySelector:selector=>selector==='#game'?game:selector==='#dialogBody'?body:dialog,
       addEventListener(type,listener){if(type==='click')click=listener;}
     },
     window:{localStorage:{getItem:key=>items.get(key)??null,setItem:(key,value)=>items.set(key,value)},addEventListener(){}},
@@ -170,7 +173,8 @@ function screenFixture(t){
     await import('./hand-ui.mjs?scenario='+scenario);
     return game.innerHTML;
   }
-  return {game,render,rollBoth:()=>click({target:{closest:()=>({dataset:{do:'huRollBoth'}})}})};
+  const press=action=>click({target:{closest:()=>({dataset:{do:action}})}});
+  return {game,render,body,press,rollBoth:()=>press('huRollBoth')};
 }
 
 test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
@@ -186,7 +190,13 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   assert.deepEqual(marked('data-hu-match'),[7,8]);
   assert.equal(marked('data-hu-counted').length,5);
   assert.match(main,/class="huEquation"/);assert.match(main,/huAttackForecast/);
-  assert.match(main,/<strong>−?\d+ armor · −?\d+ enemy HP<\/strong>/);
+  assert.match(main,/<strong>62 attack<\/strong>/);
+  assert.match(main,/\(40 squad \+ 10 dice bonus\) × 1.25/);
+  assert.match(main,/62 to armor · 0 to health/);
+  assert.match(main,/\+30 base/);
+  assert.match(main,/0 · No free soldier/);
+  assert.match(main,/8 dice · hits on 5\+/);
+  assert.doesNotMatch(main,/data-do="huAim"|data-do="huTarget"/);
   assert.match(main,/\d+ pips · (?:\+10 base damage|\d+ short of \+10)/);
   assert.equal((main.match(/data-weapon="rifle"/g)||[]).length,1);
   assert.doesNotMatch(main,/data-weapon="marksman"/);
@@ -196,6 +206,33 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   assert.match(miss,/No soldier · 0 damage/);
   assert.match(miss,/data-do="huAttack"[^>]*>[^<]*End hand/i);
   assert.doesNotMatch(miss,/data-weapon=|data-hu-linked="true"/);
+});
+
+test('each contribution is attributed once and the enemy roll can be reopened after the next throw',async t=>{
+  const {render}=screenFixture(t);
+  const run=revealed(['rifleman','rifle','marksman']);
+  const model=handPreview(run);
+  const totalFor=slot=>model.baseTerms.filter(term=>term.slot===slot).reduce((sum,term)=>sum+term.value,0);
+  assert.deepEqual([0,1,2].map(totalFor),[1,3,0]);
+  assert.equal(model.base,[0,1,2].map(totalFor).reduce((left,right)=>left+right));
+  const report=handAttack(run);
+  const result=await render(run,'after-enemy-reply');
+  assert.match(result,/data-do="huLast"/);
+  assert.match(result,new RegExp(report.enemyHits+' hits? − '+report.blockedHits+' blocked = '+report.losses+' troops? lost'));
+  assert(handRoll(run,'both'));
+  const next=await render(run,'next-volley');
+  assert.match(next,/data-do="huLast"[^>]*><b>Last reply ›<\/b>/);
+});
+
+test('attack breakdown names the exact sources of armor penetration and cover',async t=>{
+  const {render,press,body}=screenFixture(t);
+  const run=revealed(['rally','spotter','flank'],[2,2,2,4,5,6]);
+  const main=await render(run,'two-pierce-sources');
+  assert.match(main,/35 attack/);
+  assert.match(main,/5 to armor · 30 to health/);
+  await press('huDetails');
+  assert.match(body.innerHTML,/30 bypassed armor \(Aim 10 \+ Spotter \(Three of a kind\) 20\)/);
+  assert.match(body.innerHTML,/Cover blocks up to 1 hit \(Rally \+1\)/);
 });
 
 test('Roll both reports holds across the rows and animates only the loose dice',async t=>{
@@ -230,7 +267,7 @@ test('stacked Scout upgrades and two matching cover tactics save the full 11-cov
   const run=handNew(8);
   for(let position=0;position<5;position++){
     revealed(['medic','smoke','precision'],pair,run);
-    run.armor=0;run.enemies.forEach((enemy,i)=>{enemy.hp=i===0?1:0;});
+    run.armor=0;run.enemyHP=10;
     assert(handAttack(run).win);assert(handAdvance(run,'scout'));
   }
   assert.equal(run.upgrades.scout,5);

@@ -172,7 +172,8 @@ function play(index,previous){
    if(group==='both')metrics.bothRerolls++;
    roll(group);sync('rerolled');p=combat.handPreview(r);
   }
-  if(p.canFocus&&(r.turn+index)%4===0){
+  const pooledHealth=Number.isInteger(r.enemyHP);
+  if(!pooledHealth&&p.canFocus&&(r.turn+index)%4===0){
    const targets=r.enemies.filter(x=>x.hp>0);
    assert(combat.handTarget(r,targets[(index+r.turn)%targets.length].id));
    metrics.retargets++;sync('chosen-target');p=combat.handPreview(r);
@@ -180,8 +181,17 @@ function play(index,previous){
   assert(p.ready&&p.pattern);
   context.label='resolving';const q=combat.handAttack(r);
   for(const k of ['rolledDamage','armorSpent','damage','remainingEnemies','endGround','win'])assert.equal(q[k],p[k],k);
-  const hpLost=q.beforeEnemies.reduce((s,e,i)=>s+e.hp-q.afterEnemies[i].hp,0);
-  assert(Math.abs(hpLost-q.damage)<1e-8,'HP conservation');
+  if(pooledHealth){
+   assert.equal(q.beforeEnemyHP-q.afterEnemyHP,Math.round(10*q.damage),'shared HP conservation');
+   assert.equal(r.enemyHP,q.afterEnemyHP,'shared HP after attack');
+   assert.equal(q.remainingEnemies,Math.ceil(q.afterEnemyHP/100),'reply dice from remaining HP');
+   assert.deepEqual(q.enemyDice.map(d=>d.hit),q.enemyDice.map(d=>d.value>=q.pressure.hitAt));
+   assert.equal(q.blockedHits,Math.min(q.cover,q.enemyHits));
+   assert.equal(q.losses,Math.min(q.beforeTroops+q.heal,q.enemyHits-q.blockedHits));
+  }else{
+   const hpLost=q.beforeEnemies.reduce((s,e,i)=>s+e.hp-q.afterEnemies[i].hp,0);
+   assert(Math.abs(hpLost-q.damage)<1e-8,'HP conservation');
+  }
   assert.equal(q.enemyDice.length,q.remainingEnemies);assert.equal(q.endTroops,q.beforeTroops+q.heal-q.losses);
   if(q.fieldSixMode==='number')metrics.fieldSixScores++;
   if(q.pattern.key==='five')metrics.fiveOfAKind++;
@@ -197,8 +207,14 @@ function play(index,previous){
   sync('resolved');
   if(r.phase==='reward'){
    const id=route[r.step],projection=combat.handRewardPreview(r,id);
+   const priorCapacity=r.maxTroops,priorTroops=r.troops;
    assert(projection);assert(combat.handAdvance(r,id));
    assert.equal(r.troops,projection.troops);metrics.rewards++;
+   if(pooledHealth){
+    assert.equal(r.maxTroops,priorCapacity+combat.handPromotionCapacity+(id==='recruit'?2:0));
+    assert.equal(r.regroupGain,r.troops-priorTroops);
+    assert.equal(r.enemyHP,r.maxEnemyHP);
+   }
    if(id==='fieldSix')metrics.fieldSix++;
    sync('advanced');
   }

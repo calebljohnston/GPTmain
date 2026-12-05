@@ -2,7 +2,7 @@ import {legacyCompany} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handCanRoll,handNearPattern,handRoll,handHold} from './hand-dice.mjs';
-import {handNew,handPreview,handTarget} from './hand-combat.mjs';
+import {handNew,handPreview} from './hand-combat.mjs';
 import {handTacticalHint} from './hand-hint.mjs';
 
 test('incomplete hands can show a pattern hint, with no implied damage before action dice are rolled',()=>{
@@ -19,7 +19,7 @@ test('a guaranteed capture or a more impressive pattern with no battlefield payo
   for(const slot of [4,5,6,7])assert(handHold(r,slot));
   assert.equal(handNearPattern(r).name,'Three of a kind');assert.equal(handTacticalHint(r),null);
   const won=legacyCompany(3);handRoll(won,'both');won.armor=0;
-  won.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
+  won.enemyHP=10;
   assert(handNearPattern(won));assert(handPreview(won).win);assert.equal(handTacticalHint(won),null);
 });
 
@@ -30,25 +30,25 @@ test('different faces that make the same Full house advertise only their actual 
   assert.equal(h.hpGain,0);assert.equal(h.armorGain,1.5);assert.match(h.text,/break 15 more armor/);
   const copy=structuredClone(r);copy.dice[h.slot].face='pip1';
   const worse=handPreview(copy);assert.equal(worse.pattern.name,'Full house');
-  assert.equal(worse.damage,p.damage);assert.equal(worse.armorSpent,2.2);assert.equal(p.armorSpent,3);
+  assert.equal(worse.damage,p.damage);assert.equal(worse.armorSpent,1.2);assert.equal(p.armorSpent,2);
 });
 
 test('a possible capture removes the last enemy reply and gets its own short cue',()=>{
   const r=legacyCompany(0);handRoll(r,'both');r.armor=0;
-  r.enemies.forEach((e,i)=>{e.hp=i===0?4:0;});
+  r.enemyHP=40;
   const p=handPreview(r),h=handTacticalHint(r,p);
   assert.equal(p.win,false);assert(h.capture);assert.equal(h.replyDiceRemoved,1);assert.match(h.compact,/Capture/);
   const copy=structuredClone(r);copy.dice[h.slot].face='pip'+h.faces[0];assert(handPreview(copy).win);
 });
 
-test('every advertised one-die outcome preserves locked dice, chosen targets and RNG and gives its exact battle delta',()=>{
+test('every advertised one-die outcome preserves locked dice, enemy health and RNG and gives its exact battle delta',()=>{
   const counts={hands:0,faces:0,captures:0,replies:0};
   for(let seed=0;seed<340;seed++){
     const r=handNew(seed);r.upgrades.fieldSix=seed%2===0;handRoll(r,'both');
     if(r.upgrades.fieldSix)r.dice[2].face='pip6';
     if(seed%3!==0)r.armor=0;
-    r.enemies.forEach((e,i)=>{if(i>(seed%7)+1)e.hp=0;else e.hp=1+((i+seed)%5);});
-    handTarget(r,seed%2);handHold(r,3+seed%5);
+    r.enemyHP=15+(seed*37)%(r.maxEnemyHP-14);
+    handHold(r,3+seed%5);
     const snap=JSON.stringify(r),p=handPreview(r),h=handTacticalHint(r,p);
     assert.equal(JSON.stringify(r),snap);if(!h)continue;
     counts.hands++;counts.captures+=Number(h.capture);counts.replies+=Number(h.replyDiceRemoved>0);

@@ -1,4 +1,4 @@
-import {legacyCompany,legacyDice} from '../tests/legacy-hand.mjs';
+import {legacyCompany,legacyDice,recordLegacyArmorVolley} from '../tests/legacy-hand.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {handAttack,handPreview} from './hand-combat.mjs';
@@ -20,7 +20,7 @@ test('fractional combo forecasts show scaled input and applied damage',()=>{
   assert.equal(handAttack(run).armorSpent,5.2);
 });
 
-test('a previous save displays its 20 HP and 10 armor outcome while retaining troop and die counts',()=>{
+test('a saved receipt shows 20 enemy HP damage, 10 armor spent and its actual reply dice',()=>{
   const run=legacyCompany(7);
   handRoll(run,'both');
   const report=handAttack(run);
@@ -32,10 +32,10 @@ test('a previous save displays its 20 HP and 10 armor outcome while retaining tr
   const receipt=handFieldReceipt(restored.report);
   assert.match(receipt,/20 enemy HP/);
   assert.match(receipt,/10 armor/);
-  assert.equal((receipt.match(/class="hfReplyDie"/g)||[]).length,10);
+  assert.equal((receipt.match(/class="hfReplyDie/g)||[]).length,10);
   const field=handField(restored,handPreview(restored));
-  assert.ok(field.includes('36 company troops. 10 enemies. '+handPoints(run.armor)+' shared armor'));
-  assert.match(field,/100 of 100/);
+  assert.ok(field.includes('36 company troops. 980 enemy health. '+handPoints(run.armor)+' shared armor'));
+  assert.doesNotMatch(field,/100 of 100/);
 });
 
 function rollAimedPair(run){
@@ -50,32 +50,29 @@ function rollAimedPair(run){
   return p;
 }
 
-test('a 25-point Pair leaves partial armor and spills through a wounded target on the next shot',()=>{
+test('a 25-point Pair with Aim bypasses up to ten armor and reduces one health total exactly',()=>{
   let run=legacyCompany(123);
-  run.armor=3.2;
-  run.enemies[4].hp=1.3;
+  run.armor=3.2;run.enemyHP=919;
   const first=rollAimedPair(run);
-  assert.equal(first.armorSpent,2.5);
-  assert.equal(first.endArmor,.7);
-  assert.deepEqual(handAttack(run).afterEnemies,first.afterEnemies);
+  assert.equal(first.armorSpent,1.5);
+  assert.equal(first.endArmor,1.7);
+  assert.equal(first.damage,1);
+  assert.equal(handAttack(run).afterEnemyHP,909);
   run=handImport(handExport(run));
-  assert.equal(run.armor,.7);
   const next=rollAimedPair(run);
-  assert.equal(next.targetId,4);
-  assert.equal(next.damage,1.8);
-  assert.equal(next.armorSpent,.7);
-  assert.equal(next.endArmor,0);
-  assert.deepEqual(next.strikes.filter(s=>s.enemyId!==null).map(s=>[s.enemyId,s.damage]),[[4,1.3],[0,.5]]);
+  assert.equal(next.beforeEnemyHP,909);
+  assert.equal(next.afterEnemyHP,899);
+  assert.equal(next.endArmor,.2);
+  assert.equal(next.remainingEnemies,9);
   const reply=handAttack(run);
-  assert.deepEqual(reply.afterEnemies,next.afterEnemies);
   assert.equal(reply.enemyDice.length,9);
-  assert.equal(run.enemies[0].hp,9.5);
   const saved=handExport(run);
   assert.deepEqual(handImport(saved),run);
   for(const mutate of [
-    r=>{r.enemies[0].hp=9.51;r.report.afterEnemies[0].hp=9.51;},
-    r=>{r.report.strikes[1].damage=1.31;},
-    r=>{r.report.beforeArmor=.71;},
+    r=>{r.enemyHP=899.1;r.report.afterEnemyHP=899.1;},
+    r=>{r.report.afterEnemyHP--;},
+    r=>{r.report.pierced=0;},
+    r=>{r.report.beforeArmor=1.71;},
     r=>{r.report.rolledDamage=2.51;}
   ]){
     const invalid=JSON.parse(saved);mutate(invalid.run);
@@ -84,18 +81,20 @@ test('a 25-point Pair leaves partial armor and spills through a wounded target o
 });
 
 test('an old shot that rounded down to tens keeps its original receipt and armor on import',()=>{
-  const run=legacyCompany(0);
-  run.armor=run.maxArmor=run.position.armor=17;
-  assert(handRoll(run,'both'));
-  const report=handAttack(run);
-  // These are the recorded outcome and formula from this seed's v31 beach opening.
-  report.rolledDamage=5;report.armorSpent=5;report.endArmor=12;
-  report.strikes[0].absorbed=5;run.armor=12;
-  report.formula='(2 base + 1 from 27 pips) × 1.75 = 5 damage (rounded down)';
-  const recovered=handImport(handExport(run));
-  assert.equal(recovered.armor,12);
-  assert.match(handPointFormula(recovered.report),/52\.5.*rounded down to 50/);
+  const run=legacyCompany(606);
+  handRoll(run,'both');
+  const faces=['medic','carbine','smoke','pip1','pip2','pip4','pip5','pip6','pip6'];
+  run.dice.forEach((die,i)=>{die.face=faces[i];});
+  const shot=handAttack(run);
+  assert.equal(shot.rolledDamage,2.5);
+  const recovered=handImport(handExport(recordLegacyArmorVolley(run,undefined,true)));
+  assert(recovered);
+  assert.equal(recovered.armor,recovered.maxArmor-2);
+  assert.equal(recovered.enemyHP,recovered.maxEnemyHP);
+  assert.equal(recovered.report.afterEnemyHP,recovered.enemyHP);
+  assert.match(handPointFormula(recovered.report),/25.*rounded down to 20/);
+  const priorArmor=recovered.armor;
   rollAimedPair(recovered);
-  assert.equal(handAttack(recovered).endArmor,9.5);
+  assert.equal(handAttack(recovered).endArmor,priorArmor-1.5);
   assert.deepEqual(handImport(handExport(recovered)),recovered);
 });
