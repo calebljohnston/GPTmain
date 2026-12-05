@@ -66,7 +66,7 @@ test('each surviving person rolls one actual D6 including previously wounded peo
   assert.equal(p.strikes[0].enemyId,3);
   assert.equal(p.strikes[1].enemyId,4);
   assert.equal(r.enemies[3].hp,0);
-  assert.equal(r.enemies[4].hp,6);
+  assert.equal(r.enemies[4].hp,5.5);
   const alive=r.enemies.filter(e=>e.hp>0);
   assert.deepEqual(receipt.enemyDice,alive.map(e=>{
     const value=1+Math.floor(handRandom(snapshot)*6);

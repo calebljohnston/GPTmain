@@ -14,8 +14,9 @@ test('incomplete hands can show a pattern hint, with no implied damage before ac
 });
 
 test('a guaranteed capture or a more impressive pattern with no battlefield payoff offers no reroll hint',()=>{
-  const r=handNew(544);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
-  assert.equal(handNearPattern(r).name,'Full house');assert.equal(handTacticalHint(r),null);
+  const r=handNew(3);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
+  for(const slot of [4,5,6,7])assert(handHold(r,slot));
+  assert.equal(handNearPattern(r).name,'Three of a kind');assert.equal(handTacticalHint(r),null);
   const won=handNew(3);handRoll(won,'both');won.armor=0;
   won.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
   assert(handNearPattern(won));assert(handPreview(won).win);assert.equal(handTacticalHint(won),null);
@@ -25,10 +26,10 @@ test('different faces that make the same Full house advertise only their actual 
   const r=handNew(3);handRoll(r,'both');
   const p=handPreview(r),old=handNearPattern(r),h=handTacticalHint(r,p);
   assert.equal(h.name,'Full house');assert.deepEqual(old.faces,[1,5]);assert.deepEqual(h.faces,[5]);assert.equal(h.slot,4);
-  assert.equal(h.hpGain,0);assert.equal(h.armorGain,1);assert.match(h.text,/break 10 more armor/);
+  assert.equal(h.hpGain,0);assert.equal(h.armorGain,1.5);assert.match(h.text,/break 15 more armor/);
   const copy=structuredClone(r);copy.dice[h.slot].face='pip1';
   const worse=handPreview(copy);assert.equal(worse.pattern.name,'Full house');
-  assert.equal(worse.damage,p.damage);assert.equal(worse.armorSpent,p.armorSpent-1);
+  assert.equal(worse.damage,p.damage);assert.equal(worse.armorSpent,2.2);assert.equal(p.armorSpent,3);
 });
 
 test('a possible capture removes the last enemy reply and gets its own short cue',()=>{
@@ -56,7 +57,7 @@ test('every advertised one-die outcome preserves locked dice, chosen targets and
       const copy=structuredClone(r);for(const slot of h.keep)if(!copy.dice[slot].held)assert(handHold(copy,slot));
       assert(handCanRoll(copy,'numbers'));copy.dice[h.slot].face='pip'+n;
       const q=handPreview(copy);assert.equal(q.pattern.key,h.key);
-      assert.equal(q.damage-p.damage,h.hpGain);assert.equal(q.armorSpent-p.armorSpent,h.armorGain);
+      assert.equal(q.damage*10-p.damage*10,h.hpGain*10);assert.equal(q.armorSpent*10-p.armorSpent*10,h.armorGain*10);
       assert.equal(p.pressure.dice-q.pressure.dice,h.replyDiceRemoved);assert.equal(q.win,h.capture);
       counts.faces++;
     }

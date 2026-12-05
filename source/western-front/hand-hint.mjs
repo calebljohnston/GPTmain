@@ -1,7 +1,7 @@
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
 import {handNumberSlots,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
-import {handPoints} from './hand-points.mjs';
+import {handPoints,handToPoints,handToUnits} from './hand-points.mjs';
 import {handPreview} from './hand-combat.mjs';
 
 function handHintEffect(option){
@@ -18,7 +18,7 @@ function handHintIsBetter(plan,best){
   // return fire. Use damage and armor actually removed to break ties.
   if(plan.capture!==best.capture)return plan.capture;
   const effect=option=>[option.replyDiceRemoved*option.faces.length,
-    (option.hpGain+option.armorGain)*option.faces.length,option.hpGain,option.faces.length,option.multiplier];
+    (handToPoints(option.hpGain)+handToPoints(option.armorGain))*option.faces.length,option.hpGain,option.faces.length,option.multiplier];
   const a=effect(plan),b=effect(best);
   for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];
   return false;
@@ -48,7 +48,8 @@ export function handTacticalHint(run,preview){
       const pattern=handPattern(draft);
       if(pattern.multiplier<=before.pattern.multiplier)continue;
       const next=handPreview(draft);
-      const hpGain=next.damage-before.damage,armorGain=next.armorSpent-before.armorSpent;
+      const hpGain=handToUnits(handToPoints(next.damage)-handToPoints(before.damage));
+      const armorGain=handToUnits(handToPoints(next.armorSpent)-handToPoints(before.armorSpent));
       const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
       if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
       const key=[pattern.key,hpGain,armorGain,replyDiceRemoved].join('/');

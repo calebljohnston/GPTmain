@@ -1,4 +1,4 @@
-import {handPoints,handPointEquation,handPointFormula} from './hand-points.mjs';
+import {handPoints,handToPoints,handToUnits,handPointEquation,handPointFormula} from './hand-points.mjs';
 import {handNumberSlots,handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handRecipes} from './hand-dice.mjs';
 import {handNew,handPreview,handAttack,handAdvance,handTarget,handRewards,handRewardPreview,handPositions,handFaceRule,handPipDivisor,handRegroup,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
 import {handTacticalHint} from './hand-hint.mjs';
@@ -253,7 +253,7 @@ function huAttackMath(p){
     'Mortar range':p.person==='spotter'?'Spotter with mortar':'Mortar on good ground',
     'Steady fire':'Support gun with '+p.pattern.name};
   const terms=p.baseTerms.map(t=>huEsc(names[t.name]||t.name)+' +'+handPoints(t.value)).join(' · ');
-  const wasted=p.rolledDamage+(p.directBonus||0)-p.armorSpent-p.damage;
+  const wasted=handToUnits(handToPoints(p.rolledDamage)+handToPoints(p.directBonus||0)-handToPoints(p.armorSpent)-handToPoints(p.damage));
   return '<ol class="huMath"><li><b>Build the attack · '+handPoints(p.base)+' base</b><span>'+terms+'</span></li>'+
     '<li><b>Add the five dice · +'+handPoints(p.numberBonus)+'</b><span>'+p.pattern.values.join(' + ')+' = '+p.pattern.sum+' dots. Every '+p.pipDivisor+' dots add '+handPoints(1)+' base damage.</span></li>'+
     '<li><b>Multiply for '+huEsc(p.pattern.name)+' · ×'+p.multiplier+'</b><span>'+huEsc(handPointFormula(p))+'.</span></li>'+
@@ -263,7 +263,7 @@ function huAttackMath(p){
 }
 function huReceiptDetail(report){
   if(!report)return;
-  const totalHP=enemies=>enemies.reduce((n,e)=>n+e.hp,0);
+  const totalHP=enemies=>handToUnits(enemies.reduce((n,e)=>n+handToPoints(e.hp),0));
   huSheet('Last attack',handFieldReceipt(report)+huAttackMath(report)+(report.retreatPrevented?huSpecialtyEffect(report):'')+
     '<p>Enemy HP '+handPoints(totalHP(report.beforeEnemies))+' → '+handPoints(totalHP(report.afterEnemies))+'. Armor '+handPoints(report.beforeArmor)+' → '+handPoints(report.endArmor)+'. '+huName(report.remainingEnemies,'enemy remains','enemies remain')+'.</p>');
 }
@@ -272,6 +272,7 @@ function huPatterns(){
   const {pattern,near}=run?huPatternModel(run,handPreview(run)):{};
   huSheet('Number combinations',(pattern?'<p><b>'+huEsc(pattern.name)+' ×'+pattern.multiplier+'</b> · '+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+' pips.</p>':'')+
     (near?'<p class="huNearDetail"><b>One die away</b> · '+huEsc(near.text)+'</p>':'')+
+    '<p>A Pair turns 20 damage into 25 (20 × 1.25). When a combo gives a fraction of a point, round down once. For example, 37.5 deals 37.</p>'+
     '<div class="huRecipeList">'+handRecipes.map(r=>'<div><b>'+huEsc(r.name)+'</b><strong>×'+r.multiplier+'</strong><span>'+huEsc(r.rule)+'</span></div>').join('')+'</div>');
 }
 function huDetails(){

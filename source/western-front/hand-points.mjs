@@ -1,8 +1,11 @@
-// Combat and saved receipts use whole damage units. Display each unit as 10 points.
+// Saved damage units and HP keep their historical scale. The simulation exchanges
+// whole displayed points, including increments of one tenth of a saved unit.
 const handPointScale=10;
 const handPointNumbers=new Intl.NumberFormat('en-US');
+export const handToPoints=units=>units*handPointScale;
+export const handToUnits=points=>points/handPointScale;
 export function handPoints(units){
-  return handPointNumbers.format(units*handPointScale);
+  return handPointNumbers.format(handToPoints(units));
 }
 function handPointProduct(p){
   return '('+handPoints(p.base)+' + '+handPoints(p.numberBonus)+') × '+p.multiplier;
