@@ -2,7 +2,8 @@
 .handField .rfWorld{inset:0}
 .handField .hfEnemy{--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective)*.86);--rf-pose:var(--hf-post)}
 .handField .hfEnemy[data-effect="aiming"],.handField .hfEnemy[data-effect="firing"]{--rf-pose:14.285714%}
-.handField .hfLead[data-reserve]{opacity:.85}
+.handField .hfReserve .rfSoldier{image-rendering:pixelated}
+.handField .hfReserve .rfFigure{filter:var(--rf-sun)}
 .handField .hfHealth{
   position:absolute;left:45%;top:0;z-index:3;translate:-50% -75%;
   display:grid;justify-items:center;min-width:17px;line-height:1;pointer-events:none;
@@ -79,3 +80,13 @@
   .hfReturnRoll .hfReplyDie:nth-child(3n){animation-delay:.10s}
   @keyframes hfSettleDie{from{transform:translateY(-5px) rotate(-12deg)}to{transform:translateY(0) rotate(0)}}
 }
+
+.hfTroopMarker{
+  position:absolute;z-index:1;pointer-events:none;white-space:nowrap;
+  padding:1px 3px;border-radius:3px;translate:-50% -105%;
+  background:#39271eea;color:#ffbd9d;font:800 12px/1.1 system-ui;font-variant-numeric:tabular-nums;
+  animation:hfTroopChange .48s ease-out both;
+}
+.hfTroopMarker[data-change=recovered]{background:#20372cec;color:#bdf3c5}
+@keyframes hfTroopChange{0%,50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.hfTroopMarker{display:none}}

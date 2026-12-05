@@ -81,7 +81,7 @@ function huGroundGuide(run,p){
 }
 function huStatus(run,preview){
   const living=huLiving(run.enemies);
-  return '<div class="huStatus"><div><small>Company</small><strong><span data-hu-troops>'+run.troops+'</span> troops</strong></div>'+
+  return '<div class="huStatus"><div><small>Company health</small><strong><span data-hu-troops>'+run.troops+'</span> troops</strong></div>'+
     '<div><small>Enemy line</small><strong><span data-hu-enemies>'+living.length+'</span> alive</strong></div>'+
     '<div><small>Enemy armor</small><strong data-hu-armor>'+run.armor+'</strong></div>'+
     huGroundReadout(run,preview)+'</div>';
@@ -143,7 +143,10 @@ function huTable(run,p,model,rolling){
 }
 function huFaceInfo(run,p,model){
   const die=run.dice[huSelected],face=die?.face&&handFaces[die.face];
-  if(!face)return '<div class="huOpening"><b>Form your attack</b><span>Roll either hand, or roll both together.</span></div>';
+  if(!face){
+    const opening=run.step===0&&run.turn===1?'Each soldier on your side is one troop. Keep at least one alive.':'Roll either hand, or roll both together.';
+    return '<div class="huOpening"><b>Form your attack</b><span>'+opening+'</span></div>';
+  }
   const number=face.kind==='number',pattern=model.pattern;
   let rule;
   if(number){
