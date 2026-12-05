@@ -64,3 +64,12 @@
   @keyframes huScorePlate {40%{transform:translateY(-2px);box-shadow:0 2px 5px #100c07b3;background:#ffe5a9}}
   @keyframes huResultInk {30%{color:#fff8d7;text-shadow:0 0 6px #f7cc8866}}
 }
+@media(orientation:portrait) and (max-height:650px){
+  .huRoot.huBattle {grid-template-rows:44px minmax(0,1fr) clamp(235px,43dvh,258px)}
+  .huHand {grid-template-rows:39px minmax(0,1fr)}
+  .huHand>header .huHandTitle,.huHand>header .huPattern,.huHand>header .huRollOne {min-height:38px}
+  .huActionsRack .tdDock {--td-caption-room:21px}
+  .huRack .tdCaption {font-size:11px}
+  .huRack .tdCue {font-size:9px}
+  .huPosition h1 {font-size:18px;letter-spacing:.01em}
+}
