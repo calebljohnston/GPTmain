@@ -65,9 +65,8 @@ export function handReady(run){
 }
 export function handCanRoll(run,group){
   if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
-  if(group==='both')return true;
   const other=group==='action'?3:0;
-  if(run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
+  if(group!=='both'&&run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
   return handRollGroups[group].some(i=>!run.dice[i]?.held);
 }
 export function handRoll(run,group){
@@ -75,7 +74,6 @@ export function handRoll(run,group){
   if(group!=='action'&&run.dice.length===8)run.dice.push({kind:'number',face:null,held:false});
   for(const i of handRollGroups[group]){
     const die=run.dice[i];
-    if(group==='both')die.held=false;
     if(die.held)continue;
     die.face=handSidesFor(run,i)[Math.floor(handRandom(run)*6)];
   }

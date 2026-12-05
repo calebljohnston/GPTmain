@@ -45,6 +45,8 @@ const manifest=JSON.parse(fs.readFileSync(path.join(out,'manifest.json'),'utf8')
 for(const [name,hash] of Object.entries(manifest.files)){
  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(frozen,name))).digest('hex'),hash,name);
 }
+// Existing checkpoints and failure replays keep the rules of their frozen engine.
+const clearsCombinedHolds=manifest.files['hand-dice.mjs']==='ed9cc2d90ce59994e8a1c6e92dcf4c7dc3197c9f1157f5aea0d56e41d8c499d5';
 const mods=await Promise.all(namedFiles.map(f=>import(pathToFileURL(path.join(frozen,f)))));
 const [combat,dice,save,record]=mods, styles=['dispatch','split','all-in','numbers-first'];
 const routes=[
@@ -127,8 +129,8 @@ function play(index,previous){
  function roll(group){
   const before=r.dice.map(x=>({...x}));assert(dice.handRoll(r,group),'legal roll '+group);
   for(const [i,old] of before.entries()){
-   if(group==='both')assert.equal(r.dice[i].held,false);
-   else if((i<3)!==(group==='action')||old.held)assert.deepEqual(r.dice[i],old,'preserved die');
+   if(clearsCombinedHolds && group==='both')assert.equal(r.dice[i].held,false);
+   else if(old.held || (group!=='both' && (i<3)!==(group==='action')))assert.deepEqual(r.dice[i],old,'preserved die');
   }
  }
  sync('operation-start');
@@ -149,10 +151,21 @@ function play(index,previous){
    const people=p.specials.filter(s=>s.kind==='person').length;
    let group=!people?'action':p.pattern.multiplier<2?'numbers':p.specials.some(s=>!s.active)?'action':'numbers';
    if(style==='numbers-first'&&r.rollsUsed===1)group='numbers';
-   if(style==='all-in'&&!people&&r.rollsUsed===1)group='both';
-   const slots=group==='numbers'?[3,4,5,6,7,8]:[0,1,2];
-   const keep=group==='numbers'?numberKeep(r):new Set(p.specials.filter(s=>s.kind==='person'||s.link?.active||s.kind==='weapon'&&s.active||people&&s.face==='smoke').map(s=>s.slot));
-   if(group==='both'&&!keep.size)keep.add(0);
+   if(style==='all-in'&&(!clearsCombinedHolds||(!people&&r.rollsUsed===1)))group='both';
+   const rollSpecials = group !== 'numbers';
+   const rollNumbers = group === 'numbers' || (group === 'both' && !clearsCombinedHolds);
+   const slots = [], keep = new Set();
+   if (rollSpecials) {
+    slots.push(0, 1, 2);
+    for (const s of p.specials) {
+     if (s.kind === 'person' || s.link?.active || (s.kind === 'weapon' && s.active) || (people && s.face === 'smoke')) keep.add(s.slot);
+    }
+   }
+   if (rollNumbers) {
+    slots.push(3, 4, 5, 6, 7, 8);
+    for (const i of numberKeep(r)) keep.add(i);
+   }
+   if (clearsCombinedHolds && group === 'both' && !keep.size) keep.add(0);
    for(const i of slots)if(r.dice[i].held!==keep.has(i))assert(dice.handHold(r,i));
    sync('held');
    if(!dice.handCanRoll(r,group))break;

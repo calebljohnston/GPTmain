@@ -52,6 +52,15 @@ test('a resumed five-die hand keeps its faces and holds until the next number th
   handRoll(run,'action');assert.equal(run.dice.length,8);
   handRoll(run,'numbers');assert.equal(run.dice.length,9);assert(run.dice[8].face);
   assert.deepEqual(run.dice[7],old.dice[7]);assert.equal(run.rollsUsed,3);
+  // All eight existing dice can be held when the physical sixth number die joins.
+  const combined=handImport(handExport(old));
+  combined.dice.forEach((die,i)=>{if(!die.held)assert(handHold(combined,i));});
+  const held=structuredClone(combined.dice);
+  assert(handRoll(combined,'both'));
+  assert.deepEqual(combined.dice.slice(0,8),held);
+  assert(combined.dice[8].face);
+  assert.equal(combined.rollsUsed,2);
+  assert.deepEqual(handImport(handExport(combined)),combined);
   const blank=legacyCompany(2);blank.dice.pop();const restored=handImport(handExport(blank));
   assert.equal(restored.dice.length,9);assert(restored.dice.every(d=>!d.face));
 });

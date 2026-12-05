@@ -8,9 +8,9 @@ export const handPositions=[
   {name:'Normandy Beach',art:'beach',count:8,armor:14,range:3,hitAt:5,surgeEvery:6},
   {name:'Hedgerow Lane',art:'pasture',count:8,armor:16,range:4,hitAt:5,surgeEvery:5},
   {name:'River Crossing',art:'crossing',count:8,armor:18,range:4,hitAt:5,surgeEvery:5},
-  {name:'Rail Depot',art:'depot',count:9,armor:15,range:5,hitAt:5,surgeEvery:4},
-  {name:'The Ridgeline',art:'ridge',count:9,armor:17,range:5,hitAt:5,surgeEvery:4},
-  {name:'Hilltop Battery',art:'battery',count:9,armor:19,range:6,hitAt:5,surgeEvery:3}
+  {name:'Rail Depot',art:'depot',count:9,armor:16,range:5,hitAt:5,surgeEvery:4},
+  {name:'The Ridgeline',art:'ridge',count:9,armor:19,range:5,hitAt:5,surgeEvery:4},
+  {name:'Hilltop Battery',art:'battery',count:9,armor:21,range:6,hitAt:5,surgeEvery:3}
 ];
 export const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},

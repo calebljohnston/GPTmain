@@ -1,7 +1,7 @@
 import {legacyDice} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handInit,handHold,handReset,handRandom,handSides,handSidesFor,handRoll,handCanRoll,
+import {handInit,handHold,handReset,handRandom,handSidesFor,handRoll,handCanRoll,
   handReady,handPattern,handNearPattern,handDiceValid,handFaces} from './hand-dice.mjs';
 
 function numeric(values,extra=false){
@@ -27,19 +27,26 @@ test('either hand can open; the second group remains blank and the first set is 
     assert(handRoll(snap,other));assert.deepEqual(snap,r);
   }
 });
-test('a single-hand throw consumes randomness only on loose dice; both clears every lock and costs one throw',()=>{
-  const r=handInit(1);handRoll(r,'both');
-  [0,1,3,5,6,7,8].forEach(i=>handHold(r,i));
-  const before=structuredClone(r),expected={rng:r.rng};
-  const newFace=handSides[4][Math.floor(handRandom(expected)*6)];
-  assert(handRoll(r,'numbers'));assert.equal(r.rng,expected.rng);assert.equal(r.dice[4].face,newFace);
-  for(let i=0;i<9;i++)if(i!==4)assert.deepEqual(r.dice[i],before.dice[i]);
-  [2,4].forEach(i=>handHold(r,i));
-  const allHeld=JSON.stringify(r);
-  assert(!handRoll(r,'numbers'));assert(!handRoll(r,'action'));assert.equal(JSON.stringify(r),allHeld);
-  const replay=structuredClone(r);
-  assert(handRoll(r,'both'));assert.equal(r.rollsUsed,3);assert(r.dice.every(d=>!d.held));
-  assert(handRoll(replay,'both'));assert.deepEqual(r,replay);
+test('every roll keeps held and out-of-group dice and draws once per loose requested die',()=>{
+  const opening=handInit(1);
+  assert(handRoll(opening,'both'));
+  const slots={action:[0,1,2],numbers:[3,4,5,6,7,8],both:[0,1,2,3,4,5,6,7,8]};
+  for(const [group,indices] of Object.entries(slots)){
+    for(let mask=0;mask<512;mask++){
+      const run=structuredClone(opening);
+      for(let i=0;i<run.dice.length;i++)if(mask&(1<<i))assert(handHold(run,i));
+      const expected=structuredClone(run);
+      const loose=indices.filter(i=>!expected.dice[i].held);
+      for(const i of loose){
+        const sides=handSidesFor(expected,i);
+        expected.dice[i].face=sides[Math.floor(handRandom(expected)*sides.length)];
+      }
+      if(loose.length)expected.rollsUsed++;
+      assert.equal(handCanRoll(run,group),loose.length>0);
+      assert.equal(handRoll(run,group),loose.length>0);
+      assert.deepEqual(run,expected);
+    }
+  }
 });
 test('the last throw cannot strand an unopened group and an exhausted budget consumes nothing',()=>{
   for(const group of ['action','numbers']){

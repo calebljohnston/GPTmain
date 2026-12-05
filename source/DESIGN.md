@@ -1,12 +1,12 @@
 # Foothold — Two Hands
 
-The opening encounter has ten enemy troops with ten health apiece. Aim for 20–30 committed attacks per position during ordinary play. Count a hand when the player commits an attack. Spending another throw does not start a new hand.
+The opening position has eight enemies with 100 HP each. A position aims to take about thirteen committed hands. Spending another throw does not start a new hand.
 
-A hand gives the player five manual throws. They may roll three action dice (soldier, weapon, action), five standard number dice, or both groups for one throw. A single-group roll respects holds and leaves the other group untouched. Rolling both clears all holds. Once both groups have faces the player can attack early. The number dice form the best single matching set, multiplied into the attack. The optional Field modification replaces the Called shot side of the action die with a fixed six that can improve the best five scoring faces.
+A hand gives the player three manual throws across three mixed special dice and six number dice. Tapping any revealed die holds or releases it. Rolling either tray rerolls its loose dice. Rolling both rerolls the loose dice in both trays together for one throw. Every held face stays in place until released or the hand ends. A throw requires at least one loose die in the selected trays. Once both groups have faces the player can attack early. The strongest five scoring numbers multiply the attack. The optional Field modification makes the Called shot face a six when it improves the number pattern.
 
 Track wounds separately for each enemy. Shared armor absorbs incoming damage until spent. Bypass and aimed attacks let the player trade armor removal against eliminating a return die. Each survivor rolls exactly one die after player damage, including a survivor with only one health.
 
-## Six-position playtest
+## Six-position playtest (v24)
 
 In a v24 playthrough with five manually chosen rewards and assisted combat, Normandy took 23 hands. The company chose Field modification, Weapons drill, Reinforcements, Forward scouts and Reinforcements. River Crossing ended with 17 troops. Recruiting brought 31 to Rail Depot, while either fitting would have brought 22. The company cleared Hilltop Battery after 137 hands with 19 troops left. A separate survival-focused clear took Reinforcements at every stop and finished with six troops. Both reached the same six positions.
 

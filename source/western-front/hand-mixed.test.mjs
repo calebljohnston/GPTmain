@@ -3,7 +3,7 @@ import test from 'node:test';
 import {handAdvance,handAttack,handCampaignValid,handNew,handPreview,handTarget} from './hand-combat.mjs';
 import {handCanRoll,handDiceValid,handFaces,handHold,handIsMixed,handRoll,handRollLimit,handSidesFor} from './hand-dice.mjs';
 import {handPointEquation} from './hand-points.mjs';
-import {handExport,handImport} from './hand-save.mjs';
+import {handExport,handImport,handSaveKey} from './hand-save.mjs';
 import {legacyCompany} from '../tests/legacy-hand.mjs';
 
 const pair=[1,2,4,5,6,6];
@@ -149,12 +149,15 @@ test('a held legacy hand keeps its faces and five-roll budget, then starts the n
   assert.deepEqual(handImport(handExport(resumed)),resumed);
 });
 
-test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
-  const game={innerHTML:''},dialog={addEventListener(){}};
-  let saved;
+function screenFixture(t){
+  const game={innerHTML:''},dialog={addEventListener(){}},items=new Map();
+  let click;
   const globals={
-    document:{querySelector:selector=>selector==='#game'?game:dialog,addEventListener(){}},
-    window:{localStorage:{getItem:key=>key==='foothold.western-front.hands.v1'?saved:null},addEventListener(){}},
+    document:{
+      querySelector:selector=>selector==='#game'?game:dialog,
+      addEventListener(type,listener){if(type==='click')click=listener;}
+    },
+    window:{localStorage:{getItem:key=>items.get(key)??null,setItem:(key,value)=>items.set(key,value)},addEventListener(){}},
     location:{hash:'#hands'}
   };
   for(const [name,value] of Object.entries(globals)){
@@ -163,10 +166,15 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
     t.after(()=>{if(original)Object.defineProperty(globalThis,name,original);else delete globalThis[name];});
   }
   async function render(run,scenario){
-    saved=handExport(run);
+    items.set(handSaveKey,handExport(run));
     await import('./hand-ui.mjs?scenario='+scenario);
     return game.innerHTML;
   }
+  return {game,render,rollBoth:()=>click({target:{closest:()=>({dataset:{do:'huRollBoth'}})}})};
+}
+
+test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
+  const {render}=screenFixture(t);
   const linked=revealed(['rifleman','rifle','marksman']);
   const main=await render(linked,'linked');
   const dice=[...main.matchAll(/<button\b[^>]*data-do="huHold"[^>]*>/g)].map(match=>match[0]);
@@ -188,6 +196,34 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   assert.match(miss,/No soldier · 0 damage/);
   assert.match(miss,/data-do="huAttack"[^>]*>[^<]*End hand/i);
   assert.doesNotMatch(miss,/data-weapon=|data-hu-linked="true"/);
+});
+
+test('Roll both reports holds across the rows and animates only the loose dice',async t=>{
+  const {game,render,rollBoth}=screenFixture(t);
+  const run=revealed(['rifleman','rifle','marksman']);
+  for(const slot of [0,7,8])assert(handHold(run,slot));
+  const initial=await render(run,'mixed-holds');
+  assert.match(initial,/<b>Roll both<\/b><small>6 loose · 3 held<\/small>/);
+
+  const rollingSlots=()=>[...game.innerHTML.matchAll(/class="[^"]*\btdRolling\b[^"]*" data-n="(\d+)"/g)].map(m=>Number(m[1]));
+  await rollBoth();
+  assert.deepEqual(rollingSlots(),[1,2,3,4,5,6]);
+  await rollBoth();
+  assert.match(game.innerHTML,/data-do="huRollBoth"[^>]*disabled[^>]*><b>Roll both<\/b><small>Throws spent/);
+  assert.match(game.innerHTML,/data-n="0"[^>]+Held\. Tap for details/);
+
+  for(const slot of [1,2,3,4,5,6])assert(handHold(run,slot));
+  const allHeld=await render(run,'all-held');
+  assert.match(allHeld,/data-do="huRollBoth"[^>]*disabled[^>]*><b>Roll both<\/b><small>0 loose · 9 held/);
+
+  const old=legacyCompany(9);
+  assert(handRoll(old,'both'));
+  old.dice.pop();
+  for(let slot=0;slot<old.dice.length;slot++)assert(handHold(old,slot));
+  const legacy=await render(old,'eighth-die-held');
+  assert.match(legacy,/<b>Roll both<\/b><small>1 loose · 8 held/);
+  await rollBoth();
+  assert.deepEqual(rollingSlots(),[8]);
 });
 
 test('stacked Scout upgrades and two matching cover tactics save the full 11-cover reply',()=>{
