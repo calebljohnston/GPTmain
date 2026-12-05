@@ -1,6 +1,6 @@
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
-import {handNumberSlots,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
+import {handFaces,handNumberSlots,handIsMixed,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
 import {handPoints,handToPoints,handToUnits} from './hand-points.mjs';
 import {handPreview} from './hand-combat.mjs';
 
@@ -31,7 +31,8 @@ export function handTacticalHint(run,preview){
   }
   if(!run.dice[3].face)return null;
   const before=preview||handPreview(run);
-  if(!before.ready||before.win||before.pattern.key==='five')return null;
+  const mixed=handIsMixed(run);
+  if(!before.ready||before.win||before.dud||(!mixed&&before.pattern.key==='five'))return null;
   const dice=run.dice.slice(),draft={...run,dice};
   const attempted=new Set();
   let best=null;
@@ -46,15 +47,19 @@ export function handTacticalHint(run,preview){
       if(source.face===face)continue;
       dice[slot]={...source,face};
       const pattern=handPattern(draft);
-      if(pattern.multiplier<=before.pattern.multiplier)continue;
+      const stronger=pattern.multiplier>before.pattern.multiplier;
+      if(!stronger&&!mixed)continue;
       const next=handPreview(draft);
+      const newLinks=mixed?(next.specials||[]).filter(s=>s.link?.active&&!before.specials?.[s.slot]?.link?.active):[];
+      if(!stronger&&!newLinks.length)continue;
+      if(mixed&&(next.cover<before.cover||next.endGround<before.endGround||next.heal<before.heal))continue;
       const hpGain=handToUnits(handToPoints(next.damage)-handToPoints(before.damage));
       const armorGain=handToUnits(handToPoints(next.armorSpent)-handToPoints(before.armorSpent));
       const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
       if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
-      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved].join('/');
+      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved,...newLinks.map(s=>s.slot)].join('/');
       const plan=options.get(key)||{key:pattern.key,name:pattern.name,multiplier:pattern.multiplier,
-        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win};
+        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win,linked:newLinks.map(s=>handFaces[s.face].name)};
       plan.faces.push(value);
       options.set(key,plan);
     }
@@ -78,6 +83,6 @@ export function handTacticalHint(run,preview){
   if(best.capture)gains.push('capture the position before the reply');
   else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
   const text='Hold the other '+(keep.length===5?'five':'four')+' numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
-    best.name+' ×'+best.multiplier+'. That would '+gains.join(' and ')+'.';
+    best.name+' ×'+best.multiplier+(best.linked.length?' and activates '+best.linked.join(' and '):'')+'. That would '+gains.join(' and ')+'.';
   return {...best,keep,effect,compact,text};
 }

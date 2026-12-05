@@ -13,6 +13,7 @@ function recordWinPosition(r){
   r.armor=0;
   r.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
   if(!r.rollsUsed)handRoll(r,'both');
+  r.dice[0].face='rifleman'; // Keep this record fixture focused on a guaranteed capture.
   assert(handAttack(r).win);
   assert(handCampaignValid(r));
 }

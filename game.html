@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-32"><head>
+<html lang="en" data-foothold-build="western-front-hands-33"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1176,6 +1176,322 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huDemoChoices{display:flex;gap:6px}
 .huDemoChoices button{flex:1;min-height:44px}
 .huDemoChoices button[aria-pressed=true]{background:#eed19a;color:#26362e;border-color:#eed19a}
+
+.huRoot .huHandTitle{display:grid;align-content:center;justify-items:start;gap:2px;text-align:left;border:0;background:none;box-shadow:none;padding:0 2px;min-height:44px}
+.huRack .huDieMark{position:absolute;bottom:3%;left:4%;display:grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .12em;border:1px solid #bdc6ab;border-radius:4px;background:#233a31;color:#eff1d7;font:750 clamp(9px,1.4vmin,12px)/1 system-ui}
+.huRack [data-hu-match=true] .huDieMark{border-color:#d5b47d;color:#ffe4a7;background:#4a3d2a}
+.huRack [data-hu-linked=true] .huDieMark{background:#173d39;color:#c5fff1;border:1px solid #8bdbc9}
+.huRack [data-hu-linked=true] .tdUp{border-color:#4d8c80;box-shadow:inset 0 0 0 2px #9ee2ce,1px 1px 2px #75bcac77}
+.huRack [data-hu-linked=true] .tdCue,.huPattern .huLinkNames{color:#baf2df}
+.huRack .tdCue{max-width:100%;white-space:normal;text-align:center;line-height:1.07}
+.huUnknown{color:#34473c;font:750 calc(var(--td-size)*.64)/1 var(--tri-title);opacity:.65}
+.huMixedDie:not(.tdPending) .huSide-person{--td-cream:#d5dfb9;--td-mid:#9fae86;--td-edge:#63705b}
+.huMixedDie:not(.tdPending) .huSide-weapon{--td-cream:#ced7dc;--td-mid:#8ca3b3;--td-edge:#566c7c;color:#51422f}
+.huMixedDie:not(.tdPending) .huSide-tactic{--td-cream:#f2c4a1;--td-mid:#c78a6e;--td-edge:#8d594a;color:#773d30}
+.huMixedDie:not(.tdPending) .huSide-number{--td-cream:#f9eacd;--td-mid:#d3b98a;--td-edge:#927856}
+.huLinksList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.huLinksList li{padding:7px 0;border-bottom:1px solid var(--tri-rule)}
+.huLinksList b,.huLinksList span{display:block}
+.huLinksList small{color:#bfdfcb}.huLinksList span,.huSideList dd{color:var(--tri-muted)}
+.huSideList{border-top:1px solid var(--tri-rule);padding:8px 0}
+.huSideList summary{cursor:pointer;color:var(--tri-gold);font-weight:650}
+.huSideList dl{margin:8px 0 0}.huSideList dl>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.huSideList dd{margin:0;text-align:right}.huSideList dt{font-weight:650}
+
+/* A cool steel instrument deck above two inset felt dice wells. */
+.huRoot.huBattle {
+  --hu-edge:#506464;
+  background:radial-gradient(ellipse at 18% 0%,#334844 0%,transparent 43%),linear-gradient(145deg,#1b292a,#111c20 65%,#222d2c);
+}
+.huBattle .huNav {border-color:#71807a80}
+.huPosition h1 {color:#fff2cf;text-shadow:0 2px 1px #111e1f;letter-spacing:.045em}
+.huKitOpen>span {color:#d6c59a}
+.huTurn {position:relative;align-content:center;justify-items:end;font-variant-numeric:tabular-nums}
+.huTurn small {font-size:9px}
+.huRollMarks {display:flex;gap:3px;margin-top:2px}
+.huRollMarks>i {width:11px;height:3px;background:#e4b974;border-radius:1px}
+.huRollMarks .used {background:#60706b}
+.huBattle .huStatus {align-items:stretch;gap:clamp(3px,.7vw,8px)}
+.huStatus>div {align-content:center;padding:2px clamp(3px,1vw,7px);position:relative}
+.huStatus small {color:#d0d2be;white-space:nowrap}
+.huStatus strong {font-variant-numeric:tabular-nums}
+.huStatus>div:first-child strong {color:#cde8bb}
+.huStatus>div:nth-child(2) strong {color:#f5b493}
+.huStatus>div:nth-child(3) strong {color:#c0d7e0}
+.huMeter {height:3px;margin-top:2px;background:#53605c;overflow:hidden}
+.huMeter>i {background:#a9cc8d;display:block;height:100%}
+.huMeter[data-hu-meter=enemies]>i {background:#df977e}
+.huMeter[data-hu-meter=armor]>i {background:#a4c3cc}
+.huBattle .huGroundStat {color:#e4dbb7;background:linear-gradient(160deg,#354441,#27342f);border-color:#64746c}
+.huBoard .huFieldHost {border:1px solid #909a8b;border-bottom-color:#565b52;box-shadow:0 1px 3px #070f13}
+.huBattle .huHand {
+  --hu-felt:#274443;--hu-shade:#132d30;--hu-rim:#66827c;--hu-type:#dbe7d3;
+  border:1px solid var(--hu-rim);border-radius:7px;
+  background:
+    repeating-linear-gradient(132deg,transparent 0 3px,#eee6d304 3px 4px),
+    radial-gradient(ellipse at 48% 30%,var(--hu-felt) 8%,var(--hu-shade) 95%);
+  box-shadow:inset 0 1px #c6d2be40,inset 0 -3px #0c171944,0 2px 3px #0c161a8c;
+}
+.huBattle .huNumberHand {--hu-felt:#4b4737;--hu-shade:#302e28;--hu-rim:#918368;--hu-type:#f3dfaf}
+.huHand>header {border-color:color-mix(in srgb,var(--hu-rim) 64%,transparent)}
+.huHandTitle strong,.huPattern strong {color:var(--hu-type);letter-spacing:.035em}
+.huPattern strong b {display:inline-block;padding:1px .23em;border-radius:3px;background:#e8c592;color:#382e20;line-height:.99}
+.huRoot .huRollOne,.huRoot .huRollBoth,.huBattle .triQuiet {
+  color:#edf0db;background:linear-gradient(#405753,#2b413e);
+  border-color:#789089;box-shadow:inset 0 1px #eff4d72b,0 2px 0 #0b1919;
+}
+.huRoot .huNumberHand .huRollOne {background:linear-gradient(#5a5341,#413e32);border-color:#a08d6d}
+.huRoot .huRollFooter .triPrimary {background:linear-gradient(168deg,#ffda91,#e4ab59);color:#2d271b;border:1px solid #ffdfa3;box-shadow:inset 0 1px #fff1bd,0 2px 0 #755c39}
+.huRoot .huRollFooter .triPrimary:disabled {background:#36403b;border-color:#60695b;color:#b6baab;box-shadow:none}
+.huRollFooter button:enabled:active,.huRoot .huRollOne:enabled:active {transform:translateY(1px)}
+.huRoot .huDiceInfo,.huRoot .huReceipt,.huBoard .huOpening {border-color:#4b6159;border-left:3px solid #9cad8e;background:linear-gradient(100deg,#293c34,#1f322e)}
+.huBoard .huAttackForecast {background:linear-gradient(102deg,#493e2f,#322f29 64%,#293530);border-color:#9a825e}
+.huBoard .huAttackForecast strong {color:#ffe4a8}
+.huBattle .tdShadow {left:5%;right:0;height:33%;bottom:-1%;background:radial-gradient(ellipse closest-side,#0c1011d9,#0d1b1973 60%,transparent)}
+.huBattle .tdHeld .tdShadow {background:radial-gradient(ellipse closest-side,#25251f 50%,#efcf80bd 68%,#d8ab4c40 82%,transparent)}
+@media(max-width:355px),(orientation:landscape) and (max-height:340px){
+  .huStatus>div {padding-inline:1px}.huStatus small {font-size:8px}
+  .huRollMarks {margin-top:0}.huMeter {height:2px;margin-top:1px}
+}
+@media(prefers-reduced-motion:no-preference){.huMeter>i {transition:width .16s ease-out}}
+/* The scoring dice settle first; linked special faces answer before the total. */
+@media(prefers-reduced-motion:no-preference){
+  .huBattle:has(.tdRolling) .huNumbersRack [data-hu-match=true] .huDieMark {animation:huMarkScore .42s .52s ease-out}
+  .huBattle:has(.tdRolling) .huActionsRack [data-hu-linked=true] .huDieMark {animation:huMarkScore .48s .72s ease-out}
+  .huBattle:has(.tdRolling) .huPattern strong b {animation:huScorePlate .46s .68s ease-out}
+  .huBattle:has(.tdRolling) .huAttackForecast strong {animation:huResultInk .66s .84s ease-out}
+  @keyframes huMarkScore {35%{scale:1.2;box-shadow:0 0 0 3px #e5d5a454}}
+  @keyframes huScorePlate {40%{transform:translateY(-2px);box-shadow:0 2px 5px #100c07b3;background:#ffe5a9}}
+  @keyframes huResultInk {30%{color:#fff8d7;text-shadow:0 0 6px #f7cc8866}}
+}
+
+/* Six painted side views share the same camera and a clear strip of playable ground.
+   Render each atlas tile at its native ratio, cropping around the landmark on tall phones. */
+.handField .rfWorld {
+  --hf-plate-x:0%; --hf-plate-y:0%; --hf-anchor:55%;
+  --rf-camera-height:100cqh;
+  --rf-unit:clamp(25px,min(13.4cqw,30cqh),100px);
+  --rf-sun:saturate(.90) sepia(.13) brightness(.92);
+  background:#5c625f;
+}
+.handField .rfTerrain-pasture {--hf-plate-x:100%;--hf-anchor:55%;--rf-sun:saturate(1.04) sepia(.11) brightness(1.02)}
+.handField .rfTerrain-crossing {--hf-plate-y:50%;--hf-anchor:59%;--rf-sun:saturate(.93) sepia(.07) brightness(.97)}
+.handField .rfTerrain-depot {--hf-plate-x:100%;--hf-plate-y:50%;--hf-anchor:55%;--rf-sun:saturate(.76) brightness(.84)}
+.handField .rfTerrain-ridge {--hf-plate-y:100%;--hf-anchor:53%;--rf-sun:sepia(.16) saturate(.89) brightness(.94)}
+.handField .rfTerrain-battery {--hf-plate-x:100%;--hf-plate-y:100%;--hf-anchor:65%;--rf-sun:sepia(.20) saturate(.84) brightness(.94)}
+.handField .rfSkyPlane,.handField .rfNearPlane,.handField .rfMidDress,.handField .rfNearDress {display:none}
+.handField .rfFarPlane {inset:0 -1%;transform:translateX(calc(var(--rf-advance)*-.035))}
+.handField .rfFarPlane .rfPanorama {
+  left:var(--hf-anchor);bottom:0;transform:translateX(calc(-1 * var(--hf-anchor)));
+  height:max(100cqh,44.444cqw);width:max(225cqh,100%);
+  background-image:url("art/hand-stage.webp");background-size:200% 300%;
+  background-position:var(--hf-plate-x) var(--hf-plate-y);image-rendering:auto;
+}
+/* Chiaroscuro across the road grounds the figures in the same light as the cliffs and trees. */
+.handField .rfFieldLight {
+  pointer-events:none;z-index:4;
+  background:linear-gradient(0deg,#1e232a25,transparent 17% 93%,#16222913);
+  box-shadow:inset 0 -1px #241c1c88,inset 0 1px #c8b79d46;
+}
+.handField .rfWorld:after {background:none}
+.handField .rfShadow {
+  left:16%;bottom:3%;height:9%;width:66%;
+  background:radial-gradient(ellipse,#242226ad 5%,#26212f73 37%,transparent 73%);
+}
+.handField .rfActor .rfCast {opacity:.35}
+.handField .rfReserve .rfFigure,.handField .rfActor .rfFigure {filter:var(--rf-sun) drop-shadow(0 .5px .2px #302d3166)}
+.handField .rfActor[data-rank="2"] .rfFigure,.handField .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) contrast(.87) saturate(.83)}
+.handField .hfEnemy {--rf-step-size:calc(var(--rf-unit)*var(--rf-perspective))}
+.handField .hfArmor {left:52%;bottom:21%;width:calc(var(--rf-unit)*.72)}
+.handField .hfArmor:before {content:"";position:absolute;bottom:1%;left:1%;right:0;height:16%;background:radial-gradient(ellipse,#34291da6,transparent 75%)}
+.handField .hfArmorLabel {right:15%}
+/* A low, side-lit edge of the terrain sits in front of boots at the nearest corners. */
+.handField .rfNearPlane {
+  display:block;inset:auto -2% 0;height:6%;z-index:5;
+  transform:translateX(calc(var(--rf-advance)*-.12));
+  background:linear-gradient(0deg,#131b22a3,transparent 90%);
+  clip-path:polygon(0 0,14% 46%,28% 81%,46% 100%,66% 92%,84% 52%,100% 4%,100% 100%,0 100%);
+}
+.handField .rfNearPlane>.rfPanorama {display:none}
+/* Small, downsampled cels keep the contour of arms and helmets on the phone.
+   Every individual casts the same directional shadow as the selected soldier. */
+.handField .rfWorld .rfActor .rfSoldier,.handField .rfWorld .rfActor .tfLoadout {image-rendering:auto}
+.handField .rfWorld .rfActor .rfFigure {filter:var(--rf-sun) contrast(1.09) drop-shadow(.65px .8px 0 #282c31ab)}
+.handField .rfWorld .hfReserve[data-depth=far] .rfFigure {filter:var(--rf-sun) saturate(.84) brightness(1.07) drop-shadow(.5px .5px 0 #38404aa6)}
+.handField .rfReserve .rfCast {opacity:.27}
+.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth b {display:none}
+.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth {min-width:11px;top:5%;bottom:auto;translate:-50% -100%}
+.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth>i {height:3px;background:#dbb390;border-color:#55483f}
+.handField .hfEnemy[data-hp="10"]:not([data-chosen]):not([data-effect]) .hfHealth:after {display:none}
+/* Tall cameras crop the painted near corners. A terrain-specific prop passes
+   the lens quicker than the line behind it when ground changes. */
+@container (max-aspect-ratio:7/4){
+  .handField .rfNearDress {display:block;--near-x:101%;--near-y:-.025;z-index:5;transform:translateX(calc(var(--rf-advance)*-.24))}
+  .handField .rfNearDress>i {width:clamp(28px,min(16cqw,22cqh),110px);filter:brightness(.69) saturate(.75) drop-shadow(0 1px 1px #382b2d);image-rendering:auto}
+  .handField .rfNearDress:before {display:none}
+  .handField .rfTerrain-beach .rfNearDress {--near-col:0%;--near-row:0%}
+}
+/* The inland paintings place their lanes below a higher bank. Pitch the
+   camera onto the road so rear squads stand on earth at the river as well. */
+.handField .rfWorld:not(.rfTerrain-beach) .rfFarPlane .rfPanorama {
+  transform:translateX(calc(-1 * var(--hf-anchor))) scale(1.06,1.45);
+  transform-origin:var(--hf-anchor) 100%;filter:blur(.24px);
+}
+.handField .rfWorld:not(.rfTerrain-beach) .rfAtmosphere {
+  z-index:0;background:linear-gradient(0deg,#b9987910,#aa927726 36%,transparent 61%);
+}
+
+.handField .hxBeat{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  --hx-light:#ffe7a2;--hx-core:#fff9dc;--hx-edge:#d98a38;--hx-size:27px;
+  animation:hxLifetime 820ms linear both
+}
+.hxBeat[data-strength="1"]{--hx-size:33px}
+.hxBeat[data-strength="2"]{--hx-size:41px;--hx-light:#ffd36d}
+.hxBeat[data-tone="armor"],.hxBeat[data-tone="blocked"]{
+  --hx-light:#a6e7ff;--hx-core:#f5ffff;--hx-edge:#4a99ad
+}
+.hxBeat[data-tone="pierce"]{--hx-light:#93f3da;--hx-core:#f1fff5;--hx-edge:#469d8b}
+.hxBeat[data-tone="reply"]{--hx-light:#ffb594;--hx-core:#fff4df;--hx-edge:#d56a48;--hx-size:22px}
+.hxFlash,.hxRound,.hxSignal,.hxSight,.hxBurst,.hxBurst>i,.hxValue,.hxCue{position:absolute;display:block;pointer-events:none}
+.hxWake{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hxWake path{fill:none;stroke-linecap:round;stroke-dasharray:33 167;animation:hxWake var(--hx-flight) linear both}
+.hxWakeShade{stroke:#523d2b;stroke-width:5;opacity:.77}
+.hxWakeLight{stroke:#ffe2a1;stroke-width:2.7}
+.hxBeat:is([data-tone="reply"],[data-tone="blocked"]) .hxWakeLight{stroke:#ffaf85}
+.hxFlash{
+  width:clamp(16px,3cqw,27px);height:clamp(8px,1.9cqw,15px);transform-origin:left center;
+  background:radial-gradient(ellipse at 25% 50%,#fff 0 18%,var(--hx-core) 22% 47%,var(--hx-edge) 73%);
+  clip-path:polygon(0 50%,27% 24%,14% 0,53% 26%,91% 12%,62% 43%,100% 51%,60% 60%,92% 96%,42% 75%,21% 100%,27% 70%);
+  animation:hxMuzzle 110ms ease-out both;
+}
+.hxRound{
+  top:0;left:0;width:clamp(18px,5.6cqw,43px);height:3px;border-radius:70% 50% 50% 70%;
+  background:linear-gradient(90deg,transparent,var(--hx-light) 58%,#fff 95%);
+  filter:drop-shadow(0 0 2px var(--hx-edge));offset-anchor:100% 50%;offset-rotate:auto;
+  animation:hxFlight 130ms linear both;
+}
+.hxRound[data-shape="shell"]{
+  width:18px;height:7px;background:linear-gradient(90deg,transparent,#f3d49f 39%,#635c4f 43% 60%,#fff2aa 64%);
+  border-radius:0 100% 100% 0;
+}
+.hxRound[data-shape="heavy"]{width:clamp(27px,8cqw,57px);height:5px}
+.hxRound[data-shape="reply"]{width:clamp(13px,3.6cqw,24px)}
+.hxSignal{
+  width:20px;height:8px;border:2px solid var(--hx-light);border-radius:50%;
+  animation:hxSignal 210ms ease-out both
+}
+.hxBurst{width:0;height:0}
+.hxBloom,.hxRing,.hxBreach{left:0;top:0;translate:-50% -50%;border-radius:50%}
+.hxBloom{
+  width:calc(var(--hx-size)*1.58);height:calc(var(--hx-size)*1.04);
+  background:radial-gradient(ellipse,var(--hx-core) 6%,var(--hx-light) 15%,transparent 67%);
+  animation:hxBloom 170ms var(--hx-arrive) ease-out both;
+}
+.hxRing{
+  width:var(--hx-size);height:calc(var(--hx-size)*.68);border:2px solid var(--hx-light);
+  box-shadow:inset 0 0 3px var(--hx-edge),0 0 3px var(--hx-core);
+  animation:hxRing 255ms var(--hx-arrive) ease-out both;
+}
+.hxBurst:is([data-tone="armor"],[data-tone="blocked"]) .hxRing{
+  width:calc(var(--hx-size)*.62);height:calc(var(--hx-size)*1.19);border:0;border-left:4px solid var(--hx-core);
+  box-shadow:inset 4px 0 4px var(--hx-light);
+}
+.hxBurst[data-tone="blocked"] .hxRing{border:0;border-right:4px solid var(--hx-core);box-shadow:inset -4px 0 4px var(--hx-light)}
+.hxBreach{
+  width:calc(var(--hx-size)*1.3);height:3px;border-radius:60% 80% 50% 100%;
+  background:linear-gradient(90deg,transparent,var(--hx-core),var(--hx-light) 78%,transparent);
+  animation:hxPierce 210ms var(--hx-arrive) ease-out both;
+}
+.hxSpark,.hxDust{
+  left:0;top:0;height:2px;width:7px;transform-origin:left center;background:var(--hx-core);
+  box-shadow:0 0 2px var(--hx-edge);animation:hxScatter 230ms var(--hx-arrive) ease-out both;
+}
+.hxDust{
+  width:calc(6px + var(--hx-i)*1px);height:calc(5px + var(--hx-i)*1px);border-radius:62% 44% 58% 41%;
+  background:radial-gradient(ellipse at 40% 40%,#f2d6aa,#ab967a 55%,transparent 74%);
+  box-shadow:none;
+}
+.hxValue{
+  z-index:1;width:max-content;max-width:90px;text-align:center;white-space:nowrap;
+  padding:2px 5px 3px;border:1px solid var(--hx-edge);border-bottom:2px solid var(--hx-light);
+  border-radius:3px;background:#2b2e2cf2;color:var(--hx-core);
+  box-shadow:0 2px 3px #241c1d77;font:800 clamp(13px,3.8cqw,20px)/1 system-ui;
+  font-variant-numeric:tabular-nums;animation:hxValue 465ms var(--hx-arrive) both;
+}
+.hxValue .hxDigits,.hxValue .hxCaption{display:block}
+.hxValue .hxCaption{
+  margin-top:1px;color:var(--hx-light);font:750 clamp(8px,1.9cqw,10px)/1 system-ui;letter-spacing:.025em
+}
+.hxValue[data-tone="blocked"] .hxCaption{font-size:11px}
+.hxCue{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  color:#ffe7ad;filter:drop-shadow(0 1px 1px #494332);transform:translate(-65%,5px);
+  animation:hxAssemble 285ms ease-out both;
+}
+.hxCue:is([data-kind="ready"],[data-kind="counter"],[data-kind="ground"]){
+  padding:2px 3px;background:#273128e0;border-radius:2px;border-bottom:1px solid currentColor;
+}
+.hxChevron{
+  flex:none;width:6px;height:8px;background:currentColor;
+  clip-path:polygon(0 0,35% 0,100% 50%,35% 100%,0 100%,56% 50%);
+}
+.hxChevron:nth-child(1){opacity:.4}.hxChevron:nth-child(2){opacity:.72}
+.hxCue[data-kind="ground"]{color:#c7f0bb}
+.hxCue[data-kind="counter"]{
+  flex-direction:row-reverse;color:#ffc1a4;transform:translate(-15%,7px);
+  animation:hxCounter 430ms ease-in-out both
+}
+.hxCue[data-kind="counter"] .hxChevron{rotate:180deg}
+.hxCue[data-kind="dud"],.hxCue[data-kind="heal"]{
+  width:25px;height:8px;transform:translate(-50%,6px);border:2px solid #b7bfad;border-radius:50%;animation:hxHold 400ms both
+}
+.hxCue[data-kind="heal"]{border-color:#a7e0b9}
+.hxCue[data-kind="heal"]:after{
+  content:"+";position:absolute;bottom:4px;color:#dcf8db;font:900 19px/1 system-ui;text-shadow:0 1px 2px #1e5137;
+}
+.hxSight{
+  width:calc(var(--hx-size)*.75);height:calc(var(--hx-size)*.75);translate:-50% -50%;
+  --hx-corner:var(--hx-light) 0 2px,transparent 0;
+  background:linear-gradient(90deg,var(--hx-corner)) 0 0/7px 7px,linear-gradient(180deg,var(--hx-corner)) 0 0/7px 7px,
+    linear-gradient(270deg,var(--hx-corner)) 100% 0/7px 7px,linear-gradient(180deg,var(--hx-corner)) 100% 0/7px 7px,
+    linear-gradient(90deg,var(--hx-corner)) 0 100%/7px 7px,linear-gradient(0deg,var(--hx-corner)) 0 100%/7px 7px,
+    linear-gradient(270deg,var(--hx-corner)) 100% 100%/7px 7px,linear-gradient(0deg,var(--hx-corner)) 100% 100%/7px 7px;
+  background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #533e22);
+  animation:hxSight 270ms ease-out both;
+}
+@keyframes hxLifetime{from{visibility:visible}to{visibility:hidden}}
+@keyframes hxMuzzle{
+  0%{opacity:0;transform:translateY(-50%) rotate(var(--hx-heading)) scale(.3)}
+  25%{opacity:1;transform:translateY(-50%) rotate(var(--hx-heading)) scale(1)}
+  100%{opacity:0;transform:translateY(-50%) rotate(var(--hx-heading)) scale(.65)}
+}
+@keyframes hxFlight{
+  0%{offset-distance:0;opacity:0}
+  12%{opacity:1}95%{opacity:1}
+  100%{offset-distance:100%;opacity:0}
+}
+@keyframes hxWake{0%{opacity:0;stroke-dashoffset:33}14%,88%{opacity:.95}100%{opacity:0;stroke-dashoffset:-67}}
+@keyframes hxSignal{0%{opacity:0;transform:translate(-50%,0) scale(.5)}30%{opacity:.9}100%{opacity:0;transform:translate(-50%,3px) scale(1.6)}}
+@keyframes hxBloom{0%{opacity:0;scale:.2}21%{opacity:.95;scale:.9}100%{opacity:0;scale:1.15}}
+@keyframes hxRing{0%{opacity:0;scale:.26}16%{opacity:.94}100%{opacity:0;scale:1.2}}
+@keyframes hxPierce{0%{opacity:0;transform:translateX(-20%) scaleX(.1)}25%{opacity:1}100%{opacity:0;transform:translateX(50%) scaleX(1.2)}}
+@keyframes hxScatter{
+  0%{opacity:0;transform:translate(0,0) rotate(var(--hx-tilt)) scale(.2)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translate(var(--hx-dx),var(--hx-dy)) rotate(var(--hx-tilt)) scale(.86)}
+}
+@keyframes hxValue{
+  0%{opacity:0;transform:translate(-50%,-70%) scale(.83)}
+  17%{opacity:1;transform:translate(-50%,-100%) scale(1.05)}
+  36%,80%{opacity:1;transform:translate(-50%,-104%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-119%)}
+}
+@keyframes hxAssemble{from{opacity:0;translate:-9px 0}35%,85%{opacity:1}to{opacity:.3;translate:3px 0}}
+@keyframes hxCounter{from{opacity:0;translate:6px 0}35%,72%{opacity:1}to{opacity:0;translate:-5px 0}}
+@keyframes hxHold{0%,100%{opacity:0}30%,75%{opacity:1}}
+@keyframes hxSight{0%{opacity:0;scale:1.45}50%,85%{opacity:1}100%{opacity:.6;scale:.9}}
+@media (prefers-reduced-motion:reduce){.handField .hxBeat{display:none;animation:none}}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -1634,7 +1950,7 @@ function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignmen
     '<span class="tdLabel"><span class="tdCaption">'+tdEsc(caption)+'</span>'+(!blank&&cue?'<span class="tdCue">'+tdEsc(cue)+'</span>':'')+'</span></button>';
 }
 
-// Physical dice for Two Hands. The action die can change one side between positions.
+// Physical dice for Two Hands. Three mixed special dice and six number dice.
 const handPeople=[
   ['rifleman','Rifleman','rifle'],['scout','Scout','scout'],['engineer','Engineer','engineer'],
   ['medic','Medic','medic'],['spotter','Spotter','operator'],['veteran','Veteran','officer']
@@ -1656,15 +1972,30 @@ const handPips=Array.from({length:6},(_,i)=>{
   handFaces[id]={id,kind:'number',name:String(value),short:String(value),art:id,value};
   return id;
 });
+// Dedicated sides are retained for unfinished hands saved by earlier editions.
 const handSides=[
   handPeople.map(f=>f[0]),handWeapons.map(f=>f[0]),handActions.map(f=>f[0]),...Array(6).fill(handPips)
 ];
-const handModifiedAction=handSides[2].map(id=>id==='precision'?'pip6':id);
+const handMixedSides=[
+  ['rifleman','medic','carbine','mortar','advance','rally'],
+  ['scout','spotter','rifle','bazooka','crossfire','smoke'],
+  ['engineer','veteran','marksman','automatic','flank','precision'],
+  ...Array(6).fill(handPips)
+];
+const handFieldSixSide=sides=>sides.map(id=>id==='precision'?'pip6':id);
+const handModifiedAction=handFieldSixSide(handSides[2]);
+const handModifiedSpecial=handFieldSixSide(handMixedSides[2]);
+function handIsMixed(run){return run?.dice?.[0]?.kind==='special';}
+function handRollLimit(run){return handIsMixed(run)?3:5;}
 function handSidesFor(run,index){
-  return index===2&&run.upgrades?.fieldSix?handModifiedAction:handSides[index];
+  const mixed=handIsMixed(run);
+  if(index===2&&run.upgrades?.fieldSix)return mixed?handModifiedSpecial:handModifiedAction;
+  return (mixed?handMixedSides:handSides)[index];
 }
-const handKinds=['person','weapon','tactic','number','number','number','number','number','number'];
-const handNumberSlots=[3,4,5,6,7,8],handActionSlots=[0,1,2],handAllSlots=[...handActionSlots,...handNumberSlots];
+const handLegacyKinds=['person','weapon','tactic','number','number','number','number','number','number'];
+const handKinds=['special','special','special',...handLegacyKinds.slice(3)];
+const handSpecialSlots=[0,1,2];
+const handNumberSlots=[3,4,5,6,7,8],handActionSlots=handSpecialSlots,handAllSlots=[...handActionSlots,...handNumberSlots];
 const handRollGroups={action:handActionSlots,numbers:handNumberSlots,both:handAllSlots};
 function handReset(run){
   run.dice=handKinds.map(kind=>({kind,face:null,held:false}));run.rollsUsed=0;
@@ -1685,10 +2016,10 @@ function handReady(run){
   return !!run?.dice&&[8,9].includes(run.dice.length)&&run.dice.every(d=>!!d?.face);
 }
 function handCanRoll(run,group){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=5||!Object.hasOwn(handRollGroups,group))return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
   if(group==='both')return true;
   const other=group==='action'?3:0;
-  if(run.rollsUsed===4&&!run.dice[other].face)return false;
+  if(run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
   return handRollGroups[group].some(i=>!run.dice[i]?.held);
 }
 function handRoll(run,group){
@@ -1704,18 +2035,19 @@ function handRoll(run,group){
   return true;
 }
 function handHold(run,index){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=5||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
   const die=run.dice[index];if(!die.face)return false;
   die.held=!die.held;return true;
 }
 function handDiceValid(r){
-  if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>5||
-    !Array.isArray(r.dice)||![8,9].includes(r.dice.length)||!r.dice.every((d,i)=>d&&d.kind===handKinds[i]&&typeof d.held==='boolean'&&
+  const mixed=handIsMixed(r),kinds=mixed?handKinds:handLegacyKinds;
+  if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
+    !Array.isArray(r.dice)||!(r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
       (d.face===null?!d.held:handSidesFor(r,i).includes(d.face))))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
   return (action===0||action===3)&&(numbers===0||numbers===r.dice.length-3)&&
-    ((action+numbers===0)===(r.rollsUsed===0))&&(r.rollsUsed<5||(action===3&&numbers===r.dice.length-3));
+    ((action+numbers===0)===(r.rollsUsed===0))&&(r.rollsUsed<handRollLimit(r)||(action===3&&numbers===r.dice.length-3));
 }
 
 const handRecipes=[
@@ -1842,18 +2174,73 @@ function handPointFormula(p){
   return raw===p.rolledDamage?result+' damage':result+', rounded down to '+handPoints(p.rolledDamage)+' damage';
 }
 
+
+
+const handLinkEffects={base:'+10 base damage',pierce:'Pierce 20',cover:'+1 cover',ground:'+1 ground',heal:'Recover 1'};
+const handLinkRecipes=[
+  ['rifleman','largeStraight','base'],['medic','twoPair','heal'],['carbine','smallStraight','ground'],
+  ['mortar','fullHouse','base'],['advance','smallStraight','ground'],['rally','twoPair','cover'],
+  ['scout','pair','ground'],['spotter','triple','pierce'],['rifle','pair','base'],
+  ['bazooka','triple','pierce'],['crossfire','twoPair','base'],['smoke','twoPair','cover'],
+  ['engineer','fullHouse','pierce'],['veteran','quads','base'],['marksman','pair','base'],
+  ['automatic','triple','base'],['flank','smallStraight','ground'],['precision','fullHouse','base']
+];
+const handFaceLinks=Object.fromEntries(handLinkRecipes.map(([face,pattern,type])=>[
+  face,{pattern,type,label:handRecipes.find(r=>r.key===pattern).name,effect:handLinkEffects[type]}
+]));
+
+function handSpecialPlan(faces,pattern){
+  const specials=faces.map((face,slot)=>({slot,face,kind:handFaces[face]?.kind||'special',partner:null,active:false,rule:'',link:null}));
+  const people=specials.filter(s=>s.kind==='person');
+  const weapons=specials.filter(s=>s.kind==='weapon');
+  for(let i=0;i<Math.min(people.length,weapons.length);i++){
+    weapons[i].partner=people[i].slot;
+    people[i].partner=weapons[i].slot;
+  }
+  const soldier=people[0];
+  const fieldSix=specials.some(s=>s.face==='pip6');
+  const fieldSixMode=fieldSix?(pattern?(pattern.usedAction?'number':'aim'):'pending'):null;
+  const activeFaces=[];
+  for(const s of specials){
+    const partner=s.partner===null?null:handFaces[specials[s.partner].face].name;
+    if(s.kind==='person'){
+      s.active=true;s.rule=partner?'Carries '+partner:'Fights unarmed';
+    }else if(s.kind==='weapon'){
+      s.active=!!partner;s.rule=partner?'Carried by '+partner:people.length?'No free soldier':'Needs a soldier';
+    }else if(s.kind==='tactic'){
+      const utility=['smoke','advance','rally','flank'].includes(s.face);
+      s.active=!!soldier||utility;s.rule=s.active?(soldier?'Supports the squad':'Company support'):'Needs a soldier';
+    }else if(s.face==='pip6'){
+      s.active=fieldSixMode==='number'||(fieldSixMode==='aim'&&!!soldier);
+      s.rule=fieldSixMode==='number'?'Scores as a six':fieldSixMode==='pending'?'Roll numbers to resolve':soldier?'Grants Aim':'Aim needs a soldier';
+    }
+    if(s.active&&s.kind!=='number')activeFaces.push(s.face);
+    if(handFaceLinks[s.face]){
+      const rule=handFaceLinks[s.face];
+      s.link={...rule,active:s.active&&pattern?.key===rule.pattern};
+    }
+  }
+  if(fieldSixMode==='aim'&&soldier)activeFaces.push('precision');
+  const matches=type=>specials.filter(s=>s.link?.active&&s.link.type===type).length;
+  return {specials,activeFaces,dud:!soldier,person:soldier?.face||null,weapon:soldier?.partner!=null?specials[soldier.partner].face:null,
+    tactic:activeFaces.find(f=>handFaces[f].kind==='tactic')||null,fieldSixMode,
+    canFocus:!!soldier&&activeFaces.some(f=>['spotter','marksman','precision'].includes(f)),
+    linkGround:matches('ground'),linkCover:matches('cover'),linkPierce:2*matches('pierce'),linkHeal:matches('heal')};
+}
+
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
 
 
 
+
 const handPositions=[
-  {name:'Normandy Beach',art:'beach',count:10,armor:18,range:3,hitAt:6,surgeEvery:6},
-  {name:'Hedgerow Lane',art:'pasture',count:10,armor:21,range:4,hitAt:6,surgeEvery:5},
-  {name:'River Crossing',art:'crossing',count:11,armor:22,range:4,hitAt:6,surgeEvery:5},
-  {name:'Rail Depot',art:'depot',count:11,armor:27,range:5,hitAt:6,surgeEvery:4},
-  {name:'The Ridgeline',art:'ridge',count:12,armor:28,range:5,hitAt:6,surgeEvery:4},
-  {name:'Hilltop Battery',art:'battery',count:12,armor:33,range:6,hitAt:6,surgeEvery:3}
+  {name:'Normandy Beach',art:'beach',count:8,armor:14,range:3,hitAt:5,surgeEvery:6},
+  {name:'Hedgerow Lane',art:'pasture',count:8,armor:16,range:4,hitAt:5,surgeEvery:5},
+  {name:'River Crossing',art:'crossing',count:8,armor:18,range:4,hitAt:5,surgeEvery:5},
+  {name:'Rail Depot',art:'depot',count:9,armor:15,range:5,hitAt:5,surgeEvery:4},
+  {name:'The Ridgeline',art:'ridge',count:9,armor:17,range:5,hitAt:5,surgeEvery:4},
+  {name:'Hilltop Battery',art:'battery',count:9,armor:19,range:6,hitAt:5,surgeEvery:3}
 ];
 const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},
@@ -1919,7 +2306,9 @@ function handAim(person,weapon,tactic){
   return person==='spotter'||weapon==='marksman'||tactic==='precision';
 }
 function handEffectiveActions(run,pattern){
-  const [person,weapon,face]=run.dice.slice(0,3).map(d=>d.face);
+  const faces=run.dice.slice(0,3).map(d=>d.face);
+  if(handIsMixed(run))return handSpecialPlan(faces,pattern);
+  const [person,weapon,face]=faces;
   let fieldSixMode=null,tactic=face;
   if(face==='pip6'){
     if(!pattern)fieldSixMode='pending';
@@ -2005,38 +2394,43 @@ function handProjection(run,model){
 function handPreview(run){
   const living=handLiving(run.enemies),beforeEnemies=handCopy(run.enemies);
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
-  const {person,weapon,tactic,fieldSixMode,canFocus}=handEffectiveActions(run,pattern);
+  const plan=handEffectiveActions(run,pattern);
+  const {person,weapon,tactic,fieldSixMode,canFocus}=plan;
+  const faces=plan.activeFaces||[person,weapon,tactic];
+  const has=face=>faces.includes(face);
+  const paired=(a,b)=>plan.specials?plan.specials.some(s=>s.face===a&&s.partner!==null&&plan.specials[s.partner].face===b):person===a&&weapon===b;
   const surge=run.turn%run.position.surgeEvery===0;
   const hitAt=run.position.hitAt-(surge?1:0);
   const target=canFocus?(living.find(e=>e.id===run.target)||handWeakest(living)):null;
   const targetId=target?.id??null;
   const specialty=run.specialty??null;
   const directBonus=ready?handHunterBonus(specialty,canFocus,pattern?.key,target):0;
-  const groundGain=Number(person==='scout')+Number(weapon==='carbine')+(tactic==='advance'?2:Number(tactic==='flank'));
+  const groundGain=Number(has('scout'))+Number(has('carbine'))+2*Number(has('advance'))+Number(has('flank'))+(plan.linkGround||0);
   const attackGround=Math.min(6,run.ground+groundGain),goodGround=attackGround>=run.position.range;
-  const healing=Number(person==='medic')+Number(tactic==='rally');
+  const healing=Number(has('medic'))+Number(has('rally'))+(plan.linkHeal||0);
   const heal=Math.min(run.maxTroops-run.troops,run.report?.losses||0,healing);
-  const cover=Number(goodGround)+Number(tactic==='smoke')*2+Number(tactic==='rally')+(run.turn<=3?run.upgrades.scout:0);
-  const baseTerms=[{name:'Command',value:1}];
-  if(person==='rifleman'&&['rifle','automatic'].includes(weapon))baseTerms.push({name:'Rifle drill',value:1});
-  if(person==='scout'&&weapon==='carbine')baseTerms.push({name:'Scout carbine',value:1});
-  if(person==='veteran'&&living.some(e=>e.hp<e.maxHp))baseTerms.push({name:'Wounded line',value:1});
-  if(weapon==='rifle'&&goodGround)baseTerms.push({name:'Rifle range',value:1});
-  if(weapon==='mortar'&&(goodGround||person==='spotter'))baseTerms.push({name:'Mortar range',value:1});
-  if(weapon==='automatic'&&pattern&&['chance','pair'].includes(pattern.key))baseTerms.push({name:'Steady fire',value:1});
-  if(tactic==='crossfire'&&living.length>=2)baseTerms.push({name:'Crossfire',value:1});
-  if(run.upgrades.training&&(run.turn===1||run.turn%4===0))baseTerms.push({name:'Weapons drill',value:run.upgrades.training});
-  const base=baseTerms.reduce((n,v)=>n+v.value,0),numberBonus=pattern?Math.floor(pattern.sum/handPipDivisor):0,multiplier=pattern?.multiplier||1;
+  const cover=Number(goodGround)+Number(has('smoke'))*2+Number(has('rally'))+(plan.linkCover||0)+(run.turn<=3?run.upgrades.scout:0);
+  const baseTerms=plan.specials?plan.specials.filter(s=>s.active&&['person','weapon'].includes(s.kind)).map(s=>({name:handFaces[s.face].name,value:1})):[{name:'Command',value:1}];
+  for(const s of plan.specials||[])if(s.link?.active&&s.link.type==='base')baseTerms.push({name:handFaces[s.face].name+' + '+s.link.label,value:1});
+  if(paired('rifleman','rifle')||paired('rifleman','automatic'))baseTerms.push({name:'Rifle drill',value:1});
+  if(paired('scout','carbine'))baseTerms.push({name:'Scout carbine',value:1});
+  if(has('veteran')&&living.some(e=>e.hp<e.maxHp))baseTerms.push({name:'Wounded line',value:1});
+  if(has('rifle')&&goodGround)baseTerms.push({name:'Rifle range',value:1});
+  if(has('mortar')&&(goodGround||paired('spotter','mortar')))baseTerms.push({name:'Mortar range',value:1});
+  if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))baseTerms.push({name:'Steady fire',value:1});
+  if(has('crossfire')&&living.length>=2)baseTerms.push({name:'Crossfire',value:1});
+  if(!plan.dud&&run.upgrades.training&&(run.turn===1||run.turn%4===0))baseTerms.push({name:'Weapons drill',value:run.upgrades.training});
+  const base=baseTerms.reduce((n,v)=>n+v.value,0),numberBonus=pattern&&!plan.dud?Math.floor(pattern.sum/handPipDivisor):0,multiplier=pattern?.multiplier||1;
   const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)):0;
-  const pierce=tactic==='flank'&&goodGround?rolledDamage:(person==='engineer'?2:0)+(weapon==='bazooka'?4:0);
+  const pierce=has('flank')&&goodGround?rolledDamage:2*Number(has('engineer'))+4*Number(has('bazooka'))+(plan.linkPierce||0);
   const projection=handProjection(run,{person,weapon,tactic,targetId,canFocus,rolledDamage,pierce,directBonus});
   const win=ready&&!projection.remainingEnemies;
   const threatenedGround=ready&&surge&&!win?Math.min(2,attackGround):0;
-  const retreatPrevented=handHoldsGround(specialty,weapon,pattern?.key)?threatenedGround:0;
+  const retreatPrevented=faces.some(f=>handHoldsGround(specialty,f,pattern?.key))?threatenedGround:0;
   const retreat=threatenedGround-retreatPrevented;
   const endGround=attackGround-retreat;
   const formula=ready?handPointFormula({base,numberBonus,multiplier,rolledDamage}):'Roll both hands to attack.';
-  return {ready,step:run.step,turn:run.turn,person,weapon,tactic,fieldSixMode,pattern,canFocus,targetId,beforeArmor:run.armor,
+  return {ready,step:run.step,turn:run.turn,...plan,pattern,canFocus,targetId,beforeArmor:run.armor,
     specialty,specialtyActive:directBonus>0||retreatPrevented>0,directBonus,supportCover:0,retreatPrevented,
     beforeGround:run.ground,groundGain:attackGround-run.ground,attackGround,endGround,retreat,goodGround,cover,heal,
     beforeTroops:run.troops,beforeEnemies,baseTerms,base,numberBonus,pipDivisor:handPipDivisor,multiplier,rolledDamage,formula,...projection,
@@ -2120,8 +2514,9 @@ function handSpecialtyReceiptValid(run,p){
   const target=p.canFocus?p.beforeEnemies[p.targetId]:null;
   const direct=handHunterBonus(p.specialty,p.canFocus,p.pattern.key,target);
   const threatenedGround=p.surge&&!p.win?Math.min(2,p.attackGround):0;
-  const stopped=handHoldsGround(p.specialty,p.weapon,p.pattern.key)?threatenedGround:0;
-  const baseCover=Number(p.goodGround)+2*Number(p.tactic==='smoke')+Number(p.tactic==='rally')+(p.turn<=3?run.upgrades.scout:0);
+  const faces=p.activeFaces||[p.weapon,p.tactic];
+  const stopped=faces.some(f=>handHoldsGround(p.specialty,f,p.pattern.key))?threatenedGround:0;
+  const baseCover=Number(p.goodGround)+2*Number(faces.includes('smoke'))+Number(faces.includes('rally'))+(p.linkCover||0)+(p.turn<=3?run.upgrades.scout:0);
   if(p.specialtyActive!==(direct>0||stopped>0)||p.directBonus!==direct||p.supportCover!==0||
     p.retreatPrevented!==stopped||p.retreat!==threatenedGround-stopped||p.cover!==baseCover||
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
@@ -2137,24 +2532,42 @@ function handReportValid(r){
     p.win!==['reward','victory'].includes(r.phase)||p.defeat!==(r.phase==='defeat')||
     !handEnemiesValid(p.beforeEnemies,r.enemies.length)||!handEnemiesValid(p.afterEnemies,r.enemies.length)||
     !p.afterEnemies.every((e,i)=>e.hp===r.enemies[i].hp&&e.hp<=p.beforeEnemies[i].hp))return false;
-  if(!handSides[0].includes(p.person)||!handSides[1].includes(p.weapon)||
-    !(handSides[2].includes(p.tactic)||(r.upgrades.fieldSix&&p.tactic===null))||
-    p.canFocus!==handAim(p.person,p.weapon,p.tactic)||(p.canFocus?
-    (!handInt(p.targetId,0,r.enemies.length-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&p.tactic===null,p.pipDivisor)||!Array.isArray(p.baseTerms)||
-    !p.baseTerms.length||p.baseTerms.length>12||!p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&handInt(t.value,1,8))||
-    p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
-    !handDamageValid(p.rolledDamage,1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
-  // Receipts saved before Field Six could give Aim keep their recorded targeting.
-  if(p.fieldSixMode!==undefined){
-    const rolledSix=r.upgrades.fieldSix&&(p.tactic===null||p.tactic==='precision');
-    const expected=rolledSix?(p.pattern.usedAction?'number':'aim'):null;
-    if(p.fieldSixMode!==expected||(expected==='aim'&&p.tactic!=='precision'))return false;
+  const mixed=p.specials!==undefined;
+  if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&(mixed||p.tactic===null),p.pipDivisor))return false;
+  if(mixed){
+    if(!Array.isArray(p.specials)||p.specials.length!==3)return false;
+    const dice=p.specials.map(s=>({kind:'special',face:s?.face}));
+    if(!dice.every((d,i)=>handSidesFor({dice,upgrades:r.upgrades},i).includes(d.face)))return false;
+    const expected=handSpecialPlan(dice.map(d=>d.face),p.pattern);
+    for(const k of ['person','weapon','tactic','canFocus','dud','linkCover','linkPierce','linkGround','linkHeal','fieldSixMode'])
+      if(p[k]!==expected[k])return false;
+    if(!Array.isArray(p.activeFaces)||p.activeFaces.length!==expected.activeFaces.length||
+      !p.activeFaces.every((f,i)=>f===expected.activeFaces[i]))return false;
+    for(const [i,actual] of p.specials.entries()){
+      const slot=expected.specials[i];
+      if(!['slot','face','kind','active','partner','rule'].every(k=>slot[k]===actual[k]))return false;
+      if(slot.link?!actual.link||!Object.keys(slot.link).every(k=>slot.link[k]===actual.link[k]):actual.link!==null)return false;
+    }
+  }else{
+    if(!handSides[0].includes(p.person)||!handSides[1].includes(p.weapon)||
+      !(handSides[2].includes(p.tactic)||(r.upgrades.fieldSix&&p.tactic===null))||
+      p.canFocus!==handAim(p.person,p.weapon,p.tactic)||p.activeFaces!==undefined)return false;
+    if(p.fieldSixMode!==undefined){
+      const rolledSix=r.upgrades.fieldSix&&(p.tactic===null||p.tactic==='precision');
+      const expected=rolledSix?(p.pattern.usedAction?'number':'aim'):null;
+      if(p.fieldSixMode!==expected||(expected==='aim'&&p.tactic!=='precision'))return false;
+    }
   }
+  if(p.canFocus?(!handInt(p.targetId,0,r.enemies.length-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null)return false;
+  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>12||
+    !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&handInt(t.value,1,8))||
+    p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
+    !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
+  if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)))return false;
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
-    !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,4)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
+    !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
-    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,10)||!handInt(p.heal,0,2)||
+    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+6)||!handInt(p.heal,0,mixed?3:2)||
     !handInt(p.beforeTroops,1,r.maxTroops-p.heal)||!handStrikesValid(p)||!handSpecialtyReceiptValid(r,p))return false;
   const alive=handLiving(r.enemies),pressure=p.pressure;
   if(!Array.isArray(p.enemyDice)||p.enemyDice.length!==alive.length||p.remainingEnemies!==alive.length||
@@ -2213,7 +2626,8 @@ function handTacticalHint(run,preview){
   }
   if(!run.dice[3].face)return null;
   const before=preview||handPreview(run);
-  if(!before.ready||before.win||before.pattern.key==='five')return null;
+  const mixed=handIsMixed(run);
+  if(!before.ready||before.win||before.dud||(!mixed&&before.pattern.key==='five'))return null;
   const dice=run.dice.slice(),draft={...run,dice};
   const attempted=new Set();
   let best=null;
@@ -2228,15 +2642,19 @@ function handTacticalHint(run,preview){
       if(source.face===face)continue;
       dice[slot]={...source,face};
       const pattern=handPattern(draft);
-      if(pattern.multiplier<=before.pattern.multiplier)continue;
+      const stronger=pattern.multiplier>before.pattern.multiplier;
+      if(!stronger&&!mixed)continue;
       const next=handPreview(draft);
+      const newLinks=mixed?(next.specials||[]).filter(s=>s.link?.active&&!before.specials?.[s.slot]?.link?.active):[];
+      if(!stronger&&!newLinks.length)continue;
+      if(mixed&&(next.cover<before.cover||next.endGround<before.endGround||next.heal<before.heal))continue;
       const hpGain=handToUnits(handToPoints(next.damage)-handToPoints(before.damage));
       const armorGain=handToUnits(handToPoints(next.armorSpent)-handToPoints(before.armorSpent));
       const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
       if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
-      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved].join('/');
+      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved,...newLinks.map(s=>s.slot)].join('/');
       const plan=options.get(key)||{key:pattern.key,name:pattern.name,multiplier:pattern.multiplier,
-        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win};
+        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win,linked:newLinks.map(s=>handFaces[s.face].name)};
       plan.faces.push(value);
       options.set(key,plan);
     }
@@ -2260,7 +2678,7 @@ function handTacticalHint(run,preview){
   if(best.capture)gains.push('capture the position before the reply');
   else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
   const text='Hold the other '+(keep.length===5?'five':'four')+' numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
-    best.name+' ×'+best.multiplier+'. That would '+gains.join(' and ')+'.';
+    best.name+' ×'+best.multiplier+(best.linked.length?' and activates '+best.linked.join(' and '):'')+'. That would '+gains.join(' and ')+'.';
   return {...best,keep,effect,compact,text};
 }
 
@@ -2335,6 +2753,7 @@ function handRecordDebrief(run){
 
 
 
+
 const handSaveKey = 'foothold.western-front.hands.v1';
 const handBackupKey = handSaveKey + '.previous';
 
@@ -2352,7 +2771,8 @@ function handImport(text) {
       JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
     if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run)) {
       const run=backup.run;
-      if(run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
+      if(run.phase==='battle'&&!run.rollsUsed&&!handIsMixed(run))handReset(run);
+      else if(run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
       return run;
     }
   } catch { /* A truncated or foreign backup cannot replace the current operation. */ }
@@ -2403,6 +2823,136 @@ function handHasPrevious(storage) {
 
 
 
+// One transient layer per beat. The field controller owns the clock, Skip, and
+// final actor state. All coordinates come from the rendered camera and sprites.
+function hxNode(parent,tag,className){
+  const node=parent.ownerDocument.createElement(tag);
+  node.className=className;parent.append(node);
+  return node;
+}
+function hxLayer(world){
+  const parent=world.querySelector('.tfFx');
+  if(!parent||world.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return null;
+  const layer=hxNode(parent,'div','hxBeat');
+  layer.setAttribute('aria-hidden','true');
+  layer.addEventListener('animationend',event=>{if(event.target===layer)layer.remove();});
+  return layer;
+}
+function hxPoint(actor,anchor,bounds){
+  if(!actor||actor.hidden)return null;
+  const mark=actor.querySelector(anchor)||actor;
+  const rect=mark.getBoundingClientRect();
+  return {x:rect.left-bounds.left+rect.width/2,y:rect.top-bounds.top+rect.height/2};
+}
+function hxPlace(node,p){
+  node.style.left=p.x+'px';node.style.top=p.y+'px';
+}
+function hxStrength(multiplier){
+  return multiplier>=2.5?2:multiplier>=1.5?1:0;
+}
+function handFieldCue(world,kind,report){
+  const layer=hxLayer(world);if(!layer)return;
+  const bounds=layer.getBoundingClientRect();
+  const lead=world.querySelector('.hfLead');
+  let selected=[lead];
+  if(kind==='counter')selected=[...world.querySelectorAll('.hfEnemy:not([hidden])')].slice(0,3);
+  if(kind==='ready')selected=[lead,...world.querySelectorAll('.hfWing:not([hidden])')];
+  layer.dataset.strength=String(hxStrength(report.multiplier));
+  for(const actor of selected){
+    const p=hxPoint(actor,'.tfTarget',bounds);if(!p)continue;
+    const cue=hxNode(layer,'span','hxCue');cue.dataset.kind=kind;hxPlace(cue,p);
+    if(kind==='ground'||kind==='counter'||kind==='ready'){
+      for(let i=0;i<3;i++)hxNode(cue,'i','hxChevron');
+    }
+  }
+  if(kind==='ready'){
+    const first=report.strikes.find(s=>s.absorbed||s.damage);
+    const target=first?.absorbed?world.querySelector('.hfArmor'):first?world.querySelector('.hfEnemy[data-enemy-id="'+first.enemyId+'"]'):null;
+    const point=hxPoint(target,first?.absorbed?'.tfIntercept':'.tfTarget',bounds);
+    if(point)hxPlace(hxNode(layer,'i','hxSight'),point);
+  }
+}
+function hxWake(layer,route,flight){
+  const doc=layer.ownerDocument,ns='http://www.w3.org/2000/svg';
+  if(!doc.createElementNS)return;
+  const svg=doc.createElementNS(ns,'svg');
+  svg.setAttribute('class','hxWake');svg.style.setProperty('--hx-flight',flight+'ms');
+  for(const name of ['hxWakeShade','hxWakeLight']){
+    const path=doc.createElementNS(ns,'path');
+    path.setAttribute('class',name);path.setAttribute('d',route);
+    path.setAttribute('pathLength','100');svg.append(path);
+  }
+  layer.append(svg);
+}
+function hxTrail(layer,a,b,weapon,incoming,flight){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const arc=weapon==='mortar';
+  const route=arc
+    ? 'M '+a.x+' '+a.y+' Q '+(a.x+b.x)/2+' '+Math.max(4,Math.min(a.y,b.y)-Math.abs(dx)*.39)+' '+b.x+' '+b.y
+    : 'M '+a.x+' '+a.y+' L '+b.x+' '+b.y;
+  hxWake(layer,route,flight);
+  const flash=hxNode(layer,'i','hxFlash');hxPlace(flash,a);
+  flash.style.setProperty('--hx-heading',Math.atan2(dy,dx)+'rad');
+  const count=weapon==='automatic'?3:1;
+  for(let i=0;i<count;i++){
+    const round=hxNode(layer,'i','hxRound');
+    round.dataset.shape=arc?'shell':weapon==='bazooka'?'heavy':incoming?'reply':'tracer';
+    round.style.offsetPath='path("'+route+'")';
+    round.style.animationDelay=i*33+'ms';
+    round.style.animationDuration=flight+'ms';
+  }
+}
+function hxImpact(layer,point,tone,strength,flight,major){
+  const impact=hxNode(layer,'span','hxBurst');
+  impact.dataset.tone=tone;hxPlace(impact,point);
+  impact.style.setProperty('--hx-arrive',flight+'ms');
+  const shield=tone==='armor'||tone==='blocked';
+  hxNode(impact,'i','hxBloom');
+  hxNode(impact,'i','hxRing');
+  if(tone==='pierce')hxNode(impact,'i','hxBreach');
+  const count=shield?5:3+strength+Number(major);
+  for(let i=0;i<count;i++){
+    const shard=hxNode(impact,'i',shield?'hxSpark':'hxDust');
+    const rebound=tone==='blocked'?-14-i*24:-166+i*24;
+    const angle=shield?rebound*Math.PI/180:Math.PI*(1.07+.92*i/Math.max(1,count-1));
+    const length=shield?13+(i%3)*6:9+strength*4+(i%2)*9;
+    shard.style.setProperty('--hx-dx',Math.cos(angle)*length+'px');
+    shard.style.setProperty('--hx-dy',Math.sin(angle)*length+'px');
+    shard.style.setProperty('--hx-tilt',angle+'rad');
+    shard.style.setProperty('--hx-i',String(i));
+  }
+}
+function handFieldShot(world,{from,to,tone,weapon,amount=0,multiplier=1,defeated=false,broken=false}){
+  const layer=hxLayer(world);if(!layer)return;
+  const bounds=layer.getBoundingClientRect(),incoming=tone==='reply'||tone==='blocked';
+  const armed=incoming||!!(weapon&&from?.querySelector('.tfMuzzle'));
+  const a=hxPoint(from,armed?'.tfMuzzle':'.tfTarget',bounds);
+  const b=hxPoint(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
+  if(!a||!b){layer.remove();return;}
+  const strength=incoming?0:hxStrength(multiplier);
+  layer.dataset.tone=tone;layer.dataset.strength=String(strength);
+  const flight=incoming?95:weapon==='mortar'?175:130;
+  if(armed)hxTrail(layer,a,b,weapon,incoming,flight);
+  else hxPlace(hxNode(layer,'i','hxSignal'),a);
+  hxImpact(layer,b,tone,strength,flight,defeated||broken);
+
+  // The reply's loss marker comes from the company actor that is actually
+  // removed. Only blocked hits need an additional label on that side.
+  if(tone==='reply')return;
+  const tag=hxNode(layer,'span','hxValue');
+  const caption=tone==='blocked'?'Covered':tone==='armor'?(broken?'Armor broken':'Armor'):tone==='pierce'?'Pierced':defeated?'Defeated':'';
+  tag.dataset.tone=tone;
+  const value=tone==='blocked'?'':'−'+handPoints(amount);
+  if(value)hxNode(tag,'b','hxDigits').textContent=value;
+  if(caption)hxNode(tag,'small','hxCaption').textContent=caption;
+  const margin=caption?40:24;
+  hxPlace(tag,{x:Math.max(margin,Math.min(bounds.width-margin,b.x)),y:Math.max(36,b.y-7)});
+  tag.style.setProperty('--hx-arrive',flight+'ms');
+}
+
+
+
+
 
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
 const hfRoles=['rifle','scout','engineer','medic','operator','officer'];
@@ -2422,46 +2972,72 @@ const hfNumber=(value,ceiling=100000)=>Math.min(ceiling,Math.max(0,Number(value)
 const hfAdvance=ground=>Math.min(12,hfNumber(ground)*1.5);
 // Both friendly sprite sheets use 96px cells and the same standing height.
 // Keep every member, including the active soldier, on one perspective scale.
-const hfTroopScale=depth=>.60-.62*depth;
+const hfTroopScale=depth=>.84-1.04*depth;
 function hfPlace(x,z,scale,layer){
   return '--rf-x:'+x+'%;--rf-z:'+z+';--rf-perspective:'+scale+';--rf-layer:'+layer;
 }
-function hfLead(run,terrain,focusedIds){
-  const person=run.dice?.[0]?.face||run.report?.person,weapon=run.dice?.[1]?.face||run.report?.weapon;
+function hfSoldiers(model){
+  if(!model?.specials)return [{person:model?.person,weapon:model?.weapon,slots:[0,1]}];
+  const tactics=model.specials.filter(s=>s.active&&s.kind==='tactic').map(s=>s.slot);
+  const soldiers=model.specials.filter(s=>s.active&&s.kind==='person').map(soldier=>{
+    const equipment=model.specials.find(s=>s.slot===soldier.partner&&s.active&&s.kind==='weapon');
+    const slots=[soldier.slot,...tactics];
+    if(equipment)slots.push(equipment.slot);
+    return {person:soldier.face,weapon:equipment?.face,slots};
+  });
+  // Put the visibly equipped member in front so the muzzle used for the
+  // volley belongs to a matching loadout, even when the weapon rolled first.
+  return soldiers.sort((a,b)=>Number(!!b.weapon)-Number(!!a.weapon));
+}
+function hfUniform(troops,id,soldier,place,focusedIds){
+  const {person,weapon}=soldier||{};
   const role=person?handFaces[person]?.art:'scout';
   const row=Math.max(0,hfRoles.indexOf(role));
   const kit=person&&hfKits.includes(weapon)?weapon:'none';
   const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const depth=.069;
-  const style=hfPlace(hfAlliesX[terrain]+5,depth,hfTroopScale(depth),4)+
+  const style=place+
     ';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
-  const focus=Array.isArray(focusedIds)&&focusedIds.some(i=>[0,1,'person','weapon'].includes(i));
-  return '<div class="rfActor rfFriend hfLead'+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
-    (muzzle?' data-weapon="'+kit+'"':'')+' data-company-troop="0"'+(run.troops>0?'':' hidden')+' style="'+style+'">'+
+  const focus=soldier?.slots.some(slot=>focusedIds.includes(slot));
+  return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
+    (muzzle?' data-weapon="'+kit+'"':'')+' data-company-troop="'+id+'"'+(troops>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="rfCast tfLoadout"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
     '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 // The front figure is also a troop. Every other member keeps the same place
 // between hands, so a change of soldier die never empties or replaces the company.
-function hfReserve(id,troops,terrain){
-  const index=id-1,row=Math.floor(index/6),column=index%6;
-  const stagger=row%2===0?0:1.3;
-  // Fill each rank from the front so even the last two survivors stay together.
-  const x=hfAlliesX[terrain]-(hfAlliesX[terrain]-3)*column/5+stagger;
-  const depth=.09+row*.038+column*.005;
-  const role=[0,1,0,2,0,3,0,1,4][index%9];
-  const pose=(index%4===0?0:index%4===2?85.714:14.286);
-  const style=hfPlace(x,depth,hfTroopScale(depth),Math.max(1,3-Math.floor(row/2)))+';--rf-row-soldier:'+role*12.5+'%;--rf-pose:'+pose+'%';
-  return '<div class="rfActor rfFriend hfReserve" data-company-troop="'+id+'"'+(id>=troops?' hidden':'')+
-    ' aria-hidden="true" style="'+style+'"><i class="rfShadow"></i><span class="rfFigure"><i class="rfSoldier"></i><i class="tfTarget"></i></span></div>';
+// Each five-person group occupies its own patch of road. Later recruits fill
+// the distant positions first when painting, leaving lanes between groups.
+const hfSquadPatches=[
+  [28,.13],[9,.07],[35,.24],[8,.225],[24,.36],
+  [43,.39],[8,.435],[35,.47],[21,.475]
+];
+const hfMemberOffsets=[[0,0],[-5,.029],[3,.057],[-2,.063],[-8,.005]];
+function hfReserve(id,troops,terrain,soldier,focusedIds){
+  const index=id-1,squad=Math.floor(index/5),seat=index%5;
+  const [anchor,road]=hfSquadPatches[squad];
+  const [offset,step]=hfMemberOffsets[seat];
+  const depth=(road+step*(road>.25?.64:1))*(terrain==='crossing'?.90:1);
+  const x=anchor+offset*(squad%2?-.85:1)+(hfAlliesX[terrain]-24)*.22;
+  const place=hfPlace(x,depth,hfTroopScale(depth),depth>.28?1:depth>.19?2:depth>.12?3:4);
+  if(soldier)return hfUniform(troops,id,soldier,place,focusedIds);
+  const role=[0,5,1,2,0,3,0,1,4,2,0,3,5][index%13];
+  const pose=[0,85.714,14.286,42.857,0,14.286,85.714,100,0,57.143,14.286][index%11];
+  const style=place+';--rf-row-soldier:'+role*12.5+'%;--rf-pose:'+pose+'%';
+  return '<div class="rfActor rfFriend hfReserve" data-company-troop="'+id+'" data-depth="'+(depth>.28?'far':'near')+'"'+(id>=troops?' hidden':'')+
+    ' aria-hidden="true" style="'+style+'"><i class="rfShadow"></i><i class="rfCast rfSoldier"></i><span class="rfFigure"><i class="rfSoldier"></i><i class="tfTarget"></i></span></div>';
 }
-function hfCompany(run,terrain,focusedIds){
+function hfCompany(run,preview,terrain,focusedIds){
+  const showingLast=run.rollsUsed===0&&run.report;
+  const soldiers=hfSoldiers(showingLast?run.report:preview);
+  const focus=showingLast?[]:focusedIds;
+  const leadDepth=.098;
+  const leadPlace=hfPlace(36+(hfAlliesX[terrain]-24)*.22,leadDepth,hfTroopScale(leadDepth),4);
   const capacity=Math.max(1,Math.floor(hfNumber(run.maxTroops||run.troops,46)));
   let ranks='';
   // Distant ranks paint first, even when several share a stacking level.
-  for(let id=capacity-1;id>0;id--)ranks+=hfReserve(id,run.troops,terrain);
-  return ranks+hfLead(run,terrain,focusedIds);
+  for(let id=capacity-1;id>0;id--)ranks+=hfReserve(id,run.troops,terrain,soldiers[id],focus);
+  return ranks+hfUniform(run.troops,0,soldiers[0],leadPlace,focus);
 }
 function hfTroopMarker(world,troop,recovered){
   const point=hfPosition(troop.querySelector('.tfTarget'),world);
@@ -2484,11 +3060,12 @@ function hfPaintCompany(world,troops,showChanges=false){
 }
 
 function hfFormation(index,count){
-  if(count<=3)return [[62,.072,1,4],[81,.19,.73,2],[93,.118,.87,3]][index];
-  const rows=count<=6?2:3,cols=Math.ceil(count/rows),lane=Math.floor(index/cols),column=index%cols;
-  const left=count>6?45:54,span=95-left;
-  const x=left+(column+.18+[0,.55,.28][lane])*span/cols;
-  return [Math.min(96,x),[.05,.235,.14][lane],[.86,.61,.74][lane],[4,2,3][lane]];
+  const lanes=count<=3?1:count<=6?2:3;
+  const columns=Math.ceil(count/lanes),lane=Math.floor(index/columns),column=index%columns;
+  const near=[.091,.32,.203][lane],depth=near+[0,.018,-.012,.007][column%4];
+  const left=[58,62,65][lane],right=[90,88,95][lane];
+  const x=columns===1?70:left+column*(right-left)/(columns-1);
+  return [x,depth,hfTroopScale(depth),[4,2,3][lane]];
 }
 function hfHealthLabel(id,hp){return 'Enemy '+(id+1)+', '+handPoints(hp)+' of '+handPoints(10)+' health';}
 function hfEnemy(enemy,index,count,targets,focus){
@@ -2523,7 +3100,7 @@ function handField(run,preview,focusedIds=[]){
     '<div class="rfWorld rfTerrain-'+terrain+'" data-troops="'+hfNumber(run.troops)+'" aria-label="'+accessible+'" role="'+(focus?'group':'img')+'" style="--rf-advance:'+hfAdvance(run.ground)+'%">'+
     '<div class="rfSkyPlane"><i class="rfPanorama"></i></div><div class="rfFarPlane"><i class="rfPanorama"></i></div>'+
     '<i class="rfAtmosphere"></i><div class="rfMidDress"><i></i></div><div class="rfNearPlane"><i class="rfPanorama"></i></div>'+
-    hfCompany(run,terrain,focusedIds)+enemies.map((e,i)=>hfEnemy(e,i,enemies.length,targets,focus)).join('')+
+    hfCompany(run,preview,terrain,focusedIds)+enemies.map((e,i)=>hfEnemy(e,i,enemies.length,targets,focus)).join('')+
     hfProtection(run.armor,run.maxArmor,terrain)+'<i class="tfScreen"></i><div class="rfNearDress"><i></i></div>'+
     '<div class="rfFieldLight"></div><div class="tfFx"></div></div><output class="hfAnnounce" hidden></output>'+
     '<div class="hfReturnRoll" hidden></div><button type="button" class="tfSkip" data-hf-skip hidden aria-label="Skip attack animation">Skip</button></section>';
@@ -2541,7 +3118,12 @@ function hfLossText(losses){
 }
 function handReceiptOutcome(report){
   const defeated=report.beforeEnemies.filter(e=>e.hp>0).length-report.remainingEnemies;
-  const attack=[(report.damage?'−':'')+handPoints(report.damage)+' enemy HP'];
+  const attack=[];
+  if(report.dud)attack.push('No soldier · no shot');
+  else if(report.specials&&!report.damage&&report.armorSpent)attack.push('Armor stopped the shot');
+  else attack.push((report.damage?'−':'')+handPoints(report.damage)+' enemy HP');
+  if(report.dud&&report.groundGain)attack.push('+'+report.groundGain+' ground');
+  if(report.dud&&report.heal)attack.push('+'+report.heal+' recovered');
   if(report.armorSpent)attack.push('−'+handPoints(report.armorSpent)+' armor'+(report.endArmor===0?' (broken)':''));
   if(defeated)attack.push(defeated+' defeated');
   return {attack:attack.join(' · '),defeated};
@@ -2562,22 +3144,6 @@ function hfPosition(node,world){
   if(!node)return null;
   const origin=world.getBoundingClientRect(),r=node.getBoundingClientRect();
   return {x:r.left-origin.left+r.width/2,y:r.top-origin.top+r.height/2};
-}
-function hfShot(world,from,to,tone,weapon){
-  const a=hfPosition(from,world),b=hfPosition(to,world);
-  if(!a||!b)return;
-  const doc=world.ownerDocument,ray=doc.createElement('i'),dx=b.x-a.x,dy=b.y-a.y;
-  ray.className='tfRay';ray.dataset.tone=tone;ray.dataset.weapon=weapon||'';
-  Object.assign(ray.style,{left:a.x+'px',top:a.y+'px',width:Math.hypot(dx,dy)+'px'});
-  ray.style.setProperty('--tf-angle',Math.atan2(dy,dx)+'rad');ray.style.setProperty('--tf-delay','0ms');
-  ray.innerHTML='<i class="tfFlash"></i><i class="tfTracer"></i><i class="tfImpact"></i>';
-  const layer=world.querySelector('.tfFx');layer.append(ray);
-  if(weapon==='mortar'){
-    const round=doc.createElement('i');round.className='tfArcingRound';
-    const high=Math.max(1,Math.min(a.y,b.y)-Math.abs(dx)*.25);
-    round.style.offsetPath="path('M "+a.x+" "+a.y+" Q "+(a.x+b.x)/2+" "+high+" "+b.x+" "+b.y+"')";
-    layer.append(round);
-  }
 }
 function hfPaintHP(world,enemy){
   const actor=world.querySelector('.hfEnemy[data-enemy-id="'+hfNumber(enemy.id)+'"]');
@@ -2625,19 +3191,30 @@ async function handAttackField(root,report,onBeat){
   };
   try{
     tick('start');world.dataset.tactic=report.tactic||'';
+    if(!stopped&&report.dud){
+      handFieldCue(world,'dud',report);
+      hfCall(field,'No soldier · no shot','block');await delay(420);hfClear(world);
+    }
     if(!stopped&&report.attackGround>ground){
       ground=report.attackGround;world.style.setProperty('--rf-advance',hfAdvance(ground)+'%');
       lead?.setAttribute('data-effect','advance');
+      handFieldCue(world,'ground',report);
       hfCall(field,'Gained '+(ground-(report.beforeGround||0))+' ground','ground');tick('ground');
       await delay(300);hfClear(world);
+    }
+    if(!stopped&&report.rolledDamage>0){
+      handFieldCue(world,'ready',report);
+      hfCall(field,report.pattern.name+' ×'+report.multiplier+' · '+handPoints(report.rolledDamage)+' power','combo');
+      tick('ready');await delay(260);hfClear(world);
     }
     if(!stopped&&report.armorSpent>0){
       const shield=world.querySelector('.hfArmor');
       lead?.setAttribute('data-effect',report.weapon?'firing':'support');
       shield?.setAttribute('data-effect','block');
-      hfShot(world,lead?.querySelector('.tfMuzzle'),shield?.querySelector('.tfIntercept'),'block',report.weapon);
+      handFieldShot(world,{from:lead,to:shield,tone:'armor',weapon:report.weapon,amount:report.armorSpent,
+        multiplier:report.multiplier,broken:report.endArmor===0});
       hfCall(field,'Armor absorbs '+handPoints(report.armorSpent),'block');armor=report.endArmor;
-      tick('strike');await delay(350);hfPaintArmor(world,armor);hfClear(world);
+      tick('strike');await delay(420);hfPaintArmor(world,armor);hfClear(world);
     }
     const strikes=report.strikes.filter(s=>s.enemyId!==null&&s.damage>0);
     for(const strike of strikes){
@@ -2646,20 +3223,23 @@ async function handAttackField(root,report,onBeat){
       if(!enemy)continue;
       const target=world.querySelector('.hfEnemy[data-enemy-id="'+enemy.id+'"]');
       lead?.setAttribute('data-effect',report.weapon?'firing':'support');target?.setAttribute('data-effect','hit');
-      hfShot(world,lead?.querySelector('.tfMuzzle'),target?.querySelector('.tfTarget'),strike.pierced?'bypass':'hit',report.weapon);
+      handFieldShot(world,{from:lead,to:target,tone:strike.pierced?'pierce':'hit',weapon:report.weapon,
+        amount:strike.damage,multiplier:report.multiplier,defeated:strike.afterHP===0});
       enemy.hp=strike.afterHP;
       hfCall(field,'Enemy '+(enemy.id+1)+' · '+handPoints(strike.beforeHP)+' → '+handPoints(enemy.hp)+' HP','hit');
-      tick('strike',enemy.id);await delay(strikes.length>4?235:340);
+      tick('strike',enemy.id);await delay(strikes.length>4?320:420);
       hfPaintHP(world,enemy);hfClear(world);
     }
     if(!stopped&&report.heal>0){
       troops+=report.heal;hfPaintCompany(world,troops,true);lead?.setAttribute('data-effect','heal');
+      handFieldCue(world,'heal',report);
       hfCall(field,'Recovered '+report.heal+' '+(report.heal===1?'troop':'troops'),'ground');tick('heal');
       await delay(480);hfClear(world);
     }
     if(!stopped&&report.enemyDice.length){
       const dice=report.enemyDice;
       const hits=hfNumber(report.enemyHits);
+      handFieldCue(world,'counter',report);
       hfCall(field,'Enemy reply · '+dice.length+' '+(dice.length===1?'die':'dice')+' · hits on '+report.pressure.hitAt+'+','reply');
       tray.hidden=false;tray.innerHTML='<div class="hfReplyDice">'+dice.map(hfDie).join('')+'</div>';
       tick('enemy-roll');await delay(450);
@@ -2674,7 +3254,7 @@ async function handAttackField(root,report,onBeat){
         const casualty=die.hit&&remainingCover===0&&troops>report.endTroops;
         if(die.hit&&troops>0){
           const target=world.querySelector('[data-company-troop="'+(troops-1)+'"]');
-          hfShot(world,unit?.querySelector('.tfMuzzle'),target?.querySelector('.tfTarget'),'reply','');
+          handFieldShot(world,{from:unit,to:target,tone:remainingCover?'blocked':'reply',weapon:'',amount:Number(casualty)});
           if(remainingCover)remainingCover--;
         }
         tick('enemy-roll',die.id,die);await delay(Math.max(75,Math.min(155,430/dice.length)));
@@ -2712,6 +3292,7 @@ async function handAttackField(root,report,onBeat){
 
 
 
+
 const huRoot=document.querySelector('#game'),huDialog=document.querySelector('#dialog'),huBody=document.querySelector('#dialogBody'),huNotice=document.querySelector('#notice');
 const huInitial=handLoad();
 let huRun=huInitial.run,huToken=huInitial.token,huScreen='home',huSelected=0,huBusy=false,huReward='',huRestore=null,huNoticeTimer;
@@ -2721,7 +3302,7 @@ const huName=(n,one,many)=>n+' '+(n===1?one:many);
 const huLiving=enemies=>enemies.filter(e=>e.hp>0);
 const huFinished=r=>r&&['victory','defeat'].includes(r.phase);
 const huGroups={action:[0,1,2],numbers:handNumberSlots};
-const huFamilies={person:'Soldier',weapon:'Weapon',tactic:'Action',number:'Number'};
+const huFamilies={person:'Soldier',weapon:'Weapon',tactic:'Action',number:'Number',special:'Special'};
 
 function huTell(text){
   clearTimeout(huNoticeTimer);huNotice.textContent=text;huNotice.classList.add('triOn');
@@ -2751,15 +3332,17 @@ function huNew(){
 function huHome(){
   const active=huRun&&!huFinished(huRun);
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
-    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Build your squad with three action dice. Roll six number dice. Your best five power the attack.</p></div><div class="triTitleActions">'+
+    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1><p>Roll three mixed special dice to field your squad. Your best five of six number dice multiply its attack.</p></div><div class="triTitleActions">'+
     (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>'+huBtn('huContinue','Continue operation','triPrimary'):huBtn('huStart','Start operation','triPrimary'))+
     handRecordTitle(huRun)+huBtn('huHelp','How to play','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
 }
 function huNav(run){
   const position=(run.step+1)+' / '+handPositions.length;
+  const rollLimit=handRollLimit(run);
+  const rollMarks='<i class="huRollMarks" aria-hidden="true">'+Array.from({length:rollLimit},(_,i)=>'<i'+(i<run.rollsUsed?' class="used"':'')+'></i>').join('')+'</i>';
   return '<header class="huNav triNav"><div class="huPosition"><h1>'+huEsc(run.position.name)+'</h1>'+
     huBtn('huKit','<span>'+position+' · <u>Company kit</u> ›</span>','huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc('Company kit for '+run.position.name+', position '+(run.step+1)+' of '+handPositions.length)+'"')+'</div>'+
-    '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / 5</small></span>'+huBtn('huMenu','Menu','triQuiet')+'</header>';
+    '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / '+rollLimit+'</small>'+rollMarks+'</span>'+huBtn('huMenu','Menu','triQuiet')+'</header>';
 }
 function huGroundReadout(run,p){
   const moving=p.groundGain>0;
@@ -2770,8 +3353,9 @@ function huGroundReadout(run,p){
 }
 function huGroundGuide(run,p){
   const threshold=run.position.range;
-  const moves=[p.person==='scout'?'Scout +1':'',p.weapon==='carbine'?'Carbine +1':'',
-    p.tactic==='advance'?'Advance +2':p.tactic==='flank'?'Flank +1':''].filter(Boolean);
+  const faces=p.activeFaces||[p.person,p.weapon,p.tactic];
+  const moves=[faces.includes('scout')?'Scout +1':'',faces.includes('carbine')?'Carbine +1':'',
+    faces.includes('advance')?'Advance +2':'',faces.includes('flank')?'Flank +1':'',p.linkGround?'Combo links +'+p.linkGround:''].filter(Boolean);
   const movement=moves.length?moves.join(' · ')+'. On this shot you move from '+p.beforeGround+' to '+p.attackGround+' ground.':
     (run.dice[0].face?'Your rolled faces add no ground.':'Advance adds 2 ground before you fire. Scout, Carbine and Flank each add 1.');
   const footing=p.goodGround?'This ground gives you 1 cover, enough to block one enemy hit.':
@@ -2787,14 +3371,15 @@ function huGroundGuide(run,p){
 }
 function huStatus(run,preview){
   const living=huLiving(run.enemies);
-  return '<div class="huStatus"><div><small>Company health</small><strong><span data-hu-troops>'+run.troops+'</span> troops</strong></div>'+
-    '<div><small>Enemy line</small><strong><span data-hu-enemies>'+living.length+'</span> alive</strong></div>'+
-    '<div><small>Enemy armor</small><strong data-hu-armor>'+handPoints(run.armor)+'</strong></div>'+
+  const meter=(stat,value,max)=>'<i class="huMeter" data-hu-meter="'+stat+'" aria-hidden="true"><i style="width:'+Math.min(100,value/Math.max(1,max)*100)+'%"></i></i>';
+  return '<div class="huStatus"><div><small>Company health</small><strong><span data-hu-troops>'+run.troops+'</span> troops</strong>'+meter('troops',run.troops,run.maxTroops)+'</div>'+
+    '<div><small>Enemy line</small><strong><span data-hu-enemies>'+living.length+'</span> alive</strong>'+meter('enemies',living.length,run.enemies.length)+'</div>'+
+    '<div><small>Enemy armor</small><strong data-hu-armor>'+handPoints(run.armor)+'</strong>'+meter('armor',run.armor,run.maxArmor)+'</div>'+
     huGroundReadout(run,preview)+'</div>';
 }
 function huPatternModel(run,preview){
   const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
-  return {pattern,near,fieldSixMode:preview.fieldSixMode};
+  return {pattern,near,fieldSixMode:preview.fieldSixMode,specials:preview.specials||[],dud:preview.dud};
 }
 const huSixCues={pending:'Six or Aim',aim:'Aim',number:'Scoring six'};
 function huSixExplanation(mode,pattern){
@@ -2802,42 +3387,75 @@ function huSixExplanation(mode,pattern){
   if(mode==='aim')return 'Your number dice already make the best set. The action six gives you Aim to choose an enemy.';
   return 'Roll your numbers. The six joins a stronger set or gives you Aim.';
 }
+const huLetters=['A','B','C'];
+function huLinkExplanation(special,pattern){
+  const link=special?.link;
+  if(!link)return '';
+  if(!special.active)return special.rule+'. '+link.label+' can grant '+link.effect+' once this face is active.';
+  return link.active?link.label+' link active · '+link.effect+'.':
+    'Score '+link.label+' to trigger '+link.effect+'.'+(pattern?' Current set is '+pattern.name+'.':'');
+}
+function huConnections(model){
+  const active=model.specials.filter(s=>s.link?.active);
+  const named=active.map(s=>handFaces[s.face].short);
+  return {active,names:named.join(' + ')};
+}
 function huDie(run,index,model,rolling){
   const pattern=model.pattern;
   const die=run.dice[index],kind=die.kind,sides=handSidesFor(run,index),id=die.face;
-  const face=id?handFaces[id]:null,side=face?sides.indexOf(id):-1,up=Math.max(0,side),matching=!!pattern&&pattern.slots.includes(index);
-  const spare=kind==='number'&&!!pattern&&!pattern.numberSlots.includes(index);
+  const face=handFaces[id],side=face?sides.indexOf(id):-1,up=Math.max(0,side);
+  const special=model.specials.find(s=>s.slot===index),mixed=kind==='special';
+  const matching=!!pattern&&pattern.slots.includes(index),spare=kind==='number'&&!!pattern&&!pattern.numberSlots.includes(index);
+  const joined=!!special?.link?.active||(matching&&huConnections(model).active.length>0);
   const label=face?(face.short||face.name):kind==='number'?'Die '+(index-2):huFamilies[kind];
-  const support=face&&kind!=='number'?(face.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue||''):'';
-  const live=!!face&&run.phase==='battle',focused=live&&huSelected===index;
-  const state=!face?'Awaiting your roll':run.rollsUsed===5?'Tap for details':die.held?'Held. Tap to release':'Tap to hold';
-  const accessible=[huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,support,spare?'Spare die':'',matching?'Scores in '+pattern.name:'',state].filter(Boolean).join('. ');
-  const panels=sides.map((symbol,n)=>'<i class="tdFace'+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+tdStamp(symbol,kind,!face)+'</i>').join('');
-  const classes='tdDie td-'+kind+(face?'':' tdPending')+(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(rolling&&face?' tdRolling':'')+(support?' tdScored':'');
-  const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
-    (live?'':' disabled')+(live&&run.rollsUsed<5?' aria-pressed="'+die.held+'"':'')+(focused?' aria-current="true" aria-describedby="huDiceInfo"':'')+
+  const valueCue=face?.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue;
+  let support=!face||kind==='number'?'':valueCue||'';
+  if(mixed&&face){
+    if(special&&!special.active)support=special.rule;
+    else if(special?.link?.active)support='◆ '+special.link.effect;
+    else if(special?.partner!=null)support='↔ '+handFaces[run.dice[special.partner].face].short;
+  }
+  const live=!!face&&run.phase==='battle',focused=live&&huSelected===index,more=run.rollsUsed<handRollLimit(run);
+  const state=!face?'Awaiting your roll':!more?'Tap for details':die.held?'Held. Tap to release':'Tap to hold';
+  const accessible=[...new Set([huFamilies[kind]+' die '+(index<3?index+1:index-2),face?.name,special?.rule,support,spare?'Spare die':'',matching?'Scores in '+pattern.name:'',joined?'Active combo link':'',state].filter(Boolean))].join('. ');
+  const panels=sides.map((symbol,n)=>{
+    const role=handFaces[symbol].kind;
+    const stamp=mixed&&!face?'<span class="huUnknown">?</span>':tdStamp(symbol,role,!face);
+    return '<i class="tdFace huSide-'+role+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+stamp+'</i>';
+  }).join('');
+  const classes='tdDie td-'+(mixed&&face?face.kind:kind)+(mixed?' huMixedDie':'')+(face?'':' tdPending')+(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(rolling&&face?' tdRolling':'')+(support?' tdScored':'');
+  const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-linked="'+joined+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
+    (live?'':' disabled')+(live&&more?' aria-pressed="'+die.held+'"':'')+(focused?' aria-current="true" aria-describedby="huDiceInfo"':'')+
     ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2,-1][index]+'deg"';
+  const pairing=special?.partner!=null?[index,special.partner].sort((a,b)=>a-b).map(i=>huLetters[i]).join('↔'):'';
+  const badge=[joined?'◆':matching?'×':'',pairing||(!joined&&mixed&&face?huLetters[index]:'')].filter(Boolean).join(' ');
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
-    (die.held?'<span class="tdHoldMark">✓</span>':'')+'</span>';
+    (badge?'<span class="huDieMark">'+badge+'</span>':'')+(die.held?'<span class="tdHoldMark">✓</span>':'')+'</span>';
   return huBtn('huHold',dock+'<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>',classes,attrs);
 }
 function huNumberTitle(model){
   const pattern=model.pattern;
   if(!pattern)return huBtn('huPattern','<strong>Number hand</strong><small>Roll six · score five</small>','huPattern');
-  const near=model.near;
-  return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pattern.values.join(' + '))+' = '+pattern.sum+'</small>'+
-    (near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+(near?near.text:'See all combinations.'))+'"');
+  const near=model.near,links=huConnections(model);
+  const bonus=Math.floor(pattern.sum/handPipDivisor);
+  const pipText=pattern.sum+' pips · '+(bonus?'+'+handPoints(bonus)+(model.dud?' with a soldier':' base damage'):(handPipDivisor-pattern.sum)+' short of +'+handPoints(1));
+  return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pipText)+'</small>'+
+    (links.active.length?'<small class="huLinkNames">◆ '+huEsc(links.names)+'</small>':near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+pipText+'. '+(links.active.length?'Linked to '+links.names+'. ':'')+(near?near.text:'See all combinations.'))+'"');
 }
 function huHand(run,mode,model,rolling){
   const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode],has=action?run.dice[0].face:run.dice[3].face;
-  const title=action?'<div class="huHandTitle"><strong>Action hand</strong><small>Soldier · weapon · action</small></div>':huNumberTitle(model);
+  const mixed=handIsMixed(run),limit=handRollLimit(run);
+  const linked=huConnections(model).active;
+  const guide=!mixed?'Soldier · weapon · action':!has?'Any die can roll any role':model.dud?'No soldier · no shot':
+    linked.length?'◆ '+huName(linked.length,'combo link active','combo links active'):'Tap to see face links';
+  const title=action?huBtn('huLinks','<strong>'+(mixed?'Special dice':'Action hand')+'</strong><small>'+guide+' ›</small>','huHandTitle','aria-haspopup="dialog"'):huNumberTitle(model);
   const held=slots.filter(n=>run.dice[n]?.held).length;
-  const text=action?'Roll action':'Roll numbers';
-  const mustUseOther=run.rollsUsed===4&&!run.dice[action?3:0].face;
-  const detail=!action&&run.dice.length===8?'Adds 6th die':mustUseOther?(action?'Need numbers':'Need actions'):has?(held===slots.length?'All held':(slots.length-held)+' loose'):(slots.length+' dice');
+  const text=action?(mixed?'Roll specials':'Roll action'):'Roll numbers';
+  const mustUseOther=run.rollsUsed===limit-1&&!run.dice[action?3:0].face;
+  const detail=run.rollsUsed===limit?'Throws spent':!action&&run.dice.length===8?'Adds 6th die':mustUseOther?(action?'Need numbers':'Need specials'):has?(held===slots.length?'All held':(slots.length-held)+' loose'):(slots.length+' dice');
   return '<section class="huHand '+(action?'huActionHand':'huNumberHand')+'"><header>'+title+
     huBtn(key,'<b>'+text+'</b><small>'+detail+'</small>','huRollOne',handCanRoll(run,mode)?'':'disabled')+'</header>'+
-    '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?'Three action dice':'Six number dice')+'">'+
+    '<div class="tdRack huRack '+(action?'huActionsRack':'huNumbersRack')+'" aria-label="'+(action?(mixed?'Three mixed special dice':'Three action dice'):'Six number dice')+'">'+
     slots.filter(n=>run.dice[n]).map(n=>huDie(run,n,model,rolling.includes(n))).join('')+'</div></section>';
 }
 function huTable(run,p,model,rolling){
@@ -2845,41 +3463,53 @@ function huTable(run,p,model,rolling){
   const detail=held?'Clears '+held+' held':'All 9 dice';
   return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
     '<footer class="huRollFooter">'+huBtn('huRollBoth','<b>Roll both</b><small>'+detail+'</small>','huRollBoth',handCanRoll(run,'both')?'':'disabled')+
-    huBtn('huAttack',p.win?(run.step===handPositions.length-1?'Win operation':'Secure position'):'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
+    huBtn('huAttack',p.win?(run.step===handPositions.length-1?'Win operation':'Secure position'):p.ready&&p.dud?'End hand':'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
 }
 function huFaceInfo(run,p,model){
   const die=run.dice[huSelected],face=die?.face&&handFaces[die.face];
   if(!face){
-    const opening=run.step===0&&run.turn===1?'Each soldier on your side is one troop. Keep at least one alive.':'Roll either hand, or roll both together.';
+    const opening=run.step===0&&run.turn===1?'Roll both to start. Each figure on your side is one troop of company health.':'Roll either hand, or roll both together.';
     return '<div class="huOpening"><b>Form your attack</b><span>'+opening+'</span></div>';
   }
   const number=face.kind==='number',pattern=model.pattern;
   let rule;
   if(number){
-    if(huSelected===2&&die.face==='pip6')rule=huSixExplanation(p.fieldSixMode,pattern);
+    if(huSelected===2&&die.face==='pip6')rule=p.dud&&p.fieldSixMode==='aim'?'Aim needs a soldier.':huSixExplanation(p.fieldSixMode,pattern);
     else if(!pattern)rule='Roll the number hand to form a set.';
     else if(!pattern.numberSlots.includes(huSelected))rule='Spare die. Only the best five count toward the pattern and damage.';
-    else rule=(pattern.slots.includes(huSelected)?'Matches '+pattern.name+'. ':'')+face.value+' of the '+pattern.sum+' pips in this attack.';
-  }else rule=handFaceRule[die.face]?.description||'';
-  const title=number&&huSelected===2?'Action six':number?'Number '+face.value:face.name;
-  const state=run.rollsUsed>=5?'Final throw':die.held?'Held for this hand':'Loose · tap die to hold';
+    else{
+      const match=pattern.slots.includes(huSelected),links=huConnections(model);
+      rule=(match?'Matches '+pattern.name+'. ':'')+face.value+' of '+pattern.sum+' counted pips.'+(match&&links.active.length?' ◆ Activates '+links.names+'.':'');
+    }
+  }else{
+    const special=model.specials.find(s=>s.slot===huSelected);
+    if(!special)rule=handFaceRule[die.face]?.description||'';
+    else{
+      const base=special.active&&['person','weapon'].includes(special.kind)?' · +10 base':'';
+      rule=(special.active?special.rule+base+'. ':'')+huLinkExplanation(special,pattern);
+    }
+  }
+  const title=number&&huSelected===2?(handIsMixed(run)?'Special six':'Action six'):number?'Number '+face.value:face.name;
+  const state=run.rollsUsed>=handRollLimit(run)?'Final throw':die.held?'Held for this hand':'Loose · tap die to hold';
   return huBtn('huFaceDetails','<span><b>'+huEsc(title)+'</b><small>'+huEsc(state)+'</small></span><span>'+huEsc(rule)+'</span>','huDiceInfo','id="huDiceInfo" data-n="'+huSelected+'"');
 }
 function huForecast(run,p){
   const surge=p.surge&&!p.win?'Surge · hits on '+p.pressure.hitAt+'+':'';
   if(!p.ready){
     if(!run.rollsUsed&&handCanSpecialize(run))return huBtn('huSpecialty','<span><strong>Choose company specialty</strong><small>'+huEsc(surge||huName(p.pressure.dice,'enemy reply die','enemy reply dice'))+'</small></span><b aria-hidden="true">›</b>','huForecast huSpecialtyPrompt','aria-haspopup="dialog"');
-    const pending=!run.dice[0].face&&!run.dice[3].face?'Roll your first hand':!run.dice[0].face?'Roll the action hand':'Roll the number hand';
-    return '<div class="huForecast huMissing"><span><strong>'+pending+'</strong><small>'+huLiving(run.enemies).length+' enemy reply dice</small></span><b>'+(surge||run.rollsUsed+' / 5 throws')+'</b></div>';
+    const pending=!run.dice[0].face&&!run.dice[3].face?'Roll your first hand':!run.dice[0].face?(handIsMixed(run)?'Roll the special dice':'Roll the action hand'):'Roll the number hand';
+    return '<div class="huForecast huMissing"><span><strong>'+pending+'</strong><small>'+huLiving(run.enemies).length+' enemy reply dice</small></span><b>'+(surge||run.rollsUsed+' / '+handRollLimit(run)+' throws')+'</b></div>';
   }
   const chance=p.pressure;
   const reply=p.win?(run.step===handPositions.length-1?'Wins operation':'Secures position'):chance.dice+' reply '+(chance.dice===1?'die':'dice');
-  const equation=handPointEquation(p);
-  const effect=handPoints(p.armorSpent)+' to armor · '+handPoints(p.damage)+' to troops';
+  const utility=[p.groundGain?'+'+p.groundGain+' ground':'',p.cover?p.cover+' cover':'',p.heal?'recover '+p.heal:''].filter(Boolean).join(' · ');
+  const retry=run.rollsUsed===handRollLimit(run)?'End hand for the enemy reply':handCanRoll(run,'action')?'Reroll specials for a soldier':'Release a special die to reroll';
+  const equation=p.dud?(utility?utility+' · ':'')+retry:handPointEquation(p);
+  const effect=p.dud?'No soldier · 0 damage':handPoints(p.armorSpent)+' to armor · '+handPoints(p.damage)+' to troops';
   const bonus=p.directBonus?'Hunter +'+handPoints(p.directBonus)+' damage':p.retreatPrevented?'Support saves '+p.retreatPrevented+' ground':'';
   const trigger=bonus?'<small class="huTriggered" data-hu-trigger="'+huEsc(p.specialty)+'">'+huEsc(bonus)+'</small>':'';
   return '<div class="huForecastRow">'+huBtn('huDetails','<span><strong>'+huEsc(effect)+'</strong><small class="huEquation">'+huEsc(equation)+'</small></span>'+
-    '<b>'+huEsc(reply)+trigger+'<small>'+huEsc(p.win?'No enemy reply':surge||'How it adds up ›')+'</small></b>','huForecast huAttackForecast','data-hu-win="'+p.win+'" aria-label="'+huEsc('Attack spends '+handPoints(p.armorSpent)+' armor and removes '+handPoints(p.damage)+' enemy hit points. '+handPointFormula(p)+'. '+(bonus?bonus+'. ':'')+reply+'. '+(p.win?'No enemy reply. ':surge?surge+'. ':'')+'See breakdown.')+'"')+
+    '<b>'+huEsc(reply)+trigger+'<small>'+huEsc(p.win?'No enemy reply':surge||'How it adds up ›')+'</small></b>','huForecast huAttackForecast','data-hu-win="'+p.win+'" aria-label="'+huEsc((p.dud?effect+'. '+equation:'Attack spends '+handPoints(p.armorSpent)+' armor and removes '+handPoints(p.damage)+' enemy hit points. '+handPointFormula(p))+'. '+(bonus?bonus+'. ':'')+reply+'. '+(p.win?'No enemy reply. ':surge?surge+'. ':'')+'See breakdown.')+'"')+
     (p.canFocus?huBtn('huAim','<b>Aim</b><small>#'+(run.enemies.findIndex(e=>e.id===p.targetId)+1)+'</small>','huAim'):'')+'</div>';
 
 }
@@ -2890,7 +3520,7 @@ function huReceiptButton(report){
 }
 function huBoard(run,p,model){
   const last=run.report&&!run.rollsUsed;
-  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p)+'</div>'+
+  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p,[huSelected])+'</div>'+
     (last?huReceiptButton(run.report):huFaceInfo(run,p,model))+
     huForecast(run,p)+'</section>';
 }
@@ -2953,9 +3583,12 @@ function huTargetOptions(run,p){
   return '<section class="huTargets"><h3>Choose a target</h3><div>'+huLiving(run.enemies).map(e=>huBtn('huTarget','<b>'+huEsc(huTargetLabel(run,e.id))+'</b><small>'+handPoints(e.hp)+' / '+handPoints(e.maxHp)+' HP</small>','triChoice','data-id="'+huEsc(e.id)+'" aria-pressed="'+(String(p.targetId)===String(e.id))+'"')).join('')+'</div></section>';
 }
 function huAttackMath(p){
-  const names={'Command':'Starting attack','Rifle drill':'Rifleman with '+handFaces[p.weapon].name,'Scout carbine':'Scout + Carbine',
+  if(p.dud)return '<p><b>No soldier · 0 attack damage.</b> Your '+huEsc(p.pattern.name)+' scores ×'+p.pattern.multiplier+', but you need a soldier to use its damage. An active ground, cover or recovery effect still applies.</p>';
+  const equipped=p.specials?.find(s=>s.face==='rifleman');
+  const rifle=equipped?.partner!=null?p.specials[equipped.partner].face:p.weapon;
+  const names={'Command':'Starting attack','Rifle drill':'Rifleman with '+(handFaces[rifle]?.name||'rifle'),'Scout carbine':'Scout + Carbine',
     'Wounded line':'Veteran vs wounded line','Rifle range':'Service rifle on good ground',
-    'Mortar range':p.person==='spotter'?'Spotter with mortar':'Mortar on good ground',
+    'Mortar range':'Field mortar on good ground or carried by a Spotter',
     'Steady fire':'Support gun with '+p.pattern.name};
   const terms=p.baseTerms.map(t=>huEsc(names[t.name]||t.name)+' +'+handPoints(t.value)).join(' · ');
   const wasted=handToUnits(handToPoints(p.rolledDamage)+handToPoints(p.directBonus||0)-handToPoints(p.armorSpent)-handToPoints(p.damage));
@@ -2983,7 +3616,8 @@ function huPatterns(){
 function huDetails(){
   const run=huRun,p=handPreview(run);
   const chance=p.pressure;
-  const coverSources=[p.goodGround?'good ground +1':'',p.tactic==='smoke'?'Smoke +2':'',p.tactic==='rally'?'Rally +1':'',
+  const faces=p.activeFaces||[p.person,p.weapon,p.tactic];
+  const coverSources=[p.goodGround?'good ground +1':'',faces.includes('smoke')?'Smoke +2':'',faces.includes('rally')?'Rally +1':'',p.linkCover?'combo links +'+p.linkCover:'',
     run.turn<=3&&run.upgrades.scout?'Forward scouts +'+run.upgrades.scout:''].filter(Boolean);
   const coverLine=coverSources.length?' Cover blocks up to '+huName(p.cover,'hit','hits')+' ('+coverSources.join(', ')+').':' You have no cover this hand.';
   const losses=chance.minLoss===chance.maxLoss?String(chance.minLoss):chance.minLoss+'–'+chance.maxLoss;
@@ -2993,15 +3627,40 @@ function huDetails(){
     (p.retreatPrevented?huSpecialtyEffect(p):'')+huBtn('huGround','Ground '+p.beforeGround+' → '+p.attackGround+' for this shot · Why?','triQuiet')+
     huTargetOptions(run,p)+huBtn('huPattern','Number combinations','triQuiet'),'breakdown');
 }
+function huLinks(){
+  const run=huRun,p=handPreview(run);
+  if(!handIsMixed(run)){huSheet('Action hand','<p>This saved hand has one soldier die, one weapon die and one action die. The next hand uses three mixed special dice.</p>');return;}
+  const fielded=(p.specials||[]).filter(s=>s.face);
+  const rows=fielded.map(s=>{
+    const link=huLinkExplanation(s,p.pattern);
+    return '<li><b>'+huLetters[s.slot]+' · '+huEsc(handFaces[s.face].name)+'</b> <small>'+huEsc(s.rule)+'</small>'+
+      (link?'<span>'+huEsc(link)+'</span>':'')+'</li>';
+  }).join('');
+  const sides=huGroupsForHelp(run);
+  huSheet('Special dice and links','<p>Each soldier contributes 10 base damage. Each soldier can carry one weapon for 10 more. Actions can support the whole squad. Without a soldier you can still gain ground, cover or recovery.</p>'+
+    (rows?'<ul class="huLinksList">'+rows+'</ul>':'')+
+    '<p>A ◆ marks a face and the numbers that activate its bonus. The bonus requires the exact combination you score. Base damage bonuses join the attack before the multiplier.</p>'+sides,'links');
+}
+function huGroupsForHelp(run){
+  return huGroups.action.map(i=>'<details class="huSideList"><summary>Die '+huLetters[i]+' · six faces</summary><dl>'+
+    handSidesFor(run,i).map(id=>{
+      const f=handFaces[id],link=handFaceLinks[id];
+      return '<div><dt>'+huEsc(f.name)+'</dt><dd>'+huEsc(link?link.label+' → '+link.effect:'Scores as a six or grants Aim')+'</dd></div>';
+    }).join('')+'</dl></details>').join('');
+}
 function huFaceDetails(){
   const run=huRun,die=run.dice[huSelected],f=handFaces[die.face];
   if(!f)return;
-  const p=handPreview(run);
+  const p=handPreview(run),special=p.specials?.find(s=>s.slot===huSelected);
   const six=huSelected===2&&p.fieldSixMode;
   const options=handSidesFor(run,huSelected).map(id=>handFaces[id].short||handFaces[id].name);
-  const description=six?huSixExplanation(p.fieldSixMode,p.pattern):f.kind==='number'?'The five scoring dice determine the multiplier. Every '+handPipDivisor+' counted pips add '+handPoints(1)+' base damage.':handFaceRule[die.face]?.description||'';
-  huSheet(six?'Action six':f.name,'<p>'+huEsc(description)+'</p>'+
-    '<p><b>Six faces</b> · '+huEsc(options.join(' · '))+'</p>'+(p.ready?'<p><b>'+huEsc(handPointFormula(p))+'</b></p>':'')+
+  const description=six?(special&&!special.active?special.rule+'.':huSixExplanation(p.fieldSixMode,p.pattern)):f.kind==='number'?'The five scoring dice determine the multiplier. Every '+handPipDivisor+' counted pips add '+handPoints(1)+' base damage to a soldier’s attack.':handFaceRule[die.face]?.description||'';
+  const link=huLinkExplanation(special,p.pattern);
+  const attack=special?.active&&['person','weapon'].includes(special.kind)?' Adds 10 base damage.':'';
+  const role=special?.active||!link?special?.rule+'.':'';
+  huSheet(six?'Special six':f.name,'<p>'+huEsc(description)+'</p>'+
+    (special?'<p><b>'+huEsc(role)+'</b>'+attack+' '+huEsc(link)+'</p>':'')+
+    '<p><b>Six equally likely faces</b> · '+huEsc(options.join(' · '))+'</p>'+(p.ready?'<p><b>'+huEsc(handPointFormula(p))+'</b></p>':'')+
     (f.kind==='number'?huBtn('huPattern','See number combinations','triQuiet'):p.ready?huBtn('huDetails','See attack breakdown','triQuiet'):''));
 }
 function huMenu(){
@@ -3014,18 +3673,23 @@ function huAdvanceExample(useAdvance){
   // The example goes through the live forecast without touching the player's operation.
   const demo=handNew(1);
   demo.ground=1;demo.armor=2;demo.rollsUsed=1;
-  ['rifleman','rifle',useAdvance?'advance':'precision','pip2','pip2','pip4','pip5','pip6','pip1'].forEach((face,i)=>{demo.dice[i].face=face;});
+  [useAdvance?'advance':'rally','rifle','engineer','pip2','pip2','pip4','pip5','pip6','pip1'].forEach((face,i)=>{demo.dice[i].face=face;});
   const p=handPreview(demo);
-  const choices=[['precision','Called shot'],['advance','Advance']].map(([id,label])=>
+  const choices=[['rally','Rally'],['advance','Advance']].map(([id,label])=>
     huBtn('huExample',label,'triChoice','data-id="'+id+'" aria-pressed="'+((id==='advance')===useAdvance)+'"')).join('');
-  huSheet('Try Advance','<p>Practice hand at Normandy. You have 1 ground, a Rifleman, a Service rifle and a Pair. Switch the action to compare the same six numbers.</p>'+
+  huSheet('Try Advance','<p>Practice hand at Normandy. You have 1 ground and an Engineer carrying a Service rifle. Your Pair activates the rifle’s +10 base damage link. Switch the action to compare the same six numbers.</p>'+
     '<div class="huDemoChoices">'+choices+'</div><p aria-live="polite"><b>Ground '+p.beforeGround+' → '+p.attackGround+' · '+p.cover+' cover</b><br>'+
-    (p.goodGround?'Advance reaches good ground at 3. Your rifle gains '+handPoints(1)+' base damage, and cover can block one hit.':'Called shot lets you aim. At 1 ground, your rifle has no ground bonus and you have no cover.')+'</p>'+
+    (p.goodGround?'Advance reaches good ground at 3. Your rifle gains another '+handPoints(1)+' base damage, and cover can block one hit.':'Rally gives 1 cover. You stay at 1 ground, below the rifle’s range bonus.')+'</p>'+
     huAttackMath(p),'example');
   huBody.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function huHelp(){
-  huSheet('How to play','<p><b>Roll your two hands.</b> The action hand gives you a soldier, weapon and action. The six number dice score as the strongest five-die set. Ties use the higher five-die total. You have five throws total per attack. Roll either hand by itself to leave the other hand untouched.</p>'+
+  const legacy=huRun&&!huFinished(huRun)&&!handIsMixed(huRun);
+  const start=legacy?'This saved hand has five throws and dedicated soldier, weapon and action dice. After this hand, you get three throws and three mixed special dice.':
+    'You have three throws per hand. Roll either set on its own, or roll both. Each special die mixes soldiers, weapons and actions.';
+  huSheet('How to play','<p><b>Roll your two hands.</b> '+start+' Your best five of six number dice score. Ties use the higher five-die total.</p>'+
+    '<p><b>Build a squad.</b> A soldier attacks for 10 base damage. One weapon can join each soldier for 10 more. Actions support the squad. A hand without a soldier can still use ground, cover and recovery.</p>'+
+    '<p><b>Look for ◆ links.</b> A face can trigger an extra effect when its exact number combination scores. Tap a special die to inspect its link. The diamond appears on both ends of an active link.</p>'+
     '<p><b>Hold the faces you want.</b> Tap a rolled die to keep or release it. Roll both clears every hold and rerolls all nine dice.</p>'+
     '<p><b>Choose when to attack.</b> Tap the attack forecast to see how your soldier, weapon and action build damage. A total of '+handPipDivisor+' or more dots on your five scoring dice adds '+handPoints(1)+' base damage, then your number combination multiplies the total. Each enemy left alive rolls one reply die, even if wounded. Only clearing the enemy troops takes the position.</p><p><b>Advance for good ground.</b> Advance moves you forward 2 before the shot. At Normandy, 3 ground gives 1 cover and improves rifle and mortar damage. Tap Ground on any battlefield to see its threshold and this hand’s movement.</p>'+huBtn('huExample','Try Advance with example dice','triQuiet')+huBtn('huPattern','See number combinations','triQuiet'));
 }
@@ -3041,6 +3705,10 @@ async function huSubmit(){
   const beat=b=>{
     if(!field?.isConnected)return;
     const put=(key,value)=>{const el=huRoot.querySelector('[data-hu-'+key+']');if(el&&value!=null)el.textContent=String(value);};
+    for(const [key,value,max] of [['troops',b.troops,run.maxTroops],['enemies',huLiving(b.enemies).length,run.enemies.length],['armor',b.armor,run.maxArmor]]){
+      const fill=huRoot.querySelector('[data-hu-meter="'+key+'"] > i');
+      if(fill)fill.style.width=(value/Math.max(1,max)*100)+'%';
+    }
     put('troops',b.troops);put('ground',b.ground);put('armor',handPoints(b.armor));if(b.enemies)put('enemies',huLiving(b.enemies).length);
   };
   try{if(run===huRun)await handAttackField(field,report,beat);}
@@ -3081,6 +3749,7 @@ async function huClick(event){
   if(!run||huScreen!=='run')return;
   if(act==='huGround'&&run.phase==='battle'){huSheet('Ground and advancing',huGroundGuide(run,handPreview(run))+huBtn('huExample','Try Advance with example dice','triQuiet'),'ground');return;}
   if(act==='huKit'){huKit();return;}
+  if(act==='huLinks'&&run.phase==='battle'){huLinks();return;}
   if(act==='huSpecialty'&&handCanSpecialize(run)){huSpecialty();return;}
   if(act==='huSpecialize'&&handSpecialize(run,el.dataset.id)){
     huClose();huPersist();huRender();
@@ -3092,7 +3761,7 @@ async function huClick(event){
   if(run.phase!=='battle')return;
   if(act==='huRollAction'||act==='huRollNumbers'||act==='huRollBoth'){huRollGroup(act==='huRollBoth'?'both':act==='huRollAction'?'action':'numbers');return;}
   if(act==='huHold'&&Number.isInteger(n)&&run.dice[n]?.face){
-    huSelected=n;if(run.rollsUsed<5&&handHold(run,n))huPersist();huRender();
+    huSelected=n;if(run.rollsUsed<handRollLimit(run)&&handHold(run,n))huPersist();huRender();
     huRoot.querySelector('[data-do="huHold"][data-n="'+n+'"]')?.focus({preventScroll:true});return;
   }
   if(act==='huTarget'){

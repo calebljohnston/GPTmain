@@ -1,3 +1,4 @@
+import {legacyCompany} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handCanRoll,handNearPattern,handRoll,handHold} from './hand-dice.mjs';
@@ -9,21 +10,21 @@ test('incomplete hands can show a pattern hint, with no implied damage before ac
   handRoll(r,'numbers');
   const plain=handNearPattern(r),hint=handTacticalHint(r);
   assert.equal(hint.key,plain.key);assert.deepEqual(hint.faces,plain.faces);assert.equal(hint.effect,'');
-  handRoll(r,'numbers');handRoll(r,'numbers');handRoll(r,'numbers');
+  assert(handRoll(r,'numbers'));
   assert.equal(handTacticalHint(r),null);assert(handCanRoll(r,'action'));
 });
 
 test('a guaranteed capture or a more impressive pattern with no battlefield payoff offers no reroll hint',()=>{
-  const r=handNew(3);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
+  const r=legacyCompany(3);handRoll(r,'both');r.dice.pop(); // Previously saved five-die hand.
   for(const slot of [4,5,6,7])assert(handHold(r,slot));
   assert.equal(handNearPattern(r).name,'Three of a kind');assert.equal(handTacticalHint(r),null);
-  const won=handNew(3);handRoll(won,'both');won.armor=0;
+  const won=legacyCompany(3);handRoll(won,'both');won.armor=0;
   won.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
   assert(handNearPattern(won));assert(handPreview(won).win);assert.equal(handTacticalHint(won),null);
 });
 
 test('different faces that make the same Full house advertise only their actual payoff',()=>{
-  const r=handNew(3);handRoll(r,'both');
+  const r=legacyCompany(3);handRoll(r,'both');
   const p=handPreview(r),old=handNearPattern(r),h=handTacticalHint(r,p);
   assert.equal(h.name,'Full house');assert.deepEqual(old.faces,[1,5]);assert.deepEqual(h.faces,[5]);assert.equal(h.slot,4);
   assert.equal(h.hpGain,0);assert.equal(h.armorGain,1.5);assert.match(h.text,/break 15 more armor/);
@@ -33,7 +34,7 @@ test('different faces that make the same Full house advertise only their actual 
 });
 
 test('a possible capture removes the last enemy reply and gets its own short cue',()=>{
-  const r=handNew(0);handRoll(r,'both');r.armor=0;
+  const r=legacyCompany(0);handRoll(r,'both');r.armor=0;
   r.enemies.forEach((e,i)=>{e.hp=i===0?4:0;});
   const p=handPreview(r),h=handTacticalHint(r,p);
   assert.equal(p.win,false);assert(h.capture);assert.equal(h.replyDiceRemoved,1);assert.match(h.compact,/Capture/);
@@ -42,7 +43,7 @@ test('a possible capture removes the last enemy reply and gets its own short cue
 
 test('every advertised one-die outcome preserves locked dice, chosen targets and RNG and gives its exact battle delta',()=>{
   const counts={hands:0,faces:0,captures:0,replies:0};
-  for(let seed=0;seed<140;seed++){
+  for(let seed=0;seed<340;seed++){
     const r=handNew(seed);r.upgrades.fieldSix=seed%2===0;handRoll(r,'both');
     if(r.upgrades.fieldSix)r.dice[2].face='pip6';
     if(seed%3!==0)r.armor=0;
@@ -52,7 +53,7 @@ test('every advertised one-die outcome preserves locked dice, chosen targets and
     assert.equal(JSON.stringify(r),snap);if(!h)continue;
     counts.hands++;counts.captures+=Number(h.capture);counts.replies+=Number(h.replyDiceRemoved>0);
     assert(h.hpGain||h.armorGain||h.replyDiceRemoved);assert(!r.dice[h.slot].held);
-    assert(h.multiplier>p.pattern.multiplier);assert(!p.win);assert(handCanRoll(r,'numbers'));
+    assert(h.multiplier>p.pattern.multiplier||h.linked?.length);assert(!p.win);assert(handCanRoll(r,'numbers'));
     for(const n of h.faces){
       const copy=structuredClone(r);for(const slot of h.keep)if(!copy.dice[slot].held)assert(handHold(copy,slot));
       assert(handCanRoll(copy,'numbers'));copy.dice[h.slot].face='pip'+n;
@@ -61,7 +62,7 @@ test('every advertised one-die outcome preserves locked dice, chosen targets and
       assert.equal(p.pressure.dice-q.pressure.dice,h.replyDiceRemoved);assert.equal(q.win,h.capture);
       counts.faces++;
     }
-    r.rollsUsed=5;assert.equal(handTacticalHint(r,p),null);
+    r.rollsUsed=3;assert.equal(handTacticalHint(r,p),null);
   }
   assert(counts.hands>70);assert(counts.faces>100);assert(counts.replies>20);
 });

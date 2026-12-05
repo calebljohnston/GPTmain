@@ -1,0 +1,66 @@
+/* A cool steel instrument deck above two inset felt dice wells. */
+.huRoot.huBattle {
+  --hu-edge:#506464;
+  background:radial-gradient(ellipse at 18% 0%,#334844 0%,transparent 43%),linear-gradient(145deg,#1b292a,#111c20 65%,#222d2c);
+}
+.huBattle .huNav {border-color:#71807a80}
+.huPosition h1 {color:#fff2cf;text-shadow:0 2px 1px #111e1f;letter-spacing:.045em}
+.huKitOpen>span {color:#d6c59a}
+.huTurn {position:relative;align-content:center;justify-items:end;font-variant-numeric:tabular-nums}
+.huTurn small {font-size:9px}
+.huRollMarks {display:flex;gap:3px;margin-top:2px}
+.huRollMarks>i {width:11px;height:3px;background:#e4b974;border-radius:1px}
+.huRollMarks .used {background:#60706b}
+.huBattle .huStatus {align-items:stretch;gap:clamp(3px,.7vw,8px)}
+.huStatus>div {align-content:center;padding:2px clamp(3px,1vw,7px);position:relative}
+.huStatus small {color:#d0d2be;white-space:nowrap}
+.huStatus strong {font-variant-numeric:tabular-nums}
+.huStatus>div:first-child strong {color:#cde8bb}
+.huStatus>div:nth-child(2) strong {color:#f5b493}
+.huStatus>div:nth-child(3) strong {color:#c0d7e0}
+.huMeter {height:3px;margin-top:2px;background:#53605c;overflow:hidden}
+.huMeter>i {background:#a9cc8d;display:block;height:100%}
+.huMeter[data-hu-meter=enemies]>i {background:#df977e}
+.huMeter[data-hu-meter=armor]>i {background:#a4c3cc}
+.huBattle .huGroundStat {color:#e4dbb7;background:linear-gradient(160deg,#354441,#27342f);border-color:#64746c}
+.huBoard .huFieldHost {border:1px solid #909a8b;border-bottom-color:#565b52;box-shadow:0 1px 3px #070f13}
+.huBattle .huHand {
+  --hu-felt:#274443;--hu-shade:#132d30;--hu-rim:#66827c;--hu-type:#dbe7d3;
+  border:1px solid var(--hu-rim);border-radius:7px;
+  background:
+    repeating-linear-gradient(132deg,transparent 0 3px,#eee6d304 3px 4px),
+    radial-gradient(ellipse at 48% 30%,var(--hu-felt) 8%,var(--hu-shade) 95%);
+  box-shadow:inset 0 1px #c6d2be40,inset 0 -3px #0c171944,0 2px 3px #0c161a8c;
+}
+.huBattle .huNumberHand {--hu-felt:#4b4737;--hu-shade:#302e28;--hu-rim:#918368;--hu-type:#f3dfaf}
+.huHand>header {border-color:color-mix(in srgb,var(--hu-rim) 64%,transparent)}
+.huHandTitle strong,.huPattern strong {color:var(--hu-type);letter-spacing:.035em}
+.huPattern strong b {display:inline-block;padding:1px .23em;border-radius:3px;background:#e8c592;color:#382e20;line-height:.99}
+.huRoot .huRollOne,.huRoot .huRollBoth,.huBattle .triQuiet {
+  color:#edf0db;background:linear-gradient(#405753,#2b413e);
+  border-color:#789089;box-shadow:inset 0 1px #eff4d72b,0 2px 0 #0b1919;
+}
+.huRoot .huNumberHand .huRollOne {background:linear-gradient(#5a5341,#413e32);border-color:#a08d6d}
+.huRoot .huRollFooter .triPrimary {background:linear-gradient(168deg,#ffda91,#e4ab59);color:#2d271b;border:1px solid #ffdfa3;box-shadow:inset 0 1px #fff1bd,0 2px 0 #755c39}
+.huRoot .huRollFooter .triPrimary:disabled {background:#36403b;border-color:#60695b;color:#b6baab;box-shadow:none}
+.huRollFooter button:enabled:active,.huRoot .huRollOne:enabled:active {transform:translateY(1px)}
+.huRoot .huDiceInfo,.huRoot .huReceipt,.huBoard .huOpening {border-color:#4b6159;border-left:3px solid #9cad8e;background:linear-gradient(100deg,#293c34,#1f322e)}
+.huBoard .huAttackForecast {background:linear-gradient(102deg,#493e2f,#322f29 64%,#293530);border-color:#9a825e}
+.huBoard .huAttackForecast strong {color:#ffe4a8}
+.huBattle .tdShadow {left:5%;right:0;height:33%;bottom:-1%;background:radial-gradient(ellipse closest-side,#0c1011d9,#0d1b1973 60%,transparent)}
+.huBattle .tdHeld .tdShadow {background:radial-gradient(ellipse closest-side,#25251f 50%,#efcf80bd 68%,#d8ab4c40 82%,transparent)}
+@media(max-width:355px),(orientation:landscape) and (max-height:340px){
+  .huStatus>div {padding-inline:1px}.huStatus small {font-size:8px}
+  .huRollMarks {margin-top:0}.huMeter {height:2px;margin-top:1px}
+}
+@media(prefers-reduced-motion:no-preference){.huMeter>i {transition:width .16s ease-out}}
+/* The scoring dice settle first; linked special faces answer before the total. */
+@media(prefers-reduced-motion:no-preference){
+  .huBattle:has(.tdRolling) .huNumbersRack [data-hu-match=true] .huDieMark {animation:huMarkScore .42s .52s ease-out}
+  .huBattle:has(.tdRolling) .huActionsRack [data-hu-linked=true] .huDieMark {animation:huMarkScore .48s .72s ease-out}
+  .huBattle:has(.tdRolling) .huPattern strong b {animation:huScorePlate .46s .68s ease-out}
+  .huBattle:has(.tdRolling) .huAttackForecast strong {animation:huResultInk .66s .84s ease-out}
+  @keyframes huMarkScore {35%{scale:1.2;box-shadow:0 0 0 3px #e5d5a454}}
+  @keyframes huScorePlate {40%{transform:translateY(-2px);box-shadow:0 2px 5px #100c07b3;background:#ffe5a9}}
+  @keyframes huResultInk {30%{color:#fff8d7;text-shadow:0 0 6px #f7cc8866}}
+}

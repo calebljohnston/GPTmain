@@ -1,0 +1,151 @@
+.handField .hxBeat{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  --hx-light:#ffe7a2;--hx-core:#fff9dc;--hx-edge:#d98a38;--hx-size:27px;
+  animation:hxLifetime 820ms linear both
+}
+.hxBeat[data-strength="1"]{--hx-size:33px}
+.hxBeat[data-strength="2"]{--hx-size:41px;--hx-light:#ffd36d}
+.hxBeat[data-tone="armor"],.hxBeat[data-tone="blocked"]{
+  --hx-light:#a6e7ff;--hx-core:#f5ffff;--hx-edge:#4a99ad
+}
+.hxBeat[data-tone="pierce"]{--hx-light:#93f3da;--hx-core:#f1fff5;--hx-edge:#469d8b}
+.hxBeat[data-tone="reply"]{--hx-light:#ffb594;--hx-core:#fff4df;--hx-edge:#d56a48;--hx-size:22px}
+.hxFlash,.hxRound,.hxSignal,.hxSight,.hxBurst,.hxBurst>i,.hxValue,.hxCue{position:absolute;display:block;pointer-events:none}
+.hxWake{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hxWake path{fill:none;stroke-linecap:round;stroke-dasharray:33 167;animation:hxWake var(--hx-flight) linear both}
+.hxWakeShade{stroke:#523d2b;stroke-width:5;opacity:.77}
+.hxWakeLight{stroke:#ffe2a1;stroke-width:2.7}
+.hxBeat:is([data-tone="reply"],[data-tone="blocked"]) .hxWakeLight{stroke:#ffaf85}
+.hxFlash{
+  width:clamp(16px,3cqw,27px);height:clamp(8px,1.9cqw,15px);transform-origin:left center;
+  background:radial-gradient(ellipse at 25% 50%,#fff 0 18%,var(--hx-core) 22% 47%,var(--hx-edge) 73%);
+  clip-path:polygon(0 50%,27% 24%,14% 0,53% 26%,91% 12%,62% 43%,100% 51%,60% 60%,92% 96%,42% 75%,21% 100%,27% 70%);
+  animation:hxMuzzle 110ms ease-out both;
+}
+.hxRound{
+  top:0;left:0;width:clamp(18px,5.6cqw,43px);height:3px;border-radius:70% 50% 50% 70%;
+  background:linear-gradient(90deg,transparent,var(--hx-light) 58%,#fff 95%);
+  filter:drop-shadow(0 0 2px var(--hx-edge));offset-anchor:100% 50%;offset-rotate:auto;
+  animation:hxFlight 130ms linear both;
+}
+.hxRound[data-shape="shell"]{
+  width:18px;height:7px;background:linear-gradient(90deg,transparent,#f3d49f 39%,#635c4f 43% 60%,#fff2aa 64%);
+  border-radius:0 100% 100% 0;
+}
+.hxRound[data-shape="heavy"]{width:clamp(27px,8cqw,57px);height:5px}
+.hxRound[data-shape="reply"]{width:clamp(13px,3.6cqw,24px)}
+.hxSignal{
+  width:20px;height:8px;border:2px solid var(--hx-light);border-radius:50%;
+  animation:hxSignal 210ms ease-out both
+}
+.hxBurst{width:0;height:0}
+.hxBloom,.hxRing,.hxBreach{left:0;top:0;translate:-50% -50%;border-radius:50%}
+.hxBloom{
+  width:calc(var(--hx-size)*1.58);height:calc(var(--hx-size)*1.04);
+  background:radial-gradient(ellipse,var(--hx-core) 6%,var(--hx-light) 15%,transparent 67%);
+  animation:hxBloom 170ms var(--hx-arrive) ease-out both;
+}
+.hxRing{
+  width:var(--hx-size);height:calc(var(--hx-size)*.68);border:2px solid var(--hx-light);
+  box-shadow:inset 0 0 3px var(--hx-edge),0 0 3px var(--hx-core);
+  animation:hxRing 255ms var(--hx-arrive) ease-out both;
+}
+.hxBurst:is([data-tone="armor"],[data-tone="blocked"]) .hxRing{
+  width:calc(var(--hx-size)*.62);height:calc(var(--hx-size)*1.19);border:0;border-left:4px solid var(--hx-core);
+  box-shadow:inset 4px 0 4px var(--hx-light);
+}
+.hxBurst[data-tone="blocked"] .hxRing{border:0;border-right:4px solid var(--hx-core);box-shadow:inset -4px 0 4px var(--hx-light)}
+.hxBreach{
+  width:calc(var(--hx-size)*1.3);height:3px;border-radius:60% 80% 50% 100%;
+  background:linear-gradient(90deg,transparent,var(--hx-core),var(--hx-light) 78%,transparent);
+  animation:hxPierce 210ms var(--hx-arrive) ease-out both;
+}
+.hxSpark,.hxDust{
+  left:0;top:0;height:2px;width:7px;transform-origin:left center;background:var(--hx-core);
+  box-shadow:0 0 2px var(--hx-edge);animation:hxScatter 230ms var(--hx-arrive) ease-out both;
+}
+.hxDust{
+  width:calc(6px + var(--hx-i)*1px);height:calc(5px + var(--hx-i)*1px);border-radius:62% 44% 58% 41%;
+  background:radial-gradient(ellipse at 40% 40%,#f2d6aa,#ab967a 55%,transparent 74%);
+  box-shadow:none;
+}
+.hxValue{
+  z-index:1;width:max-content;max-width:90px;text-align:center;white-space:nowrap;
+  padding:2px 5px 3px;border:1px solid var(--hx-edge);border-bottom:2px solid var(--hx-light);
+  border-radius:3px;background:#2b2e2cf2;color:var(--hx-core);
+  box-shadow:0 2px 3px #241c1d77;font:800 clamp(13px,3.8cqw,20px)/1 system-ui;
+  font-variant-numeric:tabular-nums;animation:hxValue 465ms var(--hx-arrive) both;
+}
+.hxValue .hxDigits,.hxValue .hxCaption{display:block}
+.hxValue .hxCaption{
+  margin-top:1px;color:var(--hx-light);font:750 clamp(8px,1.9cqw,10px)/1 system-ui;letter-spacing:.025em
+}
+.hxValue[data-tone="blocked"] .hxCaption{font-size:11px}
+.hxCue{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  color:#ffe7ad;filter:drop-shadow(0 1px 1px #494332);transform:translate(-65%,5px);
+  animation:hxAssemble 285ms ease-out both;
+}
+.hxCue:is([data-kind="ready"],[data-kind="counter"],[data-kind="ground"]){
+  padding:2px 3px;background:#273128e0;border-radius:2px;border-bottom:1px solid currentColor;
+}
+.hxChevron{
+  flex:none;width:6px;height:8px;background:currentColor;
+  clip-path:polygon(0 0,35% 0,100% 50%,35% 100%,0 100%,56% 50%);
+}
+.hxChevron:nth-child(1){opacity:.4}.hxChevron:nth-child(2){opacity:.72}
+.hxCue[data-kind="ground"]{color:#c7f0bb}
+.hxCue[data-kind="counter"]{
+  flex-direction:row-reverse;color:#ffc1a4;transform:translate(-15%,7px);
+  animation:hxCounter 430ms ease-in-out both
+}
+.hxCue[data-kind="counter"] .hxChevron{rotate:180deg}
+.hxCue[data-kind="dud"],.hxCue[data-kind="heal"]{
+  width:25px;height:8px;transform:translate(-50%,6px);border:2px solid #b7bfad;border-radius:50%;animation:hxHold 400ms both
+}
+.hxCue[data-kind="heal"]{border-color:#a7e0b9}
+.hxCue[data-kind="heal"]:after{
+  content:"+";position:absolute;bottom:4px;color:#dcf8db;font:900 19px/1 system-ui;text-shadow:0 1px 2px #1e5137;
+}
+.hxSight{
+  width:calc(var(--hx-size)*.75);height:calc(var(--hx-size)*.75);translate:-50% -50%;
+  --hx-corner:var(--hx-light) 0 2px,transparent 0;
+  background:linear-gradient(90deg,var(--hx-corner)) 0 0/7px 7px,linear-gradient(180deg,var(--hx-corner)) 0 0/7px 7px,
+    linear-gradient(270deg,var(--hx-corner)) 100% 0/7px 7px,linear-gradient(180deg,var(--hx-corner)) 100% 0/7px 7px,
+    linear-gradient(90deg,var(--hx-corner)) 0 100%/7px 7px,linear-gradient(0deg,var(--hx-corner)) 0 100%/7px 7px,
+    linear-gradient(270deg,var(--hx-corner)) 100% 100%/7px 7px,linear-gradient(0deg,var(--hx-corner)) 100% 100%/7px 7px;
+  background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #533e22);
+  animation:hxSight 270ms ease-out both;
+}
+@keyframes hxLifetime{from{visibility:visible}to{visibility:hidden}}
+@keyframes hxMuzzle{
+  0%{opacity:0;transform:translateY(-50%) rotate(var(--hx-heading)) scale(.3)}
+  25%{opacity:1;transform:translateY(-50%) rotate(var(--hx-heading)) scale(1)}
+  100%{opacity:0;transform:translateY(-50%) rotate(var(--hx-heading)) scale(.65)}
+}
+@keyframes hxFlight{
+  0%{offset-distance:0;opacity:0}
+  12%{opacity:1}95%{opacity:1}
+  100%{offset-distance:100%;opacity:0}
+}
+@keyframes hxWake{0%{opacity:0;stroke-dashoffset:33}14%,88%{opacity:.95}100%{opacity:0;stroke-dashoffset:-67}}
+@keyframes hxSignal{0%{opacity:0;transform:translate(-50%,0) scale(.5)}30%{opacity:.9}100%{opacity:0;transform:translate(-50%,3px) scale(1.6)}}
+@keyframes hxBloom{0%{opacity:0;scale:.2}21%{opacity:.95;scale:.9}100%{opacity:0;scale:1.15}}
+@keyframes hxRing{0%{opacity:0;scale:.26}16%{opacity:.94}100%{opacity:0;scale:1.2}}
+@keyframes hxPierce{0%{opacity:0;transform:translateX(-20%) scaleX(.1)}25%{opacity:1}100%{opacity:0;transform:translateX(50%) scaleX(1.2)}}
+@keyframes hxScatter{
+  0%{opacity:0;transform:translate(0,0) rotate(var(--hx-tilt)) scale(.2)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translate(var(--hx-dx),var(--hx-dy)) rotate(var(--hx-tilt)) scale(.86)}
+}
+@keyframes hxValue{
+  0%{opacity:0;transform:translate(-50%,-70%) scale(.83)}
+  17%{opacity:1;transform:translate(-50%,-100%) scale(1.05)}
+  36%,80%{opacity:1;transform:translate(-50%,-104%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-119%)}
+}
+@keyframes hxAssemble{from{opacity:0;translate:-9px 0}35%,85%{opacity:1}to{opacity:.3;translate:3px 0}}
+@keyframes hxCounter{from{opacity:0;translate:6px 0}35%,72%{opacity:1}to{opacity:0;translate:-5px 0}}
+@keyframes hxHold{0%,100%{opacity:0}30%,75%{opacity:1}}
+@keyframes hxSight{0%{opacity:0;scale:1.45}50%,85%{opacity:1}100%{opacity:.6;scale:.9}}
+@media (prefers-reduced-motion:reduce){.handField .hxBeat{display:none;animation:none}}

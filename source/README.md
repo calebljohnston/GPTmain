@@ -2,11 +2,13 @@
 
 ## Two Hands
 
-Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you five throws for three action dice and six number dice. The strongest five make your combo; ties count the higher five-die sum. Roll both to throw all nine, or keep dice and reroll just one hand. At 17 or more dots, the scoring five add 10 damage before the combo multiplier. Five of a kind multiplies damage by 3.5. A Pair turns 20 damage into 25. Fractional points round down after multiplication, so 37.5 deals 37. Each enemy starts with 100 HP. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
+Lead a company through six positions from Normandy Beach to Hilltop Battery. Each hand gives you three manual throws across three mixed special dice and six number dice. Each special die has two soldiers, two weapons and two tactics. Each soldier can equip one rolled weapon. A hand without a soldier deals zero damage, although support tactics can still take effect. The strongest five numbers make your combo, with ties decided by their sum. A matching special face can also activate a bonus. For example, a Rifleman with a Pair adds 10 damage before the multiplier. Roll both to throw all nine, or keep dice and reroll just one hand. At 17 or more dots, the scoring five add 10 damage before the combo multiplier. Five of a kind multiplies damage by 3.5. A Pair turns 20 damage into 25. Fractional points round down after multiplication, so 37.5 deals 37. Each enemy starts with 100 HP. Open the attack forecast before firing to see who takes damage and how many enemies will roll back.
 
 After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Pair against a wounded enemy adds up to 30 direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
 
-Between positions, compare the troop count each reward gives you after regrouping. Field modification changes one face of your action die. A six that improves your number set joins the best five. Otherwise it acts as Called shot and lets you aim. The title tracks your operation record. Use **Menu** to copy or restore your campaign save.
+Between positions, compare the troop count each reward gives you after regrouping. Field modification changes one face of your third special die. A six that improves your number set joins the best five. Otherwise it acts as Called shot and lets you aim. The title tracks your operation record. Use **Menu** to copy or restore your campaign save.
+
+For a repeatable campaign and save-recovery playtest, run `node playtests/hand-campaigns.mjs /tmp/foothold-runs 180 25` from the source directory. The arguments select the results directory, duration in minutes and CPU percentage. Each checkpoint records run totals and per-position pacing.
 
 ## Earlier Western Front triads
 

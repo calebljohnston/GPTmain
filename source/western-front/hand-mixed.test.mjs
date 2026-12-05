@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {handAdvance,handAttack,handCampaignValid,handNew,handPreview,handTarget} from './hand-combat.mjs';
+import {handCanRoll,handDiceValid,handFaces,handHold,handIsMixed,handRoll,handRollLimit,handSidesFor} from './hand-dice.mjs';
+import {handPointEquation} from './hand-points.mjs';
+import {handExport,handImport} from './hand-save.mjs';
+import {legacyCompany} from '../tests/legacy-hand.mjs';
+
+const pair=[1,2,4,5,6,6];
+
+function revealed(faces,numbers=pair,run=handNew(41)){
+  assert(handRoll(run,'both'));
+  [...faces,...numbers.map(n=>'pip'+n)].forEach((face,slot)=>{
+    assert(handSidesFor(run,slot).includes(face));
+    run.dice[slot].face=face;
+  });
+  assert(handDiceValid(run));
+  return run;
+}
+
+test('each physical special die can roll soldiers, weapons and actions, including a completely uncrewed hand',()=>{
+  const sides=[0,1,2].map(()=>new Set());
+  let shots=0,misses=0;
+  for(let seed=0;seed<420;seed++){
+    const run=handNew(seed);
+    assert(handIsMixed(run));assert.equal(handRollLimit(run),3);
+    assert(run.dice.every(d=>d.face===null));assert(handRoll(run,'both'));
+    run.dice.slice(0,3).forEach((d,i)=>sides[i].add(d.face));
+    const preview=handPreview(run);
+    const crew=run.dice.slice(0,3).some(d=>handFaces[d.face].kind==='person');
+    assert.equal(preview.rolledDamage>0,crew);
+    assert.equal(preview.dud,!crew);
+    if(crew)shots++;else misses++;
+    const reply=handAttack(run);
+    assert.deepEqual(reply.afterEnemies,preview.afterEnemies);
+    assert.equal(reply.enemyDice.length,reply.remainingEnemies);
+    assert.deepEqual(handImport(handExport(run)),run);
+  }
+  for(const faces of sides){
+    assert.equal(faces.size,6);
+    assert.deepEqual([...faces].map(f=>handFaces[f].kind).sort(),['person','person','tactic','tactic','weapon','weapon']);
+  }
+  assert(shots>misses&&misses>0);
+});
+
+test('a Pair without a matching face applies its multiplier between tens',()=>{
+  const run=revealed(['medic','smoke','precision']);
+  const p=handPreview(run);
+  assert.equal(p.pattern.key,'pair');
+  assert.deepEqual(p.pattern.slots,[7,8]);
+  assert(p.specials.every(s=>!s.link?.active));
+  assert.equal(handPointEquation(p),'(10 + 10) × 1.25 = 25');
+  assert.equal(handAttack(run).armorSpent,2.5);
+});
+
+test('a linked Pair adds to base before multiplication and skips the weapon with no carrier',()=>{
+  const run=revealed(['rifleman','rifle','marksman']);
+  const p=handPreview(run);
+  assert.equal(p.pattern.key,'pair');
+  const [person,weapon,spare]=p.specials;
+  assert.equal(person.partner,weapon.slot);assert.equal(weapon.partner,person.slot);
+  assert(!person.link.active&&weapon.link.active);assert.equal(spare.active,false);
+  assert.equal(spare.partner,null);assert.equal(spare.link.active,false);assert.equal(p.canFocus,false);
+  const bonus=p.baseTerms.filter(term=>term.name.includes('Pair'));
+  assert.equal(bonus.length,1);
+  assert.equal(p.rolledDamage,Math.floor((p.base+p.numberBonus)*10*1.25)/10);
+  assert.deepEqual(handAttack(run).specials,p.specials);
+  assert.deepEqual(handImport(handExport(run)),run);
+});
+
+test('one tactic supports a squad of two and disconnected weapons cannot deal damage or grant Aim',()=>{
+  const two=revealed(['medic','scout','precision']);
+  const p=handPreview(two);
+  assert(p.specials.every(s=>s.active));
+  assert.equal(p.baseTerms.filter(t=>['Medic','Scout'].includes(t.name)).length,2);
+  assert(handTarget(two,2));assert.equal(handPreview(two).targetId,2);
+
+  const noCrew=revealed(['mortar','rifle','marksman']);
+  const bad=handPreview(noCrew);
+  assert(bad.specials.every(s=>!s.active&&!s.link.active));
+  assert(bad.dud);assert.equal(bad.rolledDamage,0);assert.equal(handTarget(noCrew,1),false);
+  assert.equal(bad.endArmor,noCrew.armor);assert.deepEqual(bad.beforeEnemies,bad.afterEnemies);
+  const missed=handAttack(noCrew);
+  assert.equal(missed.enemyDice.length,missed.beforeEnemies.length);
+  assert.equal(noCrew.turn,2);
+  assert.equal(noCrew.rollsUsed,0);assert(noCrew.dice.every(d=>d.face===null));
+
+  const utility=revealed(['advance','smoke','automatic']);
+  const support=handAttack(utility);
+  assert(support.dud);assert.equal(support.rolledDamage,0);
+  assert.equal(support.groundGain,2);assert.equal(support.cover,2);
+  assert.equal(handCampaignValid(utility),true);
+});
+
+test('only the credited five-die category enables a signature, and Field Six can supply a physical scoring slot',()=>{
+  const run=revealed(['rifleman','spotter','precision'],[1,1,1,2,2,6]);
+  const full=handPreview(run);
+  assert.equal(full.pattern.key,'fullHouse');
+  assert(!full.specials[0].link.active);assert(!full.specials[1].link.active);
+  assert(full.specials[2].link.active);
+  assert.deepEqual(full.pattern.slots,[3,4,5,6,7]);
+  run.armor=0;run.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
+  assert(handAttack(run).win);assert(handAdvance(run,'fieldSix'));
+  revealed(['rifleman','spotter','pip6'],[6,2,6,1,6,6],run);
+  const upgraded=handPreview(run);
+  assert.equal(upgraded.pattern.key,'five');
+  assert.deepEqual([...upgraded.pattern.slots].sort(),[2,3,5,7,8]);
+  assert.equal(upgraded.fieldSixMode,'number');
+  assert(handAttack(run));assert.deepEqual(handImport(handExport(run)),run);
+});
+
+test('saved mixed receipts preserve real links and reject forged partners, effects, physical faces and over-budget rolls',()=>{
+  const run=revealed(['rifleman','rifle','marksman']);
+  const valid=handExport(run);
+  for(const change of [
+    r=>{r.dice[0].face='spotter';},
+    r=>{r.dice[1].kind='weapon';},
+    r=>{r.dice.pop();},
+    r=>{r.rollsUsed=4;}
+  ]){
+    const backup=JSON.parse(valid);change(backup.run);assert.equal(handImport(JSON.stringify(backup)),null);
+  }
+  handAttack(run);
+  const resolved=handExport(run);
+  assert.deepEqual(handImport(resolved),run);
+  for(const change of [
+    p=>{p.specials[0].partner=2;},
+    p=>{p.specials[2].active=true;},
+    p=>{p.specials[1].link.active=false;},
+    p=>{p.specials[0].link.effect='+150 damage';},
+    p=>{p.specials[2].face='rifle';},
+    p=>{p.rolledDamage+=.1;}
+  ]){
+    const backup=JSON.parse(resolved);change(backup.run.report);assert.equal(handImport(JSON.stringify(backup)),null);
+  }
+});
+
+test('a held legacy hand keeps its faces and five-roll budget, then starts the next mixed hand on the button',()=>{
+  const old=legacyCompany(19);
+  assert(handRoll(old,'both'));assert(handHold(old,0));
+  assert(handRoll(old,'numbers'));assert(handRoll(old,'numbers'));
+  const resumed=handImport(handExport(old));
+  assert.deepEqual(resumed,old);assert(!handIsMixed(resumed));
+  assert.equal(handRollLimit(resumed),5);
+  assert(handRoll(resumed,'action'));assert.equal(resumed.dice[0].face,old.dice[0].face);
+  assert(handRoll(resumed,'numbers'));assert(!handCanRoll(resumed,'both'));
+  assert(handAttack(resumed));assert(handIsMixed(resumed));assert.equal(handRollLimit(resumed),3);
+  assert.equal(resumed.rollsUsed,0);assert(resumed.dice.every(d=>d.face===null));
+  assert.deepEqual(handImport(handExport(resumed)),resumed);
+});
+
+test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
+  const game={innerHTML:''},dialog={addEventListener(){}};
+  let saved;
+  const globals={
+    document:{querySelector:selector=>selector==='#game'?game:dialog,addEventListener(){}},
+    window:{localStorage:{getItem:key=>key==='foothold.western-front.hands.v1'?saved:null},addEventListener(){}},
+    location:{hash:'#hands'}
+  };
+  for(const [name,value] of Object.entries(globals)){
+    const original=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{configurable:true,value});
+    t.after(()=>{if(original)Object.defineProperty(globalThis,name,original);else delete globalThis[name];});
+  }
+  async function render(run,scenario){
+    saved=handExport(run);
+    await import('./hand-ui.mjs?scenario='+scenario);
+    return game.innerHTML;
+  }
+  const linked=revealed(['rifleman','rifle','marksman']);
+  const main=await render(linked,'linked');
+  const dice=[...main.matchAll(/<button\b[^>]*data-do="huHold"[^>]*>/g)].map(match=>match[0]);
+  assert.equal(dice.length,9);
+  function marked(attribute){
+    return dice.filter(tag=>tag.includes(attribute+'="true"')).map(tag=>Number(tag.match(/data-n="(\d+)"/)[1]));
+  }
+  assert.deepEqual(marked('data-hu-linked'),[1,7,8]);
+  assert.deepEqual(marked('data-hu-match'),[7,8]);
+  assert.equal(marked('data-hu-counted').length,5);
+  assert.match(main,/class="huEquation"/);assert.match(main,/huAttackForecast/);
+  assert.equal((main.match(/data-weapon="rifle"/g)||[]).length,1);
+  assert.doesNotMatch(main,/data-weapon="marksman"/);
+  assert.match(main,/data-do="huLinks"/);
+
+  const miss=await render(revealed(['mortar','rifle','marksman']),'miss');
+  assert.match(miss,/No soldier · 0 damage/);
+  assert.match(miss,/data-do="huAttack"[^>]*>[^<]*End hand/i);
+  assert.doesNotMatch(miss,/data-weapon=|data-hu-linked="true"/);
+});
+
+test('stacked Scout upgrades and two matching cover tactics save the full 11-cover reply',()=>{
+  const run=handNew(8);
+  for(let position=0;position<5;position++){
+    revealed(['medic','smoke','precision'],pair,run);
+    run.armor=0;run.enemies.forEach((enemy,i)=>{enemy.hp=i===0?1:0;});
+    assert(handAttack(run).win);assert(handAdvance(run,'scout'));
+  }
+  assert.equal(run.upgrades.scout,5);
+  revealed(['rally','smoke','flank'],[1,1,3,3,5,6],run);
+  const p=handPreview(run);
+  assert.equal(p.pattern.key,'twoPair');
+  assert(p.specials[0].link.active&&p.specials[1].link.active);
+  assert.equal(p.linkCover,2);assert.equal(p.cover,11);
+  assert.equal(handAttack(run).losses,0);assert.deepEqual(handImport(handExport(run)),run);
+});

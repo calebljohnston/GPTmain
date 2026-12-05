@@ -1,13 +1,14 @@
+import {legacyCompany,legacyDice} from '../tests/legacy-hand.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {handAttack,handNew,handPreview} from './hand-combat.mjs';
+import {handAttack,handPreview} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
 import {handField,handFieldReceipt} from './hand-field.mjs';
 import {handPoints,handPointEquation,handPointFormula} from './hand-points.mjs';
 import {handExport,handImport} from './hand-save.mjs';
 
 test('fractional combo forecasts show scaled input and applied damage',()=>{
-  const run=handNew(0);
+  const run=legacyCompany(0);
   handRoll(run,'both');
   const preview=handPreview(run);
   assert.equal(handPoints(preview.rolledDamage),'52');
@@ -20,7 +21,7 @@ test('fractional combo forecasts show scaled input and applied damage',()=>{
 });
 
 test('a previous save displays its 20 HP and 10 armor outcome while retaining troop and die counts',()=>{
-  const run=handNew(7);
+  const run=legacyCompany(7);
   handRoll(run,'both');
   const report=handAttack(run);
   report.formula='(1 base + 1 from 17 pips) × 1.5 = 3 damage';
@@ -38,6 +39,7 @@ test('a previous save displays its 20 HP and 10 armor outcome while retaining tr
 });
 
 function rollAimedPair(run){
+  legacyDice(run);
   assert(handRoll(run,'both'));
   const faces=['spotter','carbine','smoke','pip1','pip2','pip4','pip5','pip6','pip6'];
   run.dice.forEach((die,i)=>{die.face=faces[i];});
@@ -49,7 +51,7 @@ function rollAimedPair(run){
 }
 
 test('a 25-point Pair leaves partial armor and spills through a wounded target on the next shot',()=>{
-  let run=handNew(123);
+  let run=legacyCompany(123);
   run.armor=3.2;
   run.enemies[4].hp=1.3;
   const first=rollAimedPair(run);
@@ -82,7 +84,7 @@ test('a 25-point Pair leaves partial armor and spills through a wounded target o
 });
 
 test('an old shot that rounded down to tens keeps its original receipt and armor on import',()=>{
-  const run=handNew(0);
+  const run=legacyCompany(0);
   run.armor=run.maxArmor=run.position.armor=17;
   assert(handRoll(run,'both'));
   const report=handAttack(run);

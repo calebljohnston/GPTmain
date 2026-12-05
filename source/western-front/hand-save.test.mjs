@@ -1,3 +1,4 @@
+import {legacyCompany} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handNew,handAttack} from './hand-combat.mjs';
@@ -45,12 +46,12 @@ test('saving an attack preserves the exact enemy roll and the preceding turn for
 });
 
 test('a resumed five-die hand keeps its faces and holds until the next number throw',()=>{
-  const old=handNew(17);handRoll(old,'both');old.dice.pop();handHold(old,7);
+  const old=legacyCompany(17);handRoll(old,'both');old.dice.pop();handHold(old,7);
   const run=handImport(handExport(old));
   assert.deepEqual(run,old);
   handRoll(run,'action');assert.equal(run.dice.length,8);
   handRoll(run,'numbers');assert.equal(run.dice.length,9);assert(run.dice[8].face);
   assert.deepEqual(run.dice[7],old.dice[7]);assert.equal(run.rollsUsed,3);
-  const blank=handNew(2);blank.dice.pop();const restored=handImport(handExport(blank));
+  const blank=legacyCompany(2);blank.dice.pop();const restored=handImport(handExport(blank));
   assert.equal(restored.dice.length,9);assert(restored.dice.every(d=>!d.face));
 });

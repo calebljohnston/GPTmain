@@ -1,3 +1,4 @@
+import {legacyDice,legacyCompany} from '../tests/legacy-hand.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {handInit,handRoll,handRandom} from './hand-dice.mjs';
@@ -6,6 +7,7 @@ import {handPositions,handPipDivisor,handNew,handTarget,handAttack,handAdvance,h
 const copy=state=>JSON.parse(JSON.stringify(state));
 const ones=[1,1,1,1,1];
 function setHand(run,person,weapon,tactic,numbers=ones){
+  legacyDice(run);
   assert.equal(handRoll(run,'both'),true);
   const faces=[person,weapon,tactic,...numbers.map(n=>'pip'+n)];
   faces.forEach((face,i)=>{run.dice[i].face=face;});
@@ -13,14 +15,14 @@ function setHand(run,person,weapon,tactic,numbers=ones){
 test('both pools must be revealed, and partial previews do not move the game',()=>{
   const r=handNew(1944);
   assert.equal(handCampaignValid(r),true);
-  assert.deepEqual(r.enemies.map(e=>e.hp),Array(10).fill(10));
+  assert.deepEqual(r.enemies.map(e=>e.hp),Array(r.position.count).fill(r.enemies[0].maxHp));
   assert.equal(r.armor,handPositions[0].armor);
   assert.equal(handAttack(r),null);
   assert(handRoll(r,'action'));
   const before=copy(r),partial=handPreview(r);
   assert.equal(partial.ready,false);
   assert.equal(partial.pattern,null);
-  assert.equal(partial.pressure.dice,10);
+  assert.equal(partial.pressure.dice,r.position.count);
   assert(!('enemyDice' in partial));
   assert.deepEqual(r,before);
   assert.equal(handAttack(r),null);
@@ -28,7 +30,7 @@ test('both pools must be revealed, and partial previews do not move the game',()
   const snapshot=copy(r),a=handPreview(r),b=handPreview(r);
   assert.equal(a.ready,true);
   assert.equal(a.numberBonus,Math.floor(a.pattern.sum/handPipDivisor));
-  assert(a.rolledDamage>=1);
+  assert.equal(a.rolledDamage>0,!a.dud);
   assert.deepEqual(a,b);
   assert.deepEqual(r,snapshot);
   assert.deepEqual(handAttack(r),handAttack(snapshot));
@@ -44,7 +46,7 @@ test('finite shared armor spends once and routing cannot erase a full, partial, 
     ['medic','carbine','flank',2,1,0,4,4],
     ['medic','bazooka','smoke',0,0,0,0,4]
   ]){
-    const r=handNew(7);r.armor=armor;r.ground=ground;
+    const r=legacyCompany(7);r.armor=armor;r.ground=ground;
     setHand(r,person,weapon,tactic,[2,3,4,5,5,2]);
     const p=handPreview(r),reply=handAttack(r);
     assert.equal(p.rolledDamage,4);
@@ -57,7 +59,7 @@ test('finite shared armor spends once and routing cannot erase a full, partial, 
   }
 });
 test('each surviving person rolls one actual D6 including previously wounded people',()=>{
-  const r=handNew(777);r.armor=0;r.enemies[3].hp=1;r.enemies[4].hp=8;
+  const r=legacyCompany(777);r.armor=0;r.enemies[3].hp=1;r.enemies[4].hp=8;
   setHand(r,'spotter','marksman','precision');
   assert.equal(handPreview(r).targetId,3);
   assert.equal(handTarget(r,88),false);
@@ -104,7 +106,7 @@ test('every counterattack advertises its true threshold and takes ground only if
   const r=handNew(11);r.turn=r.position.surgeEvery;r.ground=4;
   setHand(r,'spotter','marksman','advance');
   const p=handPreview(r);
-  assert.equal(p.surge,true);assert.equal(p.pressure.hitAt,5);
+  assert.equal(p.surge,true);assert.equal(p.pressure.hitAt,r.position.hitAt-1);
   assert.equal(p.attackGround,6);assert.equal(p.endGround,4);
   r.armor=0;r.enemies.forEach((e,i)=>{e.hp=i===0?1:0;});
   const last=handAttack(r);
@@ -160,7 +162,7 @@ test('a modified action six can replace a lower number to score, with its tactic
 test('Field Six retains Called shot unless the six actually improves the number hand',()=>{
   const r=handNew(44);
   r.phase='reward';assert(handAdvance(r,'fieldSix'));
-  assert(handRoll(r,'action'));
+  legacyDice(r);assert(handRoll(r,'action'));
   [r.dice[0].face,r.dice[1].face,r.dice[2].face]=['medic','carbine','pip6'];
   assert.equal(handPreview(r).fieldSixMode,'pending');assert.equal(handTarget(r,2),false);
   assert(handRoll(r,'numbers'));
@@ -212,7 +214,7 @@ test('all offered recovery previews respect the cap, current rank and one-time c
   assert.equal(handRewardPreview(r,'scout').rank,2);
 });
 function handSixthTurn(){
-  const r=handNew(301);
+  const r=legacyCompany(301);
   for(let i=0;i<5;i++){
     setHand(r,'medic','carbine','smoke',[1,1,3,5,6]);
     assert(!handCanSpecialize(r));assert(!handSpecialize(r,'support'));assert(!handAttack(r).win);

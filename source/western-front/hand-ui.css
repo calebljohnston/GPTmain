@@ -131,3 +131,24 @@
 .huDemoChoices{display:flex;gap:6px}
 .huDemoChoices button{flex:1;min-height:44px}
 .huDemoChoices button[aria-pressed=true]{background:#eed19a;color:#26362e;border-color:#eed19a}
+
+.huRoot .huHandTitle{display:grid;align-content:center;justify-items:start;gap:2px;text-align:left;border:0;background:none;box-shadow:none;padding:0 2px;min-height:44px}
+.huRack .huDieMark{position:absolute;bottom:3%;left:4%;display:grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .12em;border:1px solid #bdc6ab;border-radius:4px;background:#233a31;color:#eff1d7;font:750 clamp(9px,1.4vmin,12px)/1 system-ui}
+.huRack [data-hu-match=true] .huDieMark{border-color:#d5b47d;color:#ffe4a7;background:#4a3d2a}
+.huRack [data-hu-linked=true] .huDieMark{background:#173d39;color:#c5fff1;border:1px solid #8bdbc9}
+.huRack [data-hu-linked=true] .tdUp{border-color:#4d8c80;box-shadow:inset 0 0 0 2px #9ee2ce,1px 1px 2px #75bcac77}
+.huRack [data-hu-linked=true] .tdCue,.huPattern .huLinkNames{color:#baf2df}
+.huRack .tdCue{max-width:100%;white-space:normal;text-align:center;line-height:1.07}
+.huUnknown{color:#34473c;font:750 calc(var(--td-size)*.64)/1 var(--tri-title);opacity:.65}
+.huMixedDie:not(.tdPending) .huSide-person{--td-cream:#d5dfb9;--td-mid:#9fae86;--td-edge:#63705b}
+.huMixedDie:not(.tdPending) .huSide-weapon{--td-cream:#ced7dc;--td-mid:#8ca3b3;--td-edge:#566c7c;color:#51422f}
+.huMixedDie:not(.tdPending) .huSide-tactic{--td-cream:#f2c4a1;--td-mid:#c78a6e;--td-edge:#8d594a;color:#773d30}
+.huMixedDie:not(.tdPending) .huSide-number{--td-cream:#f9eacd;--td-mid:#d3b98a;--td-edge:#927856}
+.huLinksList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.huLinksList li{padding:7px 0;border-bottom:1px solid var(--tri-rule)}
+.huLinksList b,.huLinksList span{display:block}
+.huLinksList small{color:#bfdfcb}.huLinksList span,.huSideList dd{color:var(--tri-muted)}
+.huSideList{border-top:1px solid var(--tri-rule);padding:8px 0}
+.huSideList summary{cursor:pointer;color:var(--tri-gold);font-weight:650}
+.huSideList dl{margin:8px 0 0}.huSideList dl>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.huSideList dd{margin:0;text-align:right}.huSideList dt{font-weight:650}

@@ -1,11 +1,14 @@
+import {legacyDice} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handInit,handHold,handReset,handRandom,handSides,handSidesFor,handRoll,handCanRoll,
   handReady,handPattern,handNearPattern,handDiceValid,handFaces} from './hand-dice.mjs';
 
 function numeric(values,extra=false){
-  const r=handInit(42);r.upgrades={fieldSix:extra};handRoll(r,'both');
-  r.dice[2].face=extra?'pip6':'smoke';
+  const r=handInit(42);r.upgrades={fieldSix:extra};
+  if(values.length===5)legacyDice(r);
+  handRoll(r,'both');
+  r.dice[2].face=extra?'pip6':values.length===5?'smoke':'precision';
   if(values.length===5)r.dice.pop(); // A held hand from the previous edition.
   values.forEach((v,i)=>{r.dice[3+i].face='pip'+v;});
   return r;
@@ -41,11 +44,11 @@ test('a single-hand throw consumes randomness only on loose dice; both clears ev
 test('the last throw cannot strand an unopened group and an exhausted budget consumes nothing',()=>{
   for(const group of ['action','numbers']){
     const r=handInit(60);
-    for(let i=0;i<4;i++)assert(handRoll(r,group));
+    for(let i=0;i<2;i++)assert(handRoll(r,group));
     assert(handDiceValid(r));const before=JSON.stringify(r);
     assert(!handCanRoll(r,group));assert(!handRoll(r,group));assert.equal(JSON.stringify(r),before);
     assert(handCanRoll(r,'both'));const other=group==='action'?'numbers':'action';
-    assert(handRoll(r,other));assert(handReady(r));assert.equal(r.rollsUsed,5);assert(handDiceValid(r));
+    assert(handRoll(r,other));assert(handReady(r));assert.equal(r.rollsUsed,3);assert(handDiceValid(r));
     const exhausted=JSON.stringify(r);
     assert(!handRoll(r,'both'));assert(!handHold(r,0));assert.equal(JSON.stringify(r),exhausted);
   }
@@ -103,7 +106,7 @@ test('a single-loose-die hint truthfully advertises every named numeric face, in
     for(const face of hint.faces){
       const copy=structuredClone(r);copy.dice[hint.slot].face='pip'+face;assert.equal(handPattern(copy).key,hint.key);examined++;
     }
-    r.rollsUsed=5;assert.equal(handNearPattern(r),null);
+    r.rollsUsed=3;assert.equal(handNearPattern(r),null);
   }
   assert(examined>200);
 });
