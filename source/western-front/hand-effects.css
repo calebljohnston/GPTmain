@@ -74,3 +74,15 @@
   .handField .hxDamage{animation:hxFactorIn calc(150ms / var(--hf-speed,1)) ease-out backwards}
   @keyframes hxFactorIn{from{opacity:0;translate:0 4px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
 }
+
+.handField .hxProjectile[data-kind=shot],.handField .hxProjectile[data-kind=reply]{
+  width:clamp(14px,4.8cqw,26px);height:3px;background:linear-gradient(90deg,transparent,#f1aa43 35%,#fff6bd 79%,#fff);
+  box-shadow:0 1px 1px #513923
+}
+.handField .hxProjectile[data-kind=throw]{width:7px;height:6px;border:1px solid #3c3932;background:linear-gradient(135deg,#e1d6b7,#86754f 50%,#544b35);box-shadow:-2px 1px #b3a68688}
+.handField .hxProjectile[data-kind=rocket]{width:18px;height:5px;box-shadow:-5px 0 1px #ffcc6b,-8px 0 3px #d18c43}
+.handField .hxProjectile[data-kind=shell]{width:10px;height:7px}
+.handField .hxFlash{width:20px;height:12px}
+.handField .hxContact[data-heavy=true]{width:39px;height:33px;background:radial-gradient(ellipse at 49% 68%,#fff4c9 5%,#e8a45f 24%,#99643c 37%,#776c58 57%,transparent 69%)}
+.handField .hxContact:after{content:"";position:absolute;inset:-2px;background:#dec388;clip-path:polygon(3% 2%,19% 14%,24% 32%,10% 22%,3% 2%,68% 7%,71% 0,77% 4%,72% 14%,68% 7%,90% 26%,100% 19%,98% 31%,87% 37%,90% 26%);}
+@media(prefers-reduced-motion:reduce){.handField .hxContact{display:block;animation:none;opacity:.85}}

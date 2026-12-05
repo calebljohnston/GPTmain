@@ -7,14 +7,8 @@ import {handSequence} from './hand-sequence.mjs';
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
 const hfRoles=['rifle','scout','engineer','medic','operator','officer'];
 const hfKits=['none','rifle','carbine','marksman','automatic','bazooka','mortar'];
-const hfMuzzles=[
-  [null,[93,34],[90,32],[93,33],[93,34],[92,32],[62,55]],
-  [null,[93,36],[87,34],[91,36],[91,36],[89,34],[59,63]],
-  [null,[93,34],[91,32],[93,34],[93,34],[93,32],[62,58]],
-  [null,[93,36],[91,34],[93,36],[93,36],[93,34],[60,59]],
-  [null,[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
-  [null,[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
-];
+// Pixel coordinates in the 32px squad cels; the Scout aims from a crouch.
+const hfBarrels=[null,29,27,30,29,30,24];
 const hfTerrains=['beach','pasture','crossing','depot','ridge','battery'];
 const hfDefenses={beach:'sandbags',pasture:'berm',crossing:'sandbags',depot:'fort',ridge:'berm',battery:'fort'};
 const hfEscape=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,9 +41,9 @@ function hfUniform(id,count,soldier,focusedIds){
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
   const kit=person&&hfKits.includes(weapon)?weapon:'none';
-  const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
-  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-pose:'+(id%3===0?100:0)+'%'+
-    (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
+  const col=hfKits.indexOf(kit),muzzle=hfBarrels[col];
+  const style='--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%;--hf-rest-row:'+((person?row:6+row)*100/17)+'%;--hf-action-row:'+((12+row)*100/17)+'%'+
+    (muzzle?';--tf-mx:'+muzzle/32*100+'%;--tf-my:'+(col===6?19:11+(row===1?3:0))/32*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
     (muzzle?' data-weapon="'+kit+'"':'')+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
@@ -213,8 +207,8 @@ function hfStageBeat(world,beat,report,projection,speed){
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
     const shooter=world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
     const fired=kind!=='health'||!report.armorSpent;
-    if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'support');
-    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?shooter?.dataset.weapon:null,
+    if(fired)shooter?.setAttribute('data-effect',shooter.dataset.weapon?'firing':'throwing');
+    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'throw'):null,
       tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
       label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};

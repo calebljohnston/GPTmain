@@ -33,10 +33,11 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-dice', 'hand-points', 'hand-links', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects'],
-    'western-front-hands-39',
+    'western-front-hands-40',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
+copyfile(src/'squad-cels.webp',out/'art/squad-cels.webp')
 for terrain in ('beach','pasture','crossing','depot','ridge','battery','defense'):
     asset = 'sidefront-' + terrain + '.webp'
     copyfile(src/asset, out/'art'/asset)

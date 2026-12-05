@@ -71,3 +71,17 @@
     radial-gradient(ellipse at 58% 64%,#d9d9c9d9 0 37%,transparent 43%),
     radial-gradient(ellipse at 76% 84%,#979d91cf 0 24%,transparent 31%);
 }
+
+/* Each kit is painted into the same indexed cel as the hands carrying it. */
+.handField .rfWorld .rfFriend .tfPerson,
+.handField .rfWorld .rfFriend[data-effect] .tfPerson{
+  background-image:url("art/squad-cels.webp");background-size:700% 1800%;
+  background-position:var(--tf-kit-x) var(--hf-rest-row);background-repeat:no-repeat
+}
+.handField .rfWorld .rfFriend:is([data-effect=firing],[data-effect=throwing],[data-effect=selected],[data-effect=heal]) .tfPerson{
+  background-position-y:var(--hf-action-row)
+}
+@media(prefers-reduced-motion:no-preference){
+  .handField .rfFriend[data-effect=throwing] .rfFigure{animation:hxPitch calc(.42s / var(--hf-speed,1)) ease-out both}
+  @keyframes hxPitch{0%{rotate:-9deg}38%{rotate:8deg;translate:3px 0}100%{rotate:0deg;translate:0 0}}
+}

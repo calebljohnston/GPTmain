@@ -252,3 +252,32 @@ test('a shot reaches the last defense or last enemy before the sprite and meter 
     assert.deepEqual(events,[['launch',1,false],['impact',0,true]]);
   }
 });
+
+test('a soldier without a weapon visibly throws before the enemy loses health',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const run=handNew(2);
+  run.armor=0;
+  handRoll(run,'both');
+  ['rifleman','spotter','veteran'].forEach((face,i)=>{run.dice[i].face=face;});
+  const report=handAttack(run);
+  const {field}=playbackFixture(report,false);
+  const world=field.querySelector('.rfWorld');
+  const lead=world.querySelectorAll('[data-company-troop]')[0];
+  const enemy=world.querySelectorAll('[data-enemy-seat]')[0];
+  const fx=world.querySelector('.tfFx');
+  const effects=[];
+  fx.append=(...nodes)=>effects.push(...nodes);
+  const query=world.querySelector.bind(world);
+  world.querySelector=s=>s==='.hfLead:not([hidden])'?lead:s==='.hfEnemy:not([hidden])'?enemy:query(s);
+  let done=false;
+  const playback=handAttackField(field,report,sample=>{
+    if(sample.step==='health')assert.equal(sample.enemyHP,report.beforeEnemyHP);
+  },{onImpact:sample=>{
+    if(sample.step==='health')assert.equal(sample.enemyHP,report.afterEnemyHP);
+  }}).then(()=>done=true);
+  await drainTimers(t,()=>done);
+  await playback;
+  const thrown=effects.find(el=>el.dataset.kind==='throw');
+  assert.ok(thrown);
+  assert.match(thrown.style.offsetPath,/ Q /);
+});

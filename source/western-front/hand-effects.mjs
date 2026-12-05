@@ -13,26 +13,38 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1}){
   const bounds=layer.getBoundingClientRect();
   const impact=hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
   if(!impact)return 0;
-  const muzzle=weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null;
+  const thrown=weapon==='throw';
+  const muzzle=thrown?hxAnchor(from,'.tfTarget',bounds):
+    weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null;
   const doc=world.ownerDocument;
   let flight=0;
   if(muzzle&&!reduced){
     const shell=weapon==='mortar',heavy=weapon==='bazooka';
     const round=doc.createElement('i');
-    flight=(shell?205:heavy?168:115)/speed;
-    const arc=shell?' Q '+(muzzle.x+impact.x)/2+' '+Math.max(3,Math.min(muzzle.y,impact.y)-Math.abs(muzzle.x-impact.x)*.28):' L';
-    round.className='hxProjectile';round.dataset.kind=shell?'shell':heavy?'rocket':'shot';
+    flight=(shell?495:thrown?420:heavy?390:weapon==='reply'?185:285)/speed;
+    const arc=shell||thrown?' Q '+(muzzle.x+impact.x)/2+' '+Math.max(3,Math.min(muzzle.y,impact.y)-Math.abs(muzzle.x-impact.x)*.28):' L';
+    round.className='hxProjectile';round.dataset.kind=shell?'shell':heavy?'rocket':thrown?'throw':weapon==='reply'?'reply':'shot';
     round.style.offsetPath='path("M '+muzzle.x+' '+muzzle.y+arc+' '+impact.x+' '+impact.y+'")';
     round.style.animationDuration=flight+'ms';
     const flash=doc.createElement('i');
     flash.className='hxFlash';flash.style.left=muzzle.x+'px';flash.style.top=muzzle.y+'px';
     flash.style.setProperty('--hx-facing',impact.x>=muzzle.x?'1':'-1');
-    layer.append(flash,round);
+    if(!thrown)layer.append(flash);
+    layer.append(round);
+    if(weapon==='automatic'){
+      for(const delay of [55,110]){
+        const tracer=doc.createElement('i');
+        tracer.className=round.className;tracer.dataset.kind='shot';
+        tracer.style.offsetPath=round.style.offsetPath;tracer.style.animationDelay=delay/speed+'ms';
+        tracer.style.animationDuration=(flight-delay/speed)+'ms';
+        layer.append(tracer);
+      }
+    }
   }
   const hit=doc.createElement('i');
-  hit.className='hxContact';hit.dataset.tone=tone;
+  hit.className='hxContact';hit.dataset.tone=tone;hit.dataset.heavy=String(weapon==='bazooka'||weapon==='mortar');
   hit.style.left=impact.x+'px';hit.style.top=impact.y+'px';hit.style.animationDelay=flight+'ms';
-  hit.style.animationDuration=235/speed+'ms';
+  hit.style.animationDuration=390/speed+'ms';
   layer.append(hit);
   if(label){
     const number=doc.createElement('b');
