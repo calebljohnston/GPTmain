@@ -2,13 +2,21 @@
 
 ## Two Hands
 
-Lead a company through six short battles, starting with 12 troops. Each hand gives you three manual throws across three special dice and five number dice. Hold dice in either row and reroll the loose dice. Soldiers and equipped weapons add 10 damage each. A total of at least 17 dots adds 10 damage for each complete group of 17. Three or four of a kind, full house, small or large straight, and Yahtzee multiply the damage. Other rolls score as Chance. These are Foothold damage multipliers. Armor takes the hit first unless a face grants penetration. Every 50 enemy HP remaining gives one reply die, rounding up. Clear the patrol, pick a reward and advance to the next position. Saved battles from an earlier version finish under their original rules and switch on advancing.
+Lead a company through six short battles, starting with 12 troops. Each hand gives you three manual throws across three special dice and five number dice. Tap a die to inspect its face, equipment and combo links. Use its Hold control to keep it while rerolling either row or both. Soldiers and equipped weapons add 10 damage each. A total of at least 17 dots adds 10 damage for each complete group of 17. Three or four of a kind, full house, small or large straight, and Yahtzee multiply the damage. Other rolls score as Chance. These are Foothold damage multipliers. Armor takes the hit first unless a face grants penetration. Every 50 enemy HP remaining gives one reply die, rounding up. Clear the patrol, pick a reward and advance to the next position. Saved battles from an earlier version finish under their original rules and switch on advancing.
 
 During an attack, watch the highlighted special dice build the squad's score, then the counted numbers and combo multiplier. The battlefield and health bars show where the damage lands before the enemy rolls. Use **Speed** during an attack to cycle between 1×, 2× and 3×. **Skip to result** opens the settled hand. Your speed setting carries across hands.
 
 After your fifth attack, open **Choose company specialty** to take Hunter section or Support section for the operation. An aimed Three of a kind against an enemy line that has lost health adds up to 30 direct damage for Hunter. A Straight with a Support gun or Field mortar lets Support retain ground through an enemy surge. You can defer the choice and return through **Company kit** in the position header.
 
 Your rank grows when you move to the next position. The company health bar shows current troops and capacity. Between positions, compare how much capacity and recovery each reward gives you. Field modification changes one face of your third special die. A six that improves your number set joins the best five. Otherwise it acts as Called shot and lets you aim. The title tracks your operation record. Use **Menu** to copy or restore your campaign save.
+
+The scorecard has six upper boxes and seven combination boxes. Tap the suggested box next to Attack to change where the five scoring dice go. A full house of 4-4-4-2-2 can file 25 in Full house or 12 in Fours. Each box fills once. Reaching 63 upper points adds 35. Every 15 card points earns 1 Supply across hands and cards. Attack uses the rolled combination’s combat multiplier whichever box you file. A full sheet starts a new card on the next hand.
+
+A fresh company starts with 4 Supply and can afford a first training before throwing. Reaching half enemy health pays 1 more, and clearing a position pays 3. Visit the **Field shop** before the first throw at a position or at the free promotion screen. A purchase can train a weapon, an action or the Six face, replace an individual side with a Sapper or Burst rifle, or issue Sandbag rolls. Field purchases last for the operation.
+
+Both defeat and victory bring you to **Headquarters**. The company earns 3 merits on finishing, 2 more for victory and 1 for each new personal-best position. The service ribbon unlocks the Quartermaster order. Buy and equip one standing order for your next company. Your HQ record, cards and medals travel with the saved game.
+
+Use the view control on the battlefield to switch among Front line, Terrain board and Field glasses. Your dice, health and encounter carry across views.
 
 For a repeatable campaign and save-recovery playtest, run `node playtests/hand-campaigns.mjs /tmp/foothold-runs 180 25` from the source directory. The arguments select the results directory, duration in minutes and CPU percentage. Each checkpoint records run totals and per-position pacing.
 

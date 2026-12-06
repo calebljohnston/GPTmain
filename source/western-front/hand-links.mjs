@@ -2,6 +2,7 @@ import {handFaces,handRecipes} from './hand-dice.mjs';
 
 const handLinkEffects={base:'+10 base damage',pierce:'Pierce 20',cover:'+1 cover',ground:'+1 ground',heal:'Recover 1'};
 const handLinkRecipes=[
+  ['sapper','fullHouse','pierce'],['burstRifle','largeStraight','base'],
   ['rifleman','largeStraight','base'],['medic','twoPair','heal'],['carbine','smallStraight','ground'],
   ['mortar','fullHouse','base'],['advance','smallStraight','ground'],['rally','twoPair','cover'],
   ['scout','pair','ground'],['spotter','triple','pierce'],['rifle','pair','base'],

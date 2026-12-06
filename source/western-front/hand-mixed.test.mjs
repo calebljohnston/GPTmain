@@ -151,9 +151,9 @@ test('a held legacy hand keeps its faces and five-roll budget, then starts the n
 });
 
 function screenFixture(t){
-  const game={innerHTML:''},items=new Map();
-  const dialog={dataset:{},addEventListener(){},showModal(){this.open=true;}};
-  const body={innerHTML:'',querySelector:()=>({scrollTop:0})};
+  const game={innerHTML:'',querySelector:()=>null},items=new Map();
+  const dialog={dataset:{},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;}};
+  const body={innerHTML:'',querySelector:()=>({scrollTop:0,focus(){}})};
   let click;
   const globals={
     document:{
@@ -173,15 +173,44 @@ function screenFixture(t){
     await import('./hand-ui.mjs?scenario='+scenario);
     return game.innerHTML;
   }
-  const press=action=>click({target:{closest:()=>({dataset:{do:action}})}});
-  return {game,render,body,press,rollBoth:()=>press('huRollBoth')};
+  const press=(action,attrs={})=>click({target:{closest:()=>({dataset:{do:action,...attrs}})}});
+  return {game,render,body,press,saved:()=>items.get(handSaveKey),rollBoth:()=>press('huRollBoth')};
 }
+
+test('inspection is read-only before and after throws and a separate control holds each row',async t=>{
+  const {game,render,body,press,rollBoth,saved}=screenFixture(t);
+  await render(handNew(27,true),'inspect-gesture');
+  let previous=saved();
+  assert.equal((game.innerHTML.match(/data-do="huInspect"/g)||[]).length,8);
+  assert.doesNotMatch(game.innerHTML,/data-do="huHold"/);
+  await press('huInspect',{n:'0'});
+  assert.equal((body.innerHTML.match(/data-do="huInspectSide"/g)||[]).length,7);
+  await press('huInspectSide',{n:'0',id:'sapper'});
+  assert.match(body.innerHTML,/Recruit the Sapper/);
+  await press('huClose');assert.equal(saved(),previous);
+  await rollBoth();
+  await press('huHold',{n:'0'});await press('huHold',{n:'3'});
+  const kept=handImport(saved()).dice.filter(d=>d.held);
+  assert.equal(kept.length,2);
+  previous=saved();
+  await press('huInspect',{n:'3'});await press('huInspectSide',{n:'3',id:'pip6'});
+  assert.match(body.innerHTML,/Sixes scores 6 points/);assert.match(body.innerHTML,/Yahtzee/);
+  await press('huClose');assert.equal(saved(),previous);
+  await rollBoth();
+  assert.deepEqual(handImport(saved()).dice.filter(d=>d.held),kept);
+  await press('huHold',{n:'3'});assert.equal(handImport(saved()).dice.filter(d=>d.held).length,1);
+  await rollBoth();
+  previous=saved();
+  assert.doesNotMatch(game.innerHTML,/data-do="huHold"/);
+  await press('huInspect',{n:'1'});assert.match(body.innerHTML,/Faces on this die/);
+  await press('huClose');assert.equal(saved(),previous);
+});
 
 test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
   const {render}=screenFixture(t);
   const linked=revealed(['rifleman','rifle','marksman']);
   const main=await render(linked,'linked');
-  const dice=[...main.matchAll(/<button\b[^>]*data-do="huHold"[^>]*>/g)].map(match=>match[0]);
+  const dice=[...main.matchAll(/<button\b[^>]*data-do="huInspect"[^>]*>/g)].map(match=>match[0]);
   assert.equal(dice.length,9);
   function marked(attribute){
     return dice.filter(tag=>tag.includes(attribute+'="true"')).map(tag=>Number(tag.match(/data-n="(\d+)"/)[1]));

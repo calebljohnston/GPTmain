@@ -1,4 +1,5 @@
 import {handPositions,handRewards} from './hand-combat.mjs';
+import {handHQMerge,handHQSummary} from './hand-hq.mjs';
 
 const handRecordIdOK=id=>typeof id==='string'&&/^(?:n[0-9a-f]{16}|l[0-9a-z]{1,7})$/.test(id);
 export function handBeginRecord(run,previousRun){
@@ -6,7 +7,12 @@ export function handBeginRecord(run,previousRun){
     const words=globalThis.crypto.getRandomValues(new Uint32Array(2));
     run.operationId='n'+Array.from(words,n=>n.toString(16).padStart(8,'0')).join('');
   }
-  if(previousRun)run.operationRecord=handRecordFor(previousRun);
+  if(previousRun){
+    run.operationRecord=handRecordFor(previousRun);
+    if(previousRun.headquarters)run.headquarters=handHQMerge(previousRun.headquarters);
+    const equipped=handHQSummary(previousRun).equipped;
+    if(run.skirmish&&equipped)run.hqCard=equipped;
+  }
   return run;
 }
 export function handRecordValid(run){
@@ -59,7 +65,7 @@ export function handRecordDebrief(run){
   if(record.best<handPositions.length)goal='Next time, take '+handPositions[record.best].name+' to set a new best. ';
   else if(run.phase==='defeat')goal='Next time, get past '+handPositions[run.step].name+'. ';
   const next=run.specialty==='hunter'?'Try Support section next run. A straight with a Support gun or Field mortar prevents surge retreat.':
-    run.specialty==='support'?'Try Hunter section next run. Roll Aim with a single Pair after the enemy line has lost health for up to 30 bonus damage through armor.':
+    run.specialty==='support'?'Try Hunter section next run. Roll Aim with '+(run.skirmish?'Three of a kind':'a single Pair')+' after the enemy line has lost health for up to 30 bonus damage through armor.':
     'Next run, choose Hunter or Support on turn 6 at the beach or when you reach the next position.';
   return '<p>Secured '+taken+' of '+handPositions.length+' positions · Best '+record.best+'/'+handPositions.length+'.</p>'+
     (kit.length?'<p><b>Field kit</b> · '+kit.join(' · ')+'</p>':'')+'<p>'+goal+next+'</p>';

@@ -1,3 +1,5 @@
+import {handShopIssued} from './hand-shop.mjs';
+
 // Physical dice for Two Hands. Three mixed special dice and six number dice.
 const handPeople=[
   ['rifleman','Rifleman','rifle'],['scout','Scout','scout'],['engineer','Engineer','engineer'],
@@ -15,6 +17,8 @@ export const handFaces={};
 for(const [kind,entries] of [['person',handPeople],['weapon',handWeapons],['tactic',handActions]]){
   for(const [id,name,art,short] of entries)handFaces[id]={id,kind,name,short:short||name,art};
 }
+handFaces.sapper={id:'sapper',kind:'person',name:'Sapper',short:'Sapper',art:'engineer'};
+handFaces.burstRifle={id:'burstRifle',kind:'weapon',name:'Burst rifle',short:'Burst rifle',art:'longGun'};
 const handPips=Array.from({length:6},(_,i)=>{
   const value=i+1,id='pip'+value;
   handFaces[id]={id,kind:'number',name:String(value),short:String(value),art:id,value};
@@ -38,7 +42,10 @@ export function handRollLimit(run){return handIsMixed(run)?3:5;}
 export function handSidesFor(run,index){
   const mixed=handIsMixed(run);
   if(index===2&&run.upgrades?.fieldSix)return mixed?handModifiedSpecial:handModifiedAction;
-  return (mixed?handMixedSides:handSides)[index];
+  const sides=(mixed?handMixedSides:handSides)[index];
+  if(mixed&&index===0&&handShopIssued(run,'sapper'))return sides.map(face=>face==='rifleman'?'sapper':face);
+  if(mixed&&index===1&&handShopIssued(run,'burstRifle'))return sides.map(face=>face==='rifle'?'burstRifle':face);
+  return sides;
 }
 const handLegacyKinds=['person','weapon','tactic','number','number','number','number','number','number'];
 const handKinds=['special','special','special',...handLegacyKinds.slice(3)];

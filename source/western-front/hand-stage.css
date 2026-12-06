@@ -20,13 +20,13 @@
 }
 .hfScenery{
   position:absolute;inset:0 -24% 0 0;background-image:var(--hf-scenery);
-  background-size:cover;background-position:50% 75%;background-repeat:no-repeat;image-rendering:pixelated;
+  background-size:cover;background-position:50% 83.5%;background-repeat:no-repeat;image-rendering:pixelated;
 }
 .handField .rfActor{
   --rf-perspective:1;--rf-step-size:var(--rf-unit);--rf-pose:var(--hf-post,0%);
   width:var(--rf-unit);aspect-ratio:1;z-index:2;
   /* The atlas boots touch row 91 of 96. Register their soles to the painted track. */
-  bottom:calc(25% - var(--rf-unit)*.05);
+  bottom:calc(16.5% - var(--rf-unit)*.05);
 }
 .handField .rfWorld .rfFriend{
   left:calc(36% - var(--hf-offset)*var(--rf-unit) + var(--rf-advance) + var(--hf-march));
@@ -49,7 +49,7 @@
 }
 .handField .tfFocusMark:after{display:none}
 .handField .hfArmor{
-  z-index:3;left:64%;bottom:25%;width:calc(var(--rf-unit)*1.33);aspect-ratio:1.5;
+  z-index:3;left:64%;bottom:16.5%;width:calc(var(--rf-unit)*1.33);aspect-ratio:1.5;
 }
 .handField .hfArmor[data-kind=fort]{width:calc(var(--rf-unit)*1.65)}
 .handField .hfArmor .hfArmorArt{
@@ -66,7 +66,7 @@
 }
 .handField .hfSmoke{display:none}
 .handField [data-tactic=smoke] .hfSmoke{
-  display:block;position:absolute;pointer-events:none;z-index:3;bottom:25%;
+  display:block;position:absolute;pointer-events:none;z-index:3;bottom:16.5%;
   left:calc(34% + var(--rf-advance));width:calc(var(--rf-unit)*1.1);height:calc(var(--rf-unit)*.37);
   background:radial-gradient(ellipse at 25% 80%,#cbd0becc 0 29%,transparent 34%),
     radial-gradient(ellipse at 58% 64%,#d9d9c9d9 0 37%,transparent 43%),
@@ -76,4 +76,119 @@
 @media(prefers-reduced-motion:no-preference){
   .handField .rfFriend[data-effect=throwing] .rfFigure{animation:hxPitch calc(.42s / var(--hf-speed,1)) ease-out both}
   @keyframes hxPitch{0%{rotate:-9deg}38%{rotate:8deg;translate:3px 0}100%{rotate:0deg;translate:0 0}}
+}
+
+/* All cameras share live muzzle, target, and defense nodes. Only their
+   projection changes, so choosing a view never changes the resolved attack. */
+.huFieldHost .hfViewSwitch{
+  position:absolute;z-index:7;top:5px;right:5px;display:inline-flex;align-items:center;gap:6px;
+  min-height:32px;padding:5px 8px;border:1px solid #bbae83;border-radius:4px;
+  color:#fff4d6;background:#24302bef;box-shadow:0 1px 3px #13201a77;
+  font:650 11px/1 system-ui;letter-spacing:.015em;
+}
+.huFieldHost .hfViewSwitch:focus-visible{outline:2px solid #fff6c5;outline-offset:1px}
+.huFieldHost .hfViewSwitch>i{
+  width:14px;height:10px;border:1px solid #d4c79c;border-radius:2px;
+  background:linear-gradient(150deg,transparent 45%,#b5be9e 46% 58%,transparent 59%) center / 100% 100%;
+}
+.huFieldHost .hfViewSwitch[data-view=map]>i{
+  background:repeating-linear-gradient(90deg,transparent 0 3px,#d6cda7 3px 4px),
+    repeating-linear-gradient(transparent 0 3px,#d6cda7 3px 4px);
+}
+.huFieldHost .hfViewSwitch[data-view=scope]>i{
+  border:0;position:relative;border-radius:0;background:linear-gradient(#d4c79c,#d4c79c) center/6px 2px no-repeat;
+}
+.hfViewSwitch[data-view=scope]>i:before,.hfViewSwitch[data-view=scope]>i:after{
+  content:"";position:absolute;top:1px;height:7px;width:5px;border:1px solid #d4c79c;border-radius:50%;
+}
+.hfViewSwitch[data-view=scope]>i:before{left:0}.hfViewSwitch[data-view=scope]>i:after{right:0}
+.huFieldHost .hfViewSwitch>span:last-child{font-size:15px;line-height:.7;color:#e9c891}
+.huPlayback .huFieldHost .hfViewSwitch,.huFieldHost:has(.hfPlaying) .hfViewSwitch{display:none}
+
+.handField[data-view=map] .rfWorld{
+  --rf-unit:clamp(15px,min(8.5cqw,23cqh),53px);
+  --hf-map-u:0%;--hf-map-v:0%;background:#858466;
+}
+.handField[data-view=map] .rfTerrain-pasture{--hf-map-u:50%}
+.handField[data-view=map] .rfTerrain-crossing{--hf-map-u:100%}
+.handField[data-view=map] .rfTerrain-depot{--hf-map-v:100%}
+.handField[data-view=map] .rfTerrain-ridge{--hf-map-u:50%;--hf-map-v:100%}
+.handField[data-view=map] .rfTerrain-battery{--hf-map-u:100%;--hf-map-v:100%}
+.handField[data-view=map] .hfScenery{
+  overflow:hidden;background:#9e9672;
+}
+.handField[data-view=map] .hfScenery:before{
+  content:"";position:absolute;inset:0;background-image:url("art/view-map.webp");
+  background-size:300% 200%;background-position:var(--hf-map-u) var(--hf-map-v);
+}
+.handField[data-view=map] .hfScenery:after{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(90deg,#eee4b93e 1px,transparent 1px),
+    linear-gradient(#eee4b93e 1px,transparent 1px),linear-gradient(0deg,#2b322e20,transparent 16%,transparent 83%,#25332f35);
+  background-size:max(20px,7cqw) max(20px,7cqw),max(20px,7cqw) max(20px,7cqw),100% 100%;
+  box-shadow:inset 0 0 0 2px #332f1f55;
+}
+.handField[data-view=map] .rfWorld .rfActor{
+  left:var(--hf-map-x);bottom:calc(var(--hf-map-y) - var(--rf-unit)*.5);
+}
+.handField[data-view=map] .rfWorld .rfFriend{
+  left:calc(var(--hf-map-x) + var(--rf-advance) + var(--hf-march));
+}
+.handField[data-view=map] .rfWorld .rfActor .tfPerson{
+  background-image:url("art/view-pieces.webp");background-size:700% 1000%;
+  background-position:var(--tf-kit-x,16.6667%) var(--hf-map-row,66.6667%);
+  animation:none;
+}
+.handField[data-view=map] .rfShadow{display:none}
+.handField[data-view=map] .rfWorld .rfActor .rfFigure{filter:drop-shadow(1px 1.5px .8px #24281cc2)}
+.handField[data-view=map] .rfFriend .tfMuzzle{left:var(--hf-map-mx);top:44%}
+.handField[data-view=map] .rfFoe .tfMuzzle{left:6%;top:44%}
+.handField[data-view=map] .rfFriend .tfTarget{left:43%;top:44%}
+.handField[data-view=map] .rfFoe .tfTarget{left:57%;top:44%}
+.handField[data-view=map] .tfFocusMark{
+  inset:4% 12% 14% 3%;height:auto;border:2px solid #fbe7a7;background:none;border-radius:50%;
+  box-shadow:0 0 0 1px #414b34;
+}
+.handField[data-view=map] .hfArmor{
+  left:62.5%;bottom:calc(47% - var(--rf-unit)*.65);width:calc(var(--rf-unit)*1.3);aspect-ratio:1;
+}
+.handField[data-view=map] .hfArmor .hfArmorArt{
+  --hf-cover-row:77.7778%;--hf-cover-col:0%;
+  background-image:url("art/view-pieces.webp");background-size:700% 1000%;
+  background-position:var(--hf-cover-col) var(--hf-cover-row);
+  filter:drop-shadow(1px 2px 1px #292b2366);
+}
+.handField[data-view=map] .hfArmor[data-kind=berm] .hfArmorArt{--hf-cover-row:88.8889%}
+.handField[data-view=map] .hfArmor[data-kind=fort] .hfArmorArt{--hf-cover-row:100%}
+.handField[data-view=map] .hfArmor[data-wear="1"] .hfArmorArt{--hf-cover-col:16.6667%}
+.handField[data-view=map] .hfArmor[data-wear="2"] .hfArmorArt{--hf-cover-col:33.3333%}
+.handField[data-view=map] .hfArmor .tfIntercept{left:34%;top:48%}
+.handField[data-view=map] [data-tactic=smoke] .hfSmoke{bottom:43%;left:calc(30% + var(--rf-advance))}
+.handField[data-view=scope] .rfWorld{
+  --rf-unit:clamp(24px,min(13.5cqw,55cqh),98px);
+  background:#414e43;
+}
+.handField[data-view=scope] .rfWorld .rfFriend{
+  left:calc(38% - var(--hf-offset)*var(--rf-unit)*.76 + var(--rf-advance) + var(--hf-march));
+}
+.handField[data-view=scope] .hfScenery{
+  background-size:cover;transform:scale(1.25);transform-origin:56% 83.5%;
+  filter:saturate(.78) contrast(1.08) sepia(.13);
+}
+.handField[data-view=scope] .rfWorld:after{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse 65% 105% at 50% 54%,transparent 58%,#14221d25 72%,#101c19b3 94%,#0c1513 100%);
+  box-shadow:inset 0 0 0 2px #69706977;
+}
+.handField[data-view=scope] .hfScenery:after{
+  content:"";position:absolute;left:31%;right:34%;height:5px;bottom:8%;
+  border-bottom:1px solid #18231bcc;
+  background:repeating-linear-gradient(90deg,#1c2921b3 0 1px,transparent 1px 7%);
+}
+.handField[data-view=scope] .hfEnemy[data-enemy-seat="0"] .rfFigure:before{
+  content:"";position:absolute;z-index:1;inset:22% 17% 24% 16%;opacity:.7;
+  background:linear-gradient(#e3e8ce,#e3e8ce) left top / 16% 1px no-repeat,
+    linear-gradient(#e3e8ce,#e3e8ce) left top / 1px 16% no-repeat,
+    linear-gradient(#e3e8ce,#e3e8ce) right bottom / 16% 1px no-repeat,
+    linear-gradient(#e3e8ce,#e3e8ce) right bottom / 1px 16% no-repeat;
 }

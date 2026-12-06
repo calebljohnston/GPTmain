@@ -1,6 +1,8 @@
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
 import {handInit,handReset,handRandom,handDiceValid,handReady,handPattern,handClassicRecipes,handRecipes,handSides,handSidesFor,handIsMixed,handFaces} from './hand-dice.mjs';
+import {handShopIssued,handShopRank,handShopCredit,handShopValid} from './hand-shop.mjs';
+import {handCardCommit,handCardValid} from './hand-scorecard.mjs';
 import {handSpecialPlan} from './hand-links.mjs';
 import {handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 
@@ -39,6 +41,8 @@ export function handRankCapacity(run,step=run.step,recruits=run.upgrades.recruit
 }
 const handRule=(cue,description)=>({cue,description});
 export const handFaceRule={
+  sapper:handRule('Pierce 20','Up to 20 attack points go directly to enemy health through armor.'),
+  burstRifle:handRule('Burst +10','With a soldier, add 10 attack for Three of a kind.'),
   rifleman:handRule('Rifle drill','Add 10 damage with a service rifle or support gun.'),
   scout:handRule('+1 ground','Gain 1 ground before shooting. With a carbine also add 10 damage.'),
   engineer:handRule('Pierce 20','Up to 20 damage goes directly to enemy HP through shared armor.'),
@@ -122,6 +126,7 @@ export function handPierceTerms(plan,goodGround,rolledDamage){
   const faces=plan.activeFaces||[plan.person,plan.weapon,plan.tactic];
   if(goodGround&&faces.includes('flank'))return [{name:'Flank on good ground',value:rolledDamage}];
   const terms=[];
+  if(faces.includes('sapper'))terms.push({name:'Sapper',value:2});
   if(faces.includes('engineer'))terms.push({name:'Engineer',value:2});
   if(faces.includes('bazooka'))terms.push({name:'Launcher',value:4});
   if(plan.canFocus&&!plan.beforeEnemies)terms.push({name:'Aim',value:1});
@@ -133,6 +138,8 @@ export function handCoverTerms(plan,goodGround,scouts){
   if(goodGround)terms.push({name:'Good ground',value:1});
   if(faces.includes('smoke'))terms.push({name:'Smoke screen',value:2});
   if(faces.includes('rally'))terms.push({name:'Rally',value:1});
+  if(plan.sandbagCover)terms.push({name:'Sandbag rolls',value:1});
+  if(plan.dugInCover)terms.push({name:'Prepared positions',value:1});
   if(scouts)terms.push({name:'Forward scouts',value:scouts});
   return terms.concat(handLinkTerms(plan,'cover',plan.linkCover));
 }
@@ -152,6 +159,10 @@ export function handPreview(run){
   const replyDice=handReplyDice(run.enemyHP,run.skirmish);
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
   const plan=handEffectiveActions(run,pattern);
+  if(run.skirmish&&run.turn===1){
+    if(handShopIssued(run,'sandbags'))plan.sandbagCover=true;
+    if(run.hqCard==='dugIn')plan.dugInCover=true;
+  }
   const {person,weapon,tactic,fieldSixMode,canFocus}=plan;
   const faces=plan.activeFaces||[person,weapon,tactic];
   const has=face=>faces.includes(face);
@@ -182,6 +193,17 @@ export function handPreview(run){
   if(has('mortar')&&(goodGround||paired('spotter','mortar')))addBase('Mortar range','mortar');
   if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))addBase('Steady fire','automatic');
   if(has('crossfire')&&replyDice>=2)addBase('Crossfire','crossfire');
+  if(has('burstRifle')&&pattern?.key==='triple')addBase('Three-round burst','burstRifle');
+  if(run.skirmish&&!plan.dud){
+    if(run.hqCard==='openingSalvo'&&run.turn===1)baseTerms.push({name:'Opening salvo',value:1});
+    for(const special of plan.specials||[]){
+      if(!special.active||!['sapper','burstRifle','carbine','crossfire'].includes(special.face))continue;
+      const extraRanks=handShopRank(run,special.face)-Number(['sapper','burstRifle'].includes(special.face));
+      if(extraRanks>0)baseTerms.push({name:handFaces[special.face].name+' training',value:extraRanks/2,slot:special.slot});
+    }
+    const sixRank=handShopRank(run,'pip6');
+    if(sixRank&&pattern?.values.filter(value=>value===6).length>=2)baseTerms.push({name:'Six face training',value:sixRank/2});
+  }
   if(!plan.dud&&run.upgrades.training&&(run.turn===1||run.turn%4===0))baseTerms.push({name:'Weapons drill',value:run.upgrades.training});
   const base=baseTerms.reduce((n,v)=>n+v.value,0),numberBonus=pattern&&!plan.dud?Math.floor(pattern.sum/handPipDivisor):0,multiplier=pattern?.multiplier||1;
   const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)):0;
@@ -209,6 +231,13 @@ export function handAttack(run){
   const blockedHits=Math.min(enemyHits,result.cover);
   const losses=Math.min(run.troops+result.heal,enemyHits-blockedHits),endTroops=run.troops+result.heal-losses;
   const report={...result,enemyDice,enemyHits,blockedHits,losses,endTroops,defeat:endTroops===0};
+  if(run.skirmish){
+    const filed=handCardCommit(run,result.pattern);
+    report.scorecard=filed;
+    const award=handShopCredit(run,report,filed?.supply||0);
+    report.supplyBreakdown=award;
+    report.supplyEarned=award.total;
+  }
   run.armor=report.endArmor;run.ground=report.endGround;run.troops=endTroops;
   run.enemyHP=report.afterEnemyHP;run.report=report;
   if(report.win)run.phase=run.step===handPositions.length-1?'victory':'reward';
@@ -283,6 +312,9 @@ function handSpecialtyReceiptValid(run,p){
   const faces=p.activeFaces||[p.person,p.weapon,p.tactic];
   const stopped=faces.some(f=>handHoldsGround(p.specialty,f,p.pattern.key))?threatenedGround:0;
   const baseCover=handSumTerms(handCoverTerms(p,p.goodGround,p.turn<=3?run.upgrades.scout:0));
+  const opening=run.skirmish&&p.turn===1;
+  if(Boolean(p.dugInCover)!==Boolean(opening&&run.hqCard==='dugIn')||
+    Boolean(p.sandbagCover)!==Boolean(opening&&handShopIssued(run,'sandbags')))return false;
   if(p.specialtyActive!==(direct>0||stopped>0)||p.directBonus!==direct||p.supportCover!==0||
     p.retreatPrevented!==stopped||p.retreat!==threatenedGround-stopped||p.cover!==baseCover||
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
@@ -320,7 +352,7 @@ function handReportValid(r){
   if(mixed){
     if(!Array.isArray(p.specials)||p.specials.length!==3)return false;
     const dice=p.specials.map(s=>({kind:'special',face:s?.face}));
-    if(!dice.every((d,i)=>handSidesFor({dice,upgrades:r.upgrades},i).includes(d.face)))return false;
+    if(!dice.every((d,i)=>handSidesFor({...r,dice},i).includes(d.face)))return false;
     const expected=handSpecialPlan(dice.map(d=>d.face),p.pattern);
     for(const k of ['person','weapon','tactic','canFocus','dud','linkCover','linkPierce','linkGround','linkHeal','fieldSixMode'])
       if(p[k]!==expected[k])return false;
@@ -345,15 +377,15 @@ function handReportValid(r){
     }
   }
   if(old&&(p.canFocus?(!handInt(p.targetId,0,count-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>12||
-    !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&handInt(t.value,1,8))||
+  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>20||
+    !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||(['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name)&&handInt(t.value*2,1,3))))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
   if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)))return false;
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
-    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+6)||!handInt(p.heal,0,mixed?3:2)||
+    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?3:2)||
     !handInt(p.beforeTroops,1,r.maxTroops-p.heal)||(old&&!handLegacyStrikesValid(p))||!handSpecialtyReceiptValid(r,p))return false;
   const pressure=p.pressure;
   if(!Array.isArray(p.enemyDice)||p.enemyDice.length!==alive.length||p.remainingEnemies!==alive.length||
@@ -365,7 +397,7 @@ function handReportValid(r){
     p.losses===Math.min(p.beforeTroops+p.heal,p.enemyHits-p.blockedHits)&&p.endTroops===p.beforeTroops+p.heal-p.losses;
 }
 export function handCampaignValid(r){
-  if(!r||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositions.length-1)||
+  if(!r||!handShopValid(r)||!handCardValid(r)||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositions.length-1)||
     !handInt(r.turn,1,999999)||!['battle','reward','victory','defeat'].includes(r.phase)||!handDiceValid(r))return false;
   if(r.specialty!=null&&(!handSpecialties.some(s=>s.id===r.specialty)||(r.step===0&&r.turn<6)))return false;
   const u=r.upgrades,p=r.position;

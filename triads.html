@@ -1517,12 +1517,13 @@ function triLegacyAvailable(storage) {
 // as the selected face comes forward, including when a side repeats.
 const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
 const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
-const tdPortraits={rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
+const tdPortraits={sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
 const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
 const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const tdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const tdEquipment={
+  burstRifle:'<path d="m3 31 11-12 5 1 3-4 12-6 4 5-15 9-2 7-4 1-1-8-8 11z"/><path class="tdSteel" d="m18 17 12-9 3 1 4-3 2 3-17 13z"/><path class="tdFine" d="m23 16 5-3m-2 5 6-4"/>',
   rifle:'<path d="M4 31 15 19l4 1 4-4 10-2 2 3-10 4-4 4-3-1-8 12z"/><path class="tdSteel" d="m20 17 17-9 2 3-17 10z"/><path class="tdFine" d="m25 15 11-6"/>',
   carbine:'<path d="m5 28 10-8 4 1 5-6 9-4 3 4-10 5-1 7-4 2-2-6-9 10z"/><path class="tdSteel" d="m23 16 10-8 2 1 3-1 2 3-14 9z"/><path class="tdFine" d="m26 16 9-5"/>',
   marksman:'<path d="m3 32 12-11 4 1 5-5 8-3 2 3-8 4-7 5-3 1-8 8z"/><path class="tdSteel" d="m18 20 19-13 2 3-20 14z"/><path class="tdSteel" d="m18 11 9-5 2 4-9 5z"/><path d="m23 13 1 3"/>',
@@ -1549,7 +1550,7 @@ function tdIcon(detail){
 }
 function tdStamp(id,kind,blank){
   if(blank)return '<span class="tdBlankStamp">'+tdIcon(tdSeal[kind])+'</span>';
-  const f=triFaces[id];
+  const f=triFaces[id]||{kind};
   if(f.kind==='number'){
     return '<span class="tdPips">'+tdPips[f.value].map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
   }

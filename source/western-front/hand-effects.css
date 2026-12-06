@@ -86,3 +86,39 @@
 .handField .hxContact[data-heavy=true]{width:39px;height:33px;background:radial-gradient(ellipse at 49% 68%,#fff4c9 5%,#e8a45f 24%,#99643c 37%,#776c58 57%,transparent 69%)}
 .handField .hxContact:after{content:"";position:absolute;inset:-2px;background:#dec388;clip-path:polygon(3% 2%,19% 14%,24% 32%,10% 22%,3% 2%,68% 7%,71% 0,77% 4%,72% 14%,68% 7%,90% 26%,100% 19%,98% 31%,87% 37%,90% 26%);}
 @media(prefers-reduced-motion:reduce){.handField .hxContact{display:block;animation:none;opacity:.85}}
+
+/* Short, local cues distinguish a stopped round, a penetrating shot, and
+   enemy return fire. Range and motion use the same anchors as the score. */
+.handField .hxProjectile[data-kind=reply]{
+  background:linear-gradient(90deg,transparent,#cc6745 25%,#ffab83 65%,#fff2da);
+}
+.handField .hxProjectile[data-kind=rocket]:after{
+  content:"";position:absolute;right:88%;top:0;width:90%;height:100%;
+  background:linear-gradient(90deg,transparent,#ef9b48,#fff0ae);clip-path:polygon(0 50%,100% 0,100% 100%);
+}
+.handField .hxFlash{
+  transform:translateY(-50%) rotate(var(--hx-angle,0deg));
+  filter:drop-shadow(0 0 1px #ffa854aa);
+}
+.handField .hxBurst{
+  position:absolute;pointer-events:none;translate:-50% -50%;
+  width:var(--hx-impact-size,25px);height:var(--hx-impact-size,25px);border-radius:50%;
+  border:2px solid #d3bd8b;border-bottom-color:transparent;
+  animation:hxShockRing ease-out both;
+}
+.handField .hxBurst[data-tone=armor],.handField .hxBurst[data-tone=cover]{
+  border-color:#ffdf9e transparent #f3c570 #ffedb6;
+}
+.handField .hxBurst[data-tone=pierce]{border-color:#d5f0e5 transparent #9bcec9}
+.handField .hxBurst[data-tone=reply]{border-color:#ffd2b0 #ca886f transparent}
+.handField .hxBurst i{
+  position:absolute;left:50%;top:50%;width:3px;height:2px;border-radius:1px;background:#ffedc4;
+  transform:rotate(var(--hx-scatter)) translateX(calc(var(--hx-impact-size,25px)*.64));box-shadow:0 1px #786442;
+}
+@keyframes hxShockRing{0%{scale:.42;opacity:0}10%{opacity:1}100%{scale:1.18;opacity:0}}
+.handField .hxDamage[data-tone=pierce]{color:#dcfff2;background:#234d48;border-bottom:2px solid #87c7b1}
+@media(prefers-reduced-motion:reduce){.handField .hxBurst,.handField .hxFlash{display:none}}
+
+.handField .hxProjectile[data-kind=through]{
+  width:15px;height:3px;background:linear-gradient(90deg,transparent,#aac3b7,#ffeeb7 78%,#fff);
+}

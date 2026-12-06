@@ -39,7 +39,7 @@ function sequenceSetup(report,add){
     let result={basePoints};
     if(!s.active)details.push(s.rule+' · 0 damage');
     else if(s.kind==='number'&&report.fieldSixMode==='number')details.push('Joins the five scoring dice');
-    else if(s.face==='engineer')details.push('Up to 20 through armor');
+    else if(s.face==='engineer'||s.face==='sapper')details.push('Up to 20 through armor');
     else if(s.face==='bazooka')details.push('Up to 40 through armor');
     else if(['spotter','precision','marksman'].includes(s.face)||(s.face==='pip6'&&report.fieldSixMode==='aim')){
       details.push(aimShown?'Aim already active':'Aim can pierce 10');
@@ -96,8 +96,9 @@ function sequenceSetup(report,add){
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
-    const scouts=remaining-Number(report.goodGround);
-    const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:''].filter(Boolean).join(' · ');
+    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover);
+    const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
+      report.sandbagCover?'Sandbag rolls +1':'',report.dugInCover?'Prepared positions +1':''].filter(Boolean).join(' · ');
     add('cover',report.cover+' cover',source,[],'cover',660,{cover:report.cover});
   }
 }

@@ -1,0 +1,36 @@
+/* Field ledger. Shared status marks and numerals keep the tray and sheet in sync. */
+.hcSummary,.hcSheet{--hc-gold:#f3d99e;--hc-ink:#e6eadd;--hc-muted:#b9c5b5;--hc-line:#475247}
+.huRoot button.hcSummary{display:flex;gap:.55rem;align-items:center;justify-content:flex-start;min-width:0;min-height:40px;
+  padding:4px 9px;text-align:left;color:var(--hc-ink);border:1px solid var(--hc-line);border-radius:6px;background:#23302b}
+.hcSummary>span:first-child{min-width:0}.hcSummary .hcKicker,.hcSummary strong,.hcSummary small{display:block;line-height:1.14}
+.hcSummary .hcKicker{font-size:10px;color:var(--hc-muted);letter-spacing:.065em;text-transform:uppercase}
+.hcSummary strong{font-size:14px;color:var(--hc-gold)}.hcSummary small,.hcOpen{font-size:11px}
+.hcOpen{margin-left:auto;color:var(--hc-gold);white-space:nowrap}.hcSlip{font-size:24px;color:var(--hc-gold)}
+.hcSheet{color:var(--hc-ink)}.hcSheet p{line-height:1.4;margin:10px 0}
+.hcSheetTop,.hcTicket,.hcUpperMeter{padding:10px 12px;background:#202b26;border:1px solid var(--hc-line);border-radius:6px}
+.hcSheetTop,.hcTicket{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.hcSheetTop b,.hcSheetTop small{display:block}.hcSheetTop small,.hcSheetTop>span,.hcTicket span,.hcUpperMeter small{color:var(--hc-muted);font-size:.82rem}
+.hcSheetTop b{font-size:1.25rem;color:var(--hc-ink)}.hcTicket{margin-bottom:8px;border-left:3px solid #edc681}.hcTicket b{color:var(--hc-gold)}
+.hcUpperMeter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.hcUpperMeter span{display:flex;justify-content:space-between;gap:8px}.hcUpperMeter b{font-variant-numeric:tabular-nums}
+.hcUpperMeter meter{width:85px;height:13px;accent-color:#e9c780}.hcUpperMeter small{grid-column:1/-1}
+.hcSection{margin-top:14px}.hcSection h3{font-size:1.05rem;margin:0 0 5px}
+.hcBoxList{border:1px solid var(--hc-line);border-radius:6px;overflow:hidden}
+.hcBoxList button.hcBox{display:grid;grid-template-columns:minmax(0,1fr) 2ch 76px;align-items:center;gap:10px;width:100%;
+  padding:7px 9px;min-height:44px;border:0;border-bottom:1px solid var(--hc-line);border-radius:0;box-shadow:none;background:#222c27;text-align:left;color:var(--hc-ink);opacity:1}
+.hcBoxList button.hcBox:last-child{border-bottom:none}.hcBoxList button.hcBox:focus-visible{outline:2px solid var(--hc-gold);outline-offset:-3px}
+.hcRowName b,.hcRowName small{display:block;line-height:1.2}.hcRowName small,.hcRowState{font-size:.76rem;color:var(--hc-muted)}
+.hcRowState{text-align:right}.hcRowPoints{font-weight:750;font-variant-numeric:tabular-nums;text-align:right;color:var(--hc-gold)}
+.hcBoxList button.hcSelected{box-shadow:inset 3px 0 #f3d392;background:#333c2e}.hcSelected .hcRowState{color:var(--hc-gold)}
+.hcBoxList button.hcUsed{background:#1d2621;color:var(--hc-muted)}.hcUsed .hcRowPoints,.hcZero .hcRowPoints{color:var(--hc-muted)}
+/* The ledger sits between Roll both and Attack in their 44px control row. */
+.huRollFooter button.hcSummary{flex:0 1 151px;min-width:100px;gap:3px;min-height:40px;max-height:46px;padding:2px 6px}
+.huRollFooter .hcSummary>span:first-child{width:100%}
+.huRollFooter .hcSummary strong,.huRollFooter .hcSummary small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.huRollFooter .hcSummary strong{font-size:13px}.huRollFooter .hcSummary small{font-size:10px}
+.huRollFooter .hcSummary .hcOpen{font-size:16px}.huRollFooter .hcSummary .hcKicker{font-size:9px}
+@media(max-width:430px){.hcBoxList button.hcBox{gap:6px;grid-template-columns:minmax(0,1fr) 2ch 66px}
+  .huRollFooter button.hcSummary{flex:1.3 1 0;min-width:100px}.huRollFooter .hcSummary .hcOpen{display:none}}
+.huRollFooter .hcSummary strong:has(.hcTrayPoints){display:flex;align-items:baseline;gap:4px}
+.huRollFooter .hcSummary strong>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.huRollFooter .hcSummary .hcTrayPoints{flex:none;font-size:.83em;font-variant-numeric:tabular-nums}
