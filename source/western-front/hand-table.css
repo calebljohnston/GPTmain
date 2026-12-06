@@ -146,6 +146,26 @@
 }
 
 .huNumbersRack:has(>.tdDie:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* Keep the rolled face in the plane of the screen. The rim supplies depth
+   even when a browser flattens nested 3D transforms inside a dice button. */
+.huCardBattle .tdThrow{perspective:none}
+.huCardBattle :is(.tdThrow,.tdPose,.tdCore){transform-style:flat}
+.huCardBattle .tdPose{transform:rotate(var(--td-lean))}
+.huCardBattle .tdCore{
+  transform:none;border-radius:16%;background:var(--td-edge);
+  box-shadow:1px 1px 0 var(--td-edge),2px 2px 0 var(--td-edge),3px 3px 0 #272e29,3px 4px 3px #10181170;
+}
+.huCardBattle .tdFace.tdUp{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
+@media(prefers-reduced-motion:no-preference){
+  .huCardBattle .tdRolling .tdThrow{animation-name:huDieToss}
+  @keyframes huDieToss{
+    0%{transform:translateY(0) rotate(-8deg) scale(.93)}
+    38%{transform:translateY(-16%) rotate(17deg) scale(1.03)}
+    74%{transform:translateY(2%) rotate(-6deg)}
+    100%{transform:none}
+  }
+}
 @media(prefers-reduced-motion:no-preference){
   .huBattle.huPatrolArrives .handField .rfFoe{animation:huPatrolEnter .62s ease-out backwards}
   @keyframes huPatrolEnter{from{translate:15cqw 0;opacity:.15}to{translate:0 0;opacity:1}}

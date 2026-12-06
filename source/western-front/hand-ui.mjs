@@ -172,7 +172,7 @@ function huStatus(run,preview){
   const compactLast=run.supplyRun&&run.report&&preview?huBtn('huLast','Last hand ›','hcCompactLast','aria-haspopup="dialog" aria-label="Last attack and enemy reply, '+huName(run.report.losses,'troop lost','troops lost')+'"'):'';
   const armor='<span>Armor <b data-hu-armor>'+handPoints(run.armor)+'</b></span>';
   return '<div class="huStatus huHealthBars">'+huHealthCard('troops','Your troops',run.troops,run.maxTroops,rank+compactLast+(preview?huGroundReadout(run,preview):''))+
-    huHealthCard('enemy-hp','Enemy health',run.enemyHP,run.maxEnemyHP,armor)+'</div>';
+    huHealthCard('enemy-hp','Enemy health',run.enemyHP,run.maxEnemyHP,armor+(run.supplyRun&&preview?handViewControl(huView):''))+'</div>';
 }
 function huPatternModel(run,preview){
   const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
@@ -224,6 +224,7 @@ function huDie(run,index,model,rolling){
   const cue=canHold?(die.held?'Held. Tap to release':'Tap to hold'):face?(die.held?'Held. ':'')+'Final throw. Holds locked':'Roll to reveal';
   const accessible=[dieName,face?.name,special?.rule,support,spare?'Spare die':'',matching?'Scores in '+pattern.name:'',joined?'Active combo link':'',cue].filter(Boolean).join('. ');
   const panels=sides.map((symbol,n)=>{
+    if(run.supplyRun&&n!==up)return '';
     const role=handFaces[symbol].kind;
     const stamp=mixed&&!face?'<span class="huUnknown">?</span>':tdStamp(symbol,role,!face);
     return '<i class="tdFace huSide-'+role+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+stamp+'</i>';
@@ -232,14 +233,15 @@ function huDie(run,index,model,rolling){
   const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-linked="'+joined+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
     (canHold?' aria-pressed="'+die.held+'"':' disabled')+
     ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2,-1][index]+'deg"';
-  const badge=joined?'◆ Bonus':matching?'×':'';
+  const badge=run.supplyRun?'':joined?'◆ Bonus':matching?'×':'';
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (badge?'<span class="huDieMark">'+badge+'</span>':'')+'</span>';
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
   const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
   const perk=run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
-  const info=huBtn('huInspect',perk?'<span aria-hidden="true">ⓘ</span> '+huEsc(perk):'Info','huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
+  const infoFace=run.supplyRun?'<span class="huInfoIcon" aria-hidden="true">i</span>'+(perk?' '+huEsc(perk):''):'Info';
+  const info=huBtn('huInspect',infoFace,'huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
   return '<div class="huDieCell">'+primary+info+'</div>';
 }
 function huNumberTitle(model){
@@ -272,7 +274,7 @@ function huHand(run,mode,model,rolling){
 function huAttackButton(run,p){
   const choice=run.supplyRun&&handCardPreview(run,p.pattern);
   const action=p.win?(run.step===handPositionCount(run)-1?'Win operation':'Secure position'):p.cardStrike?.damagePoints?'Call support':p.ready&&p.dud?(run.supplyRun?'File hand':'End hand'):'Attack';
-  const confirm=run.supplyRun?'<b>'+action+'</b><small>'+(choice?huEsc(choice.label)+' · '+choice.points+' pts':'Score this hand')+'</small>':action;
+  const confirm=run.supplyRun?'<b>'+action+'</b><small>'+(choice?'<span class="hcChoiceName">'+huEsc(choice.label)+'</span><span> · '+choice.points+' pts</span>':'Score this hand')+'</small>':action;
   return huBtn('huAttack',confirm,'triPrimary',p.ready?'':'disabled');
 }
 function huTable(run,p,model,rolling){
@@ -329,7 +331,7 @@ function huBoard(run,p){
   let readout='';
   if(last&&!run.rollsUsed)readout=huReceiptButton(last);
   else if(last)readout=huBtn('huLast','<b>Last reply ›</b><small>'+huName(last.losses,'troop lost','troops lost')+'</small>','huLastReply','aria-haspopup="dialog"');
-  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p,[huSelected],huView)+handViewControl(huView)+'</div>'+readout+huForecast(run,p)+'</section>';
+  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p,[huSelected],huView)+(run.supplyRun?'':handViewControl(huView))+'</div>'+readout+huForecast(run,p)+'</section>';
 }
 function huOwnedEffect(run,reward){
   const rank=Number(run.upgrades[reward.id]);
@@ -631,8 +633,8 @@ function huStartPlayback(field){
   while(field.nextElementSibling)field.nextElementSibling.remove();
   field.insertAdjacentHTML('afterend','<section class="huPlayReadout" aria-label="Attack sequence">'+
     '<div class="huPlayStep" role="status" aria-live="polite" aria-atomic="true"><small data-hu-count></small>'+
-    '<strong data-hu-step-title></strong><span data-hu-step-detail></span></div>'+
-    '<div class="huPlayScore"><span data-hu-score-name>Damage</span><strong data-hu-score>0</strong></div></section>');
+    '<strong data-hu-step-title></strong><span data-hu-step-detail></span>'+(huRun.supplyRun?'<div class="huPlayEquation"></div>':'')+'</div>'+
+    '<div class="huPlayScore"><span data-hu-score-name>Damage</span><strong data-hu-score>0</strong>'+(huRun.supplyRun?'<div class="huPlayDice" hidden></div>':'')+'</div></section>');
   huRoot.querySelector('.huRollFooter').innerHTML=huBtn('huSpeed',huSpeedLabel(),'huSpeed')+
     huBtn('huSkip','Skip to result','huSkip');
   if(focusWasInGame)huRoot.querySelector('[data-do=huSpeed]').focus({preventScroll:true});
@@ -700,7 +702,8 @@ async function huSubmit(){
     huStartPlayback(field);
     if(document.hidden)controller.abort();
     const show=sample=>{if(field.isConnected)huShowBeat(sample,run,report);};
-    await handAttackField(field,report,show,{getSpeed:()=>huSpeed,signal:controller.signal,onImpact:show});
+    await handAttackField(field,report,show,{getSpeed:()=>huSpeed,signal:controller.signal,onImpact:show,
+      equationHost:huRoot.querySelector('.huPlayEquation'),replyTray:huRoot.querySelector('.huPlayDice')});
   }finally{
     const focusWasOnPlayback=huRoot.contains(document.activeElement);
     huPlayback=null;huBusy=false;huSelected=0;huReward='';huRender();

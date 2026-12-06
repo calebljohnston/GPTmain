@@ -3,8 +3,15 @@
 .huRoot .huNav .huTurn{flex-shrink:0}
 .huEndNav h1{font-size:clamp(17px,3vmin,23px)}
 .huRoot .huHQAfter{grid-template-columns:minmax(0,1fr);width:min(540px,100%);gap:10px;align-content:start}
-.huDebriefLead h2{font-size:clamp(25px,6vmin,44px);margin:2px 0 0}
+.huDebriefLead{display:grid;gap:4px}
+.huDebriefLead h2{font-size:clamp(25px,6vmin,44px);line-height:1.15;margin:0}
 .huDebriefLead p{margin:0}.huOperationReview{color:#d7dac8;font-size:13px}
+.huHQAfter .hcBoard{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+.huRoot .huHQAfter .hcBoard button.hcHeading{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 7px}
+.huHQAfter .hcHeading small{margin-left:auto}
+.huRoot .huHQAfter .hcBoard button.hcMark{row-gap:4px;padding-block:4px}
+.huHQAfter .hcMark span,.huHQAfter .hcMark b{line-height:1.2}
+.huHQAfter .hcBand:last-child{border-top:1px solid #a9ad99}
 .huOperationReview summary{padding:9px 0;cursor:pointer}
 .huOperationReview .hcSummary{width:100%;margin-top:8px}
 .huRewardFooter{display:grid;gap:7px}.huRewardFooter:has(button+button){grid-template-columns:1fr 1.2fr}

@@ -225,7 +225,7 @@ function hfSource(world,slots){
   return null;
 }
 
-function hfStageBeat(world,beat,report,projection,speed,path){
+function hfStageBeat(world,beat,report,projection,speed,path,equationHost){
   const {kind,slots}=beat;
   const lead=world.querySelector('.hfLead:not([hidden])');
   const enemy=world.querySelector('.hfEnemy:not([hidden])');
@@ -239,7 +239,7 @@ function hfStageBeat(world,beat,report,projection,speed,path){
       const exact=beat.basePoints*report.multiplier===beat.attackPoints;
       equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
     }
-    world.querySelector('.tfFx').append(equation);
+    (equationHost||world.querySelector('.tfFx')).append(equation);
   }else if(beat.target==='ground'&&beat.ground>projection.ground){
     actor?.setAttribute('data-effect','advance');
   }else if(beat.cover>projection.cover){
@@ -286,11 +286,11 @@ function hfPaintState(world,state,report,maxTroops,animate=false){
   world.style.setProperty('--rf-advance',hfAdvance(state.ground)+'%');
 }
 
-export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpact}={}){
+export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpact,equationHost,replyTray}={}){
   const field=root?.matches('.handField')?root:root?.querySelector('.handField');
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('[data-hf-skip]');
-  const tray=field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
+  const tray=replyTray||field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
   const beats=handVolleySequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
   const state={cover:0,troops:report.beforeTroops,armor:report.beforeArmor,ground:report.beforeGround,enemyHP:report.beforeEnemyHP};
   const clock=hfBeatClock(field,getSpeed),path={lastImpact:null};
@@ -327,7 +327,8 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
       const beat=beats[index];
       hfClear(world);
       launchSpeed=getSpeed();
-      const impact=hfStageBeat(world,beat,report,state,launchSpeed,path);
+      equationHost?.replaceChildren();
+      const impact=hfStageBeat(world,beat,report,state,launchSpeed,path,equationHost);
       const flight=impact?.flight||0;
       const apply=()=>{
         impact?.target?.setAttribute('data-effect',impact.effect);
@@ -359,7 +360,7 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
     signal?.removeEventListener('abort',stop);
     doc.removeEventListener?.('visibilitychange',onVisibility);
     if(hfPlaying.get(field)===stop){
-      hfPlaying.delete(field);hfClear(world);
+      hfPlaying.delete(field);hfClear(world);equationHost?.replaceChildren();
       Object.assign(state,{cover:report.cover,enemyHP:report.afterEnemyHP,armor:report.endArmor,troops:report.endTroops,ground:report.endGround});
       hfPaintState(world,state,report,maxTroops);
       tray.hidden=true;skip.hidden=true;field.classList.remove('hfPlaying');hfCall(field,'','');

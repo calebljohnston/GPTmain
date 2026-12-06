@@ -192,3 +192,54 @@
     linear-gradient(#e3e8ce,#e3e8ce) right bottom / 16% 1px no-repeat,
     linear-gradient(#e3e8ce,#e3e8ce) right bottom / 1px 16% no-repeat;
 }
+
+/* Planning controls and combat receipts have their own space outside the scenery. */
+.huCardBattle .huHealthCaption .hfViewSwitch{
+  position:relative;display:inline-flex;align-items:center;gap:3px;min-width:0;min-height:18px;
+  margin:0;padding:0 3px;border:0;border-radius:2px;background:transparent;box-shadow:none;
+  font:650 11px/1.15 var(--tri-body);color:#e6d8ad;white-space:nowrap;text-decoration:underline;
+}
+.huCardBattle .huHealthCaption .hfViewSwitch:after{content:"";position:absolute;inset:-12px 0 -1px}
+.huCardBattle .huHealthCaption .hfViewSwitch i{display:none}
+.huCardBattle .huHealthCaption .hfViewSwitch:disabled{visibility:hidden}
+.huCardBattle .huNav{gap:4px}
+.huCardBattle .huNav .huPosition{display:grid;align-content:end;align-self:stretch;height:auto;min-width:0;padding-bottom:1px}
+.huCardBattle .huNav .huPosition h1{padding:0;margin:0;line-height:1.07;font-size:clamp(15px,2.9vmin,23px);letter-spacing:0}
+.huCardBattle .huKitOpen>span{inset:2px 0 auto;overflow:hidden;text-overflow:ellipsis}
+.huCardBattle .huNav .triQuiet{padding-inline:6px}
+.huCardBattle .huPlayReadout{min-width:0}
+.huCardBattle .huPlayEquation:empty,.huCardBattle .huPlayEquation .hxEquation small,
+.huCardBattle .huPlayStep:has(.hxEquation)>[data-hu-step-detail]{display:none}
+.huPlayEquation .hxEquation div{display:flex;align-items:baseline;gap:.35em;line-height:1.1;font-size:clamp(17px,2.2vmin,22px)}
+.huPlayEquation .hxEquation strong{color:#dcf4bd;font-size:1.15em}
+.huCardBattle .huPlayDice[hidden]{display:none}
+.huCardBattle .huPlayScore:has(.huPlayDice:not([hidden])){grid-template-columns:auto auto;gap:3px 5px;align-items:baseline;justify-content:center}
+.huCardBattle .huPlayDice{grid-column:1/-1}
+.huCardBattle .huPlayDice .hfReplyDice{justify-content:center;gap:2px}
+.huCardBattle .huPlayDice .hfReplyDie{width:clamp(13px,2.1vmin,17px);height:clamp(13px,2.1vmin,17px)}
+@media(max-width:380px),(orientation:landscape) and (max-width:740px){
+  .huCardBattle .huNav .huWallet,.huCardBattle .huNav .triQuiet{min-width:40px;padding-inline:4px}
+}
+@media(orientation:landscape) and (max-width:610px){
+  .huCardBattle .huNav .huPosition h1{font-size:13px;white-space:normal}
+}
+.huRoot .huNav .huWallet{row-gap:3px}
+.huRoot .huNav .huWallet>b,.huRoot .huNav .huWallet>small{line-height:1.18}
+.huCardBattle .huBoard{container:hu-stage / size}
+@container hu-stage (max-height:225px){
+  .huRoot.huCardBattle .huHealthBars{padding-block:1px}
+  .huRoot.huCardBattle .huHealthBars .huHealthCard{gap:1px;padding-block:0}
+  .huRoot.huCardBattle .huHealthBars .huMeter{height:3px}
+  .huRoot.huCardBattle .huHealthCaption .hfViewSwitch{min-height:15px}
+  .huRoot.huCardBattle .huBoard .huForecast{min-height:31px;padding:2px 5px;gap:4px;align-items:center}
+  .huRoot.huCardBattle .huForecast>span,.huRoot.huCardBattle .huForecast>b{gap:1px;align-content:center}
+  .huCardBattle .huForecast .huEquation,.huCardBattle .huForecast .huSeeMath{display:none}
+  .huCardBattle .huAttackForecast>span>strong:after{content:' ›';color:#f2d398}
+  .huCardBattle .huForecast>b small:not(:first-of-type){display:none}
+  .huCardBattle .huPlayReadout{min-height:43px;padding:2px 5px;gap:4px}
+  .huCardBattle .huPlayStep{gap:1px}
+  .huCardBattle .huPlayStep strong{font-size:15px}
+  .huCardBattle .huPlayStep>span{font-size:11px}
+  .huCardBattle .huPlayScore{padding-block:0;min-width:36px}
+  .huCardBattle .huPlayScore>strong{font-size:19px}
+}

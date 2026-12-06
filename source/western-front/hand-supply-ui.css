@@ -1,12 +1,15 @@
-.huRoot .huSupplyStop{width:min(100%,620px);grid-template-columns:1fr;gap:12px;margin:auto;padding:10px 4px}
+.huRoot .huSupplyStop{width:min(100%,620px);grid-template-columns:1fr;gap:12px;margin:auto;padding:6px 4px}
 .huSupplyStop>div>small,.huSupplyItem small{font-size:11px;font-weight:700;color:#c9bb95}
-.huSupplyStop h2{font-size:clamp(29px,6vw,52px);margin:3px 0}
+.huSupplyStop>div:first-child{display:grid;align-content:start;gap:5px}
+.huSupplyStop h2{font-size:clamp(29px,6vw,48px);line-height:1.15;margin:0}
+.huSupplyStop>div:first-child>p{margin:0}
 .huSupplyStop p{margin:4px 0;line-height:1.4}
 .huSupplyChoices,.huSupplyKit{display:grid;gap:7px}
-.huRoot .huSupplyChoice,.huSupplyItem{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;padding:9px;text-align:left;align-content:center;background:#273c33;border:1px solid #697766;border-radius:5px}
+.huRoot .huSupplyChoice,.huSupplyItem{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 12px;padding:9px;text-align:left;align-content:center;background:#273c33;border:1px solid #697766;border-radius:5px}
 .huRoot .huSupplyChoice:active{background:#435640}
-.huSupplyChoice>b{color:#f4ddab;font-size:17px}
+.huSupplyChoice>b{grid-column:2;color:#f4ddab;font-size:17px;line-height:1.2}
 .huSupplyChoice>span,.huSupplyItem span,.huSupplyBoon span{font-size:13px;line-height:1.3;color:#d3dccd}
+.huSupplyChoice>span{grid-column:2;font-weight:450}
 .huSupplyStamp{align-self:center;position:relative;grid-column:1;grid-row:1/3;width:42px;height:42px;display:grid;place-items:center}
 .huSupplyItem>div,.huSupplyBoon{display:grid;gap:3px}
 .huSupplyItem strong,.huSupplyBoon strong{color:#f3e5bf}
@@ -14,6 +17,11 @@
 .huRoot .huPackEmpty,.huDialog .huPackEmpty{font-size:13px;color:var(--tri-muted);margin:0}
 .huSupplyStop>footer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px}
 .huSupplyShop article>div>p{margin:0 0 5px}
+.huSupplyShop .hsItem{grid-template-columns:42px minmax(0,1fr)}
+.huSupplyShop .huSupplyStamp,.huSupplyItem .huSupplyStamp{grid-row:auto}
 @media (orientation:landscape) and (max-height:500px){
-  .huRoot .huSupplyStop:has(.huSupplyChoices){grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);align-items:start}
+  .huRoot .huSupplyStop:has(.huSupplyChoices){width:min(100%,820px);grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);align-items:start;gap:8px;padding-block:1px}
+  .huSupplyChoices{gap:5px}
+  .huSupplyStop h2{font-size:clamp(28px,4.4vw,37px)}
+  .huRoot .huSupplyChoice{padding:6px}
 }

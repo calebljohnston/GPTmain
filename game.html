@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-4"><head>
+<html lang="en" data-foothold-build="western-front-supply-5"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1336,6 +1336,26 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 }
 
 .huNumbersRack:has(>.tdDie:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* Keep the rolled face in the plane of the screen. The rim supplies depth
+   even when a browser flattens nested 3D transforms inside a dice button. */
+.huCardBattle .tdThrow{perspective:none}
+.huCardBattle :is(.tdThrow,.tdPose,.tdCore){transform-style:flat}
+.huCardBattle .tdPose{transform:rotate(var(--td-lean))}
+.huCardBattle .tdCore{
+  transform:none;border-radius:16%;background:var(--td-edge);
+  box-shadow:1px 1px 0 var(--td-edge),2px 2px 0 var(--td-edge),3px 3px 0 #272e29,3px 4px 3px #10181170;
+}
+.huCardBattle .tdFace.tdUp{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
+@media(prefers-reduced-motion:no-preference){
+  .huCardBattle .tdRolling .tdThrow{animation-name:huDieToss}
+  @keyframes huDieToss{
+    0%{transform:translateY(0) rotate(-8deg) scale(.93)}
+    38%{transform:translateY(-16%) rotate(17deg) scale(1.03)}
+    74%{transform:translateY(2%) rotate(-6deg)}
+    100%{transform:none}
+  }
+}
 @media(prefers-reduced-motion:no-preference){
   .huBattle.huPatrolArrives .handField .rfFoe{animation:huPatrolEnter .62s ease-out backwards}
   @keyframes huPatrolEnter{from{translate:15cqw 0;opacity:.15}to{translate:0 0;opacity:1}}
@@ -1534,6 +1554,57 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
     linear-gradient(#e3e8ce,#e3e8ce) left top / 1px 16% no-repeat,
     linear-gradient(#e3e8ce,#e3e8ce) right bottom / 16% 1px no-repeat,
     linear-gradient(#e3e8ce,#e3e8ce) right bottom / 1px 16% no-repeat;
+}
+
+/* Planning controls and combat receipts have their own space outside the scenery. */
+.huCardBattle .huHealthCaption .hfViewSwitch{
+  position:relative;display:inline-flex;align-items:center;gap:3px;min-width:0;min-height:18px;
+  margin:0;padding:0 3px;border:0;border-radius:2px;background:transparent;box-shadow:none;
+  font:650 11px/1.15 var(--tri-body);color:#e6d8ad;white-space:nowrap;text-decoration:underline;
+}
+.huCardBattle .huHealthCaption .hfViewSwitch:after{content:"";position:absolute;inset:-12px 0 -1px}
+.huCardBattle .huHealthCaption .hfViewSwitch i{display:none}
+.huCardBattle .huHealthCaption .hfViewSwitch:disabled{visibility:hidden}
+.huCardBattle .huNav{gap:4px}
+.huCardBattle .huNav .huPosition{display:grid;align-content:end;align-self:stretch;height:auto;min-width:0;padding-bottom:1px}
+.huCardBattle .huNav .huPosition h1{padding:0;margin:0;line-height:1.07;font-size:clamp(15px,2.9vmin,23px);letter-spacing:0}
+.huCardBattle .huKitOpen>span{inset:2px 0 auto;overflow:hidden;text-overflow:ellipsis}
+.huCardBattle .huNav .triQuiet{padding-inline:6px}
+.huCardBattle .huPlayReadout{min-width:0}
+.huCardBattle .huPlayEquation:empty,.huCardBattle .huPlayEquation .hxEquation small,
+.huCardBattle .huPlayStep:has(.hxEquation)>[data-hu-step-detail]{display:none}
+.huPlayEquation .hxEquation div{display:flex;align-items:baseline;gap:.35em;line-height:1.1;font-size:clamp(17px,2.2vmin,22px)}
+.huPlayEquation .hxEquation strong{color:#dcf4bd;font-size:1.15em}
+.huCardBattle .huPlayDice[hidden]{display:none}
+.huCardBattle .huPlayScore:has(.huPlayDice:not([hidden])){grid-template-columns:auto auto;gap:3px 5px;align-items:baseline;justify-content:center}
+.huCardBattle .huPlayDice{grid-column:1/-1}
+.huCardBattle .huPlayDice .hfReplyDice{justify-content:center;gap:2px}
+.huCardBattle .huPlayDice .hfReplyDie{width:clamp(13px,2.1vmin,17px);height:clamp(13px,2.1vmin,17px)}
+@media(max-width:380px),(orientation:landscape) and (max-width:740px){
+  .huCardBattle .huNav .huWallet,.huCardBattle .huNav .triQuiet{min-width:40px;padding-inline:4px}
+}
+@media(orientation:landscape) and (max-width:610px){
+  .huCardBattle .huNav .huPosition h1{font-size:13px;white-space:normal}
+}
+.huRoot .huNav .huWallet{row-gap:3px}
+.huRoot .huNav .huWallet>b,.huRoot .huNav .huWallet>small{line-height:1.18}
+.huCardBattle .huBoard{container:hu-stage / size}
+@container hu-stage (max-height:225px){
+  .huRoot.huCardBattle .huHealthBars{padding-block:1px}
+  .huRoot.huCardBattle .huHealthBars .huHealthCard{gap:1px;padding-block:0}
+  .huRoot.huCardBattle .huHealthBars .huMeter{height:3px}
+  .huRoot.huCardBattle .huHealthCaption .hfViewSwitch{min-height:15px}
+  .huRoot.huCardBattle .huBoard .huForecast{min-height:31px;padding:2px 5px;gap:4px;align-items:center}
+  .huRoot.huCardBattle .huForecast>span,.huRoot.huCardBattle .huForecast>b{gap:1px;align-content:center}
+  .huCardBattle .huForecast .huEquation,.huCardBattle .huForecast .huSeeMath{display:none}
+  .huCardBattle .huAttackForecast>span>strong:after{content:' ›';color:#f2d398}
+  .huCardBattle .huForecast>b small:not(:first-of-type){display:none}
+  .huCardBattle .huPlayReadout{min-height:43px;padding:2px 5px;gap:4px}
+  .huCardBattle .huPlayStep{gap:1px}
+  .huCardBattle .huPlayStep strong{font-size:15px}
+  .huCardBattle .huPlayStep>span{font-size:11px}
+  .huCardBattle .huPlayScore{padding-block:0;min-width:36px}
+  .huCardBattle .huPlayScore>strong{font-size:19px}
 }
 
 .handField .hxEquation{
@@ -1775,6 +1846,9 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huRoot.huCardBattle .huRollFooter [data-do=huAttack]{display:grid;align-content:center;gap:1px;min-width:0}
 .huCardBattle [data-do=huAttack] b{font:inherit}
 .huCardBattle [data-do=huAttack] small{font:650 11px/1.1 var(--tri-body)}
+.huCardBattle [data-do=huAttack] small:has(.hcChoiceName){display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;white-space:nowrap}
+.hcChoiceName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hcChoiceName+span{flex:none}
 .huRoot .hcMilestone{margin:5px 0;color:#ecdcaa;font-size:14px}
 .huRoot .hcMilestone strong{color:#ffd58b}
 .huHQAfter .hcBoard{grid-template-columns:1fr 1fr;min-height:85px}
@@ -1786,7 +1860,7 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   .huCardBattle>.huTable{grid-column:2;grid-row:1/3}
   .huCardBattle>.hcBoard{grid-column:1/-1;grid-row:3}
 }
-@media(orientation:portrait),(max-width:580px){
+@media(orientation:portrait){
   .hcBoard,.huHQAfter .hcBoard{grid-template-columns:minmax(0,1fr);grid-template-rows:20px repeat(2,minmax(27px,1fr))}
   .huRoot .hcBoard button.hcHeading{display:flex;align-items:center;gap:8px;padding:1px 6px}
   .hcHeading small{margin-left:auto}
@@ -1807,8 +1881,8 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   .huCardBattle .huActionHand{grid-row:3}.huCardBattle .huNumberHand{grid-row:4}
   .huCardBattle>.hcBoard{grid-row:5}.huCardBattle .huRollFooter{grid-row:6}
 }
-@media(orientation:portrait) and (max-height:660px){
-  .huRoot.huBattle.huCardBattle{grid-template-rows:42px minmax(0,1fr) 108px 100px 72px 40px;gap:2px}
+@media(orientation:portrait) and (max-height:700px){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:42px minmax(0,1fr) 95px 84px 72px 40px;gap:2px}
   .huCardBattle .hcBoard{grid-template-rows:16px repeat(2,minmax(0,1fr))}
   .huCardBattle .huHand{grid-template-rows:33px minmax(0,1fr)}
   .huCardBattle .huHand>header .huHandTitle,.huCardBattle .huHand>header .huPattern,.huCardBattle .huHand>header .huRollOne{min-height:30px}
@@ -1817,22 +1891,101 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   .huCardBattle .huRollFooter button{min-height:38px}
 }
 .huRoot button.hcCompactLast{display:none}
-@media(orientation:portrait) and (max-height:660px){
-  .huRoot.huBattle.huCardBattle{grid-template-rows:42px minmax(0,1fr) 95px 84px 72px 40px}
+@media(orientation:portrait) and (max-height:700px){
   .huCardBattle .huHealthBars{padding-block:2px}
   .huCardBattle .huHealthCard{gap:2px}
   .huRoot.huCardBattle .huHealthCaption:has(.hcCompactLast)>span:first-child,
   .huRoot.huCardBattle .huBoard>.huReceipt,.huRoot.huCardBattle .huBoard>.huLastReply{display:none}
   .huRoot.huCardBattle .huBoard:has(>.huReceipt,.huLastReply){grid-template-rows:auto minmax(0,1fr) auto}
   .huRoot.huCardBattle button.hcCompactLast{display:inline-block;background:none;color:#e6d8ad;border:0;border-radius:0;padding:0;min-height:0;box-shadow:none;font:650 11px/1.15 var(--tri-body);text-decoration:underline}
-  .huCardBattle .huDieCell{position:relative;grid-template-rows:minmax(0,1fr);align-items:stretch}
-  .huRoot.huCardBattle .huDieInfoTab{
-    position:absolute;top:0;right:0;width:24px;height:24px;min-height:24px;margin:0;
-    padding:0;font-size:0;background:transparent;border:0;color:#e0deca;box-shadow:none;
+
+}
+
+/* Give the art, caption and secondary action separate, stable spaces. */
+.huCardBattle .huHand{min-block-size:0}
+.huCardBattle .huHand>header{overflow:hidden}
+.huCardBattle .huHand>header :is(.huPattern,.huHandTitle){max-width:100%;overflow:hidden}
+.huCardBattle .huHand>header :is(strong,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.huCardBattle .huPattern>small:nth-of-type(2){display:none}
+.huCardBattle .huPattern:has(.huLinkNames)>small:first-of-type{display:none}
+.huCardBattle .huPattern>small.huLinkNames{display:block}
+.huCardBattle .huDieCell{grid-template-rows:minmax(0,1fr) 24px;overflow:hidden}
+.huCardBattle .huRack .tdDie{min-height:0;max-height:100%;overflow:hidden}
+.huCardBattle .huRack .tdDock{overflow:clip}
+.huCardBattle .huRack .tdLabel{gap:1px}
+.huCardBattle .huRack .huHeldTag{
+  position:static;background:transparent;color:#ffe29d;padding:0;font-size:0;
+}
+.huCardBattle .huHeldTag:after{content:'✓';font:700 11px/1 var(--tri-body)}
+.huRoot.huCardBattle .huDieInfoTab{
+  position:static;display:flex;align-items:center;justify-content:center;gap:4px;
+  height:100%;min-height:0;width:100%;margin:0;padding:1px 2px;
+  background:transparent;border:0;border-radius:4px;box-shadow:none;color:#c3d2c7;font:600 10px/1.1 var(--tri-body)
+}
+.huInfoIcon{display:inline-grid;place-items:center;flex:none;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 10px/1 Georgia,serif}
+.huCardBattle .huRack [data-hu-linked=true] .tdCaption{color:#acf1dc}
+.huCardBattle .huRack [data-hu-linked=true] .tdUp{border-color:#70c4a9;box-shadow:inset 0 0 0 1px #9ee2ce}
+.huCardBattle .huRack [data-hu-match=true]:not([data-hu-linked=true]) .tdUp{border-color:#c49c52}
+.huCardBattle .huNumbersRack .tdPending .tdLabel{display:none}
+.huCardBattle .huNumbersRack button.tdPending{grid-template:minmax(0,1fr) / minmax(0,1fr)}
+.huCardBattle .huNumbersRack .tdPending .tdDock{--td-caption-room:0px;grid-area:1 / 1 / -1 / -1}
+
+@media(orientation:portrait) and (max-height:700px),(orientation:landscape) and (max-height:360px){
+  .huCardBattle .huHand{grid-template-rows:34px minmax(0,1fr)}
+  .huCardBattle .huHand>header :is(.huPattern,.huHandTitle,.huRollOne){min-height:0;height:100%;padding-block:0}
+  .huCardBattle .huHand>header :is(.huPattern,.huHandTitle){gap:1px}
+  .huCardBattle .huHand>header strong{font-size:16px}
+  .huCardBattle .huHand>header small{font-size:10px;line-height:1}
+  .huCardBattle .huDieCell{grid-template-rows:minmax(0,1fr) 22px}
+  .huCardBattle .huRack .tdDie{
+    grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr);
+    grid-template-rows:minmax(0,1fr);gap:2px;align-items:center;align-content:stretch;padding:2px
   }
-  .huCardBattle .huDieInfoTab:after{content:'ⓘ';font:650 14px/1 var(--tri-body)}
-  .huCardBattle .huRack .tdDock{translate:-3px 0}
-  .huCardBattle .huActionsRack .tdDock{--td-caption-room:24px}
+  .huCardBattle .huRack .tdDock{--td-size:min(58cqh,27cqw,36px);width:100%;height:100%}
+  .huCardBattle .huNumbersRack .tdDie{grid-template-columns:minmax(0,1fr) auto;gap:0}
+  .huCardBattle .huNumbersRack .tdDock{--td-size:min(60cqh,40cqw,32px)}
+  .huCardBattle .huRack .tdLabel{width:100%;justify-items:start;align-content:center}
+  .huCardBattle .huRack :is(.tdCaption,.tdCue){text-align:start}
+  .huCardBattle .huRack .tdCaption{font-size:11px}
+  .huCardBattle .huRack .tdCue{font-size:9px;line-height:1.08}
+  .huCardBattle .huNumbersRack .tdLabel{padding-right:2px}
+  .huRoot.huCardBattle .huDieInfoTab{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:315px){
+  .huCardBattle .huHand{grid-template-rows:30px minmax(0,1fr)}
+  .huCardBattle .huDieCell{grid-template-rows:minmax(0,1fr) 20px}
+  .huRoot.huCardBattle .huTable{grid-template-rows:minmax(0,1.1fr) minmax(0,1fr) 38px}
+  .huCardBattle .huRollFooter button{min-height:36px}
+}
+@media(orientation:portrait) and (max-height:700px){
+  .huCardBattle .huNumbersRack .huDieCell{
+    grid-template: minmax(0,1fr) / minmax(0,1fr) 20px;gap:0
+  }
+  .huCardBattle .huNumbersRack button.tdDie{
+    min-width:0;grid-template:minmax(0,1fr) 13px / minmax(0,1fr);padding:1px 0
+  }
+  .huCardBattle .huNumbersRack .tdDock{--td-size:min(calc((100cqh - 13px)*.76),65cqw,34px)}
+  .huCardBattle .huNumbersRack .tdLabel{padding:0;justify-items:center}
+  .huCardBattle .huNumbersRack .tdCaption{text-align:center}
+}
+/* On narrow landscapes, give both scoring bands full label widths. */
+@media(orientation:landscape) and (max-width:610px){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:44px minmax(0,1fr) 50px}
+  .huCardBattle>.hcBoard{grid-template:minmax(0,1fr) minmax(0,1fr) / 83px minmax(0,1fr)}
+  .huCardBattle>.hcBoard .hcHeading{grid-row:1/3}
+  .huCardBattle>.hcBoard .hcBand{grid-column:2}
+  .huCardBattle>.hcBoard .hcBand:last-child{border-top:1px solid #a9ad99}
+  .huRoot.huCardBattle>.hcBoard .hcMark{display:flex;align-items:center;justify-content:center;gap:3px}
+  .huRoot.huCardBattle>.hcBoard .hcBand:last-child .hcMark:first-child{border-left-width:1px}
+  .huRoot.huCardBattle .huRollFooter button{padding-inline:3px}
+}
+@media(orientation:portrait) and (max-height:530px){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:40px minmax(0,1fr) 85px 73px 63px 38px}
+  .huCardBattle .huHand{grid-template-rows:28px minmax(0,1fr)}
+  .huCardBattle .huActionsRack .huDieCell{grid-template-rows:minmax(0,1fr) 20px}
+  .huRoot.huCardBattle>.hcBoard .hcMark{gap:0;padding:0}
+  .huCardBattle>.hcBoard .hcMark span{font-size:10px}
+  .huCardBattle>.hcBoard .hcMark b{font-size:12px}
 }
 
 .hqPanel{color:#ececde;text-align:left;display:grid;gap:9px;padding:12px;background:#233830;border:1px solid #788874;border-radius:8px;min-width:0}
@@ -1903,8 +2056,15 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huRoot .huNav .huTurn{flex-shrink:0}
 .huEndNav h1{font-size:clamp(17px,3vmin,23px)}
 .huRoot .huHQAfter{grid-template-columns:minmax(0,1fr);width:min(540px,100%);gap:10px;align-content:start}
-.huDebriefLead h2{font-size:clamp(25px,6vmin,44px);margin:2px 0 0}
+.huDebriefLead{display:grid;gap:4px}
+.huDebriefLead h2{font-size:clamp(25px,6vmin,44px);line-height:1.15;margin:0}
 .huDebriefLead p{margin:0}.huOperationReview{color:#d7dac8;font-size:13px}
+.huHQAfter .hcBoard{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+.huRoot .huHQAfter .hcBoard button.hcHeading{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 7px}
+.huHQAfter .hcHeading small{margin-left:auto}
+.huRoot .huHQAfter .hcBoard button.hcMark{row-gap:4px;padding-block:4px}
+.huHQAfter .hcMark span,.huHQAfter .hcMark b{line-height:1.2}
+.huHQAfter .hcBand:last-child{border-top:1px solid #a9ad99}
 .huOperationReview summary{padding:9px 0;cursor:pointer}
 .huOperationReview .hcSummary{width:100%;margin-top:8px}
 .huRewardFooter{display:grid;gap:7px}.huRewardFooter:has(button+button){grid-template-columns:1fr 1.2fr}
@@ -1960,15 +2120,18 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huWalk footer{display:flex;justify-content:flex-end;gap:8px}
 .huWalk footer button{min-width:74px}
 
-.huRoot .huSupplyStop{width:min(100%,620px);grid-template-columns:1fr;gap:12px;margin:auto;padding:10px 4px}
+.huRoot .huSupplyStop{width:min(100%,620px);grid-template-columns:1fr;gap:12px;margin:auto;padding:6px 4px}
 .huSupplyStop>div>small,.huSupplyItem small{font-size:11px;font-weight:700;color:#c9bb95}
-.huSupplyStop h2{font-size:clamp(29px,6vw,52px);margin:3px 0}
+.huSupplyStop>div:first-child{display:grid;align-content:start;gap:5px}
+.huSupplyStop h2{font-size:clamp(29px,6vw,48px);line-height:1.15;margin:0}
+.huSupplyStop>div:first-child>p{margin:0}
 .huSupplyStop p{margin:4px 0;line-height:1.4}
 .huSupplyChoices,.huSupplyKit{display:grid;gap:7px}
-.huRoot .huSupplyChoice,.huSupplyItem{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;padding:9px;text-align:left;align-content:center;background:#273c33;border:1px solid #697766;border-radius:5px}
+.huRoot .huSupplyChoice,.huSupplyItem{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 12px;padding:9px;text-align:left;align-content:center;background:#273c33;border:1px solid #697766;border-radius:5px}
 .huRoot .huSupplyChoice:active{background:#435640}
-.huSupplyChoice>b{color:#f4ddab;font-size:17px}
+.huSupplyChoice>b{grid-column:2;color:#f4ddab;font-size:17px;line-height:1.2}
 .huSupplyChoice>span,.huSupplyItem span,.huSupplyBoon span{font-size:13px;line-height:1.3;color:#d3dccd}
+.huSupplyChoice>span{grid-column:2;font-weight:450}
 .huSupplyStamp{align-self:center;position:relative;grid-column:1;grid-row:1/3;width:42px;height:42px;display:grid;place-items:center}
 .huSupplyItem>div,.huSupplyBoon{display:grid;gap:3px}
 .huSupplyItem strong,.huSupplyBoon strong{color:#f3e5bf}
@@ -1976,8 +2139,13 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huRoot .huPackEmpty,.huDialog .huPackEmpty{font-size:13px;color:var(--tri-muted);margin:0}
 .huSupplyStop>footer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px}
 .huSupplyShop article>div>p{margin:0 0 5px}
+.huSupplyShop .hsItem{grid-template-columns:42px minmax(0,1fr)}
+.huSupplyShop .huSupplyStamp,.huSupplyItem .huSupplyStamp{grid-row:auto}
 @media (orientation:landscape) and (max-height:500px){
-  .huRoot .huSupplyStop:has(.huSupplyChoices){grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);align-items:start}
+  .huRoot .huSupplyStop:has(.huSupplyChoices){width:min(100%,820px);grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);align-items:start;gap:8px;padding-block:1px}
+  .huSupplyChoices{gap:5px}
+  .huSupplyStop h2{font-size:clamp(28px,4.4vw,37px)}
+  .huRoot .huSupplyChoice{padding:6px}
 }
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
@@ -4597,7 +4765,7 @@ function hfSource(world,slots){
   return null;
 }
 
-function hfStageBeat(world,beat,report,projection,speed,path){
+function hfStageBeat(world,beat,report,projection,speed,path,equationHost){
   const {kind,slots}=beat;
   const lead=world.querySelector('.hfLead:not([hidden])');
   const enemy=world.querySelector('.hfEnemy:not([hidden])');
@@ -4611,7 +4779,7 @@ function hfStageBeat(world,beat,report,projection,speed,path){
       const exact=beat.basePoints*report.multiplier===beat.attackPoints;
       equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
     }
-    world.querySelector('.tfFx').append(equation);
+    (equationHost||world.querySelector('.tfFx')).append(equation);
   }else if(beat.target==='ground'&&beat.ground>projection.ground){
     actor?.setAttribute('data-effect','advance');
   }else if(beat.cover>projection.cover){
@@ -4658,11 +4826,11 @@ function hfPaintState(world,state,report,maxTroops,animate=false){
   world.style.setProperty('--rf-advance',hfAdvance(state.ground)+'%');
 }
 
-async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpact}={}){
+async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpact,equationHost,replyTray}={}){
   const field=root?.matches('.handField')?root:root?.querySelector('.handField');
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('[data-hf-skip]');
-  const tray=field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
+  const tray=replyTray||field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
   const beats=handVolleySequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
   const state={cover:0,troops:report.beforeTroops,armor:report.beforeArmor,ground:report.beforeGround,enemyHP:report.beforeEnemyHP};
   const clock=hfBeatClock(field,getSpeed),path={lastImpact:null};
@@ -4699,7 +4867,8 @@ async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpac
       const beat=beats[index];
       hfClear(world);
       launchSpeed=getSpeed();
-      const impact=hfStageBeat(world,beat,report,state,launchSpeed,path);
+      equationHost?.replaceChildren();
+      const impact=hfStageBeat(world,beat,report,state,launchSpeed,path,equationHost);
       const flight=impact?.flight||0;
       const apply=()=>{
         impact?.target?.setAttribute('data-effect',impact.effect);
@@ -4731,7 +4900,7 @@ async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpac
     signal?.removeEventListener('abort',stop);
     doc.removeEventListener?.('visibilitychange',onVisibility);
     if(hfPlaying.get(field)===stop){
-      hfPlaying.delete(field);hfClear(world);
+      hfPlaying.delete(field);hfClear(world);equationHost?.replaceChildren();
       Object.assign(state,{cover:report.cover,enemyHP:report.afterEnemyHP,armor:report.endArmor,troops:report.endTroops,ground:report.endGround});
       hfPaintState(world,state,report,maxTroops);
       tray.hidden=true;skip.hidden=true;field.classList.remove('hfPlaying');hfCall(field,'','');
@@ -5009,7 +5178,7 @@ function huStatus(run,preview){
   const compactLast=run.supplyRun&&run.report&&preview?huBtn('huLast','Last hand ›','hcCompactLast','aria-haspopup="dialog" aria-label="Last attack and enemy reply, '+huName(run.report.losses,'troop lost','troops lost')+'"'):'';
   const armor='<span>Armor <b data-hu-armor>'+handPoints(run.armor)+'</b></span>';
   return '<div class="huStatus huHealthBars">'+huHealthCard('troops','Your troops',run.troops,run.maxTroops,rank+compactLast+(preview?huGroundReadout(run,preview):''))+
-    huHealthCard('enemy-hp','Enemy health',run.enemyHP,run.maxEnemyHP,armor)+'</div>';
+    huHealthCard('enemy-hp','Enemy health',run.enemyHP,run.maxEnemyHP,armor+(run.supplyRun&&preview?handViewControl(huView):''))+'</div>';
 }
 function huPatternModel(run,preview){
   const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
@@ -5061,6 +5230,7 @@ function huDie(run,index,model,rolling){
   const cue=canHold?(die.held?'Held. Tap to release':'Tap to hold'):face?(die.held?'Held. ':'')+'Final throw. Holds locked':'Roll to reveal';
   const accessible=[dieName,face?.name,special?.rule,support,spare?'Spare die':'',matching?'Scores in '+pattern.name:'',joined?'Active combo link':'',cue].filter(Boolean).join('. ');
   const panels=sides.map((symbol,n)=>{
+    if(run.supplyRun&&n!==up)return '';
     const role=handFaces[symbol].kind;
     const stamp=mixed&&!face?'<span class="huUnknown">?</span>':tdStamp(symbol,role,!face);
     return '<i class="tdFace huSide-'+role+(n===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[n]+'">'+stamp+'</i>';
@@ -5069,14 +5239,15 @@ function huDie(run,index,model,rolling){
   const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-linked="'+joined+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
     (canHold?' aria-pressed="'+die.held+'"':' disabled')+
     ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2,-1][index]+'deg"';
-  const badge=joined?'◆ Bonus':matching?'×':'';
+  const badge=run.supplyRun?'':joined?'◆ Bonus':matching?'×':'';
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (badge?'<span class="huDieMark">'+badge+'</span>':'')+'</span>';
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
   const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
   const perk=run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
-  const info=huBtn('huInspect',perk?'<span aria-hidden="true">ⓘ</span> '+huEsc(perk):'Info','huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
+  const infoFace=run.supplyRun?'<span class="huInfoIcon" aria-hidden="true">i</span>'+(perk?' '+huEsc(perk):''):'Info';
+  const info=huBtn('huInspect',infoFace,'huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
   return '<div class="huDieCell">'+primary+info+'</div>';
 }
 function huNumberTitle(model){
@@ -5109,7 +5280,7 @@ function huHand(run,mode,model,rolling){
 function huAttackButton(run,p){
   const choice=run.supplyRun&&handCardPreview(run,p.pattern);
   const action=p.win?(run.step===handPositionCount(run)-1?'Win operation':'Secure position'):p.cardStrike?.damagePoints?'Call support':p.ready&&p.dud?(run.supplyRun?'File hand':'End hand'):'Attack';
-  const confirm=run.supplyRun?'<b>'+action+'</b><small>'+(choice?huEsc(choice.label)+' · '+choice.points+' pts':'Score this hand')+'</small>':action;
+  const confirm=run.supplyRun?'<b>'+action+'</b><small>'+(choice?'<span class="hcChoiceName">'+huEsc(choice.label)+'</span><span> · '+choice.points+' pts</span>':'Score this hand')+'</small>':action;
   return huBtn('huAttack',confirm,'triPrimary',p.ready?'':'disabled');
 }
 function huTable(run,p,model,rolling){
@@ -5166,7 +5337,7 @@ function huBoard(run,p){
   let readout='';
   if(last&&!run.rollsUsed)readout=huReceiptButton(last);
   else if(last)readout=huBtn('huLast','<b>Last reply ›</b><small>'+huName(last.losses,'troop lost','troops lost')+'</small>','huLastReply','aria-haspopup="dialog"');
-  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p,[huSelected],huView)+handViewControl(huView)+'</div>'+readout+huForecast(run,p)+'</section>';
+  return '<section class="huBoard">'+huStatus(run,p)+'<div class="huFieldHost">'+handField(run,p,[huSelected],huView)+(run.supplyRun?'':handViewControl(huView))+'</div>'+readout+huForecast(run,p)+'</section>';
 }
 function huOwnedEffect(run,reward){
   const rank=Number(run.upgrades[reward.id]);
@@ -5468,8 +5639,8 @@ function huStartPlayback(field){
   while(field.nextElementSibling)field.nextElementSibling.remove();
   field.insertAdjacentHTML('afterend','<section class="huPlayReadout" aria-label="Attack sequence">'+
     '<div class="huPlayStep" role="status" aria-live="polite" aria-atomic="true"><small data-hu-count></small>'+
-    '<strong data-hu-step-title></strong><span data-hu-step-detail></span></div>'+
-    '<div class="huPlayScore"><span data-hu-score-name>Damage</span><strong data-hu-score>0</strong></div></section>');
+    '<strong data-hu-step-title></strong><span data-hu-step-detail></span>'+(huRun.supplyRun?'<div class="huPlayEquation"></div>':'')+'</div>'+
+    '<div class="huPlayScore"><span data-hu-score-name>Damage</span><strong data-hu-score>0</strong>'+(huRun.supplyRun?'<div class="huPlayDice" hidden></div>':'')+'</div></section>');
   huRoot.querySelector('.huRollFooter').innerHTML=huBtn('huSpeed',huSpeedLabel(),'huSpeed')+
     huBtn('huSkip','Skip to result','huSkip');
   if(focusWasInGame)huRoot.querySelector('[data-do=huSpeed]').focus({preventScroll:true});
@@ -5537,7 +5708,8 @@ async function huSubmit(){
     huStartPlayback(field);
     if(document.hidden)controller.abort();
     const show=sample=>{if(field.isConnected)huShowBeat(sample,run,report);};
-    await handAttackField(field,report,show,{getSpeed:()=>huSpeed,signal:controller.signal,onImpact:show});
+    await handAttackField(field,report,show,{getSpeed:()=>huSpeed,signal:controller.signal,onImpact:show,
+      equationHost:huRoot.querySelector('.huPlayEquation'),replyTray:huRoot.querySelector('.huPlayDice')});
   }finally{
     const focusWasOnPlayback=huRoot.contains(document.activeElement);
     huPlayback=null;huBusy=false;huSelected=0;huReward='';huRender();
