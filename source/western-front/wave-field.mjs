@@ -367,7 +367,7 @@ export function waveMount(host,{onRoute}={}){
         for(const unit of units)unit.retreat=true;
       }
     }else{
-      const n=state.phase==='play'?Math.max(0,3-state.rolls):state.phase==='final'?4:0;
+      const n=state.phase==='play'?3:state.phase==='final'?4:0;
       for(let i=0;i<n;i++)units.push({x:37+i*15,y:276+(i%2)*12,angle:-.07,step:i*2,aim:true,role:'recruit',kit:'carbine'});
     }
     for(const p of state.posts){

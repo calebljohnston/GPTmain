@@ -82,15 +82,13 @@ function play(seed,policy){
   assert(waveSetPlan(run,route,policy.order));
   let sections=0;
   while(run.phase==='play'){
-    const sent=waveRoll(run);
-    assert(sent);
-    sections+=sent.sections;
-    if(run.phase!=='play')break;
+    assert(waveRoll(run));
+    assert.equal(run.phase,'play');
     const choice=chooseBox(run);
     if(run.rolls<policy.throws && !(policy.bank&&choice.value>=10)
       && prepareReroll(run,policy.order))continue;
     const filed=waveFile(run,choice.key);
-    assert(filed);
+    assert.equal(filed.sections,3);
     sections+=filed.sections;
   }
   const reachedFinal=run.phase==='final';

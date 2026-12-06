@@ -76,6 +76,7 @@ button{user-select:none}
 .bw-box b{font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
 .bw-box.bw-used{background:#d0d4b7;border-color:#b4bd9f;color:#59684c}
 .bw-box.bw-used b{font-size:11px}
+.bw-box.bw-just-filed{background:#f4ce82;color:#302c1e;border-color:#8a6327}
 .bw-box[aria-pressed=true]{background:#335a43;color:#fff2c5;border-color:#335a43}
 .bw-box:focus-visible,.bw-card button:focus-visible{outline-color:#8c4e17}
 .bw-card-foot{justify-content:space-between;font-size:10px;color:#4a5e4c;margin-top:4px}

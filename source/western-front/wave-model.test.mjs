@@ -1,26 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {waveNew,waveRoll,waveHold,waveFile,waveFinal,waveSetPlan,wavePreview,waveValid,waveBoxes,waveScores,waveTotal,waveUpper,waveReserve,waveReserveBase,waveReserveStep} from './wave-model.mjs';
+import {waveNew,waveRoll,waveHold,waveFile,waveFinal,waveSetPlan,wavePreview,waveValid,waveRestore,waveBoxes,waveScores,waveTotal,waveUpper,waveReserve,waveReserveBase,waveReserveStep} from './wave-model.mjs';
 
-test('no automatic throw, both rows hold; each hand dispatches exactly three sections',()=>{
+test('each manual throw only prepares dice; filing after any number of throws sends one full wave',()=>{
   for(const throws of [1,2,3]){
     const run=waveNew(401);
     assert(waveValid(run));assert.equal(waveHold(run,1),false);
     assert.equal(wavePreview(run),null);assert.equal(waveFile(run,'chance'),false);
-    let sent=0,heldFaces;
+    const beforePosts=structuredClone(run.posts);
+    let heldFaces;
     for(let i=0;i<throws;i++){
-      const receipt=waveRoll(run);sent+=receipt.sections;
+      assert.equal(waveRoll(run),true);
+      assert.deepEqual(run.posts,beforePosts);assert.equal(run.depot,run.maxDepot);
+      assert.equal(run.last,null);assert.deepEqual(run.boxes,{});
       assert.equal(run.rolls,i+1);
       if(!i){assert(waveHold(run,0));assert(waveHold(run,4));heldFaces=[run.dice[0],run.dice[4]];}
-      if(i)assert.deepEqual([receipt.faces[0],receipt.numbers[1]],heldFaces);
+      if(i)assert.deepEqual([run.dice[0],run.dice[4]],heldFaces);
       assert(waveValid(run));
     }
     const previous=structuredClone(run);
-    const expected=wavePreview(run,3-run.rolls);
+    const expected=wavePreview(run);
     assert.deepEqual(run,previous);
     const filed=waveFile(run,'chance');
     assert.equal(filed.depotDamage,expected.depotDamage);
-    assert.equal(sent+filed.sections,3);
+    assert.equal(filed.sections,3);assert.deepEqual(filed.events,expected.events);
+    assert(run.posts[0].hp<beforePosts[0].hp);assert.equal(waveFile(run,'upper6'),false);
     assert.equal(run.hand,2);assert.equal(run.rolls,0);
     assert(run.dice.every(v=>v===null));assert(run.held.every(v=>!v));
     assert(waveValid(run));
@@ -29,19 +33,19 @@ test('no automatic throw, both rows hold; each hand dispatches exactly three sec
   for(let i=0;i<8;i++)waveHold(all,i);
   const state=structuredClone(all);
   assert.equal(waveRoll(all),false);assert.deepEqual(all,state);
-  assert.equal(waveFile(all,'chance').sections,2);
+  assert.equal(waveFile(all,'chance').sections,3);
 });
 
 test('sprinting bypasses live defenders while assault permanently reduces their health',()=>{
   const run=waveNew(209);waveRoll(run);
   assert(waveSetPlan(run,'ridge','sprint'));
   const all=structuredClone(run.posts);
-  const sprint=wavePreview(run,2);
+  const sprint=wavePreview(run);
   assert(sprint.events.some(e=>e.type==='pass'));
   assert(sprint.events.every(e=>e.type!=='post'));
   assert.deepEqual(run.posts,all);
   assert(waveSetPlan(run,'ridge','assault'));
-  const forecast=wavePreview(run,2);
+  const forecast=wavePreview(run);
   const hit=waveFile(run,'upper6');
   assert.equal(hit.force,forecast.force);assert.deepEqual(hit.events,forecast.events);
   assert(run.posts[2].hp<all[2].hp);assert.equal(run.posts[0].hp,all[0].hp);
@@ -68,7 +72,7 @@ test('the card uses all 13 categories once, including zeros; reserve is a single
     assert.equal(waveFile(run,'invalid box'),false);
     if(i)assert.equal(waveFile(run,waveBoxes[i-1].key),false);
     const score=waveScores(run)[box.key],p=waveFile(run,box.key);
-    assert.equal(run.boxes[box.key],score);assert.equal(p.points,score);
+    assert.equal(run.boxes[box.key],score);assert.equal(p.points,score);assert.equal(p.sections,3);
     assert.equal(Object.keys(run.boxes).length,i+1);
     assert(waveValid(run));
   }
@@ -87,7 +91,8 @@ test('the card uses all 13 categories once, including zeros; reserve is a single
 test('an early depot capture ends immediately; malformed or altered receipts fail validation',()=>{
   const run=waveNew(271);
   for(const post of run.posts)post.hp=0;
-  run.depot=1;const hit=waveRoll(run);assert.equal(hit.depotDamage,1);assert.equal(run.phase,'won');assert(waveValid(run));
+  run.depot=1;assert(waveRoll(run));assert.equal(run.phase,'play');assert.equal(run.depot,1);
+  const hit=waveFile(run,'chance');assert.equal(hit.depotDamage,1);assert.equal(run.phase,'won');assert(waveValid(run));
   assert.equal(waveFile(run,'chance'),false);assert.equal(waveFinal(run),false);
   const wrong=structuredClone(run);
   wrong.last.depotDamage=2;assert.equal(waveValid(wrong),false);
@@ -102,14 +107,62 @@ test('resuming a seeded mid-wave result, held dice and filed hand reproduces the
       const nextRoute=a.hand%3===0?'ridge':'road';
       for(const run of [a,b])waveSetPlan(run,nextRoute,a.hand%4===0?'sprint':'assault');
       assert.deepEqual(waveRoll(a),waveRoll(b));
-      if(a.phase==='won')break;
       for(const run of [a,b]){waveHold(run,1);waveHold(run,6);}
       assert(waveValid(b));b=JSON.parse(JSON.stringify(b));
-      assert.deepEqual(waveRoll(a),waveRoll(b));if(a.phase==='won')break;
+      assert.deepEqual(waveRoll(a),waveRoll(b));
       assert.deepEqual(waveFile(a,waveBoxes[a.hand-1].key),waveFile(b,waveBoxes[b.hand-1].key));
       assert(waveValid(b));
     }
     if(a.phase==='final')assert.deepEqual(waveFinal(a),waveFinal(b));
     assert.deepEqual(a,b);assert(waveValid(b));
   }
+});
+
+// Captured from the v1 model after seed 17's third unheld throw.
+function legacyThirdThrow(){
+  const run=waveNew(17),faces=['carbine','carbine','pistol'],numbers=[1,1,6,2,3];
+  delete run.reserveBase;
+  Object.assign(run,{version:1,rng:1575801042,rolls:3,dice:[...faces,...numbers],depot:370,maxDepot:370});
+  run.posts[0].hp=31;
+  run.last={kind:'throw',hand:1,roll:3,route:'road',order:'assault',sections:1,faces,numbers,
+    perSection:6,evasion:0,terms:[{name:'Section',value:6}],travelCost:0,force:6,
+    beforeDepot:370,afterDepot:370,depotDamage:0,events:[
+      {type:'post',id:'road-1',before:37,after:31,damage:6,loss:6,remaining:0},
+      {type:'stop',id:'road-1',before:0,after:0,damage:0,loss:0,remaining:0}]};
+  return run;
+}
+
+test('a v1 third throw retains earned damage and held faces and can still launch its scored hand once',()=>{
+  const old=legacyThirdThrow();old.held[1]=true;
+  const run=waveRestore(old);
+  assert.equal(run.version,2);assert.equal(run.reserveBase,3);assert.equal(old.version,1);assert(waveValid(run));
+  assert.deepEqual(run.dice,old.dice);assert.deepEqual(run.held,old.held);
+  assert.equal(run.posts[0].hp,31);assert.equal(waveRoll(run),false);
+  assert.equal(waveFile(run,'chance').sections,3);assert.equal(run.posts[0].hp,13);
+  assert.equal(waveFile(run,'upper1'),false);assert(waveValid(run));
+});
+
+test('a v1 zero-section filing remains the previous result through new-hand rerolls and reloads',()=>{
+  const old=legacyThirdThrow();
+  Object.assign(old.last,{kind:'file',sections:0,force:0,events:[],key:'chance',points:13,bonus:0,total:13});
+  Object.assign(old,{hand:2,rolls:0,boxes:{chance:13}});
+  old.dice.fill(null);
+  const run=waveRestore(old);
+  assert(waveValid(run));assert.equal(run.last.sections,0);
+  for(let i=0;i<3;i++){
+    assert(waveRoll(run));assert.equal(run.posts[0].hp,31);
+    assert.deepEqual(waveRestore(JSON.parse(JSON.stringify(run))),run);
+  }
+  assert.equal(waveFile(run,'upper2').sections,3);assert(waveValid(run));
+});
+
+test('a run already won by a v1 throw stays won without scoring or deploying again',()=>{
+  const old=legacyThirdThrow();
+  old.posts.forEach(p=>p.hp=0);old.phase='won';old.depot=0;
+  Object.assign(old.last,{beforeDepot:1,afterDepot:0,depotDamage:1,
+    events:[{type:'depot',id:'depot',before:1,after:0,damage:1,loss:0,remaining:6}]});
+  const run=waveRestore(old);
+  assert(waveValid(run));assert.equal(run.phase,'won');assert.equal(run.depot,0);
+  assert.equal(waveFile(run,'chance'),false);assert.equal(waveRoll(run),false);assert.equal(waveFinal(run),false);
+  old.last.depotDamage=2;assert.equal(waveRestore(old),null);
 });

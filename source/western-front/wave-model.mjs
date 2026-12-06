@@ -1,5 +1,5 @@
 // Thirteen hands share one battlefield. A hand always supplies three sections.
-// Throws dispatch one apiece; filing dispatches its remaining sections together.
+// The dice prepare a single wave, deployed when the hand is scored.
 import {handCardScores} from './hand-scorecard.mjs';
 
 export const waveBoxes=[
@@ -30,8 +30,8 @@ function waveRandom(run){
   return ((value^(value>>>14))>>>0)/4294967296;
 }
 export function waveNew(seed){
-  const run={version:1,seed:Number(seed)>>>0,rng:Number(seed)>>>0,phase:'play',hand:1,rolls:0,route:'road',order:'assault',
-    dice:Array(8).fill(null),held:Array(8).fill(false),boxes:{},depot:370,maxDepot:370,posts:[],last:null};
+  const run={version:2,seed:Number(seed)>>>0,rng:Number(seed)>>>0,phase:'play',hand:1,rolls:0,route:'road',order:'assault',
+    dice:Array(8).fill(null),held:Array(8).fill(false),boxes:{},depot:400,maxDepot:400,reserveBase:waveReserveBase,posts:[],last:null};
   const ridgeGuarded=waveRandom(run)<1/3;
   run.posts=wavePostSpecs.map(([id,route,name,base,standardFire],i)=>{
     const fire=ridgeGuarded?[2,3,5,4][i]:standardFire;
@@ -51,9 +51,9 @@ export function waveHold(run,index){
 export function waveScores(run){return handCardScores({values:run.dice.slice(3)})||{};}
 export function waveUpper(run){return waveBoxes.slice(0,6).reduce((sum,b)=>sum+(run.boxes[b.key]||0),0);}
 export function waveTotal(run){return Object.values(run.boxes).reduce((sum,n)=>sum+n,0)+(waveUpper(run)>=63?35:0);}
-export const waveReserveBase=3;
+export const waveReserveBase=6;
 export const waveReserveStep=25;
-export function waveReserve(run){return waveReserveBase+Math.floor(waveTotal(run)/waveReserveStep);}
+export function waveReserve(run){return (run.reserveBase??3)+Math.floor(waveTotal(run)/waveReserveStep);}
 export function waveFire(post){return Math.ceil(post.fire*post.hp/post.maxHP);}
 function waveLoadout(faces,numbers,final){
   if(final)return {perSection:9,evasion:3,terms:[{name:'Reserve section',value:9}]};
@@ -91,10 +91,11 @@ function waveTrace(run,sections,kind){
   }
   return report;
 }
-export function wavePreview(run,sections=1){
+const waveSectionsPerHand=3;
+export function wavePreview(run){
   if(run.phase==='final')return waveTrace(run,waveReserve(run),'final');
-  if(run.phase!=='play'||!run.rolls||!waveInt(sections,0,3))return null;
-  return waveTrace(run,sections,'file');
+  if(run.phase!=='play'||!run.rolls)return null;
+  return waveTrace(run,waveSectionsPerHand,'file');
 }
 function waveApply(run,report){
   for(const e of report.events)if(e.type==='post')run.posts.find(p=>p.id===e.id).hp=e.after;
@@ -110,11 +111,11 @@ export function waveRoll(run){
     run.dice[i]=i<3?waveSpecialFaces[side]:side+1;
   }
   run.rolls++;
-  return waveApply(run,waveTrace(run,1,'throw'));
+  return true;
 }
 export function waveFile(run,key){
   if(run.phase!=='play'||!run.rolls||typeof key!=='string'||Object.hasOwn(run.boxes,key)||!waveBoxes.some(b=>b.key===key))return false;
-  const points=waveScores(run)[key],before=waveTotal(run),report=waveTrace(run,3-run.rolls,'file');
+  const points=waveScores(run)[key],before=waveTotal(run),report=wavePreview(run);
   run.boxes[key]=points;
   report.key=key;report.points=points;report.total=waveTotal(run);report.bonus=report.total-before-points;
   waveApply(run,report);
@@ -140,11 +141,15 @@ function waveBoxValid(key,value){
 const waveDiceValid=(dice)=>Array.isArray(dice)&&dice.length===8&&dice.every((v,i)=>i<3?typeof v==='string'&&Object.hasOwn(waveFaces,v):waveInt(v,1,6));
 function waveReceiptValid(run){
   const p=run.last;
-  if(!p)return p===null&&run.hand===1&&run.rolls===0&&run.phase==='play'&&run.depot===run.maxDepot&&run.posts.every(post=>post.hp===post.maxHP);
+  const oldSave=run.version===1;
+  if(!p)return p===null&&run.hand===1&&(!oldSave||run.rolls===0)&&run.phase==='play'&&run.depot===run.maxDepot&&run.posts.every(post=>post.hp===post.maxHP);
   if(!['throw','file','final'].includes(p.kind)||!waveRoutes.includes(p.route)||!waveOrders.includes(p.order)||
     !Array.isArray(p.faces)||!Array.isArray(p.numbers)||!Array.isArray(p.events)||p.events.length>4||
     !waveInt(p.hand,1,13)||!waveInt(p.roll,1,3)||!waveInt(p.beforeDepot,1,run.maxDepot)||p.afterDepot!==run.depot)return false;
   const final=p.kind==='final',filing=p.kind==='file',complete=Object.keys(run.boxes).length;
+  // A migrated receipt records an attack that already happened under the old rules.
+  // Rolls no longer replace that receipt while the player prepares the next attack.
+  const oldTiming=oldSave||p.legacyTiming===true;
   if(final){
     if(p.faces.length||p.numbers.length||p.hand!==13||p.roll!==run.rolls||complete!==13||!['won','lost'].includes(run.phase))return false;
   }else if(p.faces.length!==3||p.numbers.length!==5||!waveDiceValid([...p.faces,...p.numbers]))return false;
@@ -153,17 +158,22 @@ function waveReceiptValid(run){
       handCardScores({values:p.numbers})[p.key]!==p.points)return false;
     const before={boxes:{...run.boxes}};delete before.boxes[p.key];
     if(p.bonus!==p.total-p.points-waveTotal(before))return false;
-    if(run.phase==='play'&&(p.hand!==run.hand-1||run.rolls!==0))return false;
+    if(run.phase==='play'&&(p.hand!==run.hand-1||(oldSave&&run.rolls!==0)))return false;
+    if(run.phase!=='play'&&(p.hand!==run.hand||p.roll!==run.rolls))return false;
   }
-  if(p.kind==='throw'&&(p.hand!==run.hand||run.phase==='final'||run.phase==='lost'||p.roll!==run.rolls))return false;
-  if(!final&&run.rolls&&[...p.faces,...p.numbers].some((value,i)=>value!==run.dice[i]))return false;
+  if(p.kind==='throw'&&(!oldTiming||p.hand!==run.hand||complete!==run.hand-1||
+    !['play','won'].includes(run.phase)||p.roll>run.rolls||(oldSave||run.phase==='won')&&p.roll!==run.rolls))return false;
+  const sameThrow=!final&&p.hand===run.hand&&p.roll===run.rolls;
+  if(sameThrow&&[...p.faces,...p.numbers].some((value,i)=>value!==run.dice[i]))return false;
   const posts=run.posts.map(post=>{
     const hit=p.events.find(e=>e?.type==='post'&&e.id===post.id);
     return hit?{...post,hp:hit.before}:post;
   });
   if(posts.some(post=>!waveInt(post.hp,0,post.maxHP)))return false;
   const history={...run,posts,hand:p.hand,rolls:p.roll,route:p.route,order:p.order,dice:[...p.faces,...p.numbers],depot:p.beforeDepot};
-  const sections=final?waveReserve(run):filing?3-p.roll:1;
+  let sections=waveSectionsPerHand;
+  if(final)sections=waveReserve(run);
+  else if(oldTiming)sections=filing?3-p.roll:1;
   const expected=waveTrace(history,sections,p.kind);
   if(!['sections','perSection','evasion','travelCost','force','depotDamage','afterDepot'].every(k=>p[k]===expected[k]))return false;
   if(!Array.isArray(p.terms)||p.terms.length!==expected.terms.length||p.terms.some((t,i)=>t?.name!==expected.terms[i].name||t.value!==expected.terms[i].value))return false;
@@ -171,10 +181,11 @@ function waveReceiptValid(run){
     (e.type!=='post'||run.posts.find(post=>post.id===e.id)?.hp===e.after));
 }
 export function waveValid(run){
-  if(!run||run.version!==1||!waveInt(run.seed,0,4294967295)||!waveInt(run.rng,0,4294967295)||
+  if(!run||![1,2].includes(run.version)||!waveInt(run.seed,0,4294967295)||!waveInt(run.rng,0,4294967295)||
     !['play','final','won','lost'].includes(run.phase)||!waveRoutes.includes(run.route)||!waveOrders.includes(run.order)||
     !waveInt(run.hand,1,13)||!waveInt(run.rolls,0,3)||!waveInt(run.maxDepot,100,1000)||!waveInt(run.depot,0,run.maxDepot)||
     !run.boxes||typeof run.boxes!=='object'||Array.isArray(run.boxes)||!Object.entries(run.boxes).every(([k,n])=>waveBoxValid(k,n)))return false;
+  if(run.version===1?run.reserveBase!==undefined:![3,waveReserveBase].includes(run.reserveBase))return false;
   const filed=Object.keys(run.boxes).length;
   if((run.phase==='won')!==(run.depot===0))return false;
   if(run.phase==='play'&&filed!==run.hand-1||['final','lost'].includes(run.phase)&&(filed!==13||run.hand!==13))return false;
@@ -189,4 +200,12 @@ export function waveValid(run){
       post.maxHP!==maxHP||!waveInt(post.hp,0,post.maxHP);
   }))return false;
   return waveReceiptValid(run);
+}
+
+export function waveRestore(run){
+  if(!waveValid(run))return null;
+  if(run.version===2)return run;
+  const restored={...run,version:2,reserveBase:3};
+  if(run.last&&run.last.kind!=='final')restored.last={...run.last,legacyTiming:true};
+  return restored;
 }

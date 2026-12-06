@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-breakthrough-1"><head>
+<html lang="en" data-foothold-build="western-front-breakthrough-2"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#182a25">
@@ -85,6 +85,7 @@ button{user-select:none}
 .bw-box b{font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
 .bw-box.bw-used{background:#d0d4b7;border-color:#b4bd9f;color:#59684c}
 .bw-box.bw-used b{font-size:11px}
+.bw-box.bw-just-filed{background:#f4ce82;color:#302c1e;border-color:#8a6327}
 .bw-box[aria-pressed=true]{background:#335a43;color:#fff2c5;border-color:#335a43}
 .bw-box:focus-visible,.bw-card button:focus-visible{outline-color:#8c4e17}
 .bw-card-foot{justify-content:space-between;font-size:10px;color:#4a5e4c;margin-top:4px}
@@ -180,7 +181,7 @@ button{user-select:none}
   <div class="bw-body">
     <section class="bw-theatre" aria-label="Battlefield">
       <div class="bw-frame"><div id="bwMap" class="bw-map"></div><div id="bwPlayback"></div></div>
-      <button id="bwReceipt" class="bw-receipt" data-wave="receipt" aria-label="Last wave details"><span class="bw-signal" aria-hidden="true"></span><span id="bwReport" aria-live="polite"></span><span class="bw-chevron" aria-hidden="true">›</span></button>
+      <button id="bwReceipt" class="bw-receipt" data-wave="receipt" aria-label="Wave forecast and last wave details"><span class="bw-signal" aria-hidden="true"></span><span id="bwReport" aria-live="polite"></span><span class="bw-chevron" aria-hidden="true">›</span></button>
       <div class="bw-orders">
         <div class="bw-orders-group"><span class="bw-label" id="bwRouteLabel">Route · post health</span><div class="bw-switch" role="group" aria-label="Route"><button data-wave="route" data-value="road">Road</button><button data-wave="route" data-value="ridge">Ridge</button></div></div>
         <div class="bw-orders-group"><span class="bw-label">Orders</span><div class="bw-switch" role="group" aria-label="Orders"><button data-wave="order" data-value="assault">Assault</button><button data-wave="order" data-value="sprint">Sprint</button></div></div>
@@ -731,7 +732,7 @@ function handCardSheet(run,pattern){
 }
 
 // Thirteen hands share one battlefield. A hand always supplies three sections.
-// Throws dispatch one apiece; filing dispatches its remaining sections together.
+// The dice prepare a single wave, deployed when the hand is scored.
 
 
 const waveBoxes=[
@@ -762,8 +763,8 @@ function waveRandom(run){
   return ((value^(value>>>14))>>>0)/4294967296;
 }
 function waveNew(seed){
-  const run={version:1,seed:Number(seed)>>>0,rng:Number(seed)>>>0,phase:'play',hand:1,rolls:0,route:'road',order:'assault',
-    dice:Array(8).fill(null),held:Array(8).fill(false),boxes:{},depot:370,maxDepot:370,posts:[],last:null};
+  const run={version:2,seed:Number(seed)>>>0,rng:Number(seed)>>>0,phase:'play',hand:1,rolls:0,route:'road',order:'assault',
+    dice:Array(8).fill(null),held:Array(8).fill(false),boxes:{},depot:400,maxDepot:400,reserveBase:waveReserveBase,posts:[],last:null};
   const ridgeGuarded=waveRandom(run)<1/3;
   run.posts=wavePostSpecs.map(([id,route,name,base,standardFire],i)=>{
     const fire=ridgeGuarded?[2,3,5,4][i]:standardFire;
@@ -783,9 +784,9 @@ function waveHold(run,index){
 function waveScores(run){return handCardScores({values:run.dice.slice(3)})||{};}
 function waveUpper(run){return waveBoxes.slice(0,6).reduce((sum,b)=>sum+(run.boxes[b.key]||0),0);}
 function waveTotal(run){return Object.values(run.boxes).reduce((sum,n)=>sum+n,0)+(waveUpper(run)>=63?35:0);}
-const waveReserveBase=3;
+const waveReserveBase=6;
 const waveReserveStep=25;
-function waveReserve(run){return waveReserveBase+Math.floor(waveTotal(run)/waveReserveStep);}
+function waveReserve(run){return (run.reserveBase??3)+Math.floor(waveTotal(run)/waveReserveStep);}
 function waveFire(post){return Math.ceil(post.fire*post.hp/post.maxHP);}
 function waveLoadout(faces,numbers,final){
   if(final)return {perSection:9,evasion:3,terms:[{name:'Reserve section',value:9}]};
@@ -823,10 +824,11 @@ function waveTrace(run,sections,kind){
   }
   return report;
 }
-function wavePreview(run,sections=1){
+const waveSectionsPerHand=3;
+function wavePreview(run){
   if(run.phase==='final')return waveTrace(run,waveReserve(run),'final');
-  if(run.phase!=='play'||!run.rolls||!waveInt(sections,0,3))return null;
-  return waveTrace(run,sections,'file');
+  if(run.phase!=='play'||!run.rolls)return null;
+  return waveTrace(run,waveSectionsPerHand,'file');
 }
 function waveApply(run,report){
   for(const e of report.events)if(e.type==='post')run.posts.find(p=>p.id===e.id).hp=e.after;
@@ -842,11 +844,11 @@ function waveRoll(run){
     run.dice[i]=i<3?waveSpecialFaces[side]:side+1;
   }
   run.rolls++;
-  return waveApply(run,waveTrace(run,1,'throw'));
+  return true;
 }
 function waveFile(run,key){
   if(run.phase!=='play'||!run.rolls||typeof key!=='string'||Object.hasOwn(run.boxes,key)||!waveBoxes.some(b=>b.key===key))return false;
-  const points=waveScores(run)[key],before=waveTotal(run),report=waveTrace(run,3-run.rolls,'file');
+  const points=waveScores(run)[key],before=waveTotal(run),report=wavePreview(run);
   run.boxes[key]=points;
   report.key=key;report.points=points;report.total=waveTotal(run);report.bonus=report.total-before-points;
   waveApply(run,report);
@@ -872,11 +874,15 @@ function waveBoxValid(key,value){
 const waveDiceValid=(dice)=>Array.isArray(dice)&&dice.length===8&&dice.every((v,i)=>i<3?typeof v==='string'&&Object.hasOwn(waveFaces,v):waveInt(v,1,6));
 function waveReceiptValid(run){
   const p=run.last;
-  if(!p)return p===null&&run.hand===1&&run.rolls===0&&run.phase==='play'&&run.depot===run.maxDepot&&run.posts.every(post=>post.hp===post.maxHP);
+  const oldSave=run.version===1;
+  if(!p)return p===null&&run.hand===1&&(!oldSave||run.rolls===0)&&run.phase==='play'&&run.depot===run.maxDepot&&run.posts.every(post=>post.hp===post.maxHP);
   if(!['throw','file','final'].includes(p.kind)||!waveRoutes.includes(p.route)||!waveOrders.includes(p.order)||
     !Array.isArray(p.faces)||!Array.isArray(p.numbers)||!Array.isArray(p.events)||p.events.length>4||
     !waveInt(p.hand,1,13)||!waveInt(p.roll,1,3)||!waveInt(p.beforeDepot,1,run.maxDepot)||p.afterDepot!==run.depot)return false;
   const final=p.kind==='final',filing=p.kind==='file',complete=Object.keys(run.boxes).length;
+  // A migrated receipt records an attack that already happened under the old rules.
+  // Rolls no longer replace that receipt while the player prepares the next attack.
+  const oldTiming=oldSave||p.legacyTiming===true;
   if(final){
     if(p.faces.length||p.numbers.length||p.hand!==13||p.roll!==run.rolls||complete!==13||!['won','lost'].includes(run.phase))return false;
   }else if(p.faces.length!==3||p.numbers.length!==5||!waveDiceValid([...p.faces,...p.numbers]))return false;
@@ -885,17 +891,22 @@ function waveReceiptValid(run){
       handCardScores({values:p.numbers})[p.key]!==p.points)return false;
     const before={boxes:{...run.boxes}};delete before.boxes[p.key];
     if(p.bonus!==p.total-p.points-waveTotal(before))return false;
-    if(run.phase==='play'&&(p.hand!==run.hand-1||run.rolls!==0))return false;
+    if(run.phase==='play'&&(p.hand!==run.hand-1||(oldSave&&run.rolls!==0)))return false;
+    if(run.phase!=='play'&&(p.hand!==run.hand||p.roll!==run.rolls))return false;
   }
-  if(p.kind==='throw'&&(p.hand!==run.hand||run.phase==='final'||run.phase==='lost'||p.roll!==run.rolls))return false;
-  if(!final&&run.rolls&&[...p.faces,...p.numbers].some((value,i)=>value!==run.dice[i]))return false;
+  if(p.kind==='throw'&&(!oldTiming||p.hand!==run.hand||complete!==run.hand-1||
+    !['play','won'].includes(run.phase)||p.roll>run.rolls||(oldSave||run.phase==='won')&&p.roll!==run.rolls))return false;
+  const sameThrow=!final&&p.hand===run.hand&&p.roll===run.rolls;
+  if(sameThrow&&[...p.faces,...p.numbers].some((value,i)=>value!==run.dice[i]))return false;
   const posts=run.posts.map(post=>{
     const hit=p.events.find(e=>e?.type==='post'&&e.id===post.id);
     return hit?{...post,hp:hit.before}:post;
   });
   if(posts.some(post=>!waveInt(post.hp,0,post.maxHP)))return false;
   const history={...run,posts,hand:p.hand,rolls:p.roll,route:p.route,order:p.order,dice:[...p.faces,...p.numbers],depot:p.beforeDepot};
-  const sections=final?waveReserve(run):filing?3-p.roll:1;
+  let sections=waveSectionsPerHand;
+  if(final)sections=waveReserve(run);
+  else if(oldTiming)sections=filing?3-p.roll:1;
   const expected=waveTrace(history,sections,p.kind);
   if(!['sections','perSection','evasion','travelCost','force','depotDamage','afterDepot'].every(k=>p[k]===expected[k]))return false;
   if(!Array.isArray(p.terms)||p.terms.length!==expected.terms.length||p.terms.some((t,i)=>t?.name!==expected.terms[i].name||t.value!==expected.terms[i].value))return false;
@@ -903,10 +914,11 @@ function waveReceiptValid(run){
     (e.type!=='post'||run.posts.find(post=>post.id===e.id)?.hp===e.after));
 }
 function waveValid(run){
-  if(!run||run.version!==1||!waveInt(run.seed,0,4294967295)||!waveInt(run.rng,0,4294967295)||
+  if(!run||![1,2].includes(run.version)||!waveInt(run.seed,0,4294967295)||!waveInt(run.rng,0,4294967295)||
     !['play','final','won','lost'].includes(run.phase)||!waveRoutes.includes(run.route)||!waveOrders.includes(run.order)||
     !waveInt(run.hand,1,13)||!waveInt(run.rolls,0,3)||!waveInt(run.maxDepot,100,1000)||!waveInt(run.depot,0,run.maxDepot)||
     !run.boxes||typeof run.boxes!=='object'||Array.isArray(run.boxes)||!Object.entries(run.boxes).every(([k,n])=>waveBoxValid(k,n)))return false;
+  if(run.version===1?run.reserveBase!==undefined:![3,waveReserveBase].includes(run.reserveBase))return false;
   const filed=Object.keys(run.boxes).length;
   if((run.phase==='won')!==(run.depot===0))return false;
   if(run.phase==='play'&&filed!==run.hand-1||['final','lost'].includes(run.phase)&&(filed!==13||run.hand!==13))return false;
@@ -921,6 +933,14 @@ function waveValid(run){
       post.maxHP!==maxHP||!waveInt(post.hp,0,post.maxHP);
   }))return false;
   return waveReceiptValid(run);
+}
+
+function waveRestore(run){
+  if(!waveValid(run))return null;
+  if(run.version===2)return run;
+  const restored={...run,version:2,reserveBase:3};
+  if(run.last&&run.last.kind!=='final')restored.last={...run.last,legacyTiming:true};
+  return restored;
 }
 
 // The painted valley and the scene use the same survey grid. Paths are sampled
@@ -1292,7 +1312,7 @@ function waveMount(host,{onRoute}={}){
         for(const unit of units)unit.retreat=true;
       }
     }else{
-      const n=state.phase==='play'?Math.max(0,3-state.rolls):state.phase==='final'?4:0;
+      const n=state.phase==='play'?3:state.phase==='final'?4:0;
       for(let i=0;i<n;i++)units.push({x:37+i*15,y:276+(i%2)*12,angle:-.07,step:i*2,aim:true,role:'recruit',kit:'carbine'});
     }
     for(const p of state.posts){
@@ -1376,7 +1396,7 @@ const bwRules={triple:'Three or more alike score the sum of all five dice.',quad
 const bwPipPositions=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 function bwRead(key){try{return window.localStorage.getItem(key)}catch{return null}}
 function bwPut(key,value){try{window.localStorage.setItem(key,value);return true}catch{return false}}
-function bwParse(text){try{const r=JSON.parse(text);return waveValid(r)?r:null}catch{return null}}
+function bwParse(text){try{return waveRestore(JSON.parse(text))}catch{return null}}
 function bwNewRun(){return waveNew(crypto.getRandomValues(new Uint32Array(1))[0])}
 let bwToken=bwRead(bwSlot);
 const bwCurrent=bwParse(bwToken),bwPrevious=bwCurrent?null:bwParse(bwRead(bwSlot+'.previous'));
@@ -1431,17 +1451,20 @@ function bwDice(r,throwing=false){
       '><span class="bw-face" aria-hidden="true">'+graphic+'</span><small>'+caption+'</small></button>';
   }).join('')+'</div>').join('');
 }
-function bwCard(r){
+function bwCard(r,receipt){
   const n=Object.keys(r.boxes).length,scores=r.rolls?waveScores(r):{},picked=bwSelected(r),show=r.phase==='play'&&r.rolls>0;
   bwId('bwCount').textContent=n+'/13 filed';
   bwId('bwTotal').textContent=waveTotal(r)+' pts';
   bwId('bwUpper').textContent='Upper '+waveUpper(r)+'/63 · '+(waveUpper(r)>=63?'35 earned':'+35 bonus');
-  bwId('bwReserve').textContent='Final push · '+bwQty(waveReserve(r),'section')+' ›';
+  const reserve=waveReserve(r);
+  const projected=show&&picked?waveReserve({...r,boxes:{...r.boxes,[picked]:scores[picked]}}):reserve;
+  bwId('bwReserve').textContent='Final push · '+(projected>reserve?reserve+' → ':'')+bwQty(projected,'section')+' ›';
   return [waveBoxes.slice(0,6),waveBoxes.slice(6)].map(list=>'<div class="bw-card-row" style="--count:'+list.length+'">'+list.map(b=>{
     const used=Object.hasOwn(r.boxes,b.key),value=used?r.boxes[b.key]:show?scores[b.key]:null;
     const pickedNow=!used&&b.key===picked&&r.phase==='play';
     const label=b.name+', '+(used?'filed for '+value:value!==null?'can score '+value+' points':'open')+(pickedNow?', selected':'');
-    return '<button class="bw-box'+(used?' bw-used':'')+'" data-wave="box" data-key="'+b.key+'" title="'+bwEsc(label)+'" aria-label="'+bwEsc(label)+'" aria-pressed="'+pickedNow+'"'+(bwBusy||r.phase!=='play'||used?' disabled':'')+'><small>'+bwBoxLabels[b.key]+'</small><b>'+(used?'✓ ':'')+(value===null?'–':value)+'</b></button>';
+    const justFiled=receipt?.kind==='file'&&receipt.key===b.key;
+    return '<button class="bw-box'+(used?' bw-used':'')+(justFiled?' bw-just-filed':'')+'" data-wave="box" data-key="'+b.key+'" title="'+bwEsc(label)+'" aria-label="'+bwEsc(label)+'" aria-pressed="'+pickedNow+'"'+(bwBusy||r.phase!=='play'||used?' disabled':'')+'><small>'+bwBoxLabels[b.key]+'</small><b>'+(used?'✓ ':'')+(value===null?'–':value)+'</b></button>';
   }).join('')+'</div>').join('');
 }
 function bwAction(key,title,sub,primary,disabled=false,full=false){
@@ -1453,12 +1476,9 @@ function bwActions(r){
   if(r.phase==='final')return bwAction('final','Launch final push',bwQty(waveReserve(r),'section')+' · '+bwCase(r.route),true,bwBusy,true);
   const selected=bwSelected(r),scores=r.rolls?waveScores(r):{};
   const canRoll=r.rolls<3&&!r.held.every(Boolean),canFile=r.rolls>0&&!!selected;
-  const n=3-r.rolls;
-  const gain=canFile?waveReserve({...r,boxes:{...r.boxes,[selected]:scores[selected]}})-waveReserve(r):0;
-  return bwAction('roll',r.rolls===3?'Throws used':r.held.every(Boolean)?'All dice held':'Throw & send',
-    r.rolls===3?'File this hand':r.held.every(Boolean)?'Release a die to throw':'Throw '+(r.rolls+1)+'/3 · 1 section',canRoll,bwBusy||!canRoll)+
-    bwAction('file',canFile?'File '+bwBoxLabels[selected]+' · '+scores[selected]:'File score',
-      canFile?(n?'Send '+bwQty(n,'section'):'Bank hand '+r.hand)+(gain?' · +'+gain+' reserve':''):'Choose a box after throwing',!canRoll,bwBusy||!canFile);
+  return bwAction('roll',r.rolls===3?'Throws used':r.held.every(Boolean)?'All dice held':r.rolls?'Reroll free dice':'Roll dice',
+    r.rolls===3?'Choose your score':r.held.every(Boolean)?'Release a die to reroll':'Throw '+(r.rolls+1)+' of 3',!canFile,!canRoll)+
+    bwAction('file','Score & send',canFile?bwBoxName(selected)+' · '+bwQty(scores[selected],'pt'):'Roll to build your wave',canFile,!canFile);
 }
 function bwPostName(id){return bwRun.posts.find(p=>p.id===id)?.name||'Post'}
 function bwHit(p,short=false){
@@ -1472,14 +1492,13 @@ function bwHit(p,short=false){
 }
 function bwPlanLine(r){
   if(r.phase==='final'){
-    const p=wavePreview(r,waveReserve(r));
+    const p=wavePreview(r);
     return 'Final push forecast · '+bwHit(p,true)+' · '+p.afterDepot+' HP left';
   }
-  if(r.rolls&&r.phase==='play'&&r.rolls<3){
-    const n=3-r.rolls;
-    return 'File now · '+bwQty(n,'section')+' → '+bwHit(wavePreview(r,n),true);
+  if(r.rolls&&r.phase==='play'){
+    const p=wavePreview(r);
+    return 'Forecast · '+p.force+' force → '+bwHit(p,true);
   }
-  if(r.phase==='play'&&r.rolls===3)return 'Choose an open box and file your hand.';
   return (r.order==='assault'?'Assault clears posts':'Sprint passes posts under fire')+' · '+bwCase(r.route);
 }
 function bwResultHeadline(p){
@@ -1493,14 +1512,17 @@ function bwReport(r,receipt=null){
   if(r.phase==='won'){title='Depot captured';line=Object.keys(r.boxes).length+'/13 boxes filed · '+waveTotal(r)+' points';}
   if(r.phase==='lost'){title='The depot held · '+r.depot+' HP left';line='Card complete · '+waveTotal(r)+' points';}
   if(r.phase==='final'){title='Scorecard complete · choose your final route';}
-  if(!r.last&&r.phase==='play'&&!bwMessage){title='Take the depot before your final push ends';line=bwPlanLine(r);}
+  if(r.phase==='play'&&!bwMessage){
+    if(r.rolls)title='Choose a score, then send your wave';
+    else if(!r.last){title='Capture the enemy depot';line='Roll your dice. Score the hand to send your wave.';}
+  }
   if(receipt&&bwBusy){
-    title=receipt.kind==='final'?'Final reserve advancing':bwQty(receipt.sections,'section')+' advancing';
+    title=receipt.kind==='final'?'Final reserve advancing':bwBoxName(receipt.key)+' · '+bwQty(receipt.points,'pt')+' · Wave advancing';
     line=bwCase(receipt.route)+' · '+bwCase(receipt.order)+' · '+receipt.force+' force';
   }
   bwId('bwReport').innerHTML='<strong>'+bwEsc(title)+'</strong><small>'+bwEsc(line)+'</small>';
 }
-function bwRender(displayRun=bwRun,receipt=null){
+function bwRender(displayRun=bwRun,receipt=null,rolling=false){
   const r=bwRun;
   const moving=bwBusy&&receipt;
   bwId('bwHand').textContent=(moving?receipt.kind==='final':r.phase==='final')?'Final push':'Hand '+(moving?receipt.hand:r.hand)+' / 13';
@@ -1508,11 +1530,11 @@ function bwRender(displayRun=bwRun,receipt=null){
   bwId('bwDepotText').textContent=visibleDepot+' / '+r.maxDepot;
   bwId('bwDepotBar').style.width=(100*visibleDepot/r.maxDepot)+'%';
   document.querySelector('[data-wave="menu"]').disabled=bwBusy;
-  bwId('bwThrow').textContent=moving?'Throw '+receipt.roll+'/3 · '+bwQty(receipt.sections,'section')+' sent':displayRun.phase==='play'?(displayRun.rolls?'Tap dice to hold · '+displayRun.rolls+'/3 thrown':'3 sections ready'):'';
+  bwId('bwThrow').textContent=moving?bwQty(receipt.sections,'section')+' deployed':displayRun.phase==='play'?(displayRun.rolls===3?'Set complete · choose your score':displayRun.rolls?'Tap dice to hold · '+displayRun.rolls+'/3 thrown':'Up to 3 throws per hand'):'';
   bwId('bwRouteLabel').textContent=r.order==='sprint'?'Route · incoming fire':'Route · post health';
   for(const b of document.querySelectorAll('[data-wave="route"],[data-wave="order"]')){
     if(b.dataset.wave==='route'){
-      const posts=r.posts.filter(p=>p.route===b.dataset.value);
+      const posts=displayRun.posts.filter(p=>p.route===b.dataset.value);
       const hp=posts.reduce((n,p)=>n+p.hp,0),fire=posts.reduce((n,p)=>n+waveFire(p),0);
       const label=bwCase(b.dataset.value)+' · '+(r.order==='sprint'?fire+' fire':hp+' HP');
       b.innerHTML=bwCase(b.dataset.value)+' <small>'+((r.order==='sprint'?fire:hp))+'</small>';
@@ -1527,8 +1549,8 @@ function bwRender(displayRun=bwRun,receipt=null){
   if(reserve){
     bwId('bwThrow').textContent=waveTotal(r)+' card points';
     bwId('bwDice').innerHTML='<div class="bw-muster"><b>'+bwQty(reserve.sections,'section')+'</b><span>'+reserve.perSection+' force each · '+reserve.evasion+' evasion</span></div>';
-  }else bwId('bwDice').innerHTML=bwDice(displayRun,bwBusy&&receipt?.kind==='throw');
-  bwId('bwCard').innerHTML=bwCard(r);
+  }else bwId('bwDice').innerHTML=bwDice(displayRun,rolling);
+  bwId('bwCard').innerHTML=bwCard(r,receipt);
   bwId('bwActions').innerHTML=bwActions(r);
   bwId('bwPlayback').innerHTML=bwBusy?'<button data-wave="speed" aria-label="Playback speed">'+bwSpeed+'×</button><button data-wave="skip">Skip ›</button>':'';
   bwReport(r,receipt);
@@ -1550,8 +1572,9 @@ function bwSheetBtn(key,title,primary=false){return '<button data-wave="'+key+'"
 function bwMenu(){bwSheet('Breakthrough','<div class="bw-sheet-actions">'+bwSheetBtn('help','How to play')+bwSheetBtn('guide','Dice & field guide')+
   bwSheetBtn('backup','Copy or restore save')+bwSheetBtn('new','New run')+'<a class="bw-link" href="game.html">Main game</a></div>')}
 function bwHelp(){bwSheet('How to play','<p><b>Destroy the depot at the far end of either path.</b> Both routes lead to the same target.</p>'+
-  '<h3>Send a wave</h3><p>Choose a route and orders before throwing. Each throw sends one section immediately. Assault spends force on the posts and permanently weakens them. Sprint runs past the posts and takes fire. Force that makes it through hits the depot.</p>'+
-  '<h3>Hold or file</h3><p>Each hand supplies three sections. Tap squad dice or numbers to hold them for another throw. Or select a scorecard box and file early. Your remaining sections go together with the faces you already rolled.</p>'+
+  '<h3>Build your hand</h3><p>Take up to three throws. Tap any squad or number dice you want to keep, then reroll the others. The troops wait while you roll.</p>'+
+  '<h3>Score &amp; send</h3><p>Tap an open scorecard box and choose your route and orders. Press <b>Score &amp; send</b> to bank those points and launch all three sections together with this set of dice. You can send after any throw.</p>'+
+  '<h3>Pick a route</h3><p>Assault spends force on the posts and permanently weakens them. Sprint runs past the posts and takes fire. Force that makes it through hits the depot.</p>'+
   '<h3>The final push</h3><p>Use a different box each hand, including a zero when you need one. Once all 13 are filled, your card score musters the final reserve. Choose its route and orders, check the forecast, then send it. You win if the depot falls.</p>')}
 function bwDieInfo(index){
   const face=bwRun.dice[index];
@@ -1569,10 +1592,10 @@ function bwCardInfo(){
   const chosen=k?'<h3>'+bwEsc(bwBoxName(k))+'</h3><p>'+bwEsc(bwRules[k]||'Score the sum of all dice showing this number.')+(points!==null?' This hand scores '+points+'.':'')+'</p>':'';
   bwSheet('Scorecard & reserve','<p>'+count+' of 13 boxes filed. Choose one open box per hand. A filled box, including a zero, stays used.</p>'+
     '<div class="bw-list"><div><b>Upper section</b><span>'+upper+' / 63 · '+(upper>=63?'35 bonus earned':'35 bonus at 63')+'</span></div><div><b>Total</b><span>'+waveTotal(bwRun)+' pts</span></div><div><b>Final reserve</b><span>'+bwQty(waveReserve(bwRun),'section')+'</span></div></div>'+
-    '<p>Your final push starts with '+waveReserveBase+' sections. Every '+waveReserveStep+' card points adds one more. The upper bonus counts toward the reserve.</p>'+chosen);
+    '<p>Your final push starts with '+bwRun.reserveBase+' sections. Every '+waveReserveStep+' card points adds one more. The upper bonus counts toward the reserve.</p>'+chosen);
 }
 function bwReceiptInfo(){
-  const r=bwRun,p=r.last,preview=r.phase==='final'?wavePreview(r):r.phase==='play'&&r.rolls&&r.rolls<3?wavePreview(r,3-r.rolls):null;
+  const r=bwRun,p=r.last,preview=wavePreview(r);
   if(!p&&!preview){bwHelp();return}
   function breakdown(report){
     const details=report.events.filter(e=>e.type!=='stop').map(e=>{
@@ -1585,7 +1608,7 @@ function bwReceiptInfo(){
       '<p>'+report.sections+' × ('+report.perSection+' force − '+report.travelCost+' travel) = <b>'+report.force+' force</b>.</p>':'')+
       '<div class="bw-list">'+details+'</div>';
   }
-  bwSheet('Wave report',(p?'<h3>Last wave · '+bwEsc(bwResultHeadline(p))+'</h3>'+breakdown(p):'')+(preview?'<h3>'+(r.phase==='final'?'Final push forecast':'If you file now')+'</h3>'+breakdown(preview):''));
+  bwSheet('Wave report',(preview?'<h3>'+(r.phase==='final'?'Final push forecast':'If you send this hand')+'</h3>'+breakdown(preview):'')+(p?'<h3>Last wave · '+bwEsc(bwResultHeadline(p))+'</h3>'+breakdown(p):''));
 }
 function bwDebrief(){bwSheet(bwRun.phase==='won'?'Depot captured':'Depot held','<div class="bw-list"><div><b>Depot</b><span>'+bwRun.depot+' / '+bwRun.maxDepot+' HP</span></div><div><b>Scorecard</b><span>'+Object.keys(bwRun.boxes).length+' / 13 filed · '+waveTotal(bwRun)+' pts</span></div><div><b>Posts cleared</b><span>'+bwRun.posts.filter(p=>p.hp===0).length+' / '+bwRun.posts.length+'</span></div></div>')}
 function bwNewConfirm(){
@@ -1614,11 +1637,12 @@ async function bwDispatch(action){
   bwMessage=null;
   if(!bwSave(next)){bwRender();return}
   bwRun=next;
+  if(action==='roll'){bwRender(next,null,true);return}
   if(action==='file')bwChoice='';
   if(!report.sections){bwRender();return}
   const seq=++bwPlaybackNumber;
   bwBusy=true;
-  bwRender(report.kind==='file'?prev:next,report);
+  bwRender(prev,report);
   try{await bwMap.play(prev,next,report,{speed:bwSpeed})}
   finally{if(seq===bwPlaybackNumber){bwBusy=false;bwRender()}}
 }

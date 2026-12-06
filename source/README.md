@@ -10,9 +10,9 @@ Training adds 5 attack per rank before the multiplier when the weapon on die I i
 
 ## Alternate campaign · Breakthrough
 
-Choose **Menu → Alternate · Breakthrough** to play the reverse tower-defense campaign. A fresh run starts with an empty 13-box scorecard and two visible routes to a supply depot. Each hand has three sections. Pick a route and an order, then throw the dice to send one section. Hold dice across both groups to shape the next throw, or file the current five numbers in an open box to send all remaining sections with that roll.
+Choose **Menu → Alternate · Breakthrough** to play the reverse tower-defense campaign. A fresh run starts with an empty 13-box scorecard and two routes to a supply depot. Build your hand with up to three throws, holding any squad or number dice you want to keep. Choose an open scorecard box, a route and an order. Press **Score & send** to bank the points and send all three sections together using the dice showing. You can commit after any throw.
 
-Assaults damage outposts permanently. Sprints leave them standing and try to get troops past their fire. Destroying the depot wins immediately. If it survives the thirteenth box, the completed scorecard supplies three reserve sections plus one per 25 points, including the 35-point upper bonus when earned. Choose a route and order for that final push. The depot must fall on this last deployment. This campaign has its own save.
+Assaults damage outposts permanently. Sprints leave them standing and try to get troops past their fire. Destroying the depot wins immediately. If it survives the thirteenth box, the completed scorecard supplies six reserve sections on a fresh run, plus one per 25 points, including the 35-point upper bonus when earned. Choose a route and order for that final push. The depot must fall on this last deployment. This campaign has its own save.
 
 From the repository root, run `node source/playtests/breakthrough.mjs 500` to compare four strategies on the same 500 seeded battlefields. The runner reports how often each strategy captured the depot early or with the final reserve.
 

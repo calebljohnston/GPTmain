@@ -39,7 +39,7 @@ hands = bundle(
 breakthrough = bundle(
     ['triad-rules', 'triad-dice', 'hand-scorecard', 'wave-model', 'wave-field', 'wave-ui'],
     ['wave-field', 'wave-ui'],
-    'western-front-breakthrough-1', 'wave-screen.html',
+    'western-front-breakthrough-2', 'wave-screen.html',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
