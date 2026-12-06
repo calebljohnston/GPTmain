@@ -113,10 +113,13 @@ export function handSequence(report){
   const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
   add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' damage',
     p.numberSlots,'base',500,{basePoints:base+dots});
-  const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0);
+  const support=report.cardStrike?.damagePoints||0;
+  const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0)-support;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===rolled?' = ':' → ')+rolled+' attack',
     p.slots,'multiplier',1000,{attackPoints:rolled,basePoints:base+dots});
-  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+attack+' attack',p.slots,'multiplier',510,{attackPoints:attack});
+  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+(attack-support)+' attack',p.slots,'multiplier',510,{attackPoints:attack-support});
+  if(report.cardStrike)add('card-volley','Scorecard complete · Support volley',
+    report.cardStrike.score+' card points ÷ 2 → '+support+' support damage',[],'multiplier',900,{attackPoints:attack});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){
@@ -161,10 +164,10 @@ export function handVolleySequence(report){
   const multiplier=steps.findIndex(step=>step.kind==='multiply');
   if(multiplier<0)return steps;
   let hunter=handToPoints(report.directBonus||0);
-  let armorLoss=handToPoints(report.armorSpent);
-  let healthLoss=handToPoints(report.damage)-hunter;
+  let armorLoss=handToPoints(report.armorSpent)-(report.cardArmorPoints||0);
+  let healthLoss=handToPoints(report.damage)-hunter-(report.cardHealthPoints||0);
   let penetration=Math.max(0,handToPoints(report.pierced)-hunter);
-  const total=handToPoints(report.rolledDamage)+hunter;
+  const support=report.cardStrike?.damagePoints||0,total=handToPoints(report.rolledDamage)+hunter-support;
   const aim=steps.find(s=>s.kind==='hunter')?.slots||[];
   let armor=handToPoints(report.beforeArmor),hp=report.beforeEnemyHP;
   const shots=[];
@@ -182,5 +185,18 @@ export function handVolleySequence(report){
       slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
       points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
   }
-  return [...steps.slice(0,multiplier+1),...steps.slice(multiplier+1).filter(s=>s.kind==='boon'),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter','boon'].includes(s.kind))];
+  if(report.cardStrike){
+    shots.push(steps.find(s=>s.kind==='card-volley'));
+    let supportArmor=report.cardArmorPoints,supportHP=report.cardHealthPoints;
+    for(let spent=0;spent<support;spent+=10){
+      const points=Math.min(10,support-spent),absorbed=Math.min(supportArmor,points),damage=Math.min(supportHP,points-absorbed);
+      const excess=points-absorbed-damage,index=Math.floor(spent/10);
+      supportArmor-=absorbed;supportHP-=damage;armor-=absorbed;hp-=damage;
+      const parts=[absorbed&&absorbed+' armor',damage&&damage+' health',excess&&excess+' excess'].filter(Boolean);
+      shots.push({kind:'shot',cardStrike:true,title:'Support '+(index+1)+' of '+Math.ceil(support/10),detail:parts.join(' · '),
+        slots:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===support?520:385,
+        points,shotIndex:Math.ceil(total/10)+index,absorbed,hpLoss:damage,pierce:0,armor:armor/10,enemyHP:hp});
+    }
+  }
+  return [...steps.slice(0,multiplier+1),...steps.slice(multiplier+1).filter(s=>s.kind==='boon'),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter','boon','card-volley'].includes(s.kind))];
 }

@@ -34,3 +34,97 @@
 .huRollFooter .hcSummary strong:has(.hcTrayPoints){display:flex;align-items:baseline;gap:4px}
 .huRollFooter .hcSummary strong>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .huRollFooter .hcSummary .hcTrayPoints{flex:none;font-size:.83em;font-variant-numeric:tabular-nums}
+
+/* A ruled card stays aligned as scores are pencilled in and committed. */
+.hcBoard{
+  display:grid;grid-template-columns:minmax(88px,1.8fr) minmax(0,6fr) minmax(0,7fr);
+  min-width:0;align-self:stretch;overflow:hidden;isolation:isolate;
+  background:#e7e4ce;border:1px solid #a9b29c;border-radius:5px;box-shadow:0 1px 3px #0d1515;
+  font-variant-numeric:tabular-nums;
+}
+.hcBoard .hcBand{display:grid;min-width:0;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.huRoot .hcBoard button{min-width:0;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;text-align:center;padding:2px}
+.huRoot .hcBoard button.hcHeading{
+  display:grid;align-content:center;justify-items:start;padding:3px 6px;gap:1px;
+  color:#f2ebce;background:#354c43;text-align:left;line-height:1.05;
+}
+.hcHeading strong{font:600 clamp(12px,1.6vmin,15px)/1 var(--tri-title);white-space:nowrap}
+.hcHeading i{font:inherit;color:#e4c589}
+.hcHeading span,.hcHeading small{font:600 clamp(9px,1.2vmin,12px)/1.09 var(--tri-body);color:#f4e7be}
+.hcHeading small{color:#c9dbca;font-weight:540}
+.huRoot .hcBoard button.hcMark,.huRoot .hcBoard button.hcMark:disabled{
+  display:grid;align-content:center;justify-items:center;gap:2px;border-left:1px solid #b8b7a6;
+  background:linear-gradient(#f1eddb,#e6e3ce);color:#303e37;opacity:1;
+}
+.hcBoard .hcMark span{font:650 clamp(10px,1.32vmin,13px)/1.03 var(--tri-body);white-space:nowrap}
+.hcBoard .hcMark b{font:600 clamp(14px,2vmin,20px)/1 var(--tri-title)}
+.huRoot .hcBoard .hcBand:last-child .hcMark:first-child{border-left:2px solid #8c968a}
+.huRoot .hcMark[data-zero=true] b{color:#73786a}
+.huRoot .hcBoard button.hcMark[data-filed=true]{background:#ccd5c3;color:#425748}
+.huRoot .hcBoard button.hcMark[aria-pressed=true],.huRoot .hcBoard button.hcMark[data-recent=true]{
+  color:#342a1c;background:#f4d595;box-shadow:inset 0 -3px #995e28;
+}
+.huRoot .hcBoard button.hcMark[aria-pressed=true] b{color:inherit}
+.huRoot .hcBoard button:focus-visible{position:relative;outline:2px solid #a66028;outline-offset:-2px}
+.huRoot.huCardBattle .huRollFooter [data-do=huAttack]{display:grid;align-content:center;gap:1px;min-width:0}
+.huCardBattle [data-do=huAttack] b{font:inherit}
+.huCardBattle [data-do=huAttack] small{font:650 11px/1.1 var(--tri-body)}
+.huRoot .hcMilestone{margin:5px 0;color:#ecdcaa;font-size:14px}
+.huRoot .hcMilestone strong{color:#ffd58b}
+.huHQAfter .hcBoard{grid-template-columns:1fr 1fr;min-height:85px}
+.huHQAfter .hcHeading{grid-column:1/-1}
+@media(orientation:landscape){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:44px minmax(0,1fr) clamp(42px,8vh,55px)}
+  .huCardBattle>.huNav{grid-column:1;grid-row:1}
+  .huCardBattle>.huBoard{grid-column:1;grid-row:2}
+  .huCardBattle>.huTable{grid-column:2;grid-row:1/3}
+  .huCardBattle>.hcBoard{grid-column:1/-1;grid-row:3}
+}
+@media(orientation:portrait),(max-width:580px){
+  .hcBoard,.huHQAfter .hcBoard{grid-template-columns:minmax(0,1fr);grid-template-rows:20px repeat(2,minmax(27px,1fr))}
+  .huRoot .hcBoard button.hcHeading{display:flex;align-items:center;gap:8px;padding:1px 6px}
+  .hcHeading small{margin-left:auto}
+  .hcHeading strong{font-size:13px}
+  .hcHeading span,.hcHeading small{font-size:10px}
+  .hcBoard .hcBand:last-child{border-top:1px solid #a9ad99}
+  .huRoot .hcBoard .hcBand .hcMark:first-child,.huRoot .hcBoard .hcBand:last-child .hcMark:first-child{border-left:0}
+  .hcBoard .hcMark span{font-size:10px}
+  .hcBoard .hcMark b{font-size:14px}
+}
+@media(orientation:portrait){
+  .huRoot.huBattle.huCardBattle{
+    grid-template-rows:46px minmax(0,1fr) clamp(115px,17dvh,165px) clamp(103px,15dvh,148px) clamp(77px,10.6dvh,100px) 44px;
+    gap:3px;overflow:hidden
+  }
+  .huCardBattle>.huTable{display:contents}
+  .huCardBattle .huNav{grid-row:1}.huCardBattle .huBoard{grid-row:2}
+  .huCardBattle .huActionHand{grid-row:3}.huCardBattle .huNumberHand{grid-row:4}
+  .huCardBattle>.hcBoard{grid-row:5}.huCardBattle .huRollFooter{grid-row:6}
+}
+@media(orientation:portrait) and (max-height:660px){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:42px minmax(0,1fr) 108px 100px 72px 40px;gap:2px}
+  .huCardBattle .hcBoard{grid-template-rows:16px repeat(2,minmax(0,1fr))}
+  .huCardBattle .huHand{grid-template-rows:33px minmax(0,1fr)}
+  .huCardBattle .huHand>header .huHandTitle,.huCardBattle .huHand>header .huPattern,.huCardBattle .huHand>header .huRollOne{min-height:30px}
+  .huCardBattle .huHand .huPattern strong,.huCardBattle .huHandTitle strong{font-size:16px}
+  .huCardBattle .huHand .huNear{display:none}
+  .huCardBattle .huRollFooter button{min-height:38px}
+}
+.huRoot button.hcCompactLast{display:none}
+@media(orientation:portrait) and (max-height:660px){
+  .huRoot.huBattle.huCardBattle{grid-template-rows:42px minmax(0,1fr) 95px 84px 72px 40px}
+  .huCardBattle .huHealthBars{padding-block:2px}
+  .huCardBattle .huHealthCard{gap:2px}
+  .huRoot.huCardBattle .huHealthCaption:has(.hcCompactLast)>span:first-child,
+  .huRoot.huCardBattle .huBoard>.huReceipt,.huRoot.huCardBattle .huBoard>.huLastReply{display:none}
+  .huRoot.huCardBattle .huBoard:has(>.huReceipt,.huLastReply){grid-template-rows:auto minmax(0,1fr) auto}
+  .huRoot.huCardBattle button.hcCompactLast{display:inline-block;background:none;color:#e6d8ad;border:0;border-radius:0;padding:0;min-height:0;box-shadow:none;font:650 11px/1.15 var(--tri-body);text-decoration:underline}
+  .huCardBattle .huDieCell{position:relative;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .huRoot.huCardBattle .huDieInfoTab{
+    position:absolute;top:0;right:0;width:24px;height:24px;min-height:24px;margin:0;
+    padding:0;font-size:0;background:transparent;border:0;color:#e0deca;box-shadow:none;
+  }
+  .huCardBattle .huDieInfoTab:after{content:'ⓘ';font:650 14px/1 var(--tri-body)}
+  .huCardBattle .huRack .tdDock{translate:-3px 0}
+  .huCardBattle .huActionsRack .tdDock{--td-caption-room:24px}
+}

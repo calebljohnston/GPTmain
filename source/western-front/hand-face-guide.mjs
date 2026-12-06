@@ -3,7 +3,7 @@ import {handFaceLinks,skirmishLinks} from './hand-links.mjs';
 import {handFaceRule,handPipDivisor} from './hand-combat.mjs';
 import {handCardScores} from './hand-scorecard.mjs';
 import {handShopRank} from './hand-shop.mjs';
-import {supplyName,supplyBoonRule} from './hand-supply.mjs';
+import {supplyName,supplyBoonRule,supplyWeaponRating,supplyDieWeaponRank} from './hand-supply.mjs';
 import {handPoints} from './hand-points.mjs';
 
 const fgChanges=[
@@ -47,13 +47,17 @@ export function handGuideFace(run,slot,id,p){
   const activeLink=special?.link?.active;
   const title=fieldSix?'Field six':number?'Number '+face.value:face.name;
   const role=number?'Number':fieldSix?'Modified face':({person:'Soldier',weapon:'Weapon',tactic:'Action'})[face.kind];
+  const kit=run.supplyRun;
   const detail=[];
   if(handIsMixed(run)&&face.kind==='person')detail.push('Adds 10 attack. Can carry one rolled weapon.');
-  if(handIsMixed(run)&&face.kind==='weapon')detail.push('Adds 10 attack when carried by a soldier. Each weapon needs its own soldier.');
+  if(handIsMixed(run)&&face.kind==='weapon'){
+    const rating=kit?supplyWeaponRating(id,supplyDieWeaponRank(kit,slot,id)):'Adds 10 attack when carried by a soldier.';
+    detail.push(rating+' Each weapon needs its own soldier. Its attack is added before the number multiplier.');
+  }
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
   if(number)detail.push('Adds '+face.value+(face.value===1?' pip':' pips')+' when counted. Every '+handPipDivisor+' counted pips adds 10 to the squad’s attack before multiplication.');
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
-  else if(id!=='recruit'&&id!=='pistol')detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
+  else if(id!=='recruit'&&id!=='pistol'&&!(kit&&face.kind==='weapon'))detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');
   if(['rifle','mortar','flank'].includes(id))detail.push('Good ground starts at '+run.position.range+' here.');
@@ -65,7 +69,6 @@ export function handGuideFace(run,slot,id,p){
     card=box+' scores '+value+' point'+(value===1?'':'s')+' for every die showing '+value+' in your scoring five.'+(scores?' This hand scores '+scores['upper'+value]+' in '+box+'.':'')+' Every 15 card points earn 1 Supply.';
   }
   let level=null;
-  const kit=run.supplyRun;
   const boonFace={sidearm:'pistol',trail:'scout',carbineDrill:'carbine',barricade:'rally'}[kit?.boon];
   if(kit){
     if(slot===0&&id===kit.weapon.id)level={rank:kit.weapon.rank,rule:'Each rank adds 5 attack before multiplication when this die’s weapon is carried.'};

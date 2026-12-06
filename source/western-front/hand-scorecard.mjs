@@ -18,6 +18,7 @@ const hcTotal=boxes=>Object.values(boxes).reduce((sum,points)=>sum+points,0)+(hc
 const hcUpper=boxes=>hcBoxes.slice(0,6).reduce((sum,box)=>sum+(boxes[box.key]||0),0);
 const hcFull=card=>Object.keys(card.boxes).length===hcBoxes.length;
 const hcSupplyStep=15;
+export const handCardVolleyPoints=score=>Math.floor(score/2);
 
 export function handCardScores(pattern){
   const dice=pattern?.values;
@@ -61,6 +62,29 @@ function hcChoice(card,scores){
     (!hcOwn(card.boxes,'chance')?'chance':null)||upper.find(box=>scores[box.key]>0)?.key||open[0].key;
   return hcProjection(card,best,scores[best]);
 }
+export function handCardPreview(run,pattern){
+  if(!run?.skirmish||run.phase!=='battle')return null;
+  const card=hcView(run);
+  if(card.last?.step===run.step&&card.last.turn===run.turn)return null;
+  const choice=hcChoice(card,handCardScores(pattern));
+  if(choice&&run.supplyRun&&Object.keys(card.boxes).length===hcBoxes.length-1){
+    const score=choice.total-card.banked;
+    choice.milestone={score,damagePoints:handCardVolleyPoints(score)};
+  }
+  return choice;
+}
+export function handCardMilestoneValid(run,report){
+  const strike=report.cardStrike,receipt=report.scorecard?.milestone;
+  if(!strike&&!receipt)return true; // Older completed cards had no volley.
+  if(!run.supplyRun||!strike||!receipt||!Number.isSafeInteger(strike.score)||strike.score<0||strike.score>375||
+    receipt.score!==strike.score||receipt.damagePoints!==strike.damagePoints||strike.damagePoints!==handCardVolleyPoints(strike.score))return false;
+  const card=run.scorecard,filing=report.scorecard;
+  if(card?.last?.step!==report.step||card.last.turn!==report.turn||handCardScores(report.pattern)?.[filing.key]!==filing.points)return false;
+  if(hcFull(card))return card.boxes[filing.key]===filing.points&&hcTotal(card.boxes)===strike.score&&
+    card.banked+strike.score===filing.total;
+  // Selecting a box on the next page retains the last attack until that hand fires.
+  return card.pages>0&&card.banked===filing.total&&strike.score<=card.banked&&!Object.keys(card.boxes).length;
+}
 export function handCardChoose(run,key,pattern){
   if(!run?.skirmish||run.phase!=='battle'||!hcByKey.has(key))return false;
   const card=hcView(run),scores=handCardScores(pattern);
@@ -70,9 +94,7 @@ export function handCardChoose(run,key,pattern){
 }
 export function handCardCommit(run,pattern){
   if(!run?.skirmish||run.phase!=='battle')return null;
-  const card=hcView(run),scores=handCardScores(pattern);
-  if(card.last?.step===run.step&&card.last.turn===run.turn)return null;
-  const choice=hcChoice(card,scores);
+  const card=hcView(run),choice=handCardPreview(run,pattern);
   if(!choice)return null;
   run.scorecard={...card,boxes:{...card.boxes,[choice.key]:choice.points},
     selected:null,last:{step:run.step,turn:run.turn}};
@@ -102,6 +124,30 @@ const hcPips=points=>points+' '+(points===1?'pt':'pts');
 function hcEconomy(value){
   const next=hcSupplyStep-value.total%hcSupplyStep;
   return value.supply?'+'+value.supply+' Supply':next+' pts to Supply';
+}
+// The field sheet keeps the same positions for open, used and zero-point boxes.
+const hcShortLabels={triple:'3-kind',quads:'4-kind',fullHouse:'House',smallStraight:'Sm str.',largeStraight:'Lg str.',five:'Yahtzee',chance:'Chance'};
+export function handCardBoard(run,pattern,filed=null){
+  if(!run?.supplyRun)return '';
+  const card=filed?run.scorecard:hcView(run);
+  const count=Object.keys(card.boxes).length,total=hcTotal(card.boxes);
+  const scores=run.phase==='battle'&&!filed?handCardScores(pattern):null,choice=hcChoice(card,scores);
+  const closed=count===hcBoxes.length,lastVolley=run.report?.scorecard?.milestone;
+  const projected=choice&&count===12?handCardVolleyPoints(choice.total-card.banked):null;
+  const signal=closed?(lastVolley?'Support +'+lastVolley.damagePoints:'Card complete'):projected!==null?'Support +'+projected+' on attack':
+    count?handCardVolleyPoints(total)+' support at 13':lastVolley?'Last volley +'+lastVolley.damagePoints:'13th · ½ score';
+  const heading=hcButton('huScoreCard','<strong>Scorecard '+(card.pages+1)+' <i aria-hidden="true">›</i></strong>'+
+    '<span>'+count+'/13 · '+total+' pts</span><small>'+signal+'</small>','hcHeading',
+    'aria-haspopup="dialog" aria-label="Round '+(card.pages+1)+' scorecard details, '+count+' of 13 filed, '+total+' points. '+signal+'. Finishing the card calls in support fire."');
+  const row=(boxes,group)=>'<div class="hcBand" role="group" aria-label="'+group+'">'+boxes.map(box=>{
+    const used=hcOwn(card.boxes,box.key),value=used?card.boxes[box.key]:scores?.[box.key],selected=choice?.key===box.key;
+    const text=value===undefined?'–':(used?'✓ ':'')+value;
+    const label=box.name+(used?', filed for '+hcPips(value):value===undefined?', open':', '+hcPips(value)+' on attack');
+    return hcButton('huScorePick','<span>'+(hcShortLabels[box.key]||box.name)+'</span><b>'+text+'</b>','hcMark',
+      'data-id="'+box.key+'" data-filed="'+used+'" data-recent="'+(filed?.key===box.key)+'" data-zero="'+(value===0&&!used)+'" '+
+      'aria-label="'+label+'" title="'+label+'" aria-pressed="'+selected+'" '+(used||!scores?'disabled':''));
+  }).join('')+'</div>';
+  return '<section class="hcBoard" aria-label="Yahtzee scorecard">'+heading+row(hcBoxes.slice(0,6),'Upper boxes')+row(hcBoxes.slice(6),'Combination boxes')+'</section>';
 }
 export function handCardSummary(run,pattern){
   if(!run?.skirmish)return '';
@@ -135,5 +181,5 @@ export function handCardSheet(run,pattern){
     '<div class="hcUpperMeter"><span>Upper bonus <b>'+upper+' / 63</b></span><meter min="0" max="63" value="'+Math.min(upper,63)+'"></meter>'+
     '<small>'+(upper>=63?'35 bonus points banked':'Reach 63 upper points for +35')+'</small></div>'+
     section('Upper boxes',hcBoxes.slice(0,6))+section('Combination boxes',hcBoxes.slice(6))+
-    '<p>Each box can be used once. After all 13 are filed, a new card opens and banked points carry over.</p></div>';
+    (run.supplyRun?'<p>Fill all 13 boxes to call support fire on that attack. Every 2 points on this card provide 1 support damage, including the upper bonus. An 80-point card sends 40 damage. If positions remain, a fresh card opens.</p>':'<p>Each box can be used once. After all 13 are filed, a new card opens and banked points carry over.</p>')+'</div>';
 }

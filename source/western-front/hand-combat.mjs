@@ -1,9 +1,9 @@
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
-import {supplyKitNew,supplyKitValid,supplyProgressValid,supplyDraft,supplyTraining,supplyBoon,supplyRiverArmorPoints} from './hand-supply.mjs';
+import {supplyKitNew,supplyKitValid,supplyProgressValid,supplyDraft,supplyTraining,supplyBoon,supplyRiverArmorPoints,supplyRiverHealth,supplyRiverHitAt} from './hand-supply.mjs';
 import {handInit,handReset,handRandom,handDiceValid,handReady,handPattern,handClassicRecipes,handRecipes,handSides,handSidesFor,handIsMixed,handFaces} from './hand-dice.mjs';
 import {handShopIssued,handShopRank,handShopCredit,handShopValid} from './hand-shop.mjs';
-import {handCardCommit,handCardValid} from './hand-scorecard.mjs';
+import {handCardCommit,handCardPreview,handCardValid,handCardMilestoneValid} from './hand-scorecard.mjs';
 import {handSpecialPlan} from './hand-links.mjs';
 import {handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 
@@ -16,7 +16,11 @@ export const handPositions=[
   {name:'Hilltop Battery',art:'battery',count:9,armor:21,range:6,hitAt:5,surgeEvery:3}
 ];
 export const handPositionCount=run=>run?.supplyRun?3:handPositions.length;
-const positionHP=(run,count)=>run.supplyRun&&run.step===0?180:count*handHealthPerDie;
+function positionHP(run,count){
+  if(run.supplyRun&&run.step===0)return 180;
+  if(run.supplyRun&&run.step===2)return supplyRiverHealth(run.supplyRun);
+  return count*handHealthPerDie;
+}
 export const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},
   {id:'training',name:'Weapons drill',description:'Gain +10 damage on the first and every fourth hand at each position. Stacks.'},
@@ -72,7 +76,10 @@ for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips
 function handEnter(run,step){
   const original=handPositions[step];
   const p=run.skirmish?{...original,count:[2,2,2,3,3,3][step],armor:[2,3,4,3,4,5][step],hitAt:3}:original;
-  if(run.supplyRun&&step===2)p.armor=handToUnits(supplyRiverArmorPoints);
+  if(run.supplyRun&&step===2){
+    p.armor=handToUnits(supplyRiverArmorPoints);
+    p.hitAt=supplyRiverHitAt(run.supplyRun);
+  }
   run.step=step;run.position={...p};run.turn=1;run.phase='battle';
   run.enemyHP=run.maxEnemyHP=positionHP(run,p.count);
   run.armor=p.armor;run.maxArmor=p.armor;run.ground=Math.min(6,run.upgrades.scout);
@@ -154,16 +161,20 @@ export function handCoverTerms(plan,goodGround,scouts){
   if(scouts)terms.push({name:'Forward scouts',value:scouts});
   return terms.concat(handLinkTerms(plan,'cover',plan.linkCover));
 }
-function handProjection(run,rolledDamage,pierce,directBonus){
-  const shot=handToPoints(rolledDamage),armor=handToPoints(run.armor);
+function handProjection(run,rolledDamage,pierce,directBonus,cardStrike){
+  const support=cardStrike?.damagePoints||0;
+  const shot=handToPoints(rolledDamage)-support,armor=handToPoints(run.armor);
   const bonus=handToPoints(directBonus);
   const bypass=armor>0?Math.min(shot,handToPoints(pierce)):0;
   const absorbed=Math.min(armor,shot-bypass);
   const hpLost=Math.min(run.enemyHP,shot-absorbed+bonus);
-  const afterEnemyHP=run.enemyHP-hpLost;
+  const cardArmorPoints=hpLost<run.enemyHP?Math.min(support,armor-absorbed):0;
+  const cardHealthPoints=Math.min(run.enemyHP-hpLost,support-cardArmorPoints);
+  const afterEnemyHP=run.enemyHP-hpLost-cardHealthPoints;
   return {beforeEnemyHP:run.enemyHP,afterEnemyHP,maxEnemyHP:run.maxEnemyHP,
-    armorSpent:handToUnits(absorbed),endArmor:handToUnits(armor-absorbed),
-    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP,run.skirmish),damage:handToUnits(hpLost)};
+    armorSpent:handToUnits(absorbed+cardArmorPoints),endArmor:handToUnits(armor-absorbed-cardArmorPoints),
+    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP,run.skirmish),
+    damage:handToUnits(hpLost+cardHealthPoints),...(cardStrike?{cardArmorPoints,cardHealthPoints}:{})};
 }
 
 export function handPreview(run){
@@ -225,19 +236,20 @@ export function handPreview(run){
   }
   if(!plan.dud&&run.upgrades.training&&(run.turn===1||run.turn%4===0))baseTerms.push({name:'Weapons drill',value:run.upgrades.training});
   const base=baseTerms.reduce((n,v)=>n+v.value,0),numberBonus=pattern&&!plan.dud?Math.floor(pattern.sum/handPipDivisor):0,multiplier=pattern?.multiplier||1;
-  const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)+(plan.boonPoints||0)):0;
+  const cardStrike=ready&&run.supplyRun?handCardPreview(run,pattern)?.milestone:null;
+  const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)+(plan.boonPoints||0)+(cardStrike?.damagePoints||0)):0;
   const pierce=handSumTerms(handPierceTerms(plan,goodGround,rolledDamage));
-  const projection=handProjection(run,rolledDamage,pierce,directBonus);
+  const projection=handProjection(run,rolledDamage,pierce,directBonus,cardStrike);
   const win=ready&&!projection.remainingEnemies;
   const threatenedGround=ready&&surge&&!win?Math.min(2,attackGround):0;
   const retreatPrevented=faces.some(f=>handHoldsGround(specialty,f,pattern?.key))?threatenedGround:0;
   const retreat=threatenedGround-retreatPrevented;
   const endGround=attackGround-retreat;
-  const formula=ready?handPointFormula({base,numberBonus,multiplier,rolledDamage,boonPoints:plan.boonPoints,boonName:plan.boonName}):'Roll both hands to attack.';
+  const formula=ready?handPointFormula({base,numberBonus,multiplier,boonPoints:plan.boonPoints,boonName:plan.boonName,rolledDamage,cardStrike}):'Roll both hands to attack.';
   return {ready,step:run.step,turn:run.turn,...plan,pattern,canFocus,beforeArmor:run.armor,
     specialty,specialtyActive:directBonus>0||retreatPrevented>0,directBonus,supportCover:0,retreatPrevented,
     beforeGround:run.ground,groundGain:attackGround-run.ground,attackGround,endGround,retreat,goodGround,cover,heal,
-    beforeTroops:run.troops,baseTerms,base,numberBonus,pipDivisor:handPipDivisor,multiplier,rolledDamage,formula,...projection,
+    beforeTroops:run.troops,baseTerms,base,numberBonus,pipDivisor:handPipDivisor,multiplier,rolledDamage,formula,...projection,...(cardStrike?{cardStrike}:{}),
     pressure:handPressure(projection.remainingEnemies,hitAt,cover,run.troops+heal),surge,win};
 }
 
@@ -340,8 +352,8 @@ function handSpecialtyReceiptValid(run,p){
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
   if(!old){
     const pierce=handSumTerms(handPierceTerms(p,p.goodGround,p.rolledDamage));
-    const expected=handProjection({skirmish:run.skirmish,enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct);
-    return ['afterEnemyHP','armorSpent','endArmor','pierced','remainingEnemies','damage'].every(key=>p[key]===expected[key]);
+    const expected=handProjection({skirmish:run.skirmish,enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct,p.cardStrike);
+    return ['afterEnemyHP','armorSpent','endArmor','pierced','remainingEnemies','damage','cardArmorPoints','cardHealthPoints'].every(key=>p[key]===expected[key]);
   }
   if(direct&&!p.strikes.some(s=>s.enemyId===p.targetId&&s.directBonus===direct))return false;
   return p.strikes.every(s=>(s.directBonus??0)===(s.enemyId===p.targetId?direct:0)&&
@@ -350,6 +362,7 @@ function handSpecialtyReceiptValid(run,p){
 function handReportValid(r){
   const p=r.report;
   if(!p)return p===null&&r.phase==='battle'&&r.turn===1;
+  if(!handCardMilestoneValid(r,p))return false;
   const reinforced=r.phase==='reward'&&r.supplyRun?.reinforcedAt===r.step+1;
   const afterTroops=reinforced?Math.min(r.maxTroops,p.endTroops+3):p.endTroops;
   if(p.ready!==true||p.step!==r.step||p.turn!==r.turn-(r.phase==='battle'?1:0)||!handInt(p.turn,1,999999)||
@@ -409,7 +422,7 @@ function handReportValid(r){
     !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||((r.supplyRun&&['Pistol training','Launcher training','Field mortar training'].includes(t.name)||['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name))&&handInt(t.value*2,1,3))))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
-  if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)+(p.boonPoints||0)))return false;
+  if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)+(p.boonPoints||0)+(p.cardStrike?.damagePoints||0)))return false;
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
@@ -435,6 +448,7 @@ export function handCampaignValid(r){
   if(!p||p.art!==handPositions[r.step].art||typeof p.name!=='string'||p.name.length>80||!handInt(p.count,1,14)||!handInt(p.armor,0,200)||
     !handInt(p.range,1,6)||!handInt(p.hitAt,3,6)||!handInt(p.surgeEvery,2,20)||r.maxArmor!==p.armor||!handDamageValid(r.armor,0,p.armor)||
     !handInt(r.ground,0,6))return false;
+  if(r.supplyRun&&r.step===2&&p.hitAt!==supplyRiverHitAt(r.supplyRun))return false;
   const old=r.enemyHP===undefined;
   if(old){
     if(r.maxTroops!==36+2*u.recruit||r.rankOrigin!==undefined||r.maxEnemyHP!==undefined)return false;

@@ -12,12 +12,14 @@ function handPointProduct(p){
 }
 export function handPointEquation(p){
   const raw=(p.base+p.numberBonus)*p.multiplier;
+  if(p.cardStrike)return handPointProduct(p)+(p.boonPoints?' + '+p.boonPoints+' '+p.boonName:'')+
+    ' + '+p.cardStrike.damagePoints+' support → '+handPoints(p.rolledDamage);
   if(p.boonPoints)return handPointProduct(p)+' + '+p.boonPoints+' '+p.boonName+' → '+handPoints(p.rolledDamage);
   return handPointProduct(p)+(raw===p.rolledDamage?' = ':' → ')+handPoints(p.rolledDamage);
 }
 export function handPointFormula(p){
   const raw=(p.base+p.numberBonus)*p.multiplier;
-  if(p.boonPoints)return handPointEquation(p)+' damage';
+  if(p.boonPoints||p.cardStrike)return handPointEquation(p)+' damage';
   const result=handPointProduct(p)+' = '+handPoints(raw);
   return raw===p.rolledDamage?result+' damage':result+', rounded down to '+handPoints(p.rolledDamage)+' damage';
 }

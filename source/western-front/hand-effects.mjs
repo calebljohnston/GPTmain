@@ -9,6 +9,7 @@ const hxShots={
   burstRifle:{kind:'burst',brace:80,travel:148,interval:61,rounds:3,flash:.9,kick:.85},
   bazooka:{kind:'rocket',brace:120,travel:265,flash:1.13,kick:1.6},
   mortar:{kind:'shell',brace:110,travel:345,arc:.38,flash:.83,kick:1.25},
+  support:{kind:'support',brace:20,travel:210,flash:0},
   throw:{kind:'throw',brace:90,travel:290,arc:.30,flash:0,kick:.8},
   reply:{kind:'reply',brace:80,travel:158,flash:.84,kick:.90},
   through:{kind:'through',brace:0,travel:155,flash:0,kick:0}
@@ -70,8 +71,9 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,im
   const impact=impactPoint||hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
   if(!impact)return 0;
   const profile=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
-  const spec=packet?{...profile,rounds:1,brace:35,travel:Math.min(profile.travel,175)}:profile;
-  const heavy=spec.kind==='shell'||spec.kind==='rocket';
+  const support=weapon==='support';
+  const spec=packet&&!support?{...profile,rounds:1,brace:35,travel:Math.min(profile.travel,175)}:profile;
+  const heavy=support||spec.kind==='shell'||spec.kind==='rocket';
   const miss=tone==='miss'&&to&&!impactPoint;
   if(miss){
     const actor=to.getBoundingClientRect();
@@ -79,8 +81,9 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,im
     impact.y=Math.min(bounds.height-7,impact.y+actor.height*.35);
   }
   rememberImpact?.(impact);
-  const muzzle=origin||(weapon==='throw'?hxAnchor(from,'.tfTarget',bounds):
-    weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null);
+  const muzzle=support?{x:Math.max(4,impact.x-bounds.height*.42),y:-6}:
+    origin||(weapon==='throw'?hxAnchor(from,'.tfTarget',bounds):
+      weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null);
   const facing=muzzle&&muzzle.x>impact.x?-1:1;
   const unit=Math.max(25,Math.min(63,to?.getBoundingClientRect().width||32,bounds.height*.48));
   let arrival=0;

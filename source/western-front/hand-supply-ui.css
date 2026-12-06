@@ -8,7 +8,6 @@
 .huSupplyChoice>b{color:#f4ddab;font-size:17px}
 .huSupplyChoice>span,.huSupplyItem span,.huSupplyBoon span{font-size:13px;line-height:1.3;color:#d3dccd}
 .huSupplyStamp{align-self:center;position:relative;grid-column:1;grid-row:1/3;width:42px;height:42px;display:grid;place-items:center}
-.huSupplyStamp>small{position:absolute;bottom:0;right:0;border-radius:3px;padding:1px 3px;background:#293b2c;color:#ffe5a7;font:700 10px var(--tri-body)}
 .huSupplyItem>div,.huSupplyBoon{display:grid;gap:3px}
 .huSupplyItem strong,.huSupplyBoon strong{color:#f3e5bf}
 .huSupplyBoon{border-left:3px solid #9bcdb8;background:#294438;padding:8px}

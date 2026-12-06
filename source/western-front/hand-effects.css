@@ -72,6 +72,15 @@
   content:"";position:absolute;right:93%;top:0;width:10px;height:4px;border-right:2px solid #514e39;
   background:linear-gradient(90deg,transparent,#c1b89ccc);clip-path:polygon(0 50%,100% 0,100% 100%);
 }
+.handField .hxProjectile[data-kind=support]{
+  height:6px;width:14px;border:1px solid #3c3d2c;border-radius:25% 75% 75% 25%;
+  background:linear-gradient(#f4e4aa,#b2904f 48%,#4f5244 78%);
+}
+.handField .hxProjectile[data-kind=support]:before{
+  content:"";position:absolute;right:90%;top:0;width:clamp(12px,5cqw,28px);height:4px;
+  background:linear-gradient(90deg,transparent,#ecdaa8a8 75%,#fff0b4);
+  clip-path:polygon(0 50%,100% 0,100% 100%);
+}
 .handField .hxCasing{width:4px;height:2px;background:#e2bb66;box-shadow:0 1px #68552e;border-radius:30%;animation:hxEject linear both}
 @keyframes hxEject{
   0%{opacity:0}3%{opacity:1}44%{translate:calc(var(--hx-back)*5px) -8px;rotate:55deg}

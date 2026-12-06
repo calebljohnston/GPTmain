@@ -3,13 +3,36 @@ import assert from 'node:assert/strict';
 import {handNewSupply,handPreview,handAttack,handCampaignValid,handAdvance} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
 import {handVolleySequence} from './hand-sequence.mjs';
-import {supplyChoose,supplyBuy,supplySwap,supplyDraft} from './hand-supply.mjs';
+import {supplyChoose,supplyBuy,supplySwap,supplyDraft,supplyWeaponAttack,supplyDieWeaponRank,supplyOffers} from './hand-supply.mjs';
+import {handGuideFace} from './hand-face-guide.mjs';
 import {handToPoints} from './hand-points.mjs';
 
 function roll(run,faces,numbers=[3,3,3,1,2]){
   assert(handRoll(run,'both'));
   for(const [i,id] of [...faces,...numbers.map(n=>'pip'+n)].entries())run.dice[i].face=id;
 }
+
+test('a loose weapon advertises its own carried rating, including only training on its die',()=>{
+  const run=handNewSupply(8);
+  assert(supplyBuy(run,'train'));
+  run.supplyRun.crate='carbine';
+  roll(run,['pistol','carbine','pistol'],[1,2,3,5,6]);
+  const rating=i=>supplyWeaponAttack(supplyDieWeaponRank(run.supplyRun,i,run.dice[i].face));
+  const preview=handPreview(run);
+  assert.equal(preview.rolledDamage,0);
+  assert.deepEqual([0,1,2].map(rating),[15,10,10]);
+  for(const i of [0,1,2]){
+    const g=handGuideFace(run,i,run.dice[i].face,preview);
+    assert(g.detail.join(' ').includes(rating(i)+' attack when carried'));
+    assert.match(g.thisHand,/0 attack/);
+  }
+  run.dice[0].face='recruit';
+  const carried=handPreview(run);
+  const carbineAttack=handToPoints(carried.baseTerms.filter(t=>t.slot===1).reduce((n,t)=>n+t.value,0));
+  assert.equal(carbineAttack,rating(1));assert.equal(carried.groundGain,1);
+  const shop=supplyOffers(run).find(o=>o.id==='train');
+  assert.match(shop.detail,/15 → 20 attack when carried/);
+});
 
 // One crate, boon and weapon swap can all change a kit after the dice that
 // earned them have already been committed. Prior receipts stay readable.
@@ -64,11 +87,11 @@ test('the armory previews the shared River defense and the actual effect on repl
     }
   }
   const preview=supplyDraft(r).detail;
-  assert.match(preview,/200 health and 100 armor/);
+  assert.match(preview,/300 health · 100 armor/);
   for(const [choice,weapon,health,armor,dice] of [['keep','pistol',170,70,4],['bazooka','bazooka',140,100,3]]){
     const run=structuredClone(r);
     assert(supplyChoose(run,choice));assert(handAdvance(run,'recruit'));
-    assert.equal(run.enemyHP,200);assert.equal(run.maxEnemyHP,200);
+    assert.equal(run.enemyHP,300);assert.equal(run.maxEnemyHP,300);
     for(const shared of [run.position.armor,run.maxArmor,run.armor])assert.equal(handToPoints(shared),100);
     run.enemyHP=170;roll(run,[weapon,'recruit','advance'],[1,2,3,5,6]);
     const receipt=handAttack(run);

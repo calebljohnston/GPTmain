@@ -1,4 +1,5 @@
 import {handSupply} from './hand-shop.mjs';
+import {handToPoints} from './hand-points.mjs';
 
 const supplyNames={
   recruit:'Recruit',pistol:'Pistol',scout:'Scout',carbine:'Carbine',sandbags:'Sandbags',mortar:'Field mortar',bazooka:'Launcher',
@@ -13,15 +14,26 @@ const supplyBoonRules={
 const supplyKitBoons={scout:'trail',carbine:'carbineDrill',sandbags:'barricade'};
 const supplyArmory=['mortar','bazooka'];
 export const supplyRiverArmorPoints=100;
+// Runs issued before the scorecard volley keep the River encounter they started with.
+export const supplyRiverHealth=kit=>kit.version===2?300:200;
+export const supplyRiverHitAt=kit=>kit.version===2?4:3;
 const supplyWeaponRules={
+  pistol:'',
+  carbine:'Gain 1 ground when carried.',
   mortar:'Good ground adds 10 attack before the multiplier.',
   bazooka:'Up to 40 attack goes through armor directly to enemy health.'
 };
+const supplyRankPoints=5;
+export function supplyWeaponAttack(rank=0){return handToPoints(1)+supplyRankPoints*rank;}
+export function supplyWeaponRating(id,rank=0){
+  return supplyWeaponAttack(rank)+' attack when carried.'+(supplyWeaponRules[id]?' '+supplyWeaponRules[id]:'');
+}
+export function supplyDieWeaponRank(kit,slot,id){return slot===0&&kit.weapon.id===id?kit.weapon.rank:0;}
 const supplyTrainingPrices=[4,6,8];
 export const supplyName=id=>Object.hasOwn(supplyNames,id)?supplyNames[id]:'';
 export const supplyBoonRule=id=>Object.hasOwn(supplyBoonRules,id)?supplyBoonRules[id]:'';
 export function supplyKitNew(){
-  return {crate:null,boon:null,weapon:{id:'pistol',rank:0},reserve:null,armory:false};
+  return {version:2,crate:null,boon:null,weapon:{id:'pistol',rank:0},reserve:null,armory:false};
 }
 function supplyWeaponValid(item){
   return item&&['pistol',...supplyArmory].includes(item.id)&&Number.isInteger(item.rank)&&item.rank>=0&&item.rank<=3;
@@ -29,7 +41,7 @@ function supplyWeaponValid(item){
 export function supplyKitValid(run){
   if(!Object.hasOwn(run,'supplyRun'))return true;
   const k=run.supplyRun;
-  if(!k||!supplyWeaponValid(k.weapon)||typeof k.armory!=='boolean')return false;
+  if(!k||(k.version!==undefined&&k.version!==2)||!supplyWeaponValid(k.weapon)||typeof k.armory!=='boolean')return false;
   if(k.crate!==null&&!Object.hasOwn(supplyKitBoons,k.crate))return false;
   if(k.boon!==null&&(!k.crate||!['sidearm',supplyKitBoons[k.crate]].includes(k.boon)))return false;
   if(k.armory&&!k.boon)return false;
@@ -58,7 +70,7 @@ export function supplySides(run,slot){
 export function supplyTraining(run,plan){
   const weapon=run.supplyRun?.weapon;
   if(!weapon?.rank||!plan.specials?.some(s=>s.slot===0&&s.active&&s.face===weapon.id))return null;
-  return {slot:0,points:5*weapon.rank};
+  return {slot:0,points:supplyRankPoints*weapon.rank};
 }
 export function supplyBoon(run,plan,pattern){
   const boon=run.supplyRun?.boon;
@@ -76,8 +88,8 @@ export function supplyBoon(run,plan,pattern){
 function supplyExchangeText(kit,id){
   const rank=Math.min(1,kit.weapon.rank);
   const drop=kit.reserve?' Discards your reserved '+supplyName(kit.reserve.id)+' (rank '+kit.reserve.rank+').':'';
-  return 'Die I · both '+supplyName(kit.weapon.id)+' faces become '+supplyName(id)+' (rank '+rank+'). '+
-    supplyWeaponRules[id]+' Reserve '+supplyName(kit.weapon.id)+' at rank '+kit.weapon.rank+'.'+drop;
+  return supplyWeaponRating(id,rank)+' Equip at rank '+rank+' on both weapon faces of die I. '+
+    'Reserve '+supplyName(kit.weapon.id)+' at rank '+kit.weapon.rank+' ('+supplyWeaponAttack(kit.weapon.rank)+' attack).'+drop;
 }
 export function supplyDraft(run){
   const k=run?.supplyRun;
@@ -85,7 +97,7 @@ export function supplyDraft(run){
   if(run.step===0&&!k.crate&&run.enemyHP<=run.maxEnemyHP/2){
     return {kind:'crate',title:'Field crate',detail:'Choose one free find. Equipment changes take effect on your next hand.',options:[
       {id:'scout',name:'Scout',detail:'Die II · replace one Recruit face with a Scout. Gain 1 ground when rolled.'},
-      {id:'carbine',name:'Carbine',detail:'Die II · replace one Pistol face with a Carbine. Gain 1 ground when carried.'},
+      {id:'carbine',name:'Carbine',detail:supplyWeaponRating('carbine')+' Replaces one '+supplyWeaponAttack()+'-attack Pistol face on die II.'},
       {id:'sandbags',name:'Sandbags',detail:'Keep your current dice. Block one more hit on the first hand at each remaining position.'}
     ]};
   }
@@ -95,8 +107,8 @@ export function supplyDraft(run){
       ['sidearm',supplyKitBoons[k.crate]].map(id=>({id,name:supplyName(id),detail:supplyBoonRule(id)}))};
   }
   if(run.step===1&&k.boon&&!k.armory){
-    return {kind:'armory',title:'Field armory',detail:'River Crossing opens with 200 health and '+supplyRiverArmorPoints+' armor. At 170 health with full armor, a 30-point pistol attack strips 30 armor. All 4 dice reply. A launcher deals those 30 to health, leaving 3 reply dice.',options:[
-      {id:'keep',name:'Keep '+supplyName(k.weapon.id),detail:'Keep your trained weapon on die I. Keep the reserve slot open.'},
+    return {kind:'armory',title:'Field armory',detail:'River Crossing · '+supplyRiverHealth(k)+' health · '+supplyRiverArmorPoints+' armor. The Launcher can hit health through armor and reduce the enemy reply.',options:[
+      {id:'keep',name:'Keep '+supplyName(k.weapon.id),detail:supplyWeaponRating(k.weapon.id,k.weapon.rank)+' Keep both faces on die I and your reserve slot open.'},
       ...supplyArmory.map(id=>({id,name:supplyName(id),detail:supplyExchangeText(k,id)}))
     ]};
   }
@@ -140,7 +152,7 @@ export function supplyOffers(run){
   }
   const rank=k.weapon.rank;
   if(rank<supplyTrainingPrices.length)offer('train','Train '+supplyName(k.weapon.id),
-    'Die I · rank '+rank+' → '+(rank+1)+'. Carried weapon adds '+5*rank+' → '+5*(rank+1)+' attack before the multiplier.',supplyTrainingPrices[rank]);
+    supplyWeaponAttack(rank)+' → '+supplyWeaponAttack(rank+1)+' attack when carried, before the multiplier. Die I · rank '+rank+' → '+(rank+1)+'.',supplyTrainingPrices[rank]);
   const day=run.step+Number(run.phase==='reward');
   if(run.troops<run.maxTroops&&k.reinforcedAt!==day)offer('reinforce','Reinforcements',
     'Recover '+Math.min(3,run.maxTroops-run.troops)+' troops now. Once per position.',5);

@@ -142,7 +142,8 @@ function hfLossText(losses){
 export function handReceiptOutcome(report){
   const defeated=Math.max(0,handReplyDice(report.beforeEnemyHP,report.pattern?.classic)-report.remainingEnemies);
   const attack=[];
-  if(report.dud)attack.push('No soldier · no shot');
+  if(report.dud&&report.cardStrike?.damagePoints)attack.push('Support volley · '+(report.damage?'−':'')+handPoints(report.damage)+' enemy HP');
+  else if(report.dud)attack.push('No soldier · no shot');
   else if(report.specials&&!report.damage&&report.armorSpent)attack.push('Armor stopped the shot');
   else attack.push((report.damage?'−':'')+handPoints(report.damage)+' enemy HP');
   if(report.dud&&report.groundGain)attack.push('+'+report.groundGain+' ground');
@@ -229,11 +230,15 @@ function hfStageBeat(world,beat,report,projection,speed,path){
   const lead=world.querySelector('.hfLead:not([hidden])');
   const enemy=world.querySelector('.hfEnemy:not([hidden])');
   const actor=hfSource(world,slots)||lead;
-  if(kind==='multiply'){
+  if(kind==='multiply'||kind==='card-volley'){
     const equation=world.ownerDocument.createElement('div');
     equation.className='hxEquation';
-    const exact=beat.basePoints*report.multiplier===beat.attackPoints;
-    equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
+    if(kind==='card-volley'){
+      equation.innerHTML='<small>13 boxes filed · Support volley</small><div><b>'+report.cardStrike.score+' pts</b><b>÷ 2</b><strong>→ '+report.cardStrike.damagePoints+'</strong></div>';
+    }else{
+      const exact=beat.basePoints*report.multiplier===beat.attackPoints;
+      equation.innerHTML='<small>'+hfEscape(report.pattern.name)+'</small><div><b>'+beat.basePoints+'</b><b>× '+report.multiplier+'</b><strong>'+(exact?'= ':'→ ')+beat.attackPoints+'</strong></div>';
+    }
     world.querySelector('.tfFx').append(equation);
   }else if(beat.target==='ground'&&beat.ground>projection.ground){
     actor?.setAttribute('data-effect','advance');
@@ -248,10 +253,10 @@ function hfStageBeat(world,beat,report,projection,speed,path){
     const againstArmor=beat.absorbed>0;
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
     const squad=[...world.querySelectorAll('.hfSpecialist:not([hidden])')];
-    const shooter=squad[beat.shotIndex%squad.length]||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
+    const shooter=beat.cardStrike?null:squad[beat.shotIndex%squad.length]||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
     shooter?.setAttribute('data-effect','firing');
     const tone=againstArmor?'armor':beat.pierce?'pierce':beat.hpLoss?'hit':'miss';
-    const flight=handFieldShot(world,{from:shooter,to:target,weapon:shooter?.dataset.weapon||'standard',tone,
+    const flight=handFieldShot(world,{from:shooter,to:target,weapon:beat.cardStrike?'support':shooter?.dataset.weapon||'standard',tone,
       impactPoint:(!target||target.hidden)?path.lastImpact:null,rememberImpact:point=>{path.lastImpact=point;},
       packet:beat.points,shattered:againstArmor&&beat.armor===0,cleared:beat.hpLoss>0&&beat.enemyHP===0,
       label:beat.hpLoss||againstArmor?'−'+(beat.absorbed+beat.hpLoss):'Excess',speed});

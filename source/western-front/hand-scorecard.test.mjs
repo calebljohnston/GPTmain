@@ -105,3 +105,80 @@ test('filing a different box changes the bank and shop wallet while the same sho
   assert.deepEqual(upper.enemyDice,house.enemyDice);
   assert.deepEqual(handImport(handExport(chosen)).scorecard,chosen.scorecard);
 });
+
+test('the thirteenth Supply Run attack earns one volley from this page, even with no soldier',async()=>{
+  const {handNewSupply,handAttack,handPreview,handCampaignValid}=await import('./hand-combat.mjs');
+  const {handRoll}=await import('./hand-dice.mjs');
+  const {handVolleySequence}=await import('./hand-sequence.mjs');
+  const r=handNewSupply(143);
+  const boxes={upper1:3,upper2:6,upper3:9,upper4:12,upper5:15,triple:0,quads:0,fullHouse:0,smallStraight:0,largeStraight:0,five:0,chance:5};
+  r.scorecard={pages:1,banked:120,boxes,selected:null,last:null};
+  assert(handRoll(r,'both'));
+  for(const [i,face] of ['pistol','pistol','pistol','pip6','pip6','pip6','pip5','pip1'].entries())r.dice[i].face=face;
+  const saved=structuredClone(r),p=handPreview(r);
+  assert(p.dud);assert.deepEqual(p.cardStrike,{score:103,damagePoints:51});
+  assert.deepEqual(r,saved);assert.equal(p.cardArmorPoints,20);assert.equal(p.cardHealthPoints,31);
+  assert.equal(p.beforeEnemyHP-p.afterEnemyHP,31);
+  const report=handAttack(r);assert(handCampaignValid(r));
+  assert.deepEqual(report.cardStrike,report.scorecard.milestone);
+  assert.equal(report.scorecard.total,223);assert.equal(report.scorecard.bonus,35);
+  const seq=handVolleySequence(report),support=seq.filter(s=>s.kind==='shot'&&s.cardStrike);
+  assert.equal(seq.filter(s=>s.kind==='card-volley').length,1);assert.equal(support.length,6);
+  assert.equal(support.reduce((n,s)=>n+s.hpLoss,0),31);assert.equal(support.reduce((n,s)=>n+s.absorbed,0),20);
+  assert(seq.indexOf(support.at(-1))<seq.findIndex(s=>s.kind==='enemy-roll'));
+  const resumed=JSON.parse(JSON.stringify(r));assert(handCampaignValid(resumed));
+  assert.equal(handAttack(resumed),null);assert(handRoll(resumed,'both'));
+  assert(!handPreview(resumed).cardStrike);assert(handCardChoose(resumed,'chance',handPreview(resumed).pattern));
+  assert(handCampaignValid(resumed));assert.equal(resumed.scorecard.banked,223);
+  assert(!handAttack(resumed).cardStrike);assert(handCampaignValid(resumed));
+  assert.equal(resumed.scorecard.pages,2);
+});
+
+test('the scorecard volley can capture before reply and only a new filing can earn it',async()=>{
+  const {handNewSupply,handAttack,handPreview,handCampaignValid}=await import('./hand-combat.mjs');
+  const {handRoll}=await import('./hand-dice.mjs');
+  const {handVolleySequence}=await import('./hand-sequence.mjs');
+  const r=handNewSupply(230);r.supplyRun.crate='scout';r.enemyHP=70;
+  const boxes={upper1:3,upper2:6,upper3:9,upper4:12,upper5:15,upper6:18,triple:0,quads:0,fullHouse:25,smallStraight:30,largeStraight:40,five:50};
+  r.scorecard={pages:0,banked:0,boxes,selected:null,last:null};
+  assert(handRoll(r,'both'));
+  for(const [i,face] of ['recruit','pistol','rally','pip1','pip2','pip3','pip4','pip6'].entries())r.dice[i].face=face;
+  const report=handAttack(r);assert(report.win);assert.equal(report.enemyDice.length,0);
+  assert.equal(r.phase,'reward');assert(handCampaignValid(r));
+  const steps=handVolleySequence(report),marker=steps.findIndex(s=>s.kind==='card-volley');
+  assert(steps.slice(0,marker).some(s=>s.kind==='shot'&&!s.cardStrike));
+  assert(steps.slice(marker+1).some(s=>s.kind==='shot'&&s.cardStrike));
+  assert.deepEqual(steps.filter(s=>s.kind==='shot').reduce((a,s)=>[a[0]+s.absorbed,a[1]+s.hpLoss],[0,0]),[20,70]);
+  const old=handNewSupply(27);old.scorecard={pages:0,banked:0,boxes:{...boxes,chance:19},selected:null,last:null};
+  assert(handRoll(old,'both'));assert.equal(handPreview(old).cardStrike,undefined);
+  assert.equal(handAttack(old).cardStrike,undefined);assert.equal(old.scorecard.pages,1);
+});
+
+test('fresh and previous Supply Run saves enter and resume their own River encounter',async()=>{
+  const {handNewSupply,handAdvance,handAttack,handCampaignValid,handPreview}=await import('./hand-combat.mjs');
+  const {handRoll}=await import('./hand-dice.mjs');
+  const {supplyDraft,supplyChoose}=await import('./hand-supply.mjs');
+  for(const legacy of [false,true]){
+    const r=handNewSupply(71);
+    if(legacy)delete r.supplyRun.version;
+    const health=legacy?200:300,hitAt=legacy?3:4;
+    while(r.step<2){
+      const offer=supplyDraft(r);
+      if(offer){
+        if(offer.kind==='armory')assert(offer.detail.includes(health+' health'));
+        assert(supplyChoose(r,{crate:'scout',boon:'sidearm',armory:'keep'}[offer.kind]));
+      }else if(r.phase==='reward')assert(handAdvance(r,'recruit',true));
+      else{
+        assert(handRoll(r,'both'));
+        for(const [i,face] of ['recruit','pistol','recruit',...Array(5).fill('pip6')].entries())r.dice[i].face=face;
+        assert(handAttack(r));
+      }
+      assert(handCampaignValid(JSON.parse(JSON.stringify(r))));
+    }
+    assert.equal(r.maxEnemyHP,health);assert.equal(r.maxArmor,10);
+    assert.equal(r.position.hitAt,hitAt);
+    assert(handRoll(r,'both'));
+    assert.equal(handPreview(r).pressure.hitAt,hitAt);assert(handAttack(r));
+    assert(handCampaignValid(JSON.parse(JSON.stringify(r))));
+  }
+});
