@@ -47,3 +47,15 @@
   .huReceipt .hfReceipt .hfDice,.huReceipt .huScoreReceipt{display:none}
   .huHand .huHandTitle,.huHand .huPattern{min-height:0}
 }
+
+.huRoot.huBattle .huBoard{grid-template-rows:auto minmax(0,1fr) auto}
+.huRoot.huBattle .huBoard:has(>.huReceipt,.huLastReply){grid-template-rows:auto minmax(0,1fr) auto auto}
+.huRoot .huLastReply{display:flex;justify-content:space-between;align-items:center;min-height:28px}
+.huBoard .huReceipt .hfReplyDice,.huBoard .huReceipt .huScoreReceipt,.huBoard .huReceipt .hfReceiptCaption:nth-child(2){display:none}
+.huBoard .huReceipt .hfReceipt{display:grid;gap:2px}
+.huBoard .huReceipt .hfReplyMath{grid-column:1/-1}
+.huWalk{display:grid;gap:14px}
+.huWalk>small{color:var(--tri-muted)}
+.huWalkExample{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 8px;border:1px solid #647864;border-radius:6px;background:#233a30;color:#f7d58e}
+.huWalk footer{display:flex;justify-content:flex-end;gap:8px}
+.huWalk footer button{min-width:74px}
