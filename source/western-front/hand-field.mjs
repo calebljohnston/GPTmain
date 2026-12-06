@@ -21,7 +21,7 @@ const hfDefenses={beach:'sandbags',pasture:'berm',crossing:'sandbags',depot:'for
 const hfEscape=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const hfNumber=(value,ceiling=100000)=>Math.min(ceiling,Math.max(0,Number(value)||0));
 const hfAdvance=ground=>Math.min(6,hfNumber(ground))*2.5;
-const hfCompanyBand=maxTroops=>Math.max(4,Math.ceil(maxTroops/8));
+const hfCompanyBand=maxTroops=>Math.max(maxTroops<24?2:4,Math.ceil(maxTroops/8));
 const hfCount=(strength,band)=>Math.ceil(Math.max(0,strength)/band);
 const hfEnemyBand=200;
 const hfSquadCount=(strength,band,rolled)=>strength>0?Math.max(hfCount(strength,band),rolled):0;
@@ -106,7 +106,7 @@ function hfLossText(losses){
   return losses?'Lost '+losses+' '+(losses===1?'troop':'troops'):'No troops lost';
 }
 export function handReceiptOutcome(report){
-  const defeated=Math.max(0,handReplyDice(report.beforeEnemyHP)-report.remainingEnemies);
+  const defeated=Math.max(0,handReplyDice(report.beforeEnemyHP,report.pattern?.classic)-report.remainingEnemies);
   const attack=[];
   if(report.dud)attack.push('No soldier · no shot');
   else if(report.specials&&!report.damage&&report.armorSpent)attack.push('Armor stopped the shot');
@@ -129,7 +129,7 @@ export function handFieldReceipt(report){
   const {attack,defeated}=handReceiptOutcome(report);
   const threshold=report.pressure.hitAt;
   const rule=threshold===6?'Only 6 hits':threshold+'–6 hit';
-  const pool=handReplyDice(report.afterEnemyHP)===dice.length?report.afterEnemyHP+' HP → ':'';
+  const pool=handReplyDice(report.afterEnemyHP,report.pattern?.classic)===dice.length?report.afterEnemyHP+' HP → ':'';
   return '<div class="hfReceipt"><div class="hfReceiptCaption hfAttackSummary" data-hp="'+report.damage+'" data-armor="'+report.armorSpent+'" data-defeated="'+defeated+'"><b>Your attack</b><span>'+attack+'</span></div>'+
     '<div class="hfReceiptCaption"><b>Enemy reply</b><span>'+(dice.length?pool+dice.length+' '+(dice.length===1?'die':'dice')+' · '+rule:'Enemy line cleared before it could reply')+'</span></div>'+
     (dice.length?'<div class="hfReplyDice" aria-label="Enemy dice. '+rule+'">'+dice.map(hfDie).join('')+'</div>'+

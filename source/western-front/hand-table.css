@@ -144,3 +144,9 @@
   .huRoot .huAttackForecast{padding-block:4px}
   .huRoot .huOpening{padding-block:3px}
 }
+
+.huNumbersRack:has(>.tdDie:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(prefers-reduced-motion:no-preference){
+  .huBattle.huPatrolArrives .handField .rfFoe{animation:huPatrolEnter .62s ease-out backwards}
+  @keyframes huPatrolEnter{from{translate:15cqw 0;opacity:.15}to{translate:0 0;opacity:1}}
+}

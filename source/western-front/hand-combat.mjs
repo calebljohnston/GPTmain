@@ -1,6 +1,6 @@
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
-import {handInit,handReset,handRandom,handDiceValid,handReady,handPattern,handRecipes,handSides,handSidesFor,handIsMixed,handFaces} from './hand-dice.mjs';
+import {handInit,handReset,handRandom,handDiceValid,handReady,handPattern,handClassicRecipes,handRecipes,handSides,handSidesFor,handIsMixed,handFaces} from './hand-dice.mjs';
 import {handSpecialPlan} from './hand-links.mjs';
 import {handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 
@@ -14,7 +14,7 @@ export const handPositions=[
 ];
 export const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},
-  {id:'training',name:'Weapons drill',description:'Gain +10 base damage on the first and every fourth hand at each position. Stacks.'},
+  {id:'training',name:'Weapons drill',description:'Gain +10 damage on the first and every fourth hand at each position. Stacks.'},
   {id:'scout',name:'Forward scouts',description:'Start future positions with +1 ground and gain +1 cover on the first three hands. Stacks.'},
   {id:'fieldSix',name:'Field modification',description:'Called shot becomes a 6. If the 6 improves your number pattern, it scores. Otherwise, it gives you Aim. One per campaign.',once:true}
 ];
@@ -39,49 +39,52 @@ export function handRankCapacity(run,step=run.step,recruits=run.upgrades.recruit
 }
 const handRule=(cue,description)=>({cue,description});
 export const handFaceRule={
-  rifleman:handRule('Rifle drill','Add 10 base damage with a service rifle or support gun.'),
-  scout:handRule('+1 ground','Gain 1 ground before shooting. With a carbine also add 10 base damage.'),
+  rifleman:handRule('Rifle drill','Add 10 damage with a service rifle or support gun.'),
+  scout:handRule('+1 ground','Gain 1 ground before shooting. With a carbine also add 10 damage.'),
   engineer:handRule('Pierce 20','Up to 20 damage goes directly to enemy HP through shared armor.'),
   medic:handRule('Recover 1','Recover one troop lost in the previous enemy reply.'),
   spotter:handRule('Aim','Up to 10 attack points bypass armor. Multiple sources of Aim count once.'),
-  veteran:handRule('Wounded line','Add 10 base damage when enemy health is below full.'),
-  rifle:handRule('Range +10','Add 10 base damage on good ground.'),
-  carbine:handRule('+1 ground','Take 1 ground. A Scout with this weapon also gains 10 base damage.'),
+  veteran:handRule('Wounded line','Add 10 damage when enemy health is below full.'),
+  rifle:handRule('Range +10','Add 10 damage on good ground.'),
+  carbine:handRule('+1 ground','Take 1 ground. A Scout with this weapon also gains 10 damage.'),
   marksman:handRule('Aim','Up to 10 attack points bypass armor. Multiple sources of Aim count once.'),
-  automatic:handRule('Steady fire','Add 10 base damage with Chance or a single Pair.'),
+  automatic:handRule('Steady fire','Add 10 damage with Chance or a single Pair.'),
   bazooka:handRule('Pierce 40','Up to 40 damage goes directly to enemy HP through shared armor.'),
-  mortar:handRule('Range +10','Add 10 base damage on good ground or when used by a Spotter.'),
+  mortar:handRule('Range +10','Add 10 damage on good ground or when used by a Spotter.'),
   smoke:handRule('2 cover','Block up to 2 incoming hits this hand. Cover is spent after the reply.'),
   advance:handRule('+2 ground','Gain 2 ground before shooting. Ground carries over into the next hand.'),
-  crossfire:handRule('+10 base','Add 10 base damage while the enemy line has at least two reply dice.'),
+  crossfire:handRule('+10 damage','Add 10 damage while the enemy line has at least two reply dice.'),
   flank:handRule('Flank armor','Gain 1 ground. If this puts you on good ground, all damage bypasses armor.'),
   rally:handRule('Recover 1 · cover 1','Recover one troop lost in the previous enemy reply and block one hit this hand.'),
   precision:handRule('Aim','Up to 10 attack points bypass armor. Multiple sources of Aim count once.')
 };
-for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips','Counts toward a five-die pattern. Each full '+handPipDivisor+' counted pips adds 10 base damage.');
+for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips','Counts toward a five-die pattern. Each full '+handPipDivisor+' counted pips adds 10 damage.');
 
 function handEnter(run,step){
-  const p=handPositions[step];
+  const original=handPositions[step];
+  const p=run.skirmish?{...original,count:[2,2,2,3,3,3][step],armor:[2,3,4,3,4,5][step],hitAt:3}:original;
   run.step=step;run.position={...p};run.turn=1;run.phase='battle';
   run.enemyHP=run.maxEnemyHP=p.count*handHealthPerDie;
   run.armor=p.armor;run.maxArmor=p.armor;run.ground=Math.min(6,run.upgrades.scout);
   run.report=null;handReset(run);
 }
-export function handNew(seed){
+export function handNew(seed,skirmish=false){
   const number=Number(seed)>>>0;
   const run={version:1,seed:number,...handInit(number),rankOrigin:handStartingTroops,troops:handStartingTroops,maxTroops:handStartingTroops,specialty:null,upgrades:{recruit:0,training:0,scout:0,fieldSix:false}};
+  if(skirmish){run.skirmish=true;run.rankOrigin=run.maxTroops=run.troops=12;}
   handEnter(run,0);return run;
 }
 // Health is stored in whole scoreboard points. Reply strength drops at each full loss of 100.
 export const handHealthPerDie=100;
-export const handReplyDice=health=>Math.ceil(health/handHealthPerDie);
+export const handReplySize=classic=>classic?50:handHealthPerDie;
+export const handReplyDice=(health,classic)=>Math.ceil(health/handReplySize(classic));
 const handLegacyHealth=enemies=>enemies.reduce((hp,e)=>hp+handToPoints(e.hp),0);
 function handAim(person,weapon,tactic){
   return person==='spotter'||weapon==='marksman'||tactic==='precision';
 }
 function handEffectiveActions(run,pattern){
   const faces=run.dice.slice(0,3).map(d=>d.face);
-  if(handIsMixed(run))return handSpecialPlan(faces,pattern);
+  if(handIsMixed(run))return handSpecialPlan(faces,pattern,run.skirmish);
   const [person,weapon,face]=faces;
   let fieldSixMode=null,tactic=face;
   if(face==='pip6'){
@@ -106,8 +109,8 @@ function handHoldsGround(specialty,weapon,patternKey){
   return specialty==='support'&&(weapon==='automatic'||weapon==='mortar')&&
     (patternKey==='smallStraight'||patternKey==='largeStraight');
 }
-function handHunterBonus(specialty,canFocus,patternKey,health,maxHealth){
-  return specialty==='hunter'&&canFocus&&patternKey==='pair'&&health<maxHealth?handToUnits(Math.min(30,health)):0;
+function handHunterBonus(specialty,canFocus,patternKey,health,maxHealth,classic){
+  return specialty==='hunter'&&canFocus&&patternKey===(classic?'triple':'pair')&&health<maxHealth?handToUnits(Math.min(30,health)):0;
 }
 function handLinkTerms(plan,type,total){
   if(!total)return [];
@@ -142,11 +145,11 @@ function handProjection(run,rolledDamage,pierce,directBonus){
   const afterEnemyHP=run.enemyHP-hpLost;
   return {beforeEnemyHP:run.enemyHP,afterEnemyHP,maxEnemyHP:run.maxEnemyHP,
     armorSpent:handToUnits(absorbed),endArmor:handToUnits(armor-absorbed),
-    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP),damage:handToUnits(hpLost)};
+    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP,run.skirmish),damage:handToUnits(hpLost)};
 }
 
 export function handPreview(run){
-  const replyDice=handReplyDice(run.enemyHP);
+  const replyDice=handReplyDice(run.enemyHP,run.skirmish);
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
   const plan=handEffectiveActions(run,pattern);
   const {person,weapon,tactic,fieldSixMode,canFocus}=plan;
@@ -156,7 +159,7 @@ export function handPreview(run){
   const surge=run.turn%run.position.surgeEvery===0;
   const hitAt=run.position.hitAt-(surge?1:0);
   const specialty=run.specialty??null;
-  const directBonus=ready?handHunterBonus(specialty,canFocus,pattern?.key,run.enemyHP,run.maxEnemyHP):0;
+  const directBonus=ready?handHunterBonus(specialty,canFocus,pattern?.key,run.enemyHP,run.maxEnemyHP,run.skirmish):0;
   const groundGain=Number(has('scout'))+Number(has('carbine'))+2*Number(has('advance'))+Number(has('flank'))+(plan.linkGround||0);
   const attackGround=Math.min(6,run.ground+groundGain),goodGround=attackGround>=run.position.range;
   const healing=Number(has('medic'))+Number(has('rally'))+(plan.linkHeal||0);
@@ -217,14 +220,15 @@ export function handRewardPreview(run,id){
   const reward=handRewards.find(r=>r.id===id);
   if(run?.phase!=='reward'||!reward||(reward.once&&run.upgrades[id]))return null;
   const maxTroops=handRankCapacity(run,run.step+1,run.upgrades.recruit+Number(id==='recruit'));
-  const troops=Math.min(maxTroops,run.troops+handRegroup+(id==='recruit'?9:0));
+  const troops=Math.min(maxTroops,run.troops+(run.skirmish?1:handRegroup)+(id==='recruit'?(run.skirmish?3:9):0));
   return {troops,maxTroops,gain:troops-run.troops,rank:Number(run.upgrades[id])+1};
 }
-export function handAdvance(run,id){
+export function handAdvance(run,id,skirmish=run.skirmish){
   const reward=handRewardPreview(run,id);
   if(!reward)return false;
   if(id==='fieldSix')run.upgrades.fieldSix=true;else run.upgrades[id]++;
   run.troops=reward.troops;run.maxTroops=reward.maxTroops;run.regroupGain=reward.gain;
+  if(skirmish)run.skirmish=true;
   handEnter(run,run.step+1);return true;
 }
 
@@ -232,7 +236,7 @@ const handInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const handDamageValid=(value,min,max)=>Number.isFinite(value)&&Number.isInteger(handToPoints(value))&&value>=min&&value<=max;
 const handEnemiesValid=(a,count)=>Array.isArray(a)&&a.length===count&&a.every((e,i)=>e&&e.id===i&&e.maxHp===10&&handDamageValid(e.hp,0,10));
 function handPatternValid(p,fieldSix,pipDivisor){
-  const recipe=handRecipes.find(r=>r.key===p?.key);
+  const recipe=(p?.classic?handClassicRecipes:handRecipes).find(r=>r.key===p?.key);
   // Previous editions stored the exact damage and multiplier in the last-shot receipt.
   const expected=pipDivisor===14&&p?.key==='five'?4:recipe?.multiplier;
   if(![14,handPipDivisor].includes(pipDivisor)||!recipe||p.name!==recipe.name||p.multiplier!==expected||p.rule!==recipe.rule||
@@ -274,7 +278,7 @@ function handSpecialtyReceiptValid(run,p){
   const old=Array.isArray(p.beforeEnemies);
   const target=old&&p.canFocus?p.beforeEnemies[p.targetId]:null;
   const direct=old?handHunterBonus(p.specialty,p.canFocus,p.pattern.key,handToPoints(target?.hp||0),handToPoints(target?.maxHp||0)):
-    handHunterBonus(p.specialty,p.canFocus,p.pattern.key,p.beforeEnemyHP,p.maxEnemyHP);
+    handHunterBonus(p.specialty,p.canFocus,p.pattern.key,p.beforeEnemyHP,p.maxEnemyHP,p.pattern.classic);
   const threatenedGround=p.surge&&!p.win?Math.min(2,p.attackGround):0;
   const faces=p.activeFaces||[p.person,p.weapon,p.tactic];
   const stopped=faces.some(f=>handHoldsGround(p.specialty,f,p.pattern.key))?threatenedGround:0;
@@ -284,7 +288,7 @@ function handSpecialtyReceiptValid(run,p){
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
   if(!old){
     const pierce=handSumTerms(handPierceTerms(p,p.goodGround,p.rolledDamage));
-    const expected=handProjection({enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct);
+    const expected=handProjection({skirmish:run.skirmish,enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct);
     return ['afterEnemyHP','armorSpent','endArmor','pierced','remainingEnemies','damage'].every(key=>p[key]===expected[key]);
   }
   if(direct&&!p.strikes.some(s=>s.enemyId===p.targetId&&s.directBonus===direct))return false;
@@ -309,7 +313,7 @@ function handReportValid(r){
     if(!handInt(p.beforeEnemyHP,1,r.maxEnemyHP)||p.maxEnemyHP!==r.maxEnemyHP||p.afterEnemyHP!==r.enemyHP||
       !handInt(p.afterEnemyHP,0,p.beforeEnemyHP)||p.beforeEnemyHP-p.afterEnemyHP!==handToPoints(p.damage)||
       !handDamageValid(p.pierced,0,p.damage)||(!p.beforeArmor&&p.pierced!==0))return false;
-    alive=Array.from({length:handReplyDice(r.enemyHP)},(_,id)=>id);
+    alive=Array.from({length:handReplyDice(r.enemyHP,r.skirmish)},(_,id)=>id);
   }
   const mixed=p.specials!==undefined;
   if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&(mixed||p.tactic===null),p.pipDivisor))return false;
@@ -361,7 +365,7 @@ function handReportValid(r){
     p.losses===Math.min(p.beforeTroops+p.heal,p.enemyHits-p.blockedHits)&&p.endTroops===p.beforeTroops+p.heal-p.losses;
 }
 export function handCampaignValid(r){
-  if(!r||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositions.length-1)||
+  if(!r||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositions.length-1)||
     !handInt(r.turn,1,999999)||!['battle','reward','victory','defeat'].includes(r.phase)||!handDiceValid(r))return false;
   if(r.specialty!=null&&(!handSpecialties.some(s=>s.id===r.specialty)||(r.step===0&&r.turn<6)))return false;
   const u=r.upgrades,p=r.position;
@@ -375,7 +379,7 @@ export function handCampaignValid(r){
     if(r.maxTroops!==36+2*u.recruit||r.rankOrigin!==undefined||r.maxEnemyHP!==undefined)return false;
   }else{
     const migratedOrigin=handInt(r.rankOrigin,36-r.step*2,36)&&r.rankOrigin%2===0;
-    if((r.rankOrigin!==handStartingTroops&&!migratedOrigin)||r.maxTroops!==handRankCapacity(r))return false;
+    if((r.rankOrigin!==handStartingTroops&&!(r.skirmish&&r.rankOrigin===12)&&!migratedOrigin)||r.maxTroops!==handRankCapacity(r))return false;
     if(r.regroupGain!==undefined&&!handInt(r.regroupGain,0,handRegroup+9))return false;
   }
   if(old?(!handEnemiesValid(r.enemies,p.count)||(r.target!==null&&!handInt(r.target,0,p.count-1))):

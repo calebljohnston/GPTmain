@@ -13,7 +13,12 @@ export const handFaceLinks=Object.fromEntries(handLinkRecipes.map(([face,pattern
   face,{pattern,type,label:handRecipes.find(r=>r.key===pattern).name,effect:handLinkEffects[type]}
 ]));
 
-export function handSpecialPlan(faces,pattern){
+export const skirmishLinks=Object.fromEntries(Object.entries(handFaceLinks).map(([face,link])=>{
+  const pattern=({pair:'triple',twoPair:'fullHouse'})[link.pattern]||link.pattern;
+  return [face,{...link,pattern,label:handRecipes.find(r=>r.key===pattern).name,effect:link.effect.replace('base damage','damage')}];
+}));
+export function handSpecialPlan(faces,pattern,classic=pattern?.classic){
+  const links=classic?skirmishLinks:handFaceLinks;
   const specials=faces.map((face,slot)=>({slot,face,kind:handFaces[face]?.kind||'special',partner:null,active:false,rule:'',link:null}));
   const people=specials.filter(s=>s.kind==='person');
   const weapons=specials.filter(s=>s.kind==='weapon');
@@ -39,8 +44,8 @@ export function handSpecialPlan(faces,pattern){
       s.rule=fieldSixMode==='number'?'Scores as a six':fieldSixMode==='pending'?'Roll numbers to resolve':soldier?'Grants Aim':'Aim needs a soldier';
     }
     if(s.active&&s.kind!=='number')activeFaces.push(s.face);
-    if(handFaceLinks[s.face]){
-      const rule=handFaceLinks[s.face];
+    if(links[s.face]){
+      const rule=links[s.face];
       s.link={...rule,active:s.active&&pattern?.key===rule.pattern};
     }
   }

@@ -193,11 +193,11 @@ test('the playable screen ties badges to the actual dice, shows the forecast and
   assert.match(main,/<strong>62 attack<\/strong>/);
   assert.match(main,/\(40 squad \+ 10 dice bonus\) × 1.25/);
   assert.match(main,/62 to armor · 0 to health/);
-  assert.match(main,/\+30 base/);
+  assert.match(main,/\+30 damage/);
   assert.match(main,/0 · No free soldier/);
   assert.match(main,/8 dice · hits on 5\+/);
   assert.doesNotMatch(main,/data-do="huAim"|data-do="huTarget"/);
-  assert.match(main,/\d+ pips · (?:\+10 base damage|\d+ short of \+10)/);
+  assert.match(main,/\d+ pips · (?:\+10 damage|\d+ short of \+10)/);
   assert.equal((main.match(/data-weapon="rifle"/g)||[]).length,1);
   assert.doesNotMatch(main,/data-weapon="marksman"/);
   assert.match(main,/data-do="huLinks"/);

@@ -46,7 +46,7 @@ export const handSpecialSlots=[0,1,2];
 export const handNumberSlots=[3,4,5,6,7,8],handActionSlots=handSpecialSlots,handAllSlots=[...handActionSlots,...handNumberSlots];
 const handRollGroups={action:handActionSlots,numbers:handNumberSlots,both:handAllSlots};
 export function handReset(run){
-  run.dice=handKinds.map(kind=>({kind,face:null,held:false}));run.rollsUsed=0;
+  run.dice=(run.skirmish?handKinds.slice(0,8):handKinds).map(kind=>({kind,face:null,held:false}));run.rollsUsed=0;
   return run;
 }
 export function handInit(seed){
@@ -67,14 +67,14 @@ export function handCanRoll(run,group){
   if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
   const other=group==='action'?3:0;
   if(group!=='both'&&run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
-  return handRollGroups[group].some(i=>!run.dice[i]?.held);
+  return handRollGroups[group].some(i=>(run.dice[i]||!run.skirmish)&&!run.dice[i]?.held);
 }
 export function handRoll(run,group){
   if(!handCanRoll(run,group))return false;
-  if(group!=='action'&&run.dice.length===8)run.dice.push({kind:'number',face:null,held:false});
+  if(!run.skirmish&&group!=='action'&&run.dice.length===8)run.dice.push({kind:'number',face:null,held:false});
   for(const i of handRollGroups[group]){
     const die=run.dice[i];
-    if(die.held)continue;
+    if(!die||die.held)continue;
     die.face=handSidesFor(run,i)[Math.floor(handRandom(run)*6)];
   }
   run.rollsUsed++;
@@ -88,7 +88,7 @@ export function handHold(run,index){
 export function handDiceValid(r){
   const mixed=handIsMixed(r),kinds=mixed?handKinds:handLegacyKinds;
   if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
-    !Array.isArray(r.dice)||!(r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
+    !Array.isArray(r.dice)||!(r.skirmish?mixed&&r.dice.length===8:r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
       (d.face===null?!d.held:handSidesFor(r,i).includes(d.face))))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
@@ -109,7 +109,8 @@ export const handRecipes=[
 ];
 const handRecipeByKey=Object.fromEntries(handRecipes.map(r=>[r.key,r]));
 
-function handClassify(values,numberSlots){
+export const handClassicRecipes=handRecipes.filter(r=>!['pair','twoPair'].includes(r.key)).map(r=>r.key==='five'?{...r,name:'Yahtzee'}:r);
+function handClassify(values,numberSlots,classic){
   const groups=Array.from({length:7},()=>[]);
   values.forEach((n,i)=>groups[n].push(numberSlots[i]));
   const ranks=groups.filter(g=>g.length).sort((a,b)=>b.length-a.length);
@@ -127,17 +128,17 @@ function handClassify(values,numberSlots){
   else if(most.length===3&&second.length===2){key='fullHouse';slots=[...most,...second];}
   else if(straight.length===4){key='smallStraight';slots=straight;}
   else if(most.length===3){key='triple';slots=most;}
-  else if(most.length===2&&second.length===2){key='twoPair';slots=[...most,...second];}
-  else if(most.length===2){key='pair';slots=most;}
+  else if(!classic&&most.length===2&&second.length===2){key='twoPair';slots=[...most,...second];}
+  else if(!classic&&most.length===2){key='pair';slots=most;}
   const sum=values.reduce((a,b)=>a+b,0);
   const matchedSum=slots.reduce((score,i)=>score+values[numberSlots.indexOf(i)],0);
-  return {...handRecipeByKey[key],slots:[...slots].sort((a,b)=>a-b),numberSlots:[...numberSlots],values:[...values],sum,matchedSum};
+  return {...handRecipeByKey[key],...(classic?{classic:true,name:key==='five'?'Yahtzee':handRecipeByKey[key].name}:{}),slots:[...slots].sort((a,b)=>a-b),numberSlots:[...numberSlots],values:[...values],sum,matchedSum};
 }
-function handScoreFive(values,actionSix){
+function handScoreFive(values,actionSix,classic){
   const slots=handNumberSlots.slice(0,values.length);
   let best=null;
   function consider(numbers,physical){
-    const candidate=handClassify(numbers,physical);
+    const candidate=handClassify(numbers,physical,classic);
     if(!best||candidate.multiplier>best.multiplier||candidate.multiplier===best.multiplier&&candidate.sum>best.sum)best=candidate;
   }
   // Generate all five-die subsets, visiting earlier physical dice first on exact ties.
@@ -166,7 +167,7 @@ function handScoreFive(values,actionSix){
 export function handPattern(run){
   const values=(run?.dice||[]).slice(3).map(d=>handFaces[d?.face]?.value);
   if(values.length<5||values.some(n=>!n))return null;
-  return handScoreFive(values,run.upgrades?.fieldSix===true&&run.dice[2].face==='pip6');
+  return handScoreFive(values,run.upgrades?.fieldSix===true&&run.dice[2].face==='pip6',run.skirmish);
 }
 export function handNearPattern(run){
   if(!handCanRoll(run,'numbers'))return null;
@@ -183,7 +184,7 @@ export function handNearPattern(run){
     for(let value=1;value<=6;value++){
       if(value===original)continue;
       raw[i]=value;
-      const result=handScoreFive(raw,actionSix);
+      const result=handScoreFive(raw,actionSix,run.skirmish);
       if(result.multiplier<=current.multiplier)continue;
       const plan=alternatives.get(result.key)||{key:result.key,name:result.name,multiplier:result.multiplier,slot,faces:[]};
       plan.faces.push(value);alternatives.set(result.key,plan);

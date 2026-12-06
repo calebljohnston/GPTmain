@@ -98,7 +98,7 @@ function play(index,previous){
  const seed=Math.imul(index+739231,2654435761)>>>0;
  const style=styles[index%4],metrics=counts(),clears=[],data=new Map();
  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
- let r=combat.handNew(seed),token=null;
+ let r=combat.handNew(seed,true),token=null;
  r.operationId='n'+seed.toString(16).padStart(16,'0');
  record.handBeginRecord(r,previous?{step:0,phase:'battle',operationRecord:previous}:null);
  context={index,seed,style,output:out,initialRecord:previous};
@@ -162,7 +162,7 @@ function play(index,previous){
     }
    }
    if (rollNumbers) {
-    slots.push(3, 4, 5, 6, 7, 8);
+    slots.push(...r.dice.slice(3).map((_,i)=>3+i));
     for (const i of numberKeep(r)) keep.add(i);
    }
    if (clearsCombinedHolds && group === 'both' && !keep.size) keep.add(0);
@@ -184,7 +184,7 @@ function play(index,previous){
   if(pooledHealth){
    assert.equal(q.beforeEnemyHP-q.afterEnemyHP,Math.round(10*q.damage),'shared HP conservation');
    assert.equal(r.enemyHP,q.afterEnemyHP,'shared HP after attack');
-   assert.equal(q.remainingEnemies,Math.ceil(q.afterEnemyHP/100),'reply dice from remaining HP');
+   assert.equal(q.remainingEnemies,combat.handReplyDice(q.afterEnemyHP,r.skirmish),'reply dice from remaining HP');
    assert.deepEqual(q.enemyDice.map(d=>d.hit),q.enemyDice.map(d=>d.value>=q.pressure.hitAt));
    assert.equal(q.blockedHits,Math.min(q.cover,q.enemyHits));
    assert.equal(q.losses,Math.min(q.beforeTroops+q.heal,q.enemyHits-q.blockedHits));

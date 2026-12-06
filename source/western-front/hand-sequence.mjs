@@ -50,7 +50,7 @@ function sequenceSetup(report,add){
       ground+=moved;
       const movement={ground,basePoints};
       if(points){
-        add('special',name+' +'+points,details.join(' · ')||'Adds to base attack',slots,'base',700,{basePoints});
+        add('special',name+' +'+points,details.join(' · ')||'Adds to squad damage',slots,'base',700,{basePoints});
         add('ground',name, moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',[s.slot],'ground',580,movement);
       }else{
         add('special',name,moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',slots,'ground',660,movement);
@@ -92,7 +92,7 @@ function sequenceSetup(report,add){
   }
   for(const term of deferred){
     const points=handToPoints(term.value);basePoints+=points;
-    add('base',term.name+' +'+points,'Base attack reaches '+basePoints,term.slot==null?[]:[term.slot],'base',680,{basePoints});
+    add('base',term.name+' +'+points,'Squad damage reaches '+basePoints,term.slot==null?[]:[term.slot],'base',680,{basePoints});
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
@@ -110,7 +110,7 @@ export function handSequence(report){
   }
   sequenceSetup(report,add);
   const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
-  add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' base',
+  add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' damage',
     p.numberSlots,'base',720,{basePoints:base+dots});
   const product=(base+dots)*report.multiplier;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
@@ -120,7 +120,7 @@ export function handSequence(report){
   if(bonus){
     const aimSlots=sequenceSpecials(report).filter(s=>s.active&&['spotter','marksman','precision','pip6'].includes(s.face)&&
       (s.face!=='pip6'||report.fieldSixMode==='aim')).map(s=>s.slot);
-    add('hunter','Hunter · '+bonus+' direct','Aim + Pair on a wounded line',[...aimSlots,...p.slots],'enemy-hp',780,{enemyHP:report.beforeEnemyHP-bonus});
+    add('hunter','Hunter · '+bonus+' direct','Aim and '+p.name+' against a wounded enemy',[...aimSlots,...p.slots],'enemy-hp',780,{enemyHP:report.beforeEnemyHP-bonus});
   }
   if(armorLoss)add('armor','Armor absorbs '+armorLoss,handToPoints(report.beforeArmor)+' → '+handToPoints(report.endArmor)+' armor',
     [],'armor',730,{armor:report.endArmor});

@@ -22,7 +22,7 @@ export function handImport(text) {
       const run=backup.run;
       handMigrateHealth(run);
       if(run.phase==='battle'&&!run.rollsUsed&&!handIsMixed(run))handReset(run);
-      else if(run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
+      else if(!run.skirmish&&run.dice.length===8&&!run.dice[3].face)run.dice.push({kind:'number',face:null,held:false});
       return run;
     }
   } catch { /* A truncated or foreign backup cannot replace the current operation. */ }
