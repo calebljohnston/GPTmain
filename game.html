@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-45"><head>
+<html lang="en" data-foothold-build="western-front-hands-46"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -1816,7 +1816,24 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   .huRack .huDieMark{bottom:0;left:auto;right:-2px}
 }
 @media(orientation:portrait) and (max-height:700px){
-  .huRoot.huBattle{grid-template-rows:44px minmax(min-content,1fr) 344px;overflow-y:auto}
+  .huRoot.huBattle{grid-template-rows:44px minmax(0,1fr) clamp(257px,47dvh,326px);overflow-y:auto}
+}
+
+.huRack .huDieMark{white-space:nowrap}
+.huRoot .tdDie{position:relative}
+.huRoot .huHeldTag{position:absolute;top:0;left:0}
+.huPattern .huLinkNames{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(orientation:portrait) and (max-height:700px){
+  .huBattle .huBoard{min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+  .huPlayback .huBoard{grid-template-rows:auto minmax(0,1fr) auto}
+  .huBattle .huFieldHost{min-height:0}
+  .huBattle .huOpening,.huBattle .huDiceInfo{display:none}
+  .huBattle .huBoard:has(>.huOpening),.huBattle .huBoard:has(>.huDiceInfo){grid-template-rows:auto minmax(0,1fr) auto}
+  .huBoard .huSelectionRow{grid-template-columns:1fr}
+  .huRoot .huLastReply{display:flex;justify-content:space-between;align-items:center;min-height:28px}
+  .huBoard .huReceipt{min-height:36px}
+  .huReceipt .hfReceipt .hfDice,.huReceipt .huScoreReceipt{display:none}
+  .huHand .huHandTitle,.huHand .huPattern{min-height:0}
 }
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
@@ -4544,7 +4561,7 @@ function huDie(run,index,model,rolling){
   const attrs='data-n="'+index+'" data-hu-match="'+matching+'" data-hu-linked="'+joined+'" data-hu-counted="'+Boolean(pattern?.numberSlots?.includes(index))+'" aria-label="'+huEsc(accessible)+'"'+
     (canHold?' aria-pressed="'+die.held+'"':' disabled')+
     ' style="--td-delay:'+(index%5)*24+'ms;--td-lean:'+[-3,3,-2,2,-2,1,-3,2,-1][index]+'deg"';
-  const badge=joined?'◆':matching?'×':'';
+  const badge=joined?'◆ Bonus':matching?'×':'';
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (badge?'<span class="huDieMark">'+badge+'</span>':'')+'</span>';
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
@@ -4560,7 +4577,7 @@ function huNumberTitle(model){
   const bonus=Math.floor(pattern.sum/handPipDivisor);
   const pipText=pattern.sum+' pips · '+(bonus?'+'+handPoints(bonus)+(model.dud?' with a soldier':' damage'):(handPipDivisor-pattern.sum)+' short of +'+handPoints(1));
   return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pipText)+'</small>'+
-    (links.active.length?'<small class="huLinkNames">◆ '+huEsc(links.names)+'</small>':near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+pipText+'. '+(links.active.length?'Linked to '+links.names+'. ':'')+(near?near.text:'See all combinations.'))+'"');
+    (links.active.length?'<small class="huLinkNames">◆ '+huEsc(links.active.map(s=>handFaces[s.face].short+' '+s.link.effect).join(' · '))+'</small>':near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+pipText+'. '+(links.active.length?'Linked to '+links.names+'. ':'')+(near?near.text:'See all combinations.'))+'"');
 }
 function huHand(run,mode,model,rolling){
   const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode].filter(i=>!run.skirmish||i<run.dice.length),has=action?run.dice[0].face:run.dice[3].face;
@@ -4621,7 +4638,7 @@ function huFaceInfo(run,p,model){
     }
   }
   const title=number&&huSelected===2?(handIsMixed(run)?'Special six':'Action six'):number?'Number '+face.value:face.name;
-  const state=run.rollsUsed>=handRollLimit(run)?(die.held?'Held · final throw':'Final throw'):die.held?'Held on every roll':'Loose · tap die to hold';
+  const state='Face details ›';
   return huBtn('huFaceDetails','<span><b>'+huEsc(title)+'</b><small>'+huEsc(state)+'</small></span><span>'+huEsc(rule)+'</span>','huDiceInfo','id="huDiceInfo" data-n="'+huSelected+'"');
 }
 function huForecast(run,p){
@@ -4808,7 +4825,7 @@ function huFaceDetails(slot=huSelected,id=null){
   if(!g)return;
   const kind=slot<3?huFamilies[die.kind]+' die '+(slot+1):'Number die '+(slot-2);
   const level=g.level?'<p class="huGuideLevel"><b>'+huEsc(g.level.rank?'Field level '+g.level.rank:'Available in the field shop')+'</b> '+huEsc(g.level.rule)+'</p>':'';
-  const link=g.combo?'<section class="huGuideLink"><h3>'+huEsc(g.combo.name)+' <small>×'+g.combo.multiplier+'</small></h3><p>'+huEsc(g.combo.rule)+' When this face is active and that combination scores, gain <strong>'+huEsc(g.combo.effect)+'</strong>.</p></section>':'';
+  const link=g.combo?'<section class="huGuideLink"><h3>◆ Face bonus · '+huEsc(g.combo.name)+' <small>×'+g.combo.multiplier+'</small></h3><p>'+huEsc(g.combo.rule)+' When this face is active and that combination scores, gain <strong>'+huEsc(g.combo.effect)+'</strong>.</p></section>':'';
   const card=g.card?'<p class="huGuideCard">'+huEsc(g.card)+'</p>'+huBtn('huScoreCard','Open scorecard','triQuiet'):'';
   const combinations=g.combinations.length?'<details class="huGuideCombos"><summary>Number combinations and linked faces</summary><div class="huRecipeList">'+
     g.combinations.map(r=>'<div><b>'+huEsc(r.name)+'</b><strong>×'+r.multiplier+'</strong><span>'+huEsc(r.rule)+(r.key==='chance'?'':' Example · '+r.sample)+
@@ -5040,18 +5057,18 @@ async function huClick(event){
   if(run.phase!=='battle')return;
   if(act==='huRollAction'||act==='huRollNumbers'||act==='huRollBoth'){huRollGroup(act==='huRollBoth'?'both':act==='huRollAction'?'action':'numbers');return;}
   if((act==='huInspect'||act==='huInspectSide')&&Number.isInteger(n)&&run.dice[n]){
-    huSelected=n;
-    if(act==='huInspect'){
-      huRender();huRoot.querySelector('[data-do="huInspect"][data-n="'+n+'"]')?.focus({preventScroll:true});
-    }
     huFaceDetails(n,el.dataset.id);
     if(act==='huInspectSide')huBody.querySelector('.huGuideSide[aria-pressed="true"]')?.focus({preventScroll:true});
     return;
   }
   if(act==='huHold'&&handHold(run,n)){
-    huSelected=n;
     if(!huPersist()&&huScreen==='home')return;
-    huRender();huRoot.querySelector('[data-do="huHold"][data-n="'+n+'"]')?.focus({preventScroll:true});return;
+    const p=handPreview(run),model=huPatternModel(run,p);
+    const scroll=huRoot.scrollTop;
+    huRoot.querySelector('.huTable').outerHTML=huTable(run,p,model,[]);
+    huRoot.querySelector('[data-do="huHold"][data-n="'+n+'"]')?.focus({preventScroll:true});
+    huRoot.scrollTop=scroll;
+    return;
   }
   if(act==='huFaceDetails'){huFaceDetails();return;}
   if(act==='huDetails'&&handPreview(run).ready){huDetails();return;}

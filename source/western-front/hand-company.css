@@ -28,5 +28,22 @@
   .huRack .huDieMark{bottom:0;left:auto;right:-2px}
 }
 @media(orientation:portrait) and (max-height:700px){
-  .huRoot.huBattle{grid-template-rows:44px minmax(min-content,1fr) 344px;overflow-y:auto}
+  .huRoot.huBattle{grid-template-rows:44px minmax(0,1fr) clamp(257px,47dvh,326px);overflow-y:auto}
+}
+
+.huRack .huDieMark{white-space:nowrap}
+.huRoot .tdDie{position:relative}
+.huRoot .huHeldTag{position:absolute;top:0;left:0}
+.huPattern .huLinkNames{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(orientation:portrait) and (max-height:700px){
+  .huBattle .huBoard{min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+  .huPlayback .huBoard{grid-template-rows:auto minmax(0,1fr) auto}
+  .huBattle .huFieldHost{min-height:0}
+  .huBattle .huOpening,.huBattle .huDiceInfo{display:none}
+  .huBattle .huBoard:has(>.huOpening),.huBattle .huBoard:has(>.huDiceInfo){grid-template-rows:auto minmax(0,1fr) auto}
+  .huBoard .huSelectionRow{grid-template-columns:1fr}
+  .huRoot .huLastReply{display:flex;justify-content:space-between;align-items:center;min-height:28px}
+  .huBoard .huReceipt{min-height:36px}
+  .huReceipt .hfReceipt .hfDice,.huReceipt .huScoreReceipt{display:none}
+  .huHand .huHandTitle,.huHand .huPattern{min-height:0}
 }

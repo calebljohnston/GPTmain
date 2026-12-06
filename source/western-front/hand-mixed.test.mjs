@@ -151,7 +151,8 @@ test('a held legacy hand keeps its faces and five-roll budget, then starts the n
 });
 
 function screenFixture(t){
-  const game={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]},items=new Map();
+  const game={innerHTML:'',querySelector:selector=>selector==='.huTable'?table:null,querySelectorAll:()=>[]},items=new Map();
+  const table={set outerHTML(html){game.innerHTML=game.innerHTML.slice(0,game.innerHTML.indexOf('<section class="huTable">'))+html;}};
   const dialog={dataset:{},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;}};
   const sheetNotice={textContent:''},notice={textContent:'',classList:{add(){},remove(){}}},backup={value:''};
   const body={innerHTML:'',querySelector:s=>s==='.huSheetNotice'?sheetNotice:s==='textarea'?backup:{scrollTop:0,focus(){}}};
