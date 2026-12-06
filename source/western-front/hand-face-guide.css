@@ -1,9 +1,12 @@
 .huNumbersRack:has(>.huDieCell:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
 .huDieCell{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;justify-items:center}
 .huRack .huDieCell>.tdDie{min-height:0;align-self:stretch}
-.huRoot .huHoldTab{height:26px;min-height:26px;width:min(100%,88px);padding:0 3px;margin:0 0 2px;border:1px solid #79938c;border-radius:5px;background:#19332f;color:#deede2;font:650 11px/1 var(--tri-body);letter-spacing:.01em;touch-action:manipulation}
-.huRoot .huHoldTab[aria-pressed=true]{background:#ebcf8b;color:#282615;border-color:#f6e3aa}
-.huPlayback .huHoldTab{visibility:hidden}
+.huRoot .huDieInfoTab{height:26px;min-height:26px;width:min(100%,88px);padding:0 3px;margin:0 0 2px;border:1px solid #79938c;border-radius:5px;background:#19332f;color:#deede2;font:650 11px/1 var(--tri-body);letter-spacing:.01em;touch-action:manipulation}
+.huRoot .huDieInfoTab:focus-visible,.huRack button.tdDie:focus-visible{outline:2px solid #fff6ca;outline-offset:-2px}
+.huRoot:not(.huPlayback) .huRack button.tdDie.tdHeld{background:#e4cd8521;box-shadow:inset 0 0 0 2px #efd18e}
+.huHeldTag{display:inline-block;vertical-align:.06em;white-space:nowrap;padding:1px 3px;border-radius:3px;background:#efdb9e;color:#302a15;font:750 10px/1.05 var(--tri-body);letter-spacing:0}
+.huPlayback .huHeldTag{display:none}
+.huPlayback .huDieInfoTab{visibility:hidden}
 .huFaceGuide{display:grid;gap:12px}
 .huGuideHero{display:flex;align-items:center;gap:12px}
 .huGuideHero>div{display:grid;gap:3px}
@@ -33,5 +36,5 @@
   .huBattle .huFieldHost{min-height:96px}
 }
 @media(orientation:landscape) and (max-height:340px){
-  .huRoot .huHoldTab{height:24px;min-height:24px}
+  .huRoot .huDieInfoTab{height:24px;min-height:24px}
 }

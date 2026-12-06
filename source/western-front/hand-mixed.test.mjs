@@ -151,13 +151,14 @@ test('a held legacy hand keeps its faces and five-roll budget, then starts the n
 });
 
 function screenFixture(t){
-  const game={innerHTML:'',querySelector:()=>null},items=new Map();
+  const game={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]},items=new Map();
   const dialog={dataset:{},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;}};
-  const body={innerHTML:'',querySelector:()=>({scrollTop:0,focus(){}})};
+  const sheetNotice={textContent:''},notice={textContent:'',classList:{add(){},remove(){}}},backup={value:''};
+  const body={innerHTML:'',querySelector:s=>s==='.huSheetNotice'?sheetNotice:s==='textarea'?backup:{scrollTop:0,focus(){}}};
   let click;
   const globals={
     document:{
-      querySelector:selector=>selector==='#game'?game:selector==='#dialogBody'?body:dialog,
+      querySelector:selector=>selector==='#game'?game:selector==='#dialogBody'?body:selector==='#notice'?notice:dialog,
       addEventListener(type,listener){if(type==='click')click=listener;}
     },
     window:{localStorage:{getItem:key=>items.get(key)??null,setItem:(key,value)=>items.set(key,value)},addEventListener(){}},
@@ -174,22 +175,29 @@ function screenFixture(t){
     return game.innerHTML;
   }
   const press=(action,attrs={})=>click({target:{closest:()=>({dataset:{do:action,...attrs}})}});
-  return {game,render,body,press,saved:()=>items.get(handSaveKey),rollBoth:()=>press('huRollBoth')};
+  return {game,render,body,press,sheetNotice,notice,backup,dialog,saved:()=>items.get(handSaveKey),rollBoth:()=>press('huRollBoth')};
 }
 
-test('inspection is read-only before and after throws and a separate control holds each row',async t=>{
+test('each rolled face and caption toggle holds and separate Info stays read-only from first to final throw',async t=>{
   const {game,render,body,press,rollBoth,saved}=screenFixture(t);
   await render(handNew(27,true),'inspect-gesture');
   let previous=saved();
-  assert.equal((game.innerHTML.match(/data-do="huInspect"/g)||[]).length,8);
-  assert.doesNotMatch(game.innerHTML,/data-do="huHold"/);
+  const primary=()=>[...game.innerHTML.matchAll(/<button[^>]*data-do="huHold"[^>]*>[\s\S]*?<\/button>/g)].map(match=>match[0]);
+  const infos=()=>[...game.innerHTML.matchAll(/<button[^>]*data-do="huInspect"[^>]*>Info<\/button>/g)];
+  assert.equal(infos().length,8);
+  assert.equal(primary().filter(d=>d.includes(' disabled')).length,8);
+  assert(primary().every(d=>d.includes('tdDock')&&d.includes('tdCaption')));
+  await press('huHold',{n:'0'});assert.equal(previous,saved());
   await press('huInspect',{n:'0'});
   assert.equal((body.innerHTML.match(/data-do="huInspectSide"/g)||[]).length,7);
   await press('huInspectSide',{n:'0',id:'sapper'});
   assert.match(body.innerHTML,/Recruit the Sapper/);
   await press('huClose');assert.equal(saved(),previous);
   await rollBoth();
+  assert.equal(primary().filter(d=>d.includes('aria-pressed="false"')&&!d.includes(' disabled')).length,8);
   await press('huHold',{n:'0'});await press('huHold',{n:'3'});
+  assert.equal(primary().filter(d=>d.includes('aria-pressed="true"')&&d.includes('✓ Held')).length,2);
+  assert.equal(infos().length,8);
   const kept=handImport(saved()).dice.filter(d=>d.held);
   assert.equal(kept.length,2);
   previous=saved();
@@ -201,16 +209,34 @@ test('inspection is read-only before and after throws and a separate control hol
   await press('huHold',{n:'3'});assert.equal(handImport(saved()).dice.filter(d=>d.held).length,1);
   await rollBoth();
   previous=saved();
-  assert.doesNotMatch(game.innerHTML,/data-do="huHold"/);
+  assert.equal(primary().filter(d=>d.includes(' disabled')).length,8);
+  await press('huHold',{n:'0'});assert.equal(previous,saved());
+  assert.equal(infos().length,8);
   await press('huInspect',{n:'1'});assert.match(body.innerHTML,/Faces on this die/);
   await press('huClose');assert.equal(saved(),previous);
+});
+
+test('rolling a single row enables its hold targets and preserves Info for both rows',async t=>{
+  const {game,render,press,saved}=screenFixture(t);
+  await render(handNew(28,true),'one-row-controls');
+  await press('huRollNumbers');
+  const buttons=[...game.innerHTML.matchAll(/<button[^>]*data-do="huHold"[^>]*>/g)].map(m=>m[0]);
+  assert.equal(buttons.length,8);
+  assert(buttons.slice(0,3).every(b=>b.includes(' disabled')));
+  assert(buttons.slice(3).every(b=>b.includes('aria-pressed="false"')&&!b.includes(' disabled')));
+  let previous=saved();await press('huHold',{n:'0'});assert.equal(saved(),previous);
+  await press('huInspect',{n:'0'});await press('huClose');assert.equal(saved(),previous);
+  await press('huHold',{n:'4'});await press('huRollAction');
+  assert.equal(handImport(saved()).rollsUsed,2);
+  assert.equal(handImport(saved()).dice[4].held,true);
+  previous=saved();await press('huInspect',{n:'4'});await press('huClose');assert.equal(saved(),previous);
 });
 
 test('the playable screen ties badges to the actual dice, shows the forecast and only equips assigned weapons',async t=>{
   const {render}=screenFixture(t);
   const linked=revealed(['rifleman','rifle','marksman']);
   const main=await render(linked,'linked');
-  const dice=[...main.matchAll(/<button\b[^>]*data-do="huInspect"[^>]*>/g)].map(match=>match[0]);
+  const dice=[...main.matchAll(/<button\b[^>]*data-do="huHold"[^>]*>/g)].map(match=>match[0]);
   assert.equal(dice.length,9);
   function marked(attribute){
     return dice.filter(tag=>tag.includes(attribute+'="true"')).map(tag=>Number(tag.match(/data-n="(\d+)"/)[1]));
@@ -277,7 +303,7 @@ test('Roll both reports holds across the rows and animates only the loose dice',
   assert.deepEqual(rollingSlots(),[1,2,3,4,5,6]);
   await rollBoth();
   assert.match(game.innerHTML,/data-do="huRollBoth"[^>]*disabled[^>]*><b>Roll both<\/b><small>Throws spent/);
-  assert.match(game.innerHTML,/data-n="0"[^>]+Held\. Tap for details/);
+  assert.match(game.innerHTML,/data-n="0"[^>]+Held\. Final throw\. Holds locked/);
 
   for(const slot of [1,2,3,4,5,6])assert(handHold(run,slot));
   const allHeld=await render(run,'all-held');
@@ -307,4 +333,70 @@ test('stacked Scout upgrades and two matching cover tactics save the full 11-cov
   assert(p.specials[0].link.active&&p.specials[1].link.active);
   assert.equal(p.linkCover,2);assert.equal(p.cover,11);
   assert.equal(handAttack(run).losses,0);assert.deepEqual(handImport(handExport(run)),run);
+});
+
+test('field purchases and the order deployed on this operation appear in Company kit',async t=>{
+  const {render,press,body,saved}=screenFixture(t);
+  const run=handNew(44,true);
+  run.operationRecord={best:2,finished:{l1:0}};
+  run.headquarters={owned:['dugIn'],equipped:'dugIn'};
+  run.hqCard='quartermaster';
+  await render(run,'field-kit');
+  await press('huShop');await press('huBuyGear',{id:'carbine'});await press('huClose');
+  await press('huKit');
+  assert.equal(handImport(saved()).shop.items.carbine.rank,1);
+  assert.match(body.innerHTML,/data-gear="carbine".*?Carbine.*?Rank 1.*?\+5 attack/);
+  assert.match(body.innerHTML,/data-order="quartermaster".*?Quartermaster.*?Deployed order/);
+  assert.doesNotMatch(body.innerHTML,/Standard issue|Prepared positions/);
+});
+
+test('invalid pasted saves stay editable with feedback inside the open modal',async t=>{
+  const {render,press,body,backup,sheetNotice,notice,dialog,saved}=screenFixture(t);
+  await render(handNew(45,true),'backup-feedback');
+  const before=saved();
+  await press('huBackup');backup.value='unfinished save';
+  await press('huSaveRead');
+  assert(dialog.open);
+  assert.match(body.innerHTML,/class="huSheetNotice" role="status"/);
+  assert.match(sheetNotice.textContent,/could not be read/);
+  assert.equal(notice.textContent,'');
+  assert.equal(saved(),before);
+  assert.equal(backup.value,'unfinished save');
+});
+
+test('a promotion and shop purchase preserve the debrief, its shop opener and the next-action button',async t=>{
+  const {game,render,body,press,saved}=screenFixture(t);
+  const run=handNew(0,true);
+  while(run.phase==='battle'){
+    handRoll(run,'both');handAttack(run);
+  }
+  assert.equal(run.phase,'reward');
+  await render(run,'debrief-scroll');
+  const originalGame=game.innerHTML;
+  Object.defineProperty(game,'innerHTML',{get:()=>originalGame,set:()=>assert.fail('Replacing the debrief loses its scroll position')});
+
+  const choices=['recruit','training','scout','fieldSix'].map(id=>({
+    dataset:{id},pressed:'false',setAttribute(key,value){assert.equal(key,'aria-pressed');this.pressed=value;}
+  }));
+  const wallet={querySelector:()=>null,setAttribute(){}},advance={disabled:true};
+  game.querySelectorAll=selector=>selector.includes('huReward')?choices:[wallet];
+  game.querySelector=selector=>selector.includes('huAdvance')?advance:null;
+  await press('huReward',{id:'fieldSix'});
+  assert.deepEqual(choices.map(el=>el.pressed),['false','false','false','true']);
+  assert.equal(advance.disabled,false);
+
+  const panel={},scroll={scrollTop:197},notice={},training={disabled:false,focus:options=>{training.focused=options;}};
+  const dialog=document.querySelector('#dialog');
+  dialog.classList={remove(){}};
+  body.querySelector=selector=>({'.hsDepot':panel,'.triScroll':scroll,'.huSheetNotice':notice,
+    '.hsDepot button[data-id="pip6"]':training})[selector]||null;
+  await press('huShop');
+  scroll.scrollTop=197;
+  const fundsBefore=handImport(saved()).shop.supply;
+  await press('huBuyGear',{id:'pip6'});
+  assert.match(panel.outerHTML,/Six face · Train II/);
+  assert.equal(scroll.scrollTop,197);
+  assert.equal(wallet.textContent,'Field shop · '+(fundsBefore-4)+' Supply');
+  assert.deepEqual(training.focused,{preventScroll:true});
+  assert.equal(handImport(saved()).shop.items.pip6.rank,1);
 });

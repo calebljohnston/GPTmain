@@ -185,7 +185,7 @@
   border-bottom:1px solid #18231bcc;
   background:repeating-linear-gradient(90deg,#1c2921b3 0 1px,transparent 1px 7%);
 }
-.handField[data-view=scope] .hfEnemy[data-enemy-seat="0"] .rfFigure:before{
+.handField[data-view=scope] .hfEnemy[data-exposed] .rfFigure:before{
   content:"";position:absolute;z-index:1;inset:22% 17% 24% 16%;opacity:.7;
   background:linear-gradient(#e3e8ce,#e3e8ce) left top / 16% 1px no-repeat,
     linear-gradient(#e3e8ce,#e3e8ce) left top / 1px 16% no-repeat,

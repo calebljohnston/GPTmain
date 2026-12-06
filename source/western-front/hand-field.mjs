@@ -1,7 +1,7 @@
 import {handFaces} from './hand-dice.mjs';
 import {handPoints} from './hand-points.mjs';
-import {handReplyDice} from './hand-combat.mjs';
-import {handFieldShot} from './hand-effects.mjs';
+import {handReplyDice,handReplySize} from './hand-combat.mjs';
+import {handFieldShot,handRetireFigure} from './hand-effects.mjs';
 import {handSequence} from './hand-sequence.mjs';
 
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
@@ -77,20 +77,35 @@ function hfCompany(run,soldiers,focusedIds,band){
   const max=Math.max(soldiers.length,hfCount(run.maxTroops,band));
   return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds)).join('');
 }
-function hfEnemy(health,maxHealth){
-  const count=hfCount(health,hfEnemyBand),max=hfCount(maxHealth,hfEnemyBand);
-  return Array.from({length:max},(_,i)=>{
-    const x=71+i*Math.min(8,24/Math.max(1,max-1)),heavy=i%3===2;
-    const file=Math.floor(i/3),rank=i%3;
+function hfEnemy(health,maxHealth,skirmish){
+  const band=skirmish?handReplySize(true):hfEnemyBand;
+  const count=hfCount(health,band),max=Math.min(8,hfCount(maxHealth,band));
+  return Array.from({length:max},(_,seat)=>{
+    // In patrols the exposed front member is removed first. Survivors keep
+    // their physical posts and the next visible member becomes the target.
+    const i=skirmish?max-seat-1:seat;
+    const x=71+seat*Math.min(8,24/Math.max(1,max-1)),heavy=i%3===2;
+    const file=Math.floor(seat/3),rank=seat%3;
     const boardX=Math.min(96,72+file*10+(rank?4:0));
     const style='--hf-map-x:'+boardX+'%;--hf-map-y:'+([47,71,23][rank])+'%;--rf-x:'+x+'%;--rf-row-soldier:'+(heavy?100:87.5)+'%;--hf-post:'+([14.286,0,85.714,42.857][i%4])+'%;--tf-mx:1%;--tf-my:35%';
-    return '<div class="rfActor rfFoe hfEnemy" data-enemy-seat="'+i+'" aria-hidden="true"'+(count>i?'':' hidden')+' style="'+style+'">'+
+    return '<div class="rfActor rfFoe hfEnemy" data-enemy-seat="'+i+'" aria-hidden="true"'+(count>i?'':' hidden')+(count>i&&i===(skirmish?Math.min(max,count)-1:0)?' data-exposed':'')+' style="'+style+'">'+
       '<i class="rfShadow"></i><span class="rfFigure"><i class="tfPerson rfSoldier"></i><i class="tfMuzzle"></i><i class="tfTarget"></i></span></div>';
   }).join('');
 }
-function hfPaintFormation(world,attribute,strength,maximum){
-  const count=attribute==='data-company-troop'?hfSquadCount(strength,hfCompanyBand(maximum),Number(world.dataset.specialists)||0):hfCount(strength,hfEnemyBand);
-  for(const actor of world.querySelectorAll('['+attribute+']'))actor.hidden=Number(actor.getAttribute(attribute))>=count;
+function hfPaintFormation(world,attribute,strength,maximum,animate){
+  const company=attribute==='data-company-troop';
+  const band=Number(world.dataset.enemyBand)||hfEnemyBand;
+  const count=company?hfSquadCount(strength,hfCompanyBand(maximum),Number(world.dataset.specialists)||0):hfCount(strength,band);
+  let exposed=false;
+  for(const actor of world.querySelectorAll('['+attribute+']')){
+    const hidden=Number(actor.getAttribute(attribute))>=count;
+    if(animate&&hidden&&!actor.hidden)handRetireFigure(world,actor);
+    actor.hidden=hidden;
+    if(!company){
+      if(!hidden&&!exposed){actor.setAttribute('data-exposed','');exposed=true;}
+      else actor.removeAttribute('data-exposed');
+    }
+  }
 }
 function hfWear(armor,max){return Math.min(2,Math.max(0,Math.floor(3*(1-armor/Math.max(1,max)))));}
 function hfProtection(armor,max,terrain){
@@ -105,9 +120,9 @@ export function handField(run,preview,focusedIds=[],view='side'){
   const name=hfEscape(run.position?.name||'Battlefield');
   const accessible=name+'. '+run.troops+' company troops. '+run.enemyHP+' enemy health. '+handPoints(run.armor)+' shared armor.';
   return '<section class="handField triField rollField" data-beat="planning" data-view="'+hfView(view)+'" aria-label="Battlefield">'+
-    '<div class="rfWorld rfTerrain-'+terrain+'" data-battle-name="'+name+'" data-capacity="'+run.maxTroops+'" data-specialists="'+soldiers.length+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
+    '<div class="rfWorld rfTerrain-'+terrain+'" data-enemy-band="'+(run.skirmish?handReplySize(true):hfEnemyBand)+'" data-battle-name="'+name+'" data-capacity="'+run.maxTroops+'" data-specialists="'+soldiers.length+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
     '<div class="hfSideTrack"><div class="hfScenery"></div>'+
-    hfCompany(run,soldiers,previous?[]:focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i></div>'+
+    hfCompany(run,soldiers,previous?[]:focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP,run.skirmish)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i><i class="hxGuidon" aria-hidden="true"></i></div>'+
     '<div class="tfFx"></div></div><output class="hfAnnounce" hidden></output>'+
     '<div class="hfReturnRoll" hidden></div><button type="button" class="tfSkip" data-hf-skip hidden aria-label="Skip attack animation">Skip</button></section>';
 }
@@ -165,7 +180,7 @@ function hfCall(field,caption,tone){
 function hfClear(world){
   for(const actor of world.querySelectorAll('[data-effect]'))actor.removeAttribute('data-effect');
   world.querySelector('.tfFx').replaceChildren();
-  delete world.dataset.tactic;
+  delete world.dataset.tactic;delete world.dataset.volley;
 }
 // Wait in units of normal playback time. A live speed change consumes only
 // the unspent part of the current beat, so changing speed never repeats it.
@@ -226,36 +241,44 @@ function hfStageBeat(world,beat,report,projection,speed,path){
   }else if(beat.troops>projection.troops){
     actor?.setAttribute('data-effect','heal');
   }else if(kind==='special'||kind==='link'){
-    hfSource(world,slots)?.setAttribute('data-effect','selected');
+    hfSource(world,slots)?.setAttribute('data-effect',kind==='special'?'ready':'selected');
   }else if(kind==='armor'||kind==='health'||kind==='hunter'){
     const againstArmor=kind==='armor';
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
-    const shooter=world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
+    const shooter=(kind==='hunter'&&hfSource(world,slots))||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
     // A direct hit starts at the shooter. Spillover picks up at the point
     // where the previous beat broke the defense, even after it disappears.
     const spillover=kind==='health'&&report.armorSpent&&!report.pierced&&path.armor;
     const fired=!spillover;
     if(fired)shooter?.setAttribute('data-effect','firing');
-    const flight=handFieldShot(world,{from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
+    const wingmen=fired&&kind!=='hunter'?[...world.querySelectorAll('.hfSpecialist:not([hidden])')].filter(member=>member!==shooter):[];
+    const flight=handFieldShot(world,{wingmen,shattered:againstArmor&&beat.armor===0,cleared:beat.enemyHP===0,from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
       tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
       origin:spillover||null,rememberImpact:againstArmor?point=>{path.armor=point;}:undefined,
       label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
-  }else if(kind==='block'||(kind==='reply'&&report.losses)){
-    const blocked=kind==='block';
-    const receiving=world.querySelector('.rfFriend:not([hidden])');
+  }else if(kind==='enemy-roll'){
+    enemy?.setAttribute('data-effect','ready');
+  }else if(kind==='block'||(kind==='reply'&&(report.losses||(!report.enemyHits&&report.enemyDice.length)))){
+    const blocked=kind==='block',miss=!blocked&&!report.losses;
+    const band=hfCompanyBand(Number(world.dataset.capacity));
+    const rollCount=Number(world.dataset.specialists)||0;
+    const visible=hfSquadCount(projection.troops,band,rollCount);
+    const lost=hfSquadCount(beat.troops??projection.troops,band,rollCount)<visible;
+    const receiving=(lost&&world.querySelector('[data-company-troop="'+(visible-1)+'"]:not([hidden])'))||world.querySelector('.rfFriend:not([hidden])');
     enemy?.setAttribute('data-effect','firing');
-    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':'reply',label:blocked?report.blockedHits+' blocked':'−'+report.losses+(report.losses===1?' troop':' troops'),speed});
-    return {flight,target:receiving,effect:blocked?'cover':'loss'};
+    const flight=handFieldShot(world,{from:enemy,to:receiving,weapon:'reply',tone:blocked?'cover':miss?'miss':'reply',
+      label:blocked?report.blockedHits+' blocked':miss?'Miss':'−'+report.losses+(report.losses===1?' troop':' troops'),speed});
+    return {flight,target:receiving,effect:blocked?'cover':miss?'brace':'loss'};
   }else if(kind==='capture'){
     world.classList.add('tfBreakthrough');
   }
 }
-function hfPaintState(world,state,report,maxTroops){
+function hfPaintState(world,state,report,maxTroops,animate=false){
   world.setAttribute('aria-label',(world.dataset.battleName||'Battlefield')+'. '+state.troops+' company troops. '+state.enemyHP+' enemy health. '+handPoints(state.armor)+' shared armor.');
   hfPaintArmor(world,state.armor);
-  hfPaintFormation(world,'data-enemy-seat',state.enemyHP,report.maxEnemyHP);
-  hfPaintFormation(world,'data-company-troop',state.troops,maxTroops);
+  hfPaintFormation(world,'data-enemy-seat',state.enemyHP,report.maxEnemyHP,animate);
+  hfPaintFormation(world,'data-company-troop',state.troops,maxTroops,animate);
   world.style.setProperty('--rf-advance',hfAdvance(state.ground)+'%');
 }
 
@@ -267,7 +290,17 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
   const beats=handSequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
   const state={cover:0,troops:report.beforeTroops,armor:report.beforeArmor,ground:report.beforeGround,enemyHP:report.beforeEnemyHP};
   const clock=hfBeatClock(field,getSpeed),path={armor:null};
-  const setSceneSpeed=()=>world.style.setProperty('--hf-speed',String(getSpeed()));
+  let launchSpeed=getSpeed();
+  const setSceneSpeed=()=>{
+    const speed=getSpeed();
+    world.style.setProperty('--hf-speed',String(speed));
+    const animations=world.querySelector('.tfFx').getAnimations?.({subtree:true})||[];
+    for(const animation of animations){
+      if(animation.effect?.target?.matches('.hxCel > i,.hxCasing,.hxProjectile,.hxDamage')){
+        animation.playbackRate=speed/launchSpeed;
+      }
+    }
+  };
   let stopped=false,index=-1;
   const stop=()=>{stopped=true;clock.interrupt();};
   const onVisibility=()=>{if(doc.hidden)stop();};
@@ -289,12 +322,13 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
       if(stopped||!field.isConnected)break;
       const beat=beats[index];
       hfClear(world);
-      const speed=getSpeed(),impact=hfStageBeat(world,beat,report,state,speed,path);
+      launchSpeed=getSpeed();
+      const impact=hfStageBeat(world,beat,report,state,launchSpeed,path);
       const flight=impact?.flight||0;
       const apply=()=>{
         impact?.target?.setAttribute('data-effect',impact.effect);
         for(const key of Object.keys(state))if(beat[key]!=null)state[key]=beat[key];
-        hfPaintState(world,state,report,maxTroops);
+        hfPaintState(world,state,report,maxTroops,!!impact);
       };
       if(!flight)apply();
       // The main game provides a stable caption and controls below the scene.
@@ -307,13 +341,7 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
       if(flight&&!stopped){
         // Keep the previous strength and defense visible until the round arrives.
         // The clock and both CSS animations share the same speed change.
-        const retime=()=>{
-          const animations=world.querySelector('.tfFx').getAnimations?.({subtree:true})||[];
-          for(const animation of animations)animation.playbackRate=getSpeed()/speed;
-        };
-        field.addEventListener('handplaybackspeed',retime);
-        try{await clock.wait(flight);}
-        finally{field.removeEventListener('handplaybackspeed',retime);}
+        await clock.wait(flight);
         if(stopped||!field.isConnected)break;
         apply();
         onImpact?.({...state,step:beat.kind,beat:null,index,total});

@@ -33,14 +33,14 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company'],
-    'western-front-hands-44',
+    'western-front-hands-45',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
 for terrain in ('beach','pasture','crossing','depot','ridge','battery','defense'):
     asset = 'sidefront-' + terrain + '.webp'
     copyfile(src/asset, out/'art'/asset)
-for asset in ('view-map.webp', 'view-pieces.webp'):
+for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp'):
     copyfile(src/asset, out/'art'/asset)
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
 (out/'field-company.html').write_text(dice)

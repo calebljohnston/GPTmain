@@ -20,6 +20,15 @@ export function handShopIssued(run,id){
   const item=run?.shop?.items?.[id];
   return !!item&&item.from<=run.step;
 }
+export function handShopInventory(run){
+  return handStock.filter(item=>handShopRank(run,item.id)>0).map(item=>{
+    const rank=handShopRank(run,item.id);
+    const training=rank-(item.intro?1:0);
+    const effects=[item.intro,training>0?'+'+(training*5)+' attack. '+item.rankUp:''].filter(Boolean);
+    const status=handShopIssued(run,item.id)?(item.costs.length>1?'Rank '+rank:'Issued'):'Next position';
+    return {id:item.id,name:item.name,status,effect:effects.join(' ')};
+  });
+}
 export function handShopOpen(run){
   return !!run?.skirmish&&(run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&run.rollsUsed===0));
 }

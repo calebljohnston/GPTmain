@@ -50,10 +50,10 @@ function sequenceSetup(report,add){
       ground+=moved;
       const movement={ground,basePoints};
       if(points){
-        add('special',name+' +'+points,details.join(' · ')||'Adds to squad damage',slots,'base',700,{basePoints});
-        add('ground',name, moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',[s.slot],'ground',580,movement);
+        add('special',name+' +'+points,details.join(' · ')||'Adds to squad damage',slots,'base',435,{basePoints});
+        add('ground',name, moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',[s.slot],'ground',380,movement);
       }else{
-        add('special',name,moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',slots,'ground',660,movement);
+        add('special',name,moved?'Ground '+(ground-moved)+' → '+ground:'Ground is full',slots,'ground',415,movement);
       }
     }else{
       if(s.active&&sequenceCover[s.face]){
@@ -61,11 +61,11 @@ function sequenceSetup(report,add){
         details.push('+'+sequenceCover[s.face]+' cover'); destination='cover';result={basePoints,cover};
       }
       if(s.active&&sequenceRecovery[s.face]&&troops>=recovered)details.push('No recovery this hand');
-      add('special',name+(points?' +'+points:''),details.join(' · ')||s.rule||'Supports this hand',slots,destination,680,result);
+      add('special',name+(points?' +'+points:''),details.join(' · ')||s.rule||'Supports this hand',slots,destination,430,result);
     }
     if(s.active&&sequenceRecovery[s.face]&&troops<recovered){
       troops++;
-      add('recover',name+' recovers 1',sequencePlural(troops,'troop','troops')+' ready',[s.slot],'troops',650,{troops});
+      add('recover',name+' recovers 1',sequencePlural(troops,'troop','troops')+' ready',[s.slot],'troops',410,{troops});
     }
   }
   // Each link gets its own source and exact matching dice. Ground and healing
@@ -88,18 +88,18 @@ function sequenceSetup(report,add){
     }else if(type==='cover'){
       cover++;change={cover};
     }else if(type==='pierce')detail='Up to 20 more through armor';
-    add('link',name+' + '+label,detail,[s.slot,...matched],destination,790,change);
+    add('link',name+' + '+label,detail,[s.slot,...matched],destination,510,change);
   }
   for(const term of deferred){
     const points=handToPoints(term.value);basePoints+=points;
-    add('base',term.name+' +'+points,'Squad damage reaches '+basePoints,term.slot==null?[]:[term.slot],'base',680,{basePoints});
+    add('base',term.name+' +'+points,'Squad damage reaches '+basePoints,term.slot==null?[]:[term.slot],'base',430,{basePoints});
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
     const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover);
     const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
       report.sandbagCover?'Sandbag rolls +1':'',report.dugInCover?'Prepared positions +1':''].filter(Boolean).join(' · ');
-    add('cover',report.cover+' cover',source,[],'cover',660,{cover:report.cover});
+    add('cover',report.cover+' cover',source,[],'cover',425,{cover:report.cover});
   }
 }
 
@@ -112,10 +112,10 @@ export function handSequence(report){
   sequenceSetup(report,add);
   const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
   add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' damage',
-    p.numberSlots,'base',720,{basePoints:base+dots});
+    p.numberSlots,'base',500,{basePoints:base+dots});
   const product=(base+dots)*report.multiplier;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
-    p.slots,'multiplier',1450,{attackPoints:attack,basePoints:base+dots});
+    p.slots,'multiplier',1000,{attackPoints:attack,basePoints:base+dots});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){

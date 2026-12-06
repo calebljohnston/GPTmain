@@ -1,46 +1,3 @@
-/* Each cue lives only for its beat. Muzzle and impact coordinates share the track's geometry. */
-.handField .hxProjectile,.handField .hxContact{position:absolute;pointer-events:none}
-.handField .hxProjectile{top:0;left:0;offset-rotate:auto;animation:hxTravel linear both}
-.handField .hxContact{translate:-50% -50%;border-radius:50%;animation:hxLift ease-out both}
-@keyframes hxTravel{0%{offset-distance:0%;opacity:0}15%,90%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@keyframes hxLift{0%{scale:.45;opacity:0}25%{scale:1.25;opacity:1}100%{scale:1;translate:-50% -80%;opacity:0}}
-@media(prefers-reduced-motion:reduce){.handField .hxContact,.handField .hxProjectile{display:none}}
-
-/* Keep the effect at the scale of the miniature. One lit surface, a darker
-   underside and a compact impact read well over both sky and ground. */
-.handField .hxProjectile{
-  width:9px;height:3px;border-radius:45% 65% 55% 40%;
-  background:linear-gradient(#fffbd3 0 26%,#ecbe67 35% 62%,#ae7138 65%);
-  box-shadow:-1px 0 1px #eabc6d;
-}
-.handField .hxProjectile[data-kind=shell]{
-  width:7px;height:5px;border-radius:45% 60% 55% 40%;
-  background:linear-gradient(#efe6ab 0 17%,#9e9b75 22% 49%,#5c604c 55% 79%,#383c33 85%);
-}
-.handField .hxProjectile[data-kind=rocket]{
-  width:12px;height:4px;background:linear-gradient(#e9df9e 0 27%,#a1a77e 32% 58%,#555c45 65%);
-  box-shadow:-3px 0 2px #f4b365;
-}
-.handField .hxContact{
-  width:16px;height:13px;
-  background:
-    radial-gradient(ellipse at 29% 70%,#bcac89 7%,#928268 20%,transparent 24%),
-    radial-gradient(ellipse at 58% 56%,#e0cfab 8%,#b4a488 35%,#83785f 57%,transparent 61%);
-}
-.handField .hxContact[data-tone=armor],.handField .hxContact[data-tone=cover]{
-  width:13px;height:12px;clip-path:polygon(4% 68%,36% 51%,17% 10%,51% 40%,61% 0,68% 36%,99% 29%,78% 54%,94% 85%,59% 68%,43% 100%,41% 72%);
-  background:radial-gradient(ellipse at 54% 48%,#fff8cd 0 14%,#e5b56d 38%,#827b68 70%);
-}
-.handField .rfActor[data-effect=selected] .tfFocusMark{opacity:1;border-color:#ffe4a3}
-.handField.hfPlaying .rfActor.tfFocused:not([data-effect]) .tfFocusMark{opacity:0}
-.handField .rfActor[data-effect=cover] .tfFocusMark{opacity:1;border-color:#a5d4d4}
-@media(prefers-reduced-motion:no-preference){
-  .handField .rfFriend[data-effect=firing] .rfFigure{animation:hxRecoil .22s ease-out}
-  .handField .hfEnemy[data-effect=firing] .rfFigure{animation:hxReplyRecoil .22s ease-out}
-  @keyframes hxRecoil{20%{translate:-2px 0}100%{translate:0 0}}
-  @keyframes hxReplyRecoil{20%{translate:2px 0}100%{translate:0 0}}
-}
-
 .handField .hxEquation{
   position:absolute;top:7%;left:50%;transform:translateX(-50%);width:max-content;
   padding:4px 13px 6px;border-radius:4px;border-bottom:2px solid #c6a264;
@@ -57,68 +14,123 @@
   font:800 clamp(12px,4cqh,18px)/1.1 system-ui;font-variant-numeric:tabular-nums
 }
 .hxDamage:is([data-tone=armor],[data-tone=cover]){background:#304751;color:#e4f4f3}
-.handField .hxFlash{
-  position:absolute;width:15px;height:9px;transform-origin:left center;
-  transform:translateY(-50%) scaleX(var(--hx-facing));
-  background:linear-gradient(90deg,#fffad1 25%,#ffbc55 66%,#db7e36);
-  clip-path:polygon(0 40%,44% 27%,37% 0,100% 42%,68% 56%,90% 90%,42% 73%,0 64%);
-  animation:hxFlashOut calc(95ms / var(--hf-speed,1)) step-end both
-}
-.handField .hxContact{width:22px;height:17px}
-.handField .hxContact[data-tone=armor]{width:21px;height:17px}
-@keyframes hxFlashOut{to{opacity:0}}
-@media(prefers-reduced-motion:no-preference){
-  .hxEquation b:nth-child(2),.hxEquation strong{animation:hxFactorIn calc(190ms / var(--hf-speed,1)) ease-out backwards}
-  .hxEquation b:nth-child(2){animation-delay:calc(200ms / var(--hf-speed,1))}
-  .hxEquation strong{animation-delay:calc(490ms / var(--hf-speed,1))}
-  .handField .hxDamage{animation:hxFactorIn calc(150ms / var(--hf-speed,1)) ease-out backwards}
-  @keyframes hxFactorIn{from{opacity:0;translate:0 4px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
-}
 
-.handField .hxProjectile[data-kind=shot],.handField .hxProjectile[data-kind=reply]{
-  width:clamp(14px,4.8cqw,26px);height:3px;background:linear-gradient(90deg,transparent,#f1aa43 35%,#fff6bd 79%,#fff);
-  box-shadow:0 1px 1px #513923
+.handField .hxDamage{z-index:3;border:1px solid #c1a783;box-shadow:0 2px 2px #211d157a}
+.handField .hxDamage[data-tone=pierce]{background:#234d48;color:#dcfff2;border-color:#8dc0ae}
+.handField .hxDamage[data-tone=miss]{background:#41463c;color:#f0edd3;border-color:#a7ad90}
+.handField .hxEquation{z-index:4}
+.handField .hxCel,.handField .hxCel>i,.handField .hxProjectile,.handField .hxRetiring,.handField .hxCasing{
+  position:absolute;pointer-events:none;
 }
-.handField .hxProjectile[data-kind=throw]{width:7px;height:6px;border:1px solid #3c3932;background:linear-gradient(135deg,#e1d6b7,#86754f 50%,#544b35);box-shadow:-2px 1px #b3a68688}
-.handField .hxProjectile[data-kind=rocket]{width:18px;height:5px;box-shadow:-5px 0 1px #ffcc6b,-8px 0 3px #d18c43}
-.handField .hxProjectile[data-kind=shell]{width:10px;height:7px}
-.handField .hxFlash{width:20px;height:12px}
-.handField .hxContact[data-heavy=true]{width:39px;height:33px;background:radial-gradient(ellipse at 49% 68%,#fff4c9 5%,#e8a45f 24%,#99643c 37%,#776c58 57%,transparent 69%)}
-.handField .hxContact:after{content:"";position:absolute;inset:-2px;background:#dec388;clip-path:polygon(3% 2%,19% 14%,24% 32%,10% 22%,3% 2%,68% 7%,71% 0,77% 4%,72% 14%,68% 7%,90% 26%,100% 19%,98% 31%,87% 37%,90% 26%);}
-@media(prefers-reduced-motion:reduce){.handField .hxContact{display:block;animation:none;opacity:.85}}
-
-/* Short, local cues distinguish a stopped round, a penetrating shot, and
-   enemy return fire. Range and motion use the same anchors as the score. */
-.handField .hxProjectile[data-kind=reply]{
-  background:linear-gradient(90deg,transparent,#cc6745 25%,#ffab83 65%,#fff2da);
+.handField .hxCel{
+  z-index:2;width:0;height:0;transform:rotate(var(--hx-angle)) scaleX(var(--hx-flip));
+}
+.handField .hxCel>i{
+  width:var(--hx-size);height:var(--hx-size);background-image:url("art/combat-cels.webp");
+  background-repeat:no-repeat;background-size:400% 400%;background-position:0 var(--hx-row);
+  translate:var(--hx-origin-x) var(--hx-origin-y);animation:hxPaintFrames step-end both;
+}
+.hxCel[data-art=muzzle]{--hx-row:0%;--hx-origin-x:-10.94%;--hx-origin-y:-52.08%}
+.hxCel[data-art=metal]{--hx-row:33.3333%;--hx-origin-x:-25%;--hx-origin-y:-67.71%}
+.hxCel[data-art=dust]{--hx-row:66.6667%;--hx-origin-x:-41.667%;--hx-origin-y:-78.906%}
+.hxCel[data-art=blast]{--hx-row:100%;--hx-origin-x:-42.71%;--hx-origin-y:-58.59%}
+@keyframes hxPaintFrames{
+  0%{opacity:0;background-position-x:0}
+  1%{opacity:1;background-position-x:0}
+  21%{background-position-x:33.3333%}
+  49%{background-position-x:66.6667%}
+  75%{background-position-x:100%}
+  93%{opacity:.55}100%{opacity:0}
+}
+.handField .hxProjectile{
+  top:0;left:0;z-index:1;offset-anchor:90% 50%;offset-rotate:auto;animation:hxTravel linear both;
+  width:clamp(14px,5cqw,36px);height:3px;border-radius:60%;
+  background:linear-gradient(90deg,transparent,#dba043 28%,#fff7bc 72%,#fff);
+  filter:drop-shadow(0 .7px 0 #61361e);
+}
+@keyframes hxTravel{0%{offset-distance:0;opacity:0}3%,96%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.handField .hxProjectile[data-kind=carbine]{width:clamp(12px,4cqw,26px)}
+.handField .hxProjectile[data-kind=burst]{width:clamp(11px,3.8cqw,24px);height:2.8px}
+.handField .hxProjectile[data-kind=precision],.handField .hxProjectile[data-kind=through]{
+  width:clamp(21px,8cqw,52px);background:linear-gradient(90deg,transparent,#63aaa8 35%,#caffdf 74%,#fff);
+}
+.handField .hxProjectile[data-kind=reply]{background:linear-gradient(90deg,transparent,#c7553e 27%,#ffac80 65%,#fff2d7)}
+.handField .hxProjectile[data-kind=rocket]{
+  width:clamp(16px,4.3cqw,27px);height:6px;border:1px solid #3a4039;
+  border-radius:35% 80% 75% 35%;background:linear-gradient(#dfd5a1,#a1ac83 40%,#535c47 68%);
 }
 .handField .hxProjectile[data-kind=rocket]:after{
-  content:"";position:absolute;right:88%;top:0;width:90%;height:100%;
-  background:linear-gradient(90deg,transparent,#ef9b48,#fff0ae);clip-path:polygon(0 50%,100% 0,100% 100%);
+  content:"";position:absolute;right:94%;width:140%;top:-55%;height:210%;
+  background:linear-gradient(90deg,transparent,#d88541 38%,#ffca65 71%,#fff8bb);
+  clip-path:polygon(0 42%,53% 34%,21% 5%,95% 27%,100% 58%,29% 94%,51% 59%);
 }
-.handField .hxFlash{
-  transform:translateY(-50%) rotate(var(--hx-angle,0deg));
-  filter:drop-shadow(0 0 1px #ffa854aa);
+.handField .hxProjectile:is([data-kind=throw],[data-kind=shell]){
+  width:9px;height:7px;border:1px solid #394336;
+  border-radius:32% 70% 55% 28%;background:linear-gradient(#f1dea0,#9aa07d 44%,#505943 62%);
 }
-.handField .hxBurst{
-  position:absolute;pointer-events:none;translate:-50% -50%;
-  width:var(--hx-impact-size,25px);height:var(--hx-impact-size,25px);border-radius:50%;
-  border:2px solid #d3bd8b;border-bottom-color:transparent;
-  animation:hxShockRing ease-out both;
+.handField .hxProjectile[data-kind=shell]:after{
+  content:"";position:absolute;right:93%;top:0;width:10px;height:4px;border-right:2px solid #514e39;
+  background:linear-gradient(90deg,transparent,#c1b89ccc);clip-path:polygon(0 50%,100% 0,100% 100%);
 }
-.handField .hxBurst[data-tone=armor],.handField .hxBurst[data-tone=cover]{
-  border-color:#ffdf9e transparent #f3c570 #ffedb6;
+.handField .hxCasing{width:4px;height:2px;background:#e2bb66;box-shadow:0 1px #68552e;border-radius:30%;animation:hxEject linear both}
+@keyframes hxEject{
+  0%{opacity:0}3%{opacity:1}44%{translate:calc(var(--hx-back)*5px) -8px;rotate:55deg}
+  100%{translate:calc(var(--hx-back)*10px) 3px;rotate:152deg;opacity:0}
 }
-.handField .hxBurst[data-tone=pierce]{border-color:#d5f0e5 transparent #9bcec9}
-.handField .hxBurst[data-tone=reply]{border-color:#ffd2b0 #ca886f transparent}
-.handField .hxBurst i{
-  position:absolute;left:50%;top:50%;width:3px;height:2px;border-radius:1px;background:#ffedc4;
-  transform:rotate(var(--hx-scatter)) translateX(calc(var(--hx-impact-size,25px)*.64));box-shadow:0 1px #786442;
+.handField.hfPlaying .hfSpecialist .rfFigure{transform-origin:48% 91%}
+.handField .rfActor:is([data-effect=selected],[data-effect=ready],[data-effect=cover]) .tfFocusMark{opacity:1}
+.handField.hfPlaying .rfActor.tfFocused:not([data-effect]) .tfFocusMark{opacity:0}
+.handField .hxGuidon{
+  display:none;position:absolute;z-index:3;left:76%;bottom:16.5%;
+  width:3px;height:clamp(18px,min(10cqw,32cqh),43px);background:linear-gradient(90deg,#5c4932,#eee0ad);
+  box-shadow:1px 1px #433c2d88;transform-origin:50% 100%;
 }
-@keyframes hxShockRing{0%{scale:.42;opacity:0}10%{opacity:1}100%{scale:1.18;opacity:0}}
-.handField .hxDamage[data-tone=pierce]{color:#dcfff2;background:#234d48;border-bottom:2px solid #87c7b1}
-@media(prefers-reduced-motion:reduce){.handField .hxBurst,.handField .hxFlash{display:none}}
-
-.handField .hxProjectile[data-kind=through]{
-  width:15px;height:3px;background:linear-gradient(90deg,transparent,#aac3b7,#ffeeb7 78%,#fff);
+.handField[data-view=map] .hxGuidon{bottom:47%}
+.hxGuidon:before{
+  content:"";position:absolute;left:100%;top:3%;width:clamp(13px,4.3cqw,28px);height:42%;
+  background:linear-gradient(108deg,#dfc382 2%,#f4dfa0 28%,#b09550 51%,#d5bc76 68%);
+  clip-path:polygon(0 0,58% 6%,100% 1%,79% 49%,100% 84%,58% 94%,0 86%);
+}
+.handField .tfBreakthrough .hxGuidon{display:block}
+.handField .hxRetiring{background-repeat:no-repeat;transform-origin:50% 88%;animation:hxLeave calc(320ms / var(--hf-speed,1)) ease-out both}
+.hxRetiring[data-army=enemy]{--hx-fall:1}.hxRetiring[data-army=company]{--hx-fall:-1}
+@keyframes hxLeave{
+  0%{filter:brightness(1.3)}35%{opacity:.95;rotate:calc(13deg * var(--hx-fall))}
+  100%{opacity:0;translate:calc(6px * var(--hx-fall)) 6px;rotate:calc(34deg * var(--hx-fall));scale:.88}
+}
+@media(prefers-reduced-motion:no-preference){
+  .handField .rfActor[data-effect=ready] .rfFigure{
+    animation:hxShoulder calc(292ms / var(--hf-speed,1)) ease-out both;transform-origin:49% 91%;
+  }
+  @keyframes hxShoulder{0%{rotate:2deg;translate:-2% 2%}38%{rotate:-4deg;translate:4% -3%}100%{rotate:-2deg;translate:2% -1%}}
+  .handField .rfActor[data-effect=firing] .rfFigure{
+    transform-origin:48% 90%;
+    animation:hxSight calc(var(--hx-brace,95ms) / var(--hf-speed,1)) ease-out backwards,
+      hxKick calc(220ms / var(--hf-speed,1)) calc(var(--hx-brace,95ms) / var(--hf-speed,1)) cubic-bezier(.18,.64,.28,1) forwards;
+  }
+  @keyframes hxSight{0%{translate:0 0}100%{translate:calc(-2px * var(--hx-kick,-1)) -1px;rotate:calc(2deg * var(--hx-kick,-1))}}
+  @keyframes hxKick{0%{translate:calc(-2px * var(--hx-kick,-1)) -1px}18%{translate:calc(5px * var(--hx-kick,-1)) 1px;rotate:calc(6deg * var(--hx-kick,-1))}72%{translate:calc(-1px * var(--hx-kick,-1)) 0}100%{translate:0 0;rotate:0deg}}
+  .handField .rfWorld[data-volley=company] .rfFriend:not([data-effect=firing]) .rfFigure,
+  .handField .rfWorld[data-volley=enemy] .rfFoe:not([data-effect=firing]) .rfFigure{
+    animation:hxBrace calc(280ms / var(--hf-speed,1)) ease-out both;
+  }
+  @keyframes hxBrace{32%{translate:0 2%;scale:1 .95}70%{translate:1% -1%}100%{translate:0 0}}
+  .handField .rfActor[data-effect=hit] .rfFigure,.handField .rfActor[data-effect=loss] .rfFigure{
+    animation:hxStagger calc(260ms / var(--hf-speed,1)) ease-out both;
+  }
+  .handField .rfFriend{--hx-struck:-1}.handField .rfFoe{--hx-struck:1}
+  @keyframes hxStagger{10%{filter:brightness(1.6);translate:calc(5px * var(--hx-struck)) -1px;rotate:calc(8deg * var(--hx-struck))}70%{translate:calc(2px * var(--hx-struck)) 1px}100%{translate:0 0;rotate:0deg}}
+  .handField .hfArmor[data-effect=block] .hfArmorArt{animation:hxHammer calc(270ms / var(--hf-speed,1)) ease-out both}
+  @keyframes hxHammer{15%{translate:3px 1px;rotate:3deg;filter:brightness(1.3)}65%{translate:-1px 0}100%{translate:0 0;rotate:0}}
+  .handField .tfBreakthrough .hxGuidon{animation:hxPlant calc(470ms / var(--hf-speed,1)) ease-out both}
+  @keyframes hxPlant{0%{opacity:0;translate:0 -8px;rotate:-18deg}55%{opacity:1;translate:0 1px;rotate:6deg}100%{translate:0;rotate:0deg}}
+  .hxEquation b:nth-child(2),.hxEquation strong{animation:hxFactorIn calc(150ms / var(--hf-speed,1)) ease-out backwards}
+  .hxEquation b:nth-child(2){animation-delay:calc(115ms / var(--hf-speed,1))}
+  .hxEquation strong{animation-delay:calc(255ms / var(--hf-speed,1))}
+  .handField .hxDamage{animation:hxFactorIn 150ms ease-out backwards}
+  @keyframes hxFactorIn{from{opacity:0;translate:0 3px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
+}
+@media(prefers-reduced-motion:reduce){
+  .handField .hxCasing,.handField .hxProjectile,.handField .hxRetiring,.handField .hxCel[data-art=muzzle]{display:none}
+  .handField .hxCel>i{background-position-x:33.3333%;opacity:.93;animation:none}
 }
