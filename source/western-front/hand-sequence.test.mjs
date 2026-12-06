@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handNew,handAttack,handPreview} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
-import {handSequence} from './hand-sequence.mjs';
+import {handSequence,handVolleySequence} from './hand-sequence.mjs';
 
 function rolled(seed,faces){
   const run=handNew(seed);
@@ -102,6 +102,12 @@ test('2,000 independent attack sequences end with the committed score and board 
     run.enemyHP=1+seed%run.maxEnemyHP;run.armor=(seed%141)/10;
     if(seed%3===0)run.turn=run.position.surgeEvery;
     const r=handAttack(run),steps=handSequence(r);
+    const shots=handVolleySequence(r).filter(b=>b.kind==='shot');
+    const points=Math.round((r.rolledDamage+(r.directBonus||0))*10);
+    assert.equal(shots.length,Math.ceil(points/10));
+    assert.deepEqual(shots.map(b=>b.points),shots.map((_,i)=>Math.min(10,points-10*i)));
+    assert.equal(shots.reduce((n,s)=>n+s.absorbed,0),Math.round(r.armorSpent*10));
+    assert.equal(shots.reduce((n,s)=>n+s.hpLoss,0),r.beforeEnemyHP-r.afterEnemyHP);
     const board=Object.assign({armor:r.beforeArmor,enemyHP:r.beforeEnemyHP,ground:r.beforeGround,troops:r.beforeTroops,cover:0},...steps);
     assert.deepEqual([board.armor,board.enemyHP,board.ground,board.troops,board.cover,board.attackPoints],
       [r.endArmor,r.afterEnemyHP,r.endGround,r.endTroops,r.cover,Math.round(r.rolledDamage*10)],'seed '+seed);

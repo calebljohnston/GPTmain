@@ -4,7 +4,7 @@ import {handAttack,handNew,handPreview} from './hand-combat.mjs';
 import {handRoll} from './hand-dice.mjs';
 import {handAttackField,handField,handFieldReceipt} from './hand-field.mjs';
 import {handExport,handImport,handSaveKey} from './hand-save.mjs';
-import {handSequence} from './hand-sequence.mjs';
+import {handVolleySequence} from './hand-sequence.mjs';
 
 function visibleSeats(field,attribute){
   return [...field.matchAll(new RegExp('<div [^>]*'+attribute+'="(\\d+)"[^>]*>','g'))]
@@ -104,7 +104,7 @@ test('reduced motion retains every step, keeps the same receipt and settles on t
     const playback=handAttackField(field,report,b=>events.push(b)).then(()=>done=true);
     await drainTimers(t,()=>done);
     await playback;
-    assert.deepEqual(events.map(b=>b.step),['start',...handSequence(report).map(b=>b.kind),'settled']);
+    assert.deepEqual(events.map(b=>b.step),['start',...handVolleySequence(report).map(b=>b.kind),'settled']);
     const last=events.at(-1);
     assert.equal(last.enemyHP,run.enemyHP);
     assert.equal(last.troops,run.troops);
@@ -243,9 +243,9 @@ test('a shot reaches the last defense or last enemy before the sprite and meter 
     const events=[];
     let done=false;
     const playback=handAttackField(field,report,sample=>{
-      if(sample.step===kind)events.push(['launch',sample[key],target.hidden]);
+      if(sample.step==='shot'&&sample[key]>0&&sample.beat[key]===0)events.push(['launch',sample[key],target.hidden]);
     },{onImpact:sample=>{
-      if(sample.step===kind)events.push(['impact',sample[key],target.hidden]);
+      if(sample.step==='shot'&&sample[key]===0&&events.at(-1)?.[0]==='launch')events.push(['impact',sample[key],target.hidden]);
     }}).then(()=>done=true);
     await drainTimers(t,()=>done);
     await playback;
@@ -277,12 +277,14 @@ test('a soldier without a weapon die fires the standard rifle before the enemy l
   const query=world.querySelector.bind(world);
   world.querySelector=s=>s==='.hfLead:not([hidden])'?lead:s==='.hfEnemy:not([hidden])'?enemy:query(s);
   let done=false;
+  let hp=report.beforeEnemyHP;
   const playback=handAttackField(field,report,sample=>{
-    if(sample.step==='health')assert.equal(sample.enemyHP,report.beforeEnemyHP);
+    if(sample.step==='shot')assert.equal(sample.enemyHP,hp);
   },{onImpact:sample=>{
-    if(sample.step==='health')assert.equal(sample.enemyHP,report.afterEnemyHP);
+    if(sample.step==='shot'){assert(hp-sample.enemyHP<=10);hp=sample.enemyHP;}
   }}).then(()=>done=true);
   await drainTimers(t,()=>done);
   await playback;
+  assert.equal(hp,report.afterEnemyHP);
   assert.ok(effects.some(el=>el.dataset.kind==='shot'));
 });

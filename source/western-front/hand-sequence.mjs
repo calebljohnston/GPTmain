@@ -154,3 +154,32 @@ export function handSequence(report){
   }
   return steps;
 }
+
+export function handVolleySequence(report){
+  const steps=handSequence(report);
+  const multiplier=steps.findIndex(step=>step.kind==='multiply');
+  if(multiplier<0)return steps;
+  let hunter=handToPoints(report.directBonus||0);
+  let armorLoss=handToPoints(report.armorSpent);
+  let healthLoss=handToPoints(report.damage)-hunter;
+  let penetration=Math.max(0,handToPoints(report.pierced)-hunter);
+  const total=handToPoints(report.rolledDamage)+hunter;
+  const aim=steps.find(s=>s.kind==='hunter')?.slots||[];
+  let armor=handToPoints(report.beforeArmor),hp=report.beforeEnemyHP;
+  const shots=[];
+  for(let spent=0;spent<total;spent+=10){
+    const points=Math.min(10,total-spent);
+    const direct=Math.min(hunter,points);
+    const absorbed=Math.min(armorLoss,points-direct);
+    const damage=Math.min(healthLoss,points-direct-absorbed);
+    const pierce=Math.min(penetration,damage);
+    const excess=points-direct-absorbed-damage;
+    hunter-=direct;armorLoss-=absorbed;healthLoss-=damage;penetration-=pierce;
+    armor-=absorbed;hp-=direct+damage;
+    const parts=[direct&&direct+' Hunter',absorbed&&absorbed+' armor',damage&&damage+' health',excess&&excess+' excess'].filter(Boolean);
+    shots.push({kind:'shot',title:'Shot '+(shots.length+1)+' of '+Math.ceil(total/10),detail:parts.join(' · '),
+      slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
+      points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
+  }
+  return [...steps.slice(0,multiplier+1),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter'].includes(s.kind))];
+}

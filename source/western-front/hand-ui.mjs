@@ -579,7 +579,9 @@ function huShowBeat(sample,run,report){
   put('count','Step '+(sample.index+1)+' / '+sample.total);
   put('step-title',beat.title);
   put('step-detail',beat.detail);
-  if(beat.kind==='block'){
+  if(beat.kind==='shot'){
+    put('score-name','Shot power');put('score',beat.points);
+  }else if(beat.kind==='block'){
     put('score-name','Blocked');put('score',report.blockedHits);
   }else if(beat.target==='cover'&&beat.cover!=null){
     put('score-name','Cover');put('score',beat.cover);

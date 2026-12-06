@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-47"><head>
+<html lang="en" data-foothold-build="western-front-hands-48"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -3419,6 +3419,35 @@ function handSequence(report){
   return steps;
 }
 
+function handVolleySequence(report){
+  const steps=handSequence(report);
+  const multiplier=steps.findIndex(step=>step.kind==='multiply');
+  if(multiplier<0)return steps;
+  let hunter=handToPoints(report.directBonus||0);
+  let armorLoss=handToPoints(report.armorSpent);
+  let healthLoss=handToPoints(report.damage)-hunter;
+  let penetration=Math.max(0,handToPoints(report.pierced)-hunter);
+  const total=handToPoints(report.rolledDamage)+hunter;
+  const aim=steps.find(s=>s.kind==='hunter')?.slots||[];
+  let armor=handToPoints(report.beforeArmor),hp=report.beforeEnemyHP;
+  const shots=[];
+  for(let spent=0;spent<total;spent+=10){
+    const points=Math.min(10,total-spent);
+    const direct=Math.min(hunter,points);
+    const absorbed=Math.min(armorLoss,points-direct);
+    const damage=Math.min(healthLoss,points-direct-absorbed);
+    const pierce=Math.min(penetration,damage);
+    const excess=points-direct-absorbed-damage;
+    hunter-=direct;armorLoss-=absorbed;healthLoss-=damage;penetration-=pierce;
+    armor-=absorbed;hp-=direct+damage;
+    const parts=[direct&&direct+' Hunter',absorbed&&absorbed+' armor',damage&&damage+' health',excess&&excess+' excess'].filter(Boolean);
+    shots.push({kind:'shot',title:'Shot '+(shots.length+1)+' of '+Math.ceil(total/10),detail:parts.join(' · '),
+      slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
+      points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
+  }
+  return [...steps.slice(0,multiplier+1),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter'].includes(s.kind))];
+}
+
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
 
@@ -3810,16 +3839,17 @@ function hxInk(layer,impact,label,tone,lift,delay,speed){
   number.style.top='clamp(3px,'+(impact.y-lift)+'px,calc(100% - 23px))';
   hxTiming(number,delay,145,speed);layer.append(number);
 }
-function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,rememberImpact,shattered=false,cleared=false,wingmen=[]}){
+function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,impactPoint,packet,rememberImpact,shattered=false,cleared=false,wingmen=[]}){
   const layer=world.querySelector('.tfFx');
   if(!layer)return 0;
   const reduced=world.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const bounds=layer.getBoundingClientRect();
-  const impact=hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
+  const impact=impactPoint||hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
   if(!impact)return 0;
-  const spec=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
+  const profile=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
+  const spec=packet?{...profile,rounds:1,brace:35,travel:Math.min(profile.travel,175)}:profile;
   const heavy=spec.kind==='shell'||spec.kind==='rocket';
-  const miss=tone==='miss';
+  const miss=tone==='miss'&&to&&!impactPoint;
   if(miss){
     const actor=to.getBoundingClientRect();
     impact.x=Math.min(bounds.width-5,impact.x+Math.max(12,actor.width*.80));
@@ -3829,7 +3859,7 @@ function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,rememberI
   const muzzle=origin||(weapon==='throw'?hxAnchor(from,'.tfTarget',bounds):
     weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null);
   const facing=muzzle&&muzzle.x>impact.x?-1:1;
-  const unit=Math.max(25,Math.min(63,to.getBoundingClientRect().width||32,bounds.height*.48));
+  const unit=Math.max(25,Math.min(63,to?.getBoundingClientRect().width||32,bounds.height*.48));
   let arrival=0;
   if(muzzle&&!reduced){
     const angle=Math.atan2(impact.y-muzzle.y,impact.x-muzzle.x)*180/Math.PI;
@@ -3871,7 +3901,7 @@ function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,rememberI
   let art=protectedHit||tone==='pierce'?'metal':'dust';
   if(heavy||spec.kind==='throw')art='blast';
   else if(shattered)art='dust';
-  const size=Math.min(114,unit*(art==='blast'?2.20:art==='metal'?1.77:(shattered||cleared)?2.05:1.59));
+  const size=(packet?0.65+0.35*packet/10:1)*Math.min(114,unit*(art==='blast'?2.20:art==='metal'?1.77:(shattered||cleared)?2.05:1.59));
   const duration=art==='blast'?450:338;
   hxCel(layer,art,impact,size,{delay:arrival,duration,speed,flip:facing,tone});
   if(shattered&&!reduced)hxCel(layer,'metal',impact,size*.82,{delay:arrival,duration:220,speed,flip:facing,tone});
@@ -4142,20 +4172,17 @@ function hfStageBeat(world,beat,report,projection,speed,path){
     actor?.setAttribute('data-effect','heal');
   }else if(kind==='special'||kind==='link'){
     hfSource(world,slots)?.setAttribute('data-effect',kind==='special'?'ready':'selected');
-  }else if(kind==='armor'||kind==='health'||kind==='hunter'){
-    const againstArmor=kind==='armor';
+  }else if(kind==='shot'){
+    const againstArmor=beat.absorbed>0;
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
-    const shooter=(kind==='hunter'&&hfSource(world,slots))||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
-    // A direct hit starts at the shooter. Spillover picks up at the point
-    // where the previous beat broke the defense, even after it disappears.
-    const spillover=kind==='health'&&report.armorSpent&&!report.pierced&&path.armor;
-    const fired=!spillover;
-    if(fired)shooter?.setAttribute('data-effect','firing');
-    const wingmen=fired&&kind!=='hunter'?[...world.querySelectorAll('.hfSpecialist:not([hidden])')].filter(member=>member!==shooter):[];
-    const flight=handFieldShot(world,{wingmen,shattered:againstArmor&&beat.armor===0,cleared:beat.enemyHP===0,from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
-      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
-      origin:spillover||null,rememberImpact:againstArmor?point=>{path.armor=point;}:undefined,
-      label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
+    const squad=[...world.querySelectorAll('.hfSpecialist:not([hidden])')];
+    const shooter=squad[beat.shotIndex%squad.length]||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
+    shooter?.setAttribute('data-effect','firing');
+    const tone=againstArmor?'armor':beat.pierce?'pierce':beat.hpLoss?'hit':'miss';
+    const flight=handFieldShot(world,{from:shooter,to:target,weapon:shooter?.dataset.weapon||'standard',tone,
+      impactPoint:(!target||target.hidden)?path.lastImpact:null,rememberImpact:point=>{path.lastImpact=point;},
+      packet:beat.points,shattered:againstArmor&&beat.armor===0,cleared:beat.hpLoss>0&&beat.enemyHP===0,
+      label:beat.hpLoss||againstArmor?'−'+(beat.absorbed+beat.hpLoss):'Excess',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
   }else if(kind==='enemy-roll'){
     enemy?.setAttribute('data-effect','ready');
@@ -4187,9 +4214,9 @@ async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpac
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('[data-hf-skip]');
   const tray=field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
-  const beats=handSequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
+  const beats=handVolleySequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
   const state={cover:0,troops:report.beforeTroops,armor:report.beforeArmor,ground:report.beforeGround,enemyHP:report.beforeEnemyHP};
-  const clock=hfBeatClock(field,getSpeed),path={armor:null};
+  const clock=hfBeatClock(field,getSpeed),path={lastImpact:null};
   let launchSpeed=getSpeed();
   const setSceneSpeed=()=>{
     const speed=getSpeed();
@@ -4926,7 +4953,9 @@ function huShowBeat(sample,run,report){
   put('count','Step '+(sample.index+1)+' / '+sample.total);
   put('step-title',beat.title);
   put('step-detail',beat.detail);
-  if(beat.kind==='block'){
+  if(beat.kind==='shot'){
+    put('score-name','Shot power');put('score',beat.points);
+  }else if(beat.kind==='block'){
     put('score-name','Blocked');put('score',report.blockedHits);
   }else if(beat.target==='cover'&&beat.cover!=null){
     put('score-name','Cover');put('score',beat.cover);

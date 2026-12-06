@@ -61,16 +61,17 @@ function hxInk(layer,impact,label,tone,lift,delay,speed){
   number.style.top='clamp(3px,'+(impact.y-lift)+'px,calc(100% - 23px))';
   hxTiming(number,delay,145,speed);layer.append(number);
 }
-export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,rememberImpact,shattered=false,cleared=false,wingmen=[]}){
+export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,impactPoint,packet,rememberImpact,shattered=false,cleared=false,wingmen=[]}){
   const layer=world.querySelector('.tfFx');
   if(!layer)return 0;
   const reduced=world.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const bounds=layer.getBoundingClientRect();
-  const impact=hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
+  const impact=impactPoint||hxAnchor(to,tone==='armor'?'.tfIntercept':'.tfTarget',bounds);
   if(!impact)return 0;
-  const spec=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
+  const profile=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
+  const spec=packet?{...profile,rounds:1,brace:35,travel:Math.min(profile.travel,175)}:profile;
   const heavy=spec.kind==='shell'||spec.kind==='rocket';
-  const miss=tone==='miss';
+  const miss=tone==='miss'&&to&&!impactPoint;
   if(miss){
     const actor=to.getBoundingClientRect();
     impact.x=Math.min(bounds.width-5,impact.x+Math.max(12,actor.width*.80));
@@ -80,7 +81,7 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,re
   const muzzle=origin||(weapon==='throw'?hxAnchor(from,'.tfTarget',bounds):
     weapon&&from?.querySelector('.tfMuzzle')?hxAnchor(from,'.tfMuzzle',bounds):null);
   const facing=muzzle&&muzzle.x>impact.x?-1:1;
-  const unit=Math.max(25,Math.min(63,to.getBoundingClientRect().width||32,bounds.height*.48));
+  const unit=Math.max(25,Math.min(63,to?.getBoundingClientRect().width||32,bounds.height*.48));
   let arrival=0;
   if(muzzle&&!reduced){
     const angle=Math.atan2(impact.y-muzzle.y,impact.x-muzzle.x)*180/Math.PI;
@@ -122,7 +123,7 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,re
   let art=protectedHit||tone==='pierce'?'metal':'dust';
   if(heavy||spec.kind==='throw')art='blast';
   else if(shattered)art='dust';
-  const size=Math.min(114,unit*(art==='blast'?2.20:art==='metal'?1.77:(shattered||cleared)?2.05:1.59));
+  const size=(packet?0.65+0.35*packet/10:1)*Math.min(114,unit*(art==='blast'?2.20:art==='metal'?1.77:(shattered||cleared)?2.05:1.59));
   const duration=art==='blast'?450:338;
   hxCel(layer,art,impact,size,{delay:arrival,duration,speed,flip:facing,tone});
   if(shattered&&!reduced)hxCel(layer,'metal',impact,size*.82,{delay:arrival,duration:220,speed,flip:facing,tone});

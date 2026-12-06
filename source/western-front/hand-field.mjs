@@ -2,7 +2,7 @@ import {handFaces} from './hand-dice.mjs';
 import {handPoints} from './hand-points.mjs';
 import {handReplyDice,handReplySize} from './hand-combat.mjs';
 import {handFieldShot,handRetireFigure} from './hand-effects.mjs';
-import {handSequence} from './hand-sequence.mjs';
+import {handVolleySequence} from './hand-sequence.mjs';
 
 // The six rows and seven kit columns match the illustrated, single-body loadout atlas.
 const hfRoles=['rifle','scout','engineer','medic','operator','officer'];
@@ -242,20 +242,17 @@ function hfStageBeat(world,beat,report,projection,speed,path){
     actor?.setAttribute('data-effect','heal');
   }else if(kind==='special'||kind==='link'){
     hfSource(world,slots)?.setAttribute('data-effect',kind==='special'?'ready':'selected');
-  }else if(kind==='armor'||kind==='health'||kind==='hunter'){
-    const againstArmor=kind==='armor';
+  }else if(kind==='shot'){
+    const againstArmor=beat.absorbed>0;
     const target=againstArmor?world.querySelector('.hfArmor'):enemy;
-    const shooter=(kind==='hunter'&&hfSource(world,slots))||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
-    // A direct hit starts at the shooter. Spillover picks up at the point
-    // where the previous beat broke the defense, even after it disappears.
-    const spillover=kind==='health'&&report.armorSpent&&!report.pierced&&path.armor;
-    const fired=!spillover;
-    if(fired)shooter?.setAttribute('data-effect','firing');
-    const wingmen=fired&&kind!=='hunter'?[...world.querySelectorAll('.hfSpecialist:not([hidden])')].filter(member=>member!==shooter):[];
-    const flight=handFieldShot(world,{wingmen,shattered:againstArmor&&beat.armor===0,cleared:beat.enemyHP===0,from:fired?shooter:null,to:target,weapon:fired?(shooter?.dataset.weapon||'standard'):null,
-      tone:againstArmor?'armor':projection.armor||report.pierced?'pierce':'hit',
-      origin:spillover||null,rememberImpact:againstArmor?point=>{path.armor=point;}:undefined,
-      label:againstArmor?'−'+handPoints(projection.armor-beat.armor)+' armor':'−'+(projection.enemyHP-beat.enemyHP)+' HP',speed});
+    const squad=[...world.querySelectorAll('.hfSpecialist:not([hidden])')];
+    const shooter=squad[beat.shotIndex%squad.length]||world.querySelector('.rfFriend[data-weapon]:not([hidden])')||lead;
+    shooter?.setAttribute('data-effect','firing');
+    const tone=againstArmor?'armor':beat.pierce?'pierce':beat.hpLoss?'hit':'miss';
+    const flight=handFieldShot(world,{from:shooter,to:target,weapon:shooter?.dataset.weapon||'standard',tone,
+      impactPoint:(!target||target.hidden)?path.lastImpact:null,rememberImpact:point=>{path.lastImpact=point;},
+      packet:beat.points,shattered:againstArmor&&beat.armor===0,cleared:beat.hpLoss>0&&beat.enemyHP===0,
+      label:beat.hpLoss||againstArmor?'−'+(beat.absorbed+beat.hpLoss):'Excess',speed});
     return {flight,target,effect:againstArmor?'block':'hit'};
   }else if(kind==='enemy-roll'){
     enemy?.setAttribute('data-effect','ready');
@@ -287,9 +284,9 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
   if(!field||!report)return;
   const world=field.querySelector('.rfWorld'),skip=field.querySelector('[data-hf-skip]');
   const tray=field.querySelector('.hfReturnRoll'),doc=field.ownerDocument;
-  const beats=handSequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
+  const beats=handVolleySequence(report),total=beats.length,maxTroops=Number(world.dataset.capacity);
   const state={cover:0,troops:report.beforeTroops,armor:report.beforeArmor,ground:report.beforeGround,enemyHP:report.beforeEnemyHP};
-  const clock=hfBeatClock(field,getSpeed),path={armor:null};
+  const clock=hfBeatClock(field,getSpeed),path={lastImpact:null};
   let launchSpeed=getSpeed();
   const setSceneSpeed=()=>{
     const speed=getSpeed();
