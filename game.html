@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-2"><head>
+<html lang="en" data-foothold-build="western-front-supply-3"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -5150,8 +5150,9 @@ function huFaceDetails(slot=huSelected,id=null){
 function huMenu(){
   const active=huRun&&!huFinished(huRun);
   const main=handSupplyMode?huBtn('huHome','Main game','triQuiet','aria-current="page"'):'<a class="triLink" href="game.html">Main game</a>';
+  const alternate='<a class="triLink" href="breakthrough.html">Alternate · Breakthrough</a>';
   const earlier=handSupplyMode?'<a class="triLink" href="older.html">Older version</a>':huBtn('huHome','Older version','triQuiet','aria-current="page"');
-  huSheet('Command menu','<div class="triMenuList">'+main+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
+  huSheet('Command menu','<div class="triMenuList">'+main+alternate+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
     (huRun?huBtn('huHQ','Headquarters · permanent orders','triQuiet'):'')+(huScreen==='run'?huShopButton(huRun):'')+
     (huRun?.skirmish?huBtn('huScoreCard','Yahtzee scorecard','triQuiet'):'')+
     (active?huBtn('huRestart','Start a new operation','triQuiet'):'')+(huRun?.report?huBtn('huLast','Last attack and enemy dice','triQuiet'):'')+

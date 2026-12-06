@@ -10,13 +10,14 @@ out.mkdir(parents=True, exist_ok=True)
 common = ['content', 'campaign', 'rules', 'roll-catalog', 'mixed-dice', 'companies', 'field-gear', 'field-order', 'roll-rules', 'roll-save', 'save', 'display', 'pages']
 base_styles = ['front', 'battlefield', 'phone']
 
-def bundle(scripts, styles, version):
+def bundle(scripts, styles, version, template='screen.html'):
     code = []
     for name in scripts:
         source = (src / (name + '.mjs')).read_text()
         source = re.sub(r'^import\s+(?:[\w*\s,]+|\{[^}]+\})\s+from\s+[^;]+;[ \t]*$', '', source, flags=re.M)
         code.append(re.sub(r'^export ', '', source, flags=re.M))
-    html = (src / 'screen.html').read_text().replace('data-foothold-build="western-front-9"', 'data-foothold-build="'+version+'"')
+    html = re.sub(r'data-foothold-build="[^"]+"', 'data-foothold-build="'+version+'"',
+                  (src / template).read_text(), count=1)
     css = '\n'.join((src / (name + '.css')).read_text() for name in styles)
     return html.replace('<!--STYLE-->', '<style>'+css+'</style>').replace('<!--SCRIPT-->', '<script type="module">'+'\n'.join(code)+'</script>')
 
@@ -33,16 +34,22 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-supply', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company', 'hand-supply-ui'],
-    'western-front-supply-2',
+    'western-front-supply-3',
+)
+breakthrough = bundle(
+    ['triad-rules', 'triad-dice', 'hand-scorecard', 'wave-model', 'wave-field', 'wave-ui'],
+    ['wave-field', 'wave-ui'],
+    'western-front-breakthrough-1', 'wave-screen.html',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
 for terrain in ('beach','pasture','crossing','depot','ridge','battery','defense'):
     asset = 'sidefront-' + terrain + '.webp'
     copyfile(src/asset, out/'art'/asset)
-for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-pistols.webp'):
+for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-pistols.webp', 'wave-valley.webp'):
     copyfile(src/asset, out/'art'/asset)
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
+(out/'breakthrough.html').write_text(breakthrough)
 # The previous six-position game stays playable across future combat changes.
 copyfile(src/'archives'/'older.html', out/'older.html')
 # Existing links to the trial enter the same game and save as the launcher.

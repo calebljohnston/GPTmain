@@ -516,8 +516,9 @@ function huFaceDetails(slot=huSelected,id=null){
 function huMenu(){
   const active=huRun&&!huFinished(huRun);
   const main=handSupplyMode?huBtn('huHome','Main game','triQuiet','aria-current="page"'):'<a class="triLink" href="game.html">Main game</a>';
+  const alternate='<a class="triLink" href="breakthrough.html">Alternate · Breakthrough</a>';
   const earlier=handSupplyMode?'<a class="triLink" href="older.html">Older version</a>':huBtn('huHome','Older version','triQuiet','aria-current="page"');
-  huSheet('Command menu','<div class="triMenuList">'+main+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
+  huSheet('Command menu','<div class="triMenuList">'+main+alternate+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
     (huRun?huBtn('huHQ','Headquarters · permanent orders','triQuiet'):'')+(huScreen==='run'?huShopButton(huRun):'')+
     (huRun?.skirmish?huBtn('huScoreCard','Yahtzee scorecard','triQuiet'):'')+
     (active?huBtn('huRestart','Start a new operation','triQuiet'):'')+(huRun?.report?huBtn('huLast','Last attack and enemy dice','triQuiet'):'')+

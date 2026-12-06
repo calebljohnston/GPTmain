@@ -8,6 +8,14 @@ Training adds 5 attack per rank before the multiplier when the weapon on die I i
 
 **Menu → Older version** opens the previous six-position game. Start a company or continue an earlier save there. **Menu → Main game** returns to the current campaign. The older game is archived in `western-front/archives/older.html` from release `6df13e18623eeca05444430e8b2871ad82ba9d95`, with updated title and menu navigation. The build copies that snapshot to `older.html`.
 
+## Alternate campaign · Breakthrough
+
+Choose **Menu → Alternate · Breakthrough** to play the reverse tower-defense campaign. A fresh run starts with an empty 13-box scorecard and two visible routes to a supply depot. Each hand has three sections. Pick a route and an order, then throw the dice to send one section. Hold dice across both groups to shape the next throw, or file the current five numbers in an open box to send all remaining sections with that roll.
+
+Assaults damage outposts permanently. Sprints leave them standing and try to get troops past their fire. Destroying the depot wins immediately. If it survives the thirteenth box, the completed scorecard supplies three reserve sections plus one per 25 points, including the 35-point upper bonus when earned. Choose a route and order for that final push. The depot must fall on this last deployment. This campaign has its own save.
+
+From the repository root, run `node source/playtests/breakthrough.mjs 500` to compare four strategies on the same 500 seeded battlefields. The runner reports how often each strategy captured the depot early or with the final reserve.
+
 ## Earlier six-position campaign
 
 Lead a company through six short battles, starting with 12 troops. Each hand gives you three manual throws across three special dice and five number dice. Tap a rolled die or its name to hold it. Tap a held die again to release it. Held dice keep their faces on rerolls of either row or both rows. Info below each die shows all its faces, equipment and combo links, including before the first throw and after the last. Soldiers and equipped weapons add 10 damage each. A total of at least 17 dots adds 10 damage for each complete group of 17. Three or four of a kind, full house, small or large straight, and Yahtzee multiply the damage. Other rolls score as Chance. These are Foothold damage multipliers. Armor takes the hit first unless a face grants penetration. Every 50 enemy HP remaining gives one reply die, rounding up. Clear the patrol, pick a reward and advance to the next position. Saved battles from an earlier version finish under their original rules and switch on advancing.

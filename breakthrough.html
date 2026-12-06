@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="en" data-foothold-build="western-front-breakthrough-1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182a25">
+<meta name="apple-mobile-web-app-title" content="Foothold">
+<title>Foothold · Breakthrough</title>
+<style>.wvMapCanvas{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+
+@font-face{font-family:BwField;src:url("fonts/field-condensed.woff") format("woff");font-display:swap}
+:root{color-scheme:dark;--bw-ink:#152821;--bw-bg:#14251f;--bw-panel:#24382e;--bw-line:#546756;--bw-pale:#eee8d0;--bw-muted:#bdc9b5;--bw-gold:#f4c66f;--bw-display:BwField,"Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#13241f;color:var(--bw-pale);font:14px/1.22 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,.bw-link,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.bw-link{appearance:none;border:0;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,.bw-link:focus-visible{outline:3px solid #cef5d0;outline-offset:2px;z-index:2}
+button{user-select:none}
+[hidden]{display:none!important}
+.bw-shell{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:1600px;margin:auto;background:var(--bw-bg)}
+.bw-header{display:flex;align-items:center;gap:11px;flex:none;height:48px;padding:3px 14px 3px 6px;background:linear-gradient(#2c4135,#1e3128);border-bottom:1px solid #7b8569;box-shadow:inset 0 1px #6e79644d}
+.bw-menu{display:grid;place-items:center;background:none;width:42px;height:40px;flex:none;border-right:1px solid #67725c}
+.bw-menu span,.bw-menu span:before,.bw-menu span:after{display:block;height:2px;width:18px;background:#e0dec8;position:relative;content:""}
+.bw-menu span:before{position:absolute;top:-6px}.bw-menu span:after{position:absolute;top:6px}
+.bw-header h1,.bw-card h2,.bw-tray-head>b,#bwDialog h2{font-family:var(--bw-display);font-weight:700;text-transform:uppercase}
+.bw-header h1{font-size:clamp(20px,3vw,30px);letter-spacing:.035em;line-height:1;margin:0}
+.bw-hand{font-size:12px;font-weight:650;margin-left:auto;white-space:nowrap;border-right:1px solid #61735f;padding-right:12px;font-variant-numeric:tabular-nums;color:#d5d7bc}
+.bw-depot{min-width:85px}.bw-depot>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px}
+.bw-depot strong{font-size:14px;font-variant-numeric:tabular-nums}.bw-depot-track{display:block;height:3px;background:#13221b;margin-top:3px}.bw-depot-track i{display:block;height:100%;background:#e49873;transition:width .25s}
+.bw-body{min-height:0;flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.bw-theatre{min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto}
+.bw-frame{position:relative;min-height:0;min-width:0;overflow:hidden;background:#65744c}
+.bw-map{position:absolute;inset:0}
+#bwPlayback{position:absolute;left:6px;top:6px;display:flex;gap:4px;z-index:3}
+#bwPlayback button{font-size:12px;font-weight:700;background:#1c3029e8;color:#fff2ca;padding:6px 9px;border:1px solid #96a185;border-radius:5px;min-height:32px}
+.bw-receipt{width:100%;text-align:left;background:#354638;color:#f6ecd1;border-top:1px solid #61735c;display:flex;align-items:center;gap:8px;padding:4px 10px;height:41px;min-width:0}
+.bw-signal{width:8px;height:8px;flex:none;background:var(--bw-gold);transform:rotate(45deg);border:1px solid #523b24}
+#bwReport{display:grid;gap:1px;min-width:0;flex:1}
+#bwReport strong,#bwReport small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bwReport strong{font-size:13px}
+#bwReport small{font-size:11px;color:#d0dac7}
+.bw-chevron{color:#c8ceb4;font:22px/1 Georgia,serif}
+.bw-orders{display:flex;align-items:center;gap:14px;padding:5px 10px 7px;background:#25392e;border-bottom:1px solid #64725f}
+.bw-orders-group{flex:1;min-width:0;display:grid;gap:2px}
+.bw-label,.bw-tray-head>span,.bw-card header small{font-size:10px;font-weight:650;line-height:1.1}
+.bw-label{color:#c4d1bb}
+.bw-switch{display:flex;min-width:0;border:1px solid #68775f;border-radius:5px;background:#1e3026;overflow:hidden}
+.bw-switch button{font-size:13px;min-width:0;min-height:30px;flex:1 1 50%;background:transparent;color:#d5ddcd;line-height:1;border-radius:0;padding:3px 1px}
+.bw-switch button small{font-size:10px;opacity:.85;font-variant-numeric:tabular-nums}
+.bw-switch button[aria-pressed=true]{background:#cfdabe;color:#1c3223;font-weight:800;box-shadow:inset 0 -2px #94a782}
+.bw-switch button:disabled:not([aria-pressed=true]){opacity:.6}
+.bw-desk{min-height:0;min-width:0;display:grid;gap:7px;padding:6px 9px 9px;background:linear-gradient(160deg,#27392c,#182b22);align-content:center}
+.bw-tray-head,.bw-card header,.bw-card header>div,.bw-card-foot{display:flex;align-items:center}
+.bw-tray-head{height:18px;gap:8px;margin-bottom:4px}
+.bw-tray-head>b,.bw-card h2{font-size:17px;line-height:1;letter-spacing:.045em;margin:0}
+.bw-tray-head>span{margin-left:auto;color:var(--bw-muted);font-size:11px}
+.bw-info{display:grid;place-content:center;width:22px;height:20px;background:transparent;color:#e0ddbf;font:italic bold 13px/1 Georgia,serif}
+.bw-info:before{position:absolute;content:"";width:17px;height:17px;border:1px solid #82937e;border-radius:50%}
+#bwDice{display:grid;grid-template-columns:3fr 5fr;gap:10px}
+.bw-dice-group{min-width:0;display:grid;gap:3px;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.bw-die{background:transparent;display:grid;position:relative;align-content:center;justify-items:center;min-width:0;padding:2px 0 0;border-radius:5px;color:#e5e8cb;touch-action:manipulation}
+.bw-die .bw-face{width:min(100%,41px);aspect-ratio:1;display:grid;place-items:center;position:relative;border-radius:18%;background:linear-gradient(140deg,#fff8db,#ded3ad 84%);border:1px solid #fffae1;box-shadow:inset -2px -2px #b4a789,1px 3px 0 #736c57,2px 4px 5px #0e171b85;color:#282a23;transform:rotate(-3deg)}
+.bw-die:nth-child(even) .bw-face{transform:rotate(3deg)}
+.bw-die.bw-special .bw-face{background:linear-gradient(140deg,#ece6b9,#b6bc96);color:#314834;border-color:#e5e5bf;box-shadow:inset -2px -2px #929b7b,1px 3px 0 #626f58,2px 4px 5px #0e171b85}
+.bw-die[aria-pressed=true] .bw-face{outline:2px solid #f6c46c;outline-offset:1px;transform:none}
+.bw-die[aria-pressed=true] .bw-face:after{content:"✓";position:absolute;right:-3px;top:-4px;background:#fac975;color:#2e311c;border-radius:50%;padding:0 2px;font:800 10px/12px system-ui;box-shadow:0 1px 1px #252815}
+.bw-die small{font-size:clamp(9px,2.2vw,11px);font-weight:650;line-height:1;min-height:10px;margin-top:5px;white-space:nowrap}
+.bw-die.bw-blank .bw-face{opacity:.65}
+.bw-face .tdPortrait{width:90%;height:91%;background-image:url("art/field-portraits.webp");background-size:900% 100%;background-position:var(--td-portrait) center;border-radius:12%}
+.bw-face .tdGlyph{height:76%;width:76%;filter:drop-shadow(0 1px #faf0cd);overflow:visible}
+.bw-face .tdSteel{fill:#58605b;stroke:#25372d;stroke-width:.7}
+.bw-face .tdFine{fill:none;stroke:#ddcea0;stroke-width:1.25;stroke-linecap:round}
+.bw-blankmark{width:45%;height:45%;display:grid;place-content:center;border:1px dashed currentColor;border-radius:3px;font-weight:800;font-family:var(--bw-display)}
+.bw-pips{width:76%;height:76%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);align-items:center;justify-items:center}
+.bw-pips i{height:72%;aspect-ratio:1;display:block;border-radius:50%;background:#25362d;box-shadow:inset 1px 1px 1px #16251e,0 1px 0 #fffee1}
+.bw-card{background:linear-gradient(120deg,#f2eed8,#dcd9bb);border-radius:5px;border:1px solid #c7c5a7;color:#243b31;padding:6px;box-shadow:0 2px 3px #0a181744;min-width:0}
+.bw-card header{height:20px;justify-content:space-between;margin-bottom:4px}
+.bw-card header>div{gap:7px}.bw-card header small{color:#526451}
+#bwTotal,#bwReserve{background:none;color:inherit;font-weight:800;padding:2px 0}
+#bwTotal{font-size:13px}
+#bwCard{display:grid;gap:3px}
+.bw-card-row{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:2px}
+.bw-box{min-height:33px;border-radius:3px;color:#405044;background:#f8f4de;border:1px solid #aaaF93;min-width:0;display:grid;align-content:center;justify-items:center;gap:2px;padding:2px 0}
+.bw-box small{font-size:10px;font-weight:600;white-space:nowrap;line-height:1}
+.bw-box b{font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
+.bw-box.bw-used{background:#d0d4b7;border-color:#b4bd9f;color:#59684c}
+.bw-box.bw-used b{font-size:11px}
+.bw-box[aria-pressed=true]{background:#335a43;color:#fff2c5;border-color:#335a43}
+.bw-box:focus-visible,.bw-card button:focus-visible{outline-color:#8c4e17}
+.bw-card-foot{justify-content:space-between;font-size:10px;color:#4a5e4c;margin-top:4px}
+.bw-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bw-actions button,.bw-sheet-actions button,.bw-link{border-radius:5px;min-height:42px;display:grid;align-content:center;justify-items:center;gap:2px;padding:4px 7px;text-align:center;text-decoration:none;font-weight:750;line-height:1.1}
+.bw-actions strong{font-size:15px}.bw-actions small{font-size:10px;font-weight:600}
+.bw-primary{color:#352e1a;background:linear-gradient(#f9d68a,#e8b75e);border:1px solid #ffe1a2;box-shadow:inset 0 -2px #af843b}
+.bw-secondary,.bw-link{color:#edf2ce;background:#354e3c;border:1px solid #899b7f}
+.bw-actions button:disabled{background:#2a3c30;color:#93a28d;border:1px solid #475947;box-shadow:none}
+.bw-actions .bw-full{grid-column:1/-1}
+#bwDialog{width:min(92vw,440px);max-height:min(86dvh,620px);padding:0;background:#24392f;color:#f0efd9;border:1px solid #91a081;border-radius:9px;box-shadow:0 12px 48px #081d18bb}
+#bwDialog::backdrop{background:#07140fcc}
+#bwDialog[open]{display:flex;flex-direction:column}
+#bwDialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:#304636;border-bottom:1px solid #65765c}
+#bwDialog h2{font-size:23px;margin:0}
+#bwDialog>header button{padding:6px 10px;min-height:34px;background:#435846;border:1px solid #86947a;border-radius:5px;font-size:13px}
+#bwDialogBody{padding:13px;overflow:auto;overscroll-behavior:contain}
+#bwDialogBody p{margin:0 0 10px;font-size:14px;line-height:1.4}
+#bwDialogBody h3{font-size:15px;color:#f6d591;margin:12px 0 3px}
+#bwDialogBody ul{margin:0 0 10px;padding-left:19px}
+#bwDialogBody li{margin:4px 0}
+.bw-sheet-actions{display:grid;gap:7px}.bw-sheet-actions button{padding:8px 12px}
+.bw-list{display:grid;gap:4px}.bw-list>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #4d6453}
+.bw-list span{color:#cbd6bb}
+#bwDialogBody textarea{display:block;width:100%;min-height:75px;color:#23372d;background:#dedfc5;border-radius:4px;padding:6px;margin-bottom:8px}
+.bw-status{color:#ffdaa0;margin-top:6px}
+@media(min-width:740px) and (orientation:portrait){.bw-body{grid-template-rows:minmax(0,1fr) auto}.bw-desk{width:100%;max-width:800px;justify-self:center}.bw-die .bw-face{width:min(100%,52px)}}
+@media(orientation:landscape) and (min-width:520px){
+  .bw-body{grid-template-columns:minmax(0,1.5fr) minmax(274px,1fr);grid-template-rows:minmax(0,1fr)}
+  .bw-theatre{border-right:1px solid #75836a}.bw-desk{align-content:center;gap:12px;padding:10px}
+  .bw-receipt{height:46px}.bw-orders{padding:6px 9px 8px}
+  .bw-card{padding:8px}.bw-box{min-height:38px}
+  .bw-dice-group{gap:4px}.bw-die .bw-face{width:min(100%,51px)}.bw-die small{font-size:10px}
+  .bw-header{padding-right:14px}.bw-actions button{min-height:46px}
+}
+@media(orientation:landscape) and (max-width:840px),(orientation:landscape) and (max-height:440px){
+  .bw-header{height:36px}.bw-menu{height:32px}.bw-header h1{font-size:21px}
+  .bw-body{grid-template-columns:minmax(0,1.27fr) minmax(262px,1fr)}
+  .bw-desk{padding:5px 7px 6px;gap:7px}
+  .bw-box{min-height:32px}.bw-card{padding:5px}.bw-box small{font-size:9px}
+  #bwDice{gap:6px}.bw-die small{font-size:9px}.bw-die .bw-face{width:min(100%,36px)}
+  .bw-receipt{height:39px}.bw-orders{gap:6px;padding:4px 6px 5px}.bw-switch button{min-height:27px}
+  .bw-actions button{min-height:40px}.bw-actions strong{font-size:13px}
+}
+@media(orientation:portrait) and (max-height:680px){
+  .bw-header{height:37px;gap:6px}.bw-menu{width:34px;height:31px}.bw-header h1{font-size:19px}
+  .bw-hand{font-size:10px;padding-right:6px}.bw-depot{min-width:72px}.bw-depot strong{font-size:12px}
+  .bw-receipt{height:34px}.bw-orders{padding:3px 7px 4px;gap:8px}.bw-switch button{min-height:26px}
+  .bw-desk{padding:3px 6px 5px;gap:4px}.bw-tray-head{margin-bottom:1px}
+  .bw-card{padding:4px}.bw-card header{height:17px;margin-bottom:2px}.bw-card-foot{margin-top:2px}
+  .bw-box{min-height:28px}.bw-box small{font-size:9px}
+  .bw-die .bw-face{width:min(100%,31px)}.bw-die small{font-size:9px;margin-top:4px}
+  .bw-actions button{min-height:36px}#bwReport strong{font-size:12px}#bwReport small{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:0s!important}}
+
+.bw-reserve-tray#bwDice{display:block}
+.bw-muster{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:42px;padding:7px 9px;border:1px solid #687d65;border-left:4px solid #e8c57e;background:#334b39;color:#e8ebcf;border-radius:3px}
+.bw-muster span{color:#cbdbc4;font-size:12px}
+.bw-die{touch-action:manipulation;-webkit-touch-callout:none}
+.bw-die[aria-disabled=true]{cursor:default}
+.bw-rolling .bw-face{animation:bw-roll .35s cubic-bezier(.19,.72,.32,1) both}
+@keyframes bw-roll{0%{transform:translateY(-4px) rotate(-14deg) scale(.89)}55%{transform:translateY(1px) rotate(5deg)}100%{transform:rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.bw-rolling .bw-face{animation:none}}
+
+.bw-depot{flex-shrink:0}
+.bw-depot strong{white-space:nowrap}
+.bw-header h1{min-width:0}
+@media(max-width:360px){.bw-header{gap:5px;padding-right:6px}.bw-depot>div{gap:3px}.bw-hand{padding-right:5px}}
+@media(orientation:portrait) and (max-width:430px){
+  .bw-header{gap:6px;padding-left:5px;padding-right:8px}
+  .bw-menu{width:34px}
+  .bw-header h1{flex:none;font-size:19px;letter-spacing:.02em}
+  .bw-hand{font-size:11px;padding-right:6px}
+  .bw-depot{min-width:78px}.bw-depot>div{gap:4px}
+}
+@media(orientation:portrait) and (max-width:370px){
+  .bw-header{gap:4px;padding-left:4px;padding-right:5px}
+  .bw-menu{width:28px}
+  .bw-header h1{font-size:16px}
+  .bw-hand{font-size:10px;padding-right:3px}
+  .bw-depot{min-width:70px}.bw-depot>div{gap:3px}
+}
+</style>
+</head><body>
+<main id="bwGame" class="bw-shell">
+  <header class="bw-header">
+    <button data-wave="menu" class="bw-menu" aria-label="Open menu" title="Menu"><span aria-hidden="true"></span></button>
+    <h1>Breakthrough</h1>
+    <div id="bwHand" class="bw-hand"></div>
+    <div class="bw-depot"><div><span>Depot</span><strong id="bwDepotText"></strong></div><span class="bw-depot-track"><i id="bwDepotBar"></i></span></div>
+  </header>
+  <div class="bw-body">
+    <section class="bw-theatre" aria-label="Battlefield">
+      <div class="bw-frame"><div id="bwMap" class="bw-map"></div><div id="bwPlayback"></div></div>
+      <button id="bwReceipt" class="bw-receipt" data-wave="receipt" aria-label="Last wave details"><span class="bw-signal" aria-hidden="true"></span><span id="bwReport" aria-live="polite"></span><span class="bw-chevron" aria-hidden="true">›</span></button>
+      <div class="bw-orders">
+        <div class="bw-orders-group"><span class="bw-label" id="bwRouteLabel">Route · post health</span><div class="bw-switch" role="group" aria-label="Route"><button data-wave="route" data-value="road">Road</button><button data-wave="route" data-value="ridge">Ridge</button></div></div>
+        <div class="bw-orders-group"><span class="bw-label">Orders</span><div class="bw-switch" role="group" aria-label="Orders"><button data-wave="order" data-value="assault">Assault</button><button data-wave="order" data-value="sprint">Sprint</button></div></div>
+      </div>
+    </section>
+    <div class="bw-desk">
+      <section class="bw-tray" aria-label="Dice">
+        <div class="bw-tray-head"><b id="bwTrayLabel">Dice</b><span id="bwThrow"></span><button class="bw-info" data-wave="guide" aria-label="Dice and field guide" title="Dice and field guide">i</button></div>
+        <div id="bwDice"></div>
+      </section>
+      <section class="bw-card" aria-label="Scorecard">
+        <header><div><h2>Scorecard</h2><small id="bwCount"></small></div><button id="bwTotal" data-wave="cardinfo" title="Scorecard total and reserve"></button></header>
+        <div id="bwCard"></div>
+        <div class="bw-card-foot"><span id="bwUpper"></span><button id="bwReserve" data-wave="cardinfo"></button></div>
+      </section>
+      <div id="bwActions" class="bw-actions"></div>
+    </div>
+  </div>
+</main>
+<dialog id="bwDialog"><header><h2 id="bwDialogTitle"></h2><button data-wave="close" aria-label="Close dialog">Done</button></header><div id="bwDialogBody"></div></dialog>
+<noscript>Enable JavaScript to play Foothold.</noscript>
+<script type="module">// Each slot has its own physical die. Changing an assignment never consumes a throw.
+const triFaces={
+  rifleman:{name:'Rifleman',short:'Rifleman',kind:'person',art:'rifle',value:3,description:'3 damage. A service rifle or support gun multiplies this soldier’s hit by 1.5.'},
+  scout:{name:'Scout',kind:'person',art:'scout',value:2,description:'2 damage and 1 ground. A number on this soldier adds 1 more ground. Carbine mastery ×1.5.'},
+  engineer:{name:'Engineer',kind:'person',art:'engineer',value:2,description:'2 damage, 1 cover, and ignores 1 armor. A number on this soldier bypasses 1 more armor. Launcher mastery ×1.5.'},
+  medic:{name:'Medic',kind:'person',art:'medic',value:1,description:'1 damage and recovers 1 troop before the enemy reply. A number on this soldier recovers 2 instead.'},
+  spotter:{name:'Spotter',kind:'person',art:'operator',value:2,description:'2 damage and 1 ground. A scoped rifle or field mortar multiplies this soldier’s hit by 1.5.'},
+  veteran:{name:'Veteran',kind:'person',art:'officer',value:4,description:'4 damage. With no issued weapon, a number directly on the Veteran multiplies the hit by 1.25.'},
+  rifle:{name:'Service rifle',short:'Rifle',kind:'weapon',art:'longGun',value:3,description:'Adds 3 damage. Adds 1 more damage on good ground. Rifleman mastery ×1.5.'},
+  carbine:{name:'Carbine',kind:'weapon',art:'carbine',value:2,description:'Adds 2 damage and 1 ground. Adds 3 more damage on good ground. Scout mastery ×1.5.'},
+  marksman:{name:'Scoped rifle',short:'Scope',kind:'weapon',art:'longGun',value:4,description:'Adds 4 damage. On good ground, skips 2 armor. Spotter mastery ×1.5.'},
+  automatic:{name:'Support gun',short:'Support gun',kind:'weapon',art:'longGun',value:3,description:'Adds 3 damage. With a number on this weapon, also gives 2 cover. Rifleman mastery ×1.5.'},
+  bazooka:{name:'Launcher',kind:'weapon',art:'launcher',value:3,description:'Adds 3 damage and ignores all armor on its soldier’s hit. Engineer mastery ×1.5.'},
+  mortar:{name:'Field mortar',short:'Mortar',kind:'weapon',art:'mortar',value:4,description:'Adds 4 damage, plus 2 on good ground. A number on the mortar also skips 1 armor. Spotter mastery ×1.5.'},
+  smoke:{name:'Smoke screen',short:'Smoke',kind:'tactic',art:'smoke',description:'Gives the whole company 4 cover. Each cover prevents one troop loss.'},
+  advance:{name:'Advance',kind:'tactic',art:'boots',description:'Adds 2 ground before the volley. Ground carries into the next turn and improves weapon effects.'},
+  crossfire:{name:'Crossfire',kind:'tactic',art:'mark',description:'Both armed soldiers multiply their hit by 1.25.'},
+  flank:{name:'Flank',kind:'tactic',art:'map',description:'The squad takes 1 ground. On good ground all three soldiers ignore the enemy’s armor.'},
+  rally:{name:'Rally',kind:'tactic',art:'colors',description:'Adds 2 cover and recovers up to 2 troops before the enemy reply.'},
+  precision:{name:'Called shot',short:'Called shot',kind:'tactic',art:'glasses',description:'A number assigned to a weapon multiplies its soldier’s hit by 1.5.'}
+};
+for(let value=1;value<=6;value++){
+  triFaces['pip'+value]={name:String(value),short:String(value),kind:'number',art:'pip'+value,value,
+    description:'Give one person or weapon +'+value+', or give each soldier +'+Math.floor(value/2)+' (half, rounded down). Matching numbers focused on one soldier multiply their hit by 1.5.'};
+}
+
+const triSides=[
+  ['rifleman','rifleman','scout','engineer','medic','veteran'],
+  ['scout','scout','rifleman','medic','spotter','engineer'],
+  ['engineer','rifleman','medic','spotter','veteran','scout'],
+  ['rifle','rifle','carbine','marksman','automatic','bazooka'],
+  ['carbine','automatic','rifle','marksman','bazooka','mortar'],
+  ['pip1','pip2','pip3','pip4','pip5','pip6'],
+  ['pip1','pip2','pip3','pip4','pip5','pip6'],
+  ['smoke','advance','crossfire','flank','rally','precision']
+];
+const triPositions=[
+  {name:'Normandy Beach',art:'beach',enemy:44,armor:0,range:2,threat:5},
+  {name:'Hedgerow Lane',art:'pasture',enemy:54,armor:1,range:3,threat:6},
+  {name:'River Crossing',art:'crossing',enemy:67,armor:2,range:3,threat:8},
+  {name:'Rail Depot',art:'depot',enemy:82,armor:2,range:4,threat:9},
+  {name:'The Ridgeline',art:'ridge',enemy:99,armor:3,range:4,threat:11},
+  {name:'Hilltop Battery',art:'battery',enemy:111,armor:4,range:5,threat:11}
+];
+const triRewards=[
+  {id:'recruit',name:'Reinforcements',description:'Recover 7 troops now and increase company capacity by 2.'},
+  {id:'training',name:'Weapons training',description:'Both issued weapons gain +1 damage on every later attack.'},
+  {id:'scout',name:'Forward scouts',description:'Start every later position with 1 more ground and gain 1 permanent cover.'}
+];
+const triComboRules=[
+  {key:'triple',name:'Three of a kind',multiplier:1.75,rule:'Three matching people multiply all three soldiers’ hits by 1.75.'},
+  {key:'doublePair',name:'Double pair',multiplier:1.5,rule:'A pair of matching people and a pair of matching numbers or weapons multiply the matching soldiers’ hits by 1.5.'},
+  {key:'mixed',name:'Mixed squad',multiplier:1.25,rule:'Three different people and two consecutive numbers multiply all three soldiers’ hits by 1.25.'}
+];
+
+function triPattern(faces){
+  const [a,b,c,w1,w2,n1,n2]=faces;
+  if(a===b&&a===c)return {...triComboRules[0],slots:[0,1,2],people:[0,1,2]};
+  const partners=a===b?[0,1]:a===c?[0,2]:b===c?[1,2]:null;
+  if(partners&&(n1===n2||w1===w2)){
+    return {...triComboRules[1],slots:[...partners,...(n1===n2?[5,6]:[3,4])],people:partners};
+  }
+  if(!partners&&Math.abs(triFaces[n1].value-triFaces[n2].value)===1){
+    return {...triComboRules[2],slots:[0,1,2,5,6],people:[0,1,2]};
+  }
+  return null;
+}
+
+function triPatternHint(run,faces,active){
+  if(run.rollsUsed>=5||active?.key==='triple')return null;
+  let best=null;
+  for(let slot=0;slot<7;slot++){
+    if(run.dice[slot].held)continue;
+    const original=faces[slot],offers=new Map();
+    for(const face of triSides[slot]){
+      if(face===original)continue;
+      faces[slot]=face;
+      const combo=triPattern(faces);
+      if(!combo||combo.multiplier<=(active?.multiplier||1))continue;
+      const keep=combo.slots.filter(i=>i!==slot),key=combo.key+'-'+keep.join('.');
+      const offer=offers.get(key)||{combo,keep,slot,names:new Set(),count:0};
+      offer.count++;offer.names.add(triFaces[face].short||triFaces[face].name);offers.set(key,offer);
+    }
+    faces[slot]=original;
+    for(const offer of offers.values()){
+      if(!best||offer.count>best.count||offer.count===best.count&&offer.combo.multiplier>best.combo.multiplier)best=offer;
+    }
+  }
+  if(!best)return null;
+  const {combo,keep,slot,names}=best;
+  const category=slot<3?'person '+(slot+1):slot<5?'weapon '+(slot-2):'number '+(slot-4);
+  const otherFaces=keep.map(i=>triFaces[faces[i]].short||triFaces[faces[i]].name);
+  return {key:combo.key,name:combo.name,multiplier:combo.multiplier,slots:keep,rollSlot:slot,
+    text:'Keep '+otherFaces.join(', ')+'. Reroll '+category+' for '+[...names].join(' or ')+'.'};
+}
+const triKinds=['person','person','person','weapon','weapon','number','number','tactic'];
+const triMatches={rifleman:['rifle','automatic'],scout:['carbine'],engineer:['bazooka'],medic:[],spotter:['marksman','mortar'],veteran:[]};
+const triEmptyDice=()=>triKinds.map(kind=>({kind,face:null,held:false}));
+const triDefaultAssign=()=>[null,null,null,0,1,'person:0','person:1',null];
+
+function triEnter(run,step){
+  const position=triPositions[step];
+  Object.assign(run,{step,position:{...position},maxEnemyTroops:position.enemy,enemyTroops:position.enemy,
+    armor:position.armor,ground:Math.min(6,run.upgrades.scout),turn:1,phase:'battle',rollsUsed:0,dice:triEmptyDice(),assign:triDefaultAssign(),report:null});
+}
+function triNew(seed){
+  const normalized=Number(seed)>>>0;
+  let mixed=Math.imul(normalized^(normalized>>>16),0x21f0aaad);
+  mixed=Math.imul(mixed^(mixed>>>15),0x735a2d97);
+  const run={version:1,seed:normalized,rng:((mixed^(mixed>>>15))>>>0)||0x9e3779b9,troops:28,maxTroops:28,
+    upgrades:{training:0,scout:0,recruit:0}};
+  triEnter(run,0);
+  return run;
+}
+function triRandom(run){
+  let state=run.rng>>>0;
+  state^=state<<13;state^=state>>>17;state^=state<<5;
+  run.rng=state>>>0;
+  return run.rng/4294967296;
+}
+function triCrewOpening(run){
+  let best=-1;
+  for(let first=0;first<3;first++)for(let second=0;second<3;second++){
+    if(first===second)continue;
+    const match=Number(triMatches[run.dice[first].face].includes(run.dice[3].face))+
+      Number(triMatches[run.dice[second].face].includes(run.dice[4].face));
+    if(match>best){run.assign[3]=first;run.assign[4]=second;best=match;}
+  }
+  for(const weapon of [3,4]){
+    const supportsWeapon=run.dice[7].face==='precision'||['automatic','mortar'].includes(run.dice[weapon].face);
+    run.assign[weapon+2]=supportsWeapon?'weapon:'+weapon:'person:'+run.assign[weapon];
+  }
+}
+function triRoll(run){
+  if(run?.phase!=='battle'||run.rollsUsed>=5||run.dice.every(die=>die.held))return false;
+  for(let i=0;i<8;i++){
+    if(!run.dice[i].held)run.dice[i].face=triSides[i][Math.floor(triRandom(run)*6)];
+  }
+  if(!run.rollsUsed)triCrewOpening(run);
+  run.rollsUsed++;
+  return true;
+}
+function triHold(run,index){
+  if(run?.phase!=='battle'||run.rollsUsed===0||run.rollsUsed>=5||!Number.isInteger(index)||index<0||index>7)return false;
+  run.dice[index].held=!run.dice[index].held;
+  return true;
+}
+const triTargets=['person:0','person:1','person:2','weapon:3','weapon:4','unit'];
+function triAssign(run,index,target){
+  if(run?.phase!=='battle'||!run.rollsUsed)return false;
+  if(index===3||index===4){
+    if(!Number.isInteger(target)||target<0||target>2)return false;
+    const other=index===3?4:3;
+    if(run.assign[other]===target)run.assign[other]=run.assign[index];
+  }else if(!(index===5||index===6)||!triTargets.includes(target))return false;
+  run.assign[index]=target;
+  return true;
+}
+function triActorTarget(run,target){
+  if(target==='unit')return -1;
+  const index=Number(target.slice(-1));
+  return target.startsWith('person:')?index:run.assign[index];
+}
+function triEffect(run,i){
+  const face=run.dice[i].face;
+  const weaponIndex=[3,4].find(slot=>run.assign[slot]===i)??null;
+  const weapon=weaponIndex!==null?run.dice[weaponIndex].face:null;
+  const numbers=[5,6].filter(slot=>triActorTarget(run,run.assign[slot])===i);
+  const personal=numbers.some(slot=>run.assign[slot]==='person:'+i);
+  const mounted=numbers.some(slot=>run.assign[slot]==='weapon:'+weaponIndex);
+  return {index:i,face,weaponIndex,weapon,numbers,personal,mounted};
+}
+function triWeaponGround(weapon,goodGround){
+  if(!goodGround)return 0;
+  return {carbine:3,mortar:2,rifle:1}[weapon]||0;
+}
+function triPlural(value,singular){
+  return value+' '+singular+(value===1?'':'s');
+}
+function triPreview(run){
+  const ready=run.phase==='battle'&&run.rollsUsed>0;
+  const start={ready,troopsBefore:run.troops,enemyBefore:run.enemyTroops,beforeGround:run.ground,armor:run.armor,
+    targetGround:run.position.range,step:run.step,turn:run.turn,terrain:run.position.art,positionName:run.position.name};
+  const threat=run.position.threat;
+  if(!ready)return {...start,soldiers:[],combo:null,comboHint:null,groundGain:0,endGround:run.ground,endEnemyTroops:run.enemyTroops,
+    damage:0,blocked:0,cover:0,threat,losses:0,heal:0,endTroops:run.troops,win:false,defeat:false,explanation:'Roll the eight dice to form your squad.'};
+  const tactic=run.dice[7].face;
+  const actors=[0,1,2].map(i=>triEffect(run,i));
+  const faces=run.dice.map(d=>d.face),combo=triPattern(faces),comboHint=triPatternHint(run,faces,combo);
+  let groundGain=tactic==='advance'?2:Number(tactic==='flank');
+  let cover=run.upgrades.scout+(tactic==='smoke'?4:tactic==='rally'?2:0);
+  let healing=tactic==='rally'?2:0;
+  for(const a of actors){
+    if(a.face==='scout')groundGain+=1+Number(a.personal);
+    if(a.face==='spotter')groundGain++;
+    if(a.weapon==='carbine')groundGain++;
+    if(a.face==='engineer')cover++;
+    if(a.weapon==='automatic'&&a.mounted)cover+=2;
+    if(a.face==='medic')healing+=1+Number(a.personal);
+  }
+  const endGround=Math.min(6,run.ground+groundGain);
+  const goodGround=endGround>=run.position.range;
+  const shared=[5,6].filter(slot=>run.assign[slot]==='unit');
+  const sharedBonus=shared.reduce((sum,slot)=>sum+Math.floor(triFaces[run.dice[slot].face].value/2),0);
+  const pair=run.dice[5].face===run.dice[6].face;
+  let remaining=run.enemyTroops;
+  const soldiers=actors.map(a=>{
+    const {index,face,weapon,weaponIndex}=a;
+    const who=triFaces[face],kit=triFaces[weapon],base=who.value;
+    const weaponDamage=kit?kit.value+run.upgrades.training:0;
+    const pips=a.numbers.reduce((sum,slot)=>sum+triFaces[run.dice[slot].face].value,0);
+    const footing=triWeaponGround(weapon,goodGround);
+    const add=weaponDamage+pips+sharedBonus+footing,raw=base+add;
+    const multipliers=[];
+    if(weapon&&triMatches[face].includes(weapon))multipliers.push({name:'Weapon mastery',value:1.5});
+    if(face==='veteran'&&!weapon&&a.personal)multipliers.push({name:'Veteran',value:1.25});
+    if(pair&&a.numbers.length===2)multipliers.push({name:'Matched numbers',value:1.5});
+    if(tactic==='crossfire'&&weapon)multipliers.push({name:'Crossfire',value:1.25});
+    if(tactic==='precision'&&a.mounted)multipliers.push({name:'Called shot',value:1.5});
+    const individualMultiplier=multipliers.reduce((scale,term)=>scale*term.value,1);
+    const handFactor=combo?.people.includes(index)?combo.multiplier:1;
+    if(handFactor>1)multipliers.push({name:combo.name,value:handFactor});
+    const multiplier=individualMultiplier*handFactor;
+    let penetration=face==='engineer'?1+Number(a.personal):0;
+    if(weapon==='mortar'&&a.mounted)penetration++;
+    if(weapon==='marksman'&&goodGround)penetration+=2;
+    if(weapon==='bazooka'||tactic==='flank'&&goodGround)penetration=run.armor;
+    const bypass=Math.min(run.armor,penetration);
+    const rolledDamage=Math.floor(raw*multiplier);
+    const blocked=Math.min(rolledDamage,run.armor-bypass);
+    const damage=rolledDamage-blocked;
+    const beforeCombo=Math.max(0,Math.floor(raw*individualMultiplier)-(run.armor-bypass));
+    const appliedDamage=Math.min(remaining,damage);
+    remaining-=appliedDamage;
+    const terms=[base+' base'];
+    if(weaponDamage)terms.push(weaponDamage+' weapon');
+    if(pips)terms.push(pips+' pips');
+    if(sharedBonus)terms.push(sharedBonus+' shared');
+    if(footing)terms.push(footing+' ground');
+    let expression='('+terms.join(' + ')+')'+multipliers.map(m=>' ×'+m.value+' '+m.name).join('');
+    if(rolledDamage!==raw*multiplier)expression+=' → '+rolledDamage+' rounded down';
+    const formula=expression+
+      (blocked?' −'+blocked+' armor':'')+' = '+damage;
+    return {index,face,name:who.name,art:who.art,weaponIndex,weapon,base,add,raw,weaponDamage,pips,sharedBonus,footing,
+      multiplier,multipliers,blocked,bypass,damage,appliedDamage,formula,beforeCombo,comboBonus:damage-beforeCombo};
+  });
+  const block=soldiers.reduce((sum,row)=>sum+row.blocked,0),damage=run.enemyTroops-remaining;
+  if(combo){
+    combo.bonus=soldiers.reduce((sum,row)=>sum+row.comboBonus,0);
+    const unboosted=soldiers.reduce((sum,row)=>sum+row.beforeCombo,0);
+    combo.appliedBonus=damage-Math.min(run.enemyTroops,unboosted);
+  }
+  const heal=Math.min(run.maxTroops-run.troops,healing);
+  const win=remaining===0;
+  const losses=win?0:Math.min(run.troops+heal,Math.max(0,threat-cover));
+  const endTroops=run.troops+heal-losses;
+  const explanation=win?'The volley removes the last enemy troop before the reply.':
+    triPlural(remaining,'enemy troop')+' left. Their reply threatens '+threat+' troops. '+cover+' cover prevents '+Math.min(cover,threat)+'.';
+  return {...start,soldiers,tactic,combo,comboHint,groundGain:endGround-run.ground,endGround,goodGround,
+    endEnemyTroops:remaining,damage,blocked:block,cover,threat,losses,heal,endTroops,win,defeat:endTroops===0,explanation};
+}
+function triAttack(run){
+  const report=triPreview(run);
+  if(!report.ready)return null;
+  run.report=report;run.ground=report.endGround;run.troops=report.endTroops;run.enemyTroops=report.endEnemyTroops;
+  if(report.win)run.phase=run.step===triPositions.length-1?'victory':'reward';
+  else if(report.defeat)run.phase='defeat';
+  else{
+    run.turn++;
+    run.rollsUsed=0;
+    run.dice=triEmptyDice();
+    run.assign=triDefaultAssign();
+  }
+  return report;
+}
+function triAdvance(run,choice){
+  if(run?.phase!=='reward'||!triRewards.some(reward=>reward.id===choice))return false;
+  run.upgrades[choice]++;
+  if(choice==='recruit'){run.maxTroops+=2;run.troops=Math.min(run.maxTroops,run.troops+7);}
+  triEnter(run,run.step+1);
+  return true;
+}
+
+function triInteger(n,min,max){return Number.isInteger(n)&&n>=min&&n<=max;}
+function triReportOK(run){
+  const p=run.report;
+  if(!p)return p===null&&run.phase==='battle'&&run.turn===1;
+  if(p.step!==run.step||p.endTroops!==run.troops||p.endEnemyTroops!==run.enemyTroops||p.endGround!==run.ground||
+    p.win!==(run.phase==='victory'||run.phase==='reward')||p.defeat!==(run.phase==='defeat')||
+    p.turn!==(run.phase==='battle'?run.turn-1:run.turn)||!triInteger(p.enemyBefore,1,run.maxEnemyTroops)||
+    p.damage!==p.enemyBefore-p.endEnemyTroops||!Array.isArray(p.soldiers)||p.soldiers.length!==3)return false;
+  return p.soldiers.every((s,i)=>s&&s.index===i&&triSides[i].includes(s.face)&&
+    (s.weaponIndex===null?s.weapon===null:[3,4].includes(s.weaponIndex)&&triSides[s.weaponIndex].includes(s.weapon))&&
+    triInteger(s.appliedDamage,0,p.damage)&&triInteger(s.damage,s.appliedDamage,5000)&&
+    typeof s.formula==='string'&&s.formula.length<=500)&&p.soldiers.reduce((n,s)=>n+s.appliedDamage,0)===p.damage;
+}
+function triValid(r){
+  if(!r||r.version!==1||!triInteger(r.seed,0,0xffffffff)||!triInteger(r.rng,1,0xffffffff)||
+     !triInteger(r.step,0,triPositions.length-1)||!triInteger(r.turn,1,100000)||
+     !['battle','reward','victory','defeat'].includes(r.phase)||!triInteger(r.rollsUsed,0,5))return false;
+  const p=triPositions[r.step],u=r.upgrades;
+  if(!u||!triRewards.every(item=>triInteger(u[item.id],0,r.step))||u.training+u.scout+u.recruit!==r.step||
+    r.maxTroops!==28+2*u.recruit||!triInteger(r.troops,0,r.maxTroops)||!triInteger(r.ground,0,6))return false;
+  // The encounter owns its original stats. Later balance edits apply on entering the
+  // next position, while an already-saved enemy keeps its current health and armor.
+  const position=r.position;
+  if(!position||position.art!==p.art||typeof position.name!=='string'||!position.name.length||position.name.length>80||
+    !triInteger(position.enemy,1,1000)||!triInteger(position.armor,0,20)||
+    !triInteger(position.range,0,6)||!triInteger(position.threat,0,100)||
+    r.maxEnemyTroops!==position.enemy||!triInteger(r.enemyTroops,0,r.maxEnemyTroops)||r.armor!==position.armor)return false;
+  if(!Array.isArray(r.dice)||r.dice.length!==8||!r.dice.every((d,i)=>d&&d.kind===triKinds[i]&&typeof d.held==='boolean'&&
+    (r.rollsUsed?triSides[i].includes(d.face):d.face===null&&!d.held)))return false;
+  const a=r.assign;
+  if(!Array.isArray(a)||a.length!==8||![0,1,2,7].every(i=>a[i]===null)||a[3]===a[4]||
+    ![3,4].every(i=>triInteger(a[i],0,2))||![5,6].every(i=>triTargets.includes(a[i])))return false;
+  if((r.phase==='battle'&&(!r.troops||!r.enemyTroops))||(r.phase==='defeat'&&(r.troops!==0||!r.enemyTroops))||
+    (['reward','victory'].includes(r.phase)&&(r.enemyTroops!==0||!r.troops||(r.phase==='victory')!==(r.step===triPositions.length-1))))return false;
+  return triReportOK(r);
+}
+
+
+
+// A roll rotates the actual six-face die. Each opposite pair stays together
+// as the selected face comes forward, including when a side repeats.
+const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
+const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
+const tdPortraits={recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
+const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
+const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+const tdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const tdEquipment={
+  pistol:'<g transform="rotate(-18 21 21)"><path d="m7 14 2-2h4v2h21v7h-6c-1 5-4 7-9 6l-4 8-7-3 5-12-5-1z"/><path class="tdSteel" d="M8 14h26v4H8z"/><path class="tdFine" d="M14 15v2m3-2v2m4 4h4c-1 2-2 3-6 3"/></g>',
+  burstRifle:'<path d="m3 31 11-12 5 1 3-4 12-6 4 5-15 9-2 7-4 1-1-8-8 11z"/><path class="tdSteel" d="m18 17 12-9 3 1 4-3 2 3-17 13z"/><path class="tdFine" d="m23 16 5-3m-2 5 6-4"/>',
+  rifle:'<path d="M4 31 15 19l4 1 4-4 10-2 2 3-10 4-4 4-3-1-8 12z"/><path class="tdSteel" d="m20 17 17-9 2 3-17 10z"/><path class="tdFine" d="m25 15 11-6"/>',
+  carbine:'<path d="m5 28 10-8 4 1 5-6 9-4 3 4-10 5-1 7-4 2-2-6-9 10z"/><path class="tdSteel" d="m23 16 10-8 2 1 3-1 2 3-14 9z"/><path class="tdFine" d="m26 16 9-5"/>',
+  marksman:'<path d="m3 32 12-11 4 1 5-5 8-3 2 3-8 4-7 5-3 1-8 8z"/><path class="tdSteel" d="m18 20 19-13 2 3-20 14z"/><path class="tdSteel" d="m18 11 9-5 2 4-9 5z"/><path d="m23 13 1 3"/>',
+  automatic:'<path d="m3 27 9-7 5 1 4-5 13-6 4 6-14 8-3 8-4-1 1-8-11 10z"/><path class="tdSteel" d="m18 18 12-8 3 1 5-3 2 4-17 11z"/><path class="tdFine" d="m26 16 8-5"/>',
+  bazooka:'<path class="tdSteel" d="m4 24 5 9 28-17-5-8z"/><path d="m5 24 3-2 6 9-4 3zM15 23l6-4 2 6-4 3z"/><path class="tdFine" d="m14 25 16-10"/><path class="tdSteel" d="m31 8 3-2 6 10-3 2z"/>',
+  mortar:'<path class="tdSteel" d="m11 8 8-4 9 23-8 4z"/><path d="m13 16 8-3 2 4-8 3zM25 23l5 1 6 11h-5zM20 28l6 2-9 6h-8z"/><path class="tdFine" d="m14 9 4-2"/>'
+};
+const tdTactics={
+  smoke:'<path d="M5 27c-3-5 0-9 5-9-2-5 2-9 7-8 1-7 13-7 14 1 5-1 9 5 5 10 6 6 1 12-5 11H12z"/><path class="tdFine" d="M12 23c0-4 3-6 6-5m4-5c4-3 8 0 7 3"/>',
+  advance:'<path d="m5 11 7-4 13 14-13 14-7-4 10-10z"/><path d="m20 11 6-4 13 14-13 14-6-4 10-10z"/>',
+  crossfire:'<path d="m3 32 14-14 5 4L8 36zM25 15l9-10 4 1-2 8-7 6zM3 7l7-1 10 10-5 5L4 13zM21 25l5-5 12 12-5 5z"/>',
+  flank:'<path d="M5 30v-6c0-10 7-16 17-16h4V3l12 9-12 9v-6h-4c-6 0-10 3-10 9v6z"/><path d="M5 33h7v4H5z"/>',
+  rally:'<path d="M8 5h4v32H8zM14 7c6-5 12 5 21 0l-3 8 3 7c-8 6-15-4-21 0z"/>',
+  precision:'<circle cx="21" cy="21" r="13" fill="none" stroke="currentColor" stroke-width="4"/><path d="M19 2h4v12h-4zM19 28h4v12h-4zM2 19h12v4H2zM28 19h12v4H28z"/><circle cx="21" cy="21" r="3"/>'
+};
+const tdSeal={
+  person:'<path d="M6 23h30v3H6zm3-2c0-8 4-13 11-14l1 7 2-7c7 2 10 7 10 14zm7 7h12c-1 6-10 8-12 0z"/>',
+  weapon:'<path d="m5 30 11-12 4 2 13-12 4 4-15 13-3-1-9 10z"/>',
+  number:'<circle cx="12" cy="12" r="5"/><circle cx="21" cy="21" r="5"/><circle cx="30" cy="30" r="5"/>',
+  tactic:'<path d="m21 5 15 16-15 16L6 21zm0 8-7 8 7 8 7-8z" fill-rule="evenodd"/>'
+};
+function tdIcon(detail){
+  return '<svg class="tdGlyph" viewBox="0 0 42 42" aria-hidden="true" focusable="false" fill="currentColor">'+detail+'</svg>';
+}
+function tdStamp(id,kind,blank){
+  if(blank)return '<span class="tdBlankStamp">'+tdIcon(tdSeal[kind])+'</span>';
+  const f=triFaces[id]||{kind};
+  if(f.kind==='number'){
+    return '<span class="tdPips">'+tdPips[f.value].map(n=>'<i style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'"></i>').join('')+'</span>';
+  }
+  if(f.kind==='person'){
+    return '<span class="tdPortrait" style="--td-portrait:'+tdPortraits[id]*12.5+'%"></span>';
+  }
+  return tdIcon((f.kind==='weapon'?tdEquipment:tdTactics)[id]||tdSeal[kind]);
+}
+
+function triadDie(die,index,{rolling=false,canHold=false,inspect=false,assignment='',assignmentLabel='',cue='',focused=false}={}){
+  const faces=triSides[index],kind=die.kind,label=tdFamilyNames[kind];
+  const side=die.face===null?-1:faces.indexOf(die.face);
+  const blank=side<0,up=Math.max(side,0),face=blank?null:triFaces[die.face];
+  const caption=blank?label+' die':face.kind==='number'?String(face.value):face.short||face.name;
+  const action=blank?'Awaiting roll':inspect?'Inspect die':canHold?(die.held?'Held. Release die':'Hold die'):'Set';
+  const name=[label+' die '+(index+1),face?.name,cue,assignmentLabel||assignment,action].filter(Boolean).join('. ');
+  const panels=faces.map((id,k)=>'<i class="tdFace'+(k===up?' tdUp':'')+'" style="--td-normal:'+tdNormals[k]+'">'+tdStamp(id,kind,blank)+'</i>').join('');
+  const state=(die.held?' tdHeld':'')+(focused?' tdFocused':'')+(!blank&&cue?' tdScored':'');
+  const slot=String(assignment).match(/#([123])/);
+  const badge=assignment?'<span class="tdAssign" data-slot="'+(slot?slot[1]:'unit')+'">'+tdEsc(assignment)+'</span>':'';
+  const anchor=die.held?'<span class="tdHoldMark" aria-hidden="true">✓</span>':'';
+  return '<button type="button" class="tdDie td-'+kind+state+(blank?' tdPending':'')+(rolling&&!die.held&&!blank?' tdRolling':'')+'" data-do="triadHold" data-n="'+index+'" aria-label="'+tdEsc(name)+'"'+
+    (focused?' aria-current="true"':'')+(!inspect?' aria-pressed="'+Boolean(die.held)+'"':'')+(!canHold&&!inspect?' disabled':'')+' style="--td-delay:'+(index%4)*26+'ms;--td-lean:'+[-3,2,-1,3,-2,2,1,-2][index]+'deg">'+
+    '<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+badge+anchor+'</span>'+
+    '<span class="tdLabel"><span class="tdCaption">'+tdEsc(caption)+'</span>'+(!blank&&cue?'<span class="tdCue">'+tdEsc(cue)+'</span>':'')+'</span></button>';
+}
+
+// An operation-wide scorecard for five-die skirmishes. Combat and the card
+// read the same five dice, including a field six when it joined the pattern.
+const hcUpperNames=['Ones','Twos','Threes','Fours','Fives','Sixes'];
+const hcBoxes=[
+  ...hcUpperNames.map((name,index)=>({key:'upper'+(index+1),name,face:index+1,rule:'Total of your '+name.toLowerCase()})),
+  {key:'triple',name:'Three of a kind',rule:'Three alike · total of all dice'},
+  {key:'quads',name:'Four of a kind',rule:'Four alike · total of all dice'},
+  {key:'fullHouse',name:'Full house',rule:'Three alike and a pair · 25'},
+  {key:'smallStraight',name:'Small straight',rule:'Four in a row · 30'},
+  {key:'largeStraight',name:'Large straight',rule:'Five in a row · 40'},
+  {key:'five',name:'Yahtzee',rule:'Five alike · 50'},
+  {key:'chance',name:'Chance',rule:'Any hand · total of all dice'}
+];
+const hcByKey=new Map(hcBoxes.map(box=>[box.key,box]));
+const hcOwn=(obj,key)=>Object.hasOwn(obj,key);
+const hcEmpty=()=>({pages:0,banked:0,boxes:{},selected:null,last:null});
+const hcTotal=boxes=>Object.values(boxes).reduce((sum,points)=>sum+points,0)+(hcUpper(boxes)>=63?35:0);
+const hcUpper=boxes=>hcBoxes.slice(0,6).reduce((sum,box)=>sum+(boxes[box.key]||0),0);
+const hcFull=card=>Object.keys(card.boxes).length===hcBoxes.length;
+const hcSupplyStep=15;
+
+function handCardScores(pattern){
+  const dice=pattern?.values;
+  if(!Array.isArray(dice)||dice.length!==5||!dice.every(n=>Number.isInteger(n)&&n>=1&&n<=6))return null;
+  const counts=Array(7).fill(0);
+  for(const value of dice)counts[value]++;
+  const sum=dice.reduce((n,value)=>n+value,0),most=Math.max(...counts);
+  let straight=0,chain=0;
+  for(const n of counts.slice(1)){chain=n?chain+1:0;straight=Math.max(straight,chain);}
+  return {...Object.fromEntries(hcBoxes.slice(0,6).map(({key,face})=>[key,counts[face]*face])),
+    triple:most>=3?sum:0,quads:most>=4?sum:0,fullHouse:most===3&&counts.includes(2)?25:0,
+    smallStraight:straight>=4?30:0,largeStraight:straight>=5?40:0,five:most===5?50:0,chance:sum};
+}
+
+function hcNextPage(card){
+  return hcFull(card)?{...hcEmpty(),pages:card.pages+1,banked:card.banked+hcTotal(card.boxes),last:card.last}:card;
+}
+function hcView(run){
+  const card=run.scorecard||hcEmpty();
+  // Between positions show the sheet just filed. On the next battle hand
+  // an empty sheet is available immediately after the 13th filing.
+  return run.phase==='battle'?hcNextPage(card):card;
+}
+function hcProjection(card,key,points){
+  const before=card.banked+hcTotal(card.boxes);
+  const bonus=hcByKey.get(key).face&&hcUpper(card.boxes)<63&&hcUpper(card.boxes)+points>=63?35:0;
+  const total=before+points+bonus;
+  return {key,label:hcByKey.get(key).name,points,bonus,total,
+    supply:Math.floor(total/hcSupplyStep)-Math.floor(before/hcSupplyStep)};
+}
+function hcChoice(card,scores){
+  if(!scores)return null;
+  const open=hcBoxes.filter(box=>!hcOwn(card.boxes,box.key));
+  if(!open.length)return null;
+  if(card.selected)return hcProjection(card,card.selected,scores[card.selected]);
+  // Suggest the rolled pattern first. Preserve the flexible Chance box when
+  // the player has a matching upper face with a pair or better.
+  const combo=['five','largeStraight','quads','fullHouse','smallStraight','triple'].find(key=>!hcOwn(card.boxes,key)&&scores[key]>0);
+  const upper=open.filter(b=>b.face).sort((a,b)=>scores[b.key]/b.face-scores[a.key]/a.face||scores[b.key]-scores[a.key]);
+  const best=combo||((upper[0]&&scores[upper[0].key]>=2*upper[0].face)?upper[0].key:null)||
+    (!hcOwn(card.boxes,'chance')?'chance':null)||upper.find(box=>scores[box.key]>0)?.key||open[0].key;
+  return hcProjection(card,best,scores[best]);
+}
+function handCardChoose(run,key,pattern){
+  if(!run?.skirmish||run.phase!=='battle'||!hcByKey.has(key))return false;
+  const card=hcView(run),scores=handCardScores(pattern);
+  if(!scores||hcOwn(card.boxes,key))return false;
+  run.scorecard={...card,selected:key};
+  return true;
+}
+function handCardCommit(run,pattern){
+  if(!run?.skirmish||run.phase!=='battle')return null;
+  const card=hcView(run),scores=handCardScores(pattern);
+  if(card.last?.step===run.step&&card.last.turn===run.turn)return null;
+  const choice=hcChoice(card,scores);
+  if(!choice)return null;
+  run.scorecard={...card,boxes:{...card.boxes,[choice.key]:choice.points},
+    selected:null,last:{step:run.step,turn:run.turn}};
+  return choice;
+}
+function handCardValid(run){
+  if(!hcOwn(run,'scorecard'))return true;
+  const card=run.scorecard;
+  const int=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+  if(!run.skirmish||!card||!int(card.pages,100000)||!int(card.banked,card.pages*375)||
+    !card.boxes||typeof card.boxes!=='object'||Array.isArray(card.boxes))return false;
+  for(const [key,n] of Object.entries(card.boxes)){
+    const box=hcByKey.get(key);
+    if(!box||!int(n,50))return false;
+    if(box.face){if(n>box.face*5||n%box.face)return false;}
+    else if(['chance','triple','quads'].includes(key)){
+      if(n>30||n>0&&n<5||key==='chance'&&!n)return false;
+    }else if(n!==0&&n!==({fullHouse:25,smallStraight:30,largeStraight:40,five:50})[key])return false;
+  }
+  if(card.selected!==null&&(!hcByKey.has(card.selected)||hcOwn(card.boxes,card.selected)))return false;
+  return card.last===null||Boolean(card.last&&int(card.last.step,run.step)&&Number.isSafeInteger(card.last.turn)&&card.last.turn>=1&&
+    (card.last.step<run.step||card.last.turn<=run.turn));
+}
+
+const hcButton=(action,body,cls,attrs='')=>'<button type="button" class="'+cls+'" data-do="'+action+'" '+attrs+'>'+body+'</button>';
+const hcPips=points=>points+' '+(points===1?'pt':'pts');
+function hcEconomy(value){
+  const next=hcSupplyStep-value.total%hcSupplyStep;
+  return value.supply?'+'+value.supply+' Supply':next+' pts to Supply';
+}
+function handCardSummary(run,pattern){
+  if(!run?.skirmish)return '';
+  const card=hcView(run),choice=run.phase==='battle'?hcChoice(card,handCardScores(pattern)):null;
+  const count=Object.keys(card.boxes).length;
+  const shortNames={triple:'3 of a kind',quads:'4 of a kind',smallStraight:'Sm. straight',largeStraight:'Lg. straight'};
+  const summary=choice?'<strong><span>'+(shortNames[choice.key]||choice.label)+'</span><span class="hcTrayPoints">'+choice.points+' pt</span></strong><small>'+
+    (choice.points===0?'Files a zero':(choice.bonus?'Bonus +35 · ':'')+hcEconomy(choice))+'</small>':'<strong>Scorecard</strong><small>'+count+' / 13 filed</small>';
+  const label=choice?'Scorecard. File '+choice.label+' for '+hcPips(choice.points)+' on attack. '+hcEconomy(choice)+'. Change box.':'Open Yahtzee scorecard';
+  return hcButton('huScoreCard','<span><span class="hcKicker">'+(choice?'Scorecard':'Yahtzee')+
+    '</span>'+summary+'</span><span class="hcOpen" aria-hidden="true">›</span>','hcSummary','aria-haspopup="dialog" aria-label="'+label+'"');
+}
+function handCardSheet(run,pattern){
+  if(!run?.skirmish)return '';
+  const card=hcView(run),scores=run.phase==='battle'?handCardScores(pattern):null,choice=hcChoice(card,scores);
+  const banked=card.banked+hcTotal(card.boxes),upper=hcUpper(card.boxes);
+  const section=(heading,boxes)=>'<section class="hcSection"><h3>'+heading+'</h3><div class="hcBoxList">'+boxes.map(box=>{
+    const used=hcOwn(card.boxes,box.key),n=used?card.boxes[box.key]:scores?.[box.key],selected=choice?.key===box.key;
+    const state=used?'Filed':selected?'On attack':scores?(n===0?'Use for zero':'Choose'):'Open';
+    const value=n===undefined?'—':String(n),mark=used?'✓':selected?'●':'';
+    const body='<span class="hcRowName"><b>'+box.name+'</b><small>'+box.rule+'</small></span><span class="hcRowPoints">'+value+'</span>'+
+      '<span class="hcRowState">'+mark+' '+state+'</span>';
+    return hcButton('huScorePick',body,'hcBox'+(used?' hcUsed':selected?' hcSelected':n===0?' hcZero':''),
+      'data-id="'+box.key+'" '+(used||!scores?'disabled':'aria-pressed="'+selected+'"'));
+  }).join('')+'</div></section>';
+  return '<div class="hcSheet"><div class="hcSheetTop"><div><small>Operation scorecard '+(card.pages+1)+'</small><b>'+banked+
+    ' points banked</b></div><span>'+Object.keys(card.boxes).length+' / 13 filed</span></div>'+
+    '<p>Each attack fills one box with your five dice. Every 15 points earns 1 Supply for the shop. Your combat multiplier always uses the rolled hand.</p>'+
+    (choice?'<div class="hcTicket"><b>'+choice.label+' · '+hcPips(choice.points)+(choice.bonus?' + 35 bonus':'')+'</b><span>'+hcEconomy(choice)+
+      ' · '+(choice.points===0?'Your attack files a zero in this box':'Filed when you attack')+'</span></div>':'')+
+    '<div class="hcUpperMeter"><span>Upper bonus <b>'+upper+' / 63</b></span><meter min="0" max="63" value="'+Math.min(upper,63)+'"></meter>'+
+    '<small>'+(upper>=63?'35 bonus points banked':'Reach 63 upper points for +35')+'</small></div>'+
+    section('Upper boxes',hcBoxes.slice(0,6))+section('Combination boxes',hcBoxes.slice(6))+
+    '<p>Each box can be used once. After all 13 are filed, a new card opens and banked points carry over.</p></div>';
+}
+
+// Thirteen hands share one battlefield. A hand always supplies three sections.
+// Throws dispatch one apiece; filing dispatches its remaining sections together.
+
+
+const waveBoxes=[
+  ...['Ones','Twos','Threes','Fours','Fives','Sixes'].map((name,i)=>({key:'upper'+(i+1),name,short:String(i+1)})),
+  ...[['triple','Three of a kind','3×'],['quads','Four of a kind','4×'],['fullHouse','Full house','FH'],
+    ['smallStraight','Small straight','S str'],['largeStraight','Large straight','L str'],['five','Yahtzee','Y'],['chance','Chance','Ch']]
+    .map(([key,name,short])=>({key,name,short}))
+];
+const waveFaces={
+  recruit:{name:'Recruit',kind:'person',detail:'Adds 1 force and can carry one rolled weapon.'},
+  scout:{name:'Scout',kind:'person',detail:'Adds 1 force, can carry one weapon and evades 1 point of fire at each post when sprinting.'},
+  pistol:{name:'Pistol',kind:'weapon',detail:'A soldier can carry this for 3 extra force.'},
+  carbine:{name:'Carbine',kind:'weapon',detail:'A soldier can carry this for 3 extra force and 1 evasion. Carbines are equipped first.'},
+  advance:{name:'Advance',kind:'tactic',detail:'Evades 2 points of fire at each live post when sprinting.'},
+  rally:{name:'Rally',kind:'tactic',detail:'Adds 1 force to the section.'}
+};
+const waveSpecialFaces=Object.keys(waveFaces);
+const wavePostSpecs=[
+  ['road-1','road','Gatehouse',70,5],['road-2','road','Gun pit',52,4],
+  ['ridge-1','ridge','Lookout',36,3],['ridge-2','ridge','Blockhouse',46,3]
+];
+const waveInt=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+const waveRoutes=['road','ridge'],waveOrders=['assault','sprint'];
+function waveRandom(run){
+  run.rng=(run.rng+0x6d2b79f5)>>>0;
+  let value=Math.imul(run.rng^(run.rng>>>15),1|run.rng);
+  value^=value+Math.imul(value^(value>>>7),61|value);
+  return ((value^(value>>>14))>>>0)/4294967296;
+}
+function waveNew(seed){
+  const run={version:1,seed:Number(seed)>>>0,rng:Number(seed)>>>0,phase:'play',hand:1,rolls:0,route:'road',order:'assault',
+    dice:Array(8).fill(null),held:Array(8).fill(false),boxes:{},depot:370,maxDepot:370,posts:[],last:null};
+  const ridgeGuarded=waveRandom(run)<1/3;
+  run.posts=wavePostSpecs.map(([id,route,name,base,standardFire],i)=>{
+    const fire=ridgeGuarded?[2,3,5,4][i]:standardFire;
+    const maxHP=base+Math.floor(waveRandom(run)*21)-10;
+    return {id,route,name,hp:maxHP,maxHP,fire};
+  });
+  return run;
+}
+function waveSetPlan(run,route,order){
+  if(!['play','final'].includes(run.phase)||!waveRoutes.includes(route)||!waveOrders.includes(order))return false;
+  run.route=route;run.order=order;return true;
+}
+function waveHold(run,index){
+  if(run.phase!=='play'||run.rolls===0||run.rolls>=3||!waveInt(index,0,7))return false;
+  run.held[index]=!run.held[index];return true;
+}
+function waveScores(run){return handCardScores({values:run.dice.slice(3)})||{};}
+function waveUpper(run){return waveBoxes.slice(0,6).reduce((sum,b)=>sum+(run.boxes[b.key]||0),0);}
+function waveTotal(run){return Object.values(run.boxes).reduce((sum,n)=>sum+n,0)+(waveUpper(run)>=63?35:0);}
+const waveReserveBase=3;
+const waveReserveStep=25;
+function waveReserve(run){return waveReserveBase+Math.floor(waveTotal(run)/waveReserveStep);}
+function waveFire(post){return Math.ceil(post.fire*post.hp/post.maxHP);}
+function waveLoadout(faces,numbers,final){
+  if(final)return {perSection:9,evasion:3,terms:[{name:'Reserve section',value:9}]};
+  const count=id=>faces.filter(f=>f===id).length;
+  const people=count('recruit')+count('scout');
+  const carbines=Math.min(people,count('carbine')),weapons=carbines+Math.min(people-carbines,count('pistol'));
+  const scores=handCardScores({values:numbers});
+  const matches=[['five',6],['largeStraight',5],['fullHouse',4],['quads',4],['smallStraight',3],['triple',2]];
+  const pattern=matches.find(([key])=>scores[key]>0);
+  const terms=[{name:'Section',value:6},{name:'Soldiers',value:people},{name:'Carried weapons',value:3*weapons},{name:'Rally',value:count('rally')}];
+  if(pattern)terms.push({name:waveBoxes.find(b=>b.key===pattern[0]).name,value:pattern[1]});
+  return {perSection:terms.reduce((sum,t)=>sum+t.value,0),evasion:count('scout')+carbines+2*count('advance'),terms:terms.filter(t=>t.value)};
+}
+function waveTrace(run,sections,kind){
+  const final=kind==='final',faces=final?[]:run.dice.slice(0,3),numbers=final?[]:run.dice.slice(3);
+  const {perSection,evasion,terms}=waveLoadout(faces,numbers,final);
+  const travelCost=(run.route==='ridge'&&run.order==='assault'?2:0)+(run.order==='sprint'?1:0);
+  const force=sections*Math.max(0,perSection-travelCost);
+  const report={kind,hand:run.hand,roll:run.rolls,route:run.route,order:run.order,sections,faces,numbers,
+    perSection,evasion,terms,travelCost,force,beforeDepot:run.depot,afterDepot:run.depot,depotDamage:0,events:[]};
+  let remaining=force;
+  for(const post of run.posts){
+    if(post.route!==run.route||post.hp===0||remaining===0)continue;
+    const engage=run.order==='assault';
+    const damage=engage?Math.min(remaining,post.hp):0;
+    const loss=engage?damage:Math.min(remaining,sections*Math.max(0,waveFire(post)-evasion));
+    remaining-=loss;
+    report.events.push({type:engage?'post':'pass',id:post.id,before:post.hp,after:post.hp-damage,damage,loss,remaining});
+    if(remaining===0)report.events.push({type:'stop',id:post.id,before:0,after:0,damage:0,loss:0,remaining});
+  }
+  if(remaining>0){
+    report.depotDamage=Math.min(remaining,run.depot);
+    report.afterDepot=run.depot-report.depotDamage;
+    report.events.push({type:'depot',id:'depot',before:run.depot,after:report.afterDepot,damage:report.depotDamage,loss:0,remaining});
+  }
+  return report;
+}
+function wavePreview(run,sections=1){
+  if(run.phase==='final')return waveTrace(run,waveReserve(run),'final');
+  if(run.phase!=='play'||!run.rolls||!waveInt(sections,0,3))return null;
+  return waveTrace(run,sections,'file');
+}
+function waveApply(run,report){
+  for(const e of report.events)if(e.type==='post')run.posts.find(p=>p.id===e.id).hp=e.after;
+  run.depot=report.afterDepot;
+  if(run.depot===0)run.phase='won';
+  run.last=report;
+  return report;
+}
+function waveRoll(run){
+  if(run.phase!=='play'||run.rolls>=3||run.held.every(Boolean))return false;
+  for(let i=0;i<8;i++)if(!run.held[i]){
+    const side=Math.floor(waveRandom(run)*6);
+    run.dice[i]=i<3?waveSpecialFaces[side]:side+1;
+  }
+  run.rolls++;
+  return waveApply(run,waveTrace(run,1,'throw'));
+}
+function waveFile(run,key){
+  if(run.phase!=='play'||!run.rolls||typeof key!=='string'||Object.hasOwn(run.boxes,key)||!waveBoxes.some(b=>b.key===key))return false;
+  const points=waveScores(run)[key],before=waveTotal(run),report=waveTrace(run,3-run.rolls,'file');
+  run.boxes[key]=points;
+  report.key=key;report.points=points;report.total=waveTotal(run);report.bonus=report.total-before-points;
+  waveApply(run,report);
+  if(run.phase==='won')return report;
+  if(run.hand===13){run.phase='final';return report;}
+  run.hand++;run.rolls=0;run.dice.fill(null);run.held.fill(false);return report;
+}
+function waveFinal(run){
+  if(run.phase!=='final')return false;
+  const report=waveApply(run,waveTrace(run,waveReserve(run),'final'));
+  if(run.depot>0)run.phase='lost';
+  return report;
+}
+
+function waveBoxValid(key,value){
+  if(!waveInt(value,0,50))return false;
+  const i=waveBoxes.findIndex(b=>b.key===key);
+  if(i<0)return false;
+  if(i<6)return value%(i+1)===0&&value<=(i+1)*5;
+  if(key==='chance'||key==='triple'||key==='quads')return value===0?key!=='chance':waveInt(value,5,30);
+  return value===0||value===({fullHouse:25,smallStraight:30,largeStraight:40,five:50})[key];
+}
+const waveDiceValid=(dice)=>Array.isArray(dice)&&dice.length===8&&dice.every((v,i)=>i<3?typeof v==='string'&&Object.hasOwn(waveFaces,v):waveInt(v,1,6));
+function waveReceiptValid(run){
+  const p=run.last;
+  if(!p)return p===null&&run.hand===1&&run.rolls===0&&run.phase==='play'&&run.depot===run.maxDepot&&run.posts.every(post=>post.hp===post.maxHP);
+  if(!['throw','file','final'].includes(p.kind)||!waveRoutes.includes(p.route)||!waveOrders.includes(p.order)||
+    !Array.isArray(p.faces)||!Array.isArray(p.numbers)||!Array.isArray(p.events)||p.events.length>4||
+    !waveInt(p.hand,1,13)||!waveInt(p.roll,1,3)||!waveInt(p.beforeDepot,1,run.maxDepot)||p.afterDepot!==run.depot)return false;
+  const final=p.kind==='final',filing=p.kind==='file',complete=Object.keys(run.boxes).length;
+  if(final){
+    if(p.faces.length||p.numbers.length||p.hand!==13||p.roll!==run.rolls||complete!==13||!['won','lost'].includes(run.phase))return false;
+  }else if(p.faces.length!==3||p.numbers.length!==5||!waveDiceValid([...p.faces,...p.numbers]))return false;
+  if(filing){
+    if(typeof p.key!=='string'||!Object.hasOwn(run.boxes,p.key)||run.boxes[p.key]!==p.points||p.hand!==complete||p.total!==waveTotal(run)||
+      handCardScores({values:p.numbers})[p.key]!==p.points)return false;
+    const before={boxes:{...run.boxes}};delete before.boxes[p.key];
+    if(p.bonus!==p.total-p.points-waveTotal(before))return false;
+    if(run.phase==='play'&&(p.hand!==run.hand-1||run.rolls!==0))return false;
+  }
+  if(p.kind==='throw'&&(p.hand!==run.hand||run.phase==='final'||run.phase==='lost'||p.roll!==run.rolls))return false;
+  if(!final&&run.rolls&&[...p.faces,...p.numbers].some((value,i)=>value!==run.dice[i]))return false;
+  const posts=run.posts.map(post=>{
+    const hit=p.events.find(e=>e?.type==='post'&&e.id===post.id);
+    return hit?{...post,hp:hit.before}:post;
+  });
+  if(posts.some(post=>!waveInt(post.hp,0,post.maxHP)))return false;
+  const history={...run,posts,hand:p.hand,rolls:p.roll,route:p.route,order:p.order,dice:[...p.faces,...p.numbers],depot:p.beforeDepot};
+  const sections=final?waveReserve(run):filing?3-p.roll:1;
+  const expected=waveTrace(history,sections,p.kind);
+  if(!['sections','perSection','evasion','travelCost','force','depotDamage','afterDepot'].every(k=>p[k]===expected[k]))return false;
+  if(!Array.isArray(p.terms)||p.terms.length!==expected.terms.length||p.terms.some((t,i)=>t?.name!==expected.terms[i].name||t.value!==expected.terms[i].value))return false;
+  return p.events.length===expected.events.length&&p.events.every((e,i)=>e&&Object.keys(expected.events[i]).every(k=>e[k]===expected.events[i][k])&&
+    (e.type!=='post'||run.posts.find(post=>post.id===e.id)?.hp===e.after));
+}
+function waveValid(run){
+  if(!run||run.version!==1||!waveInt(run.seed,0,4294967295)||!waveInt(run.rng,0,4294967295)||
+    !['play','final','won','lost'].includes(run.phase)||!waveRoutes.includes(run.route)||!waveOrders.includes(run.order)||
+    !waveInt(run.hand,1,13)||!waveInt(run.rolls,0,3)||!waveInt(run.maxDepot,100,1000)||!waveInt(run.depot,0,run.maxDepot)||
+    !run.boxes||typeof run.boxes!=='object'||Array.isArray(run.boxes)||!Object.entries(run.boxes).every(([k,n])=>waveBoxValid(k,n)))return false;
+  const filed=Object.keys(run.boxes).length;
+  if((run.phase==='won')!==(run.depot===0))return false;
+  if(run.phase==='play'&&filed!==run.hand-1||['final','lost'].includes(run.phase)&&(filed!==13||run.hand!==13))return false;
+  if(run.phase==='won'&&filed!==run.hand&&filed!==run.hand-1)return false;
+  if(!Array.isArray(run.held)||run.held.length!==8||run.held.some(v=>typeof v!=='boolean')||
+    !Array.isArray(run.dice)||run.dice.length!==8)return false;
+  if(run.rolls?!waveDiceValid(run.dice):run.dice.some(v=>v!==null)||run.held.some(Boolean))return false;
+  const layout=waveNew(run.seed).posts;
+  if(!Array.isArray(run.posts)||run.posts.length!==layout.length||run.posts.some((post,i)=>{
+    const {id,route,name,fire,maxHP}=layout[i];
+    return !post||post.id!==id||post.route!==route||post.name!==name||post.fire!==fire||
+      post.maxHP!==maxHP||!waveInt(post.hp,0,post.maxHP);
+  }))return false;
+  return waveReceiptValid(run);
+}
+
+// The painted valley and the scene use the same survey grid. Paths are sampled
+// by distance so the column moves smoothly through the switchbacks.
+const wfWidth=1000,wfHeight=510;
+const wfRoads={
+  ridge:[[49,270],[100,266],[166,255],[226,253],[315,201],[407,143],[535,139],[669,167],[749,200],[805,248],[868,245],[920,241]],
+  road:[[49,270],[100,266],[166,255],[226,253],[316,306],[410,346],[535,352],[670,324],[750,296],[805,248],[868,245],[920,241]]
+};
+const wfSites={
+  'ridge-1':{x:430,y:92,t:'lookout',roadX:430},
+  'ridge-2':{x:657,y:116,t:'block',roadX:657},
+  'road-1':{x:345,y:384,t:'gate',roadX:345},
+  'road-2':{x:572,y:402,t:'pit',roadX:572},
+  depot:{x:922,y:245,t:'depot',roadX:909}
+};
+const wfMix=(a,b,t)=>a+(b-a)*t;
+const wfClamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+const wfEase=t=>t*t*(3-2*t);
+function wfCurve(a,b,c,d,t){
+  return .5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+}
+function wfSamplePath(nodes){
+  const points=[],distances=[];
+  let distance=0;
+  for(let i=0;i<nodes.length-1;i++){
+    const a=nodes[Math.max(0,i-1)],b=nodes[i],c=nodes[i+1],d=nodes[Math.min(nodes.length-1,i+2)];
+    for(let j=0;j<=24;j++){
+      if(i&&j===0)continue;
+      const t=j/24;
+      const p={x:wfCurve(a[0],b[0],c[0],d[0],t),y:wfCurve(a[1],b[1],c[1],d[1],t)};
+      const last=points[points.length-1];
+      if(last)distance+=Math.hypot(p.x-last.x,p.y-last.y);
+      points.push(p);distances.push(distance);
+    }
+  }
+  return {points,distances,length:distance};
+}
+const wfPaths=Object.fromEntries(Object.entries(wfRoads).map(([id,nodes])=>[id,wfSamplePath(nodes)]));
+function wfAt(path,distance){
+  const d=wfClamp(distance,0,path.length);
+  let lo=0,hi=path.distances.length-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(path.distances[mid]<d)lo=mid;else hi=mid;}
+  const a=path.points[lo],b=path.points[hi],t=(d-path.distances[lo])/(path.distances[hi]-path.distances[lo]||1);
+  return {x:wfMix(a.x,b.x,t),y:wfMix(a.y,b.y,t),angle:Math.atan2(b.y-a.y,b.x-a.x)};
+}
+function wfDistanceAtX(path,x){
+  const i=path.points.findIndex(p=>p.x>=x);
+  return i<0?path.length:path.distances[i];
+}
+function wfLine(g,x1,y1,x2,y2,color,width=1){
+  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+}
+function wfPoly(g,points,color,outline){
+  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=color;g.fill();
+  if(outline){g.strokeStyle=outline;g.lineWidth=1;g.stroke();}
+}
+function wfOval(g,x,y,rx,ry,color,rotation=0){
+  if(rx<=0||ry<=0)return;
+  g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,rotation,0,Math.PI*2);g.fill();
+}
+function wfPathStroke(g,path,color,width,d=path.length){
+  g.beginPath();g.moveTo(path.points[0].x,path.points[0].y);
+  for(let i=1;i<path.points.length&&path.distances[i]<=d;i++)g.lineTo(path.points[i].x,path.points[i].y);
+  const p=wfAt(path,d);g.lineTo(p.x,p.y);g.lineWidth=width;g.strokeStyle=color;g.stroke();
+}
+function wfRouteMarks(g,path,selected){
+  if(selected){
+    g.save();g.beginPath();const points=path.points.filter(p=>p.x>232&&p.x<797);
+    points.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));
+    g.setLineDash([7,10]);g.lineWidth=2.6;g.strokeStyle='rgba(241,207,117,.70)';g.stroke();g.restore();
+  }
+  for(const frac of [.27,.52,.72,.89]){
+    const p=wfAt(path,path.length*frac);
+    g.save();g.translate(p.x,p.y);g.rotate(p.angle);
+    g.strokeStyle=selected?'rgba(254,232,153,.94)':'rgba(230,223,193,.46)';
+    g.lineWidth=selected?3.5:2.5;g.lineCap='round';g.lineJoin='round';
+    g.beginPath();g.moveTo(-4,-4);g.lineTo(2,0);g.lineTo(-4,4);g.stroke();g.restore();
+  }
+}
+// Oblique ground coordinates for terrain objects; Z has a consistent vertical.
+const wfIso=(x,y,z=0)=>[x*.88-y*.59,x*.29+y*.44-z];
+function wfBox(g,x,y,z,w,d,h,c){
+  const a=wfIso(x,y,z),b=wfIso(x+w,y,z),e=wfIso(x,y+d,z),f=wfIso(x+w,y+d,z);
+  const at=wfIso(x,y,z+h),bt=wfIso(x+w,y,z+h),et=wfIso(x,y+d,z+h),ft=wfIso(x+w,y+d,z+h);
+  wfPoly(g,[e,f,ft,et],c[1]);wfPoly(g,[b,f,ft,bt],c[2]);wfPoly(g,[at,bt,ft,et],c[0]);
+  wfLine(g,...et,...ft,c[3]||'#b9b398',1);
+}
+const wfTimber=['#ad9163','#786345','#594737','#cbb58b'];
+const wfConcrete=['#a4a291','#716f60','#56594f','#bebbaa'];
+const wfGreenMetal=['#708379','#43594f','#33483f','#8d9b85'];
+const wfBrick=['#998169','#7d6757','#605447','#b2997b'];
+function wfFlag(g,x,y,color){
+  wfLine(g,x,y,x,y-25,'#333b32',2.1);
+  wfLine(g,x-1,y-24,x-1,y-1,'#c3bda3',.9);
+  wfPoly(g,[[x,y-24],[x+8,y-25],[x+15,y-22],[x+10,y-18],[x,y-17]],color);
+  wfLine(g,x+1,y-23,x+8,y-24,'#f6d7a2',1);
+}
+function wfSandbag(g,x,y,angle){
+  g.save();g.translate(x,y);g.rotate(angle);
+  wfOval(g,0,1,7.5,3.6,'#4c493a');wfOval(g,0,0,7.3,3.1,'#a79c75');
+  wfLine(g,-4,-1,3,-1.8,'#c8bc90',1.4);wfLine(g,4,-1.2,4.5,1,'#827853',1);g.restore();
+}
+function wfDefender(g,x,y){
+  wfOval(g,x,y,4.5,2.4,'#303a32');wfOval(g,x,y-2,3.5,2.8,'#777b6a');wfOval(g,x-1,y-4,2.5,1.8,'#989987');
+}
+function wfShed(g,x,y,w,d,h,roof){
+  wfBox(g,x,y,0,w,d,h,wfBrick);
+  const r=h+7,v=y+d/2;
+  wfPoly(g,[wfIso(x-3,y-2,h),wfIso(x+w+3,y-2,h),wfIso(x+w+3,v,r),wfIso(x-3,v,r)],roof[0]);
+  wfPoly(g,[wfIso(x-3,v,r),wfIso(x+w+3,v,r),wfIso(x+w+3,y+d+2,h),wfIso(x-3,y+d+2,h)],roof[1]);
+  for(let i=0;i<w;i+=5)wfLine(g,...wfIso(x+i,v,r),...wfIso(x+i,y+d+2,h),roof[2],1.2);
+  wfLine(g,...wfIso(x-3,v,r),...wfIso(x+w+3,v,r),roof[2],2);
+  wfLine(g,...wfIso(x-3,y+d+2,h),...wfIso(x+w+3,y+d+2,h),'#423e35',2);
+}
+function wfRuin(g,large){
+  const s=large?1.45:1;g.save();g.scale(s,s);
+  wfOval(g,0,1,23,12,'rgba(47,43,34,.34)');
+  wfBox(g,-18,-8,0,32,16,3,['#656252','#514c40','#454339']);
+  for(let i=0;i<14;i++){
+    const a=i*2.4,r=6+(i*11)%19,x=Math.cos(a)*r,y=Math.sin(a)*r*.43;
+    wfPoly(g,[[x-3,y],[x-1,y-3-i%3],[x+4,y-2],[x+5,y+1]],['#827b65','#a19376','#5c604f'][i%3]);
+  }
+  wfLine(g,-13,-2,-8,-12,'#514a38',2.8);wfLine(g,12,-1,15,-9,'#514a38',2);g.restore();
+}
+function wfStructure(g,id,hp,maxHP,now,flash=0){
+  const s=wfSites[id];if(!s)return;
+  g.save();g.translate(s.x,s.y);g.lineJoin='round';g.lineCap='round';
+  wfOval(g,8,4,id==='depot'?54:29,id==='depot'?15:9,'rgba(42,47,36,.27)',.08);
+  if(hp<=0){wfRuin(g,id==='depot');if(id==='depot')wfFlag(g,4,-5,'#5c9a88');g.restore();return;}
+  if(s.t==='depot'){
+    wfBox(g,-40,-21,0,81,42,3,wfConcrete);
+    wfShed(g,-35,-14,60,31,27,['#b98367','#8f5747','#ce9275']);
+    wfBox(g,-14,17,2,21,1,16,['#665c49','#423e33','#4f4e3e']);
+    wfLine(g,...wfIso(-4,18,2),...wfIso(-4,18,16),'#a28a68',1.1);
+    for(const x of [-29,13])wfBox(g,x,17,11,8,1,6,['#b4a084','#555e53','#514e42']);
+    wfBox(g,23,-15,2,14,18,16,wfConcrete);wfBox(g,23,-17,18,15,20,2,wfGreenMetal);
+    wfBox(g,14,23,0,8,7,6,wfTimber);wfBox(g,24,22,0,6,7,4,wfTimber);
+    wfFlag(g,32,-8,'#a4473e');
+  }else if(s.t==='lookout'){
+    for(const [x,y] of [[-11,-8],[10,-8],[-11,8],[10,8]])wfBox(g,x,y,0,3.6,3.6,24,wfTimber);
+    for(const yy of [-6,9]){
+      wfLine(g,...wfIso(-10,yy,1),...wfIso(11,yy,23),'#68583c',2);
+      wfLine(g,...wfIso(11,yy,1),...wfIso(-10,yy,23),'#705e44',2);
+    }
+    wfBox(g,-14,-11,24,29,24,3,wfTimber);wfBox(g,-12,-9,27,25,20,5,wfGreenMetal);
+    wfDefender(g,-2,-33);wfLine(g,-2,-34,-14,-33,'#3c453d',2.5);
+    for(const [x,y] of [[-12,-9],[10,-9],[-12,8],[10,8]])wfBox(g,x,y,31,2,2,9,wfTimber);
+    wfBox(g,-15,-11,40,32,25,2,wfGreenMetal);
+    wfFlag(g,14,-13,'#b15c47');
+  }else if(s.t==='block'){
+    wfBox(g,-18,-11,0,36,23,13,wfConcrete);
+    wfBox(g,-21,-13,13,42,27,6,['#949a85','#757e68','#565d51','#b6b9a0']);
+    wfBox(g,-13,12,7,22,1,4,['#565c50','#323e36','#3b463b']);
+    wfDefender(g,5,-19);wfLine(g,-5,0,-17,4,'#3c443c',2.2);
+    wfSandbag(g,-13,7,.12);wfSandbag(g,-24,3,.5);wfFlag(g,17,-5,'#a75b46');
+  }else if(s.t==='gate'){
+    wfBox(g,-16,-11,0,32,25,2,wfConcrete);wfShed(g,-13,-8,26,19,17,['#84938a','#586e65','#a2aaa0']);
+    wfBox(g,-7,11,2,8,1,11,['#79694f','#463f34','#514738']);
+    wfBox(g,4,11,7,7,1,6,['#938b75','#424c45','#57584a']);
+    wfSandbag(g,-16,5,.26);wfSandbag(g,-6,9,.28);wfFlag(g,19,5,'#a95545');
+  }else{
+    wfOval(g,0,0,19,10,'#504e3e');wfOval(g,0,-1,14,6,'#69634e');
+    for(let i=0;i<10;i++){const a=-Math.PI*.90+i*.52;wfSandbag(g,20*Math.cos(a),8*Math.sin(a),Math.atan2(.4*Math.cos(a),-Math.sin(a)));}
+    wfBox(g,-5,-4,0,12,9,4,wfGreenMetal);wfDefender(g,4,-5);
+    wfLine(g,-2,-5,-23,-10,'#313c34',4.8);wfLine(g,-6,-6,-23,-11,'#959c88',1.6);
+    wfFlag(g,17,4,'#a95545');
+  }
+  if(hp<maxHP*.55){
+    wfOval(g,-7,0,5,2,'rgba(45,41,33,.33)');wfLine(g,-8,-8,-3,-4,'#4e4c40',1.5);
+  }
+  if(flash>0){
+    g.globalAlpha=wfClamp(flash,0,1);
+    wfOval(g,-3,-10,16*flash,9*flash,'#ffe1a0');
+  }
+  g.restore();
+}
+const wfFacing=(angle,aim)=>aim?wfClamp(angle*.78,-1.18,1.18):wfClamp(angle*.47,-.37,.39);
+const wfFigureScale=worldScale=>wfClamp(.60/worldScale,1.14,1.72);
+function wfSoldier(g,x,y,angle,step,aim,role,kit,scale=1){
+  const scout=role==='scout',stride=Math.sin(step),lift=Math.cos(step);
+  g.save();g.translate(x,y);g.scale(scale,scale);
+  wfOval(g,1.8,1,6,2.5,'rgba(30,37,29,.44)',.08);
+  g.rotate(wfFacing(angle,aim));
+  const bob=aim?0:Math.abs(stride)*1.1;
+  const coat=scout?'#829183':'#788159',light=scout?'#aab5a0':'#acaa7c',dark=scout?'#465d54':'#485139';
+  g.lineCap='round';g.lineJoin='round';
+  const front=aim?2:stride*3.2,back=aim?-3:-stride*3.2;
+  wfLine(g,-1,-6,back-1,-1.8,dark,3.5);wfLine(g,back-1,-1.7,back+1,0,'#393c2e',2.8);
+  wfLine(g,1.8,-6,front,-1.5,coat,3.4);wfLine(g,front,-1,front+2,.3,'#33372b',2.8);
+  g.translate(0,-bob);const lean=aim?-.3:lift*.2;
+  wfPoly(g,[[-3.8,-12],[-1,-14],[2.8,-13.1],[5,-8.5],[2,-5.1],[-3,-5.8]],coat,'#414c38');
+  wfPoly(g,[[-5,-12],[-3.2,-12.6],[-2.3,-7.2],[-4.8,-6.8],[-6,-8.1]],'#70684c','#454731');
+  wfLine(g,-4.4,-10.5,-3.4,-8,'#a79669',1.15);wfLine(g,-2.6,-12.2,1.7,-7.3,light,1.1);
+  wfLine(g,-3,-7,2,-6.9,'#4d4e35',1.2);
+  const fore=aim?0:stride*.8;
+  wfLine(g,1,-11.3,4,-8.8+fore,dark,3.5);wfLine(g,4,-8.8+fore,6.8,-10.5+fore,coat,2.7);
+  g.save();g.translate(6,-10.4+fore);g.rotate(aim?-.12:lean);
+  const pistol=kit==='pistol',barrel=pistol?3.8:8.8;
+  wfLine(g,-2.8,.8,pistol?-.2:3.4,0,'#5b462d',2.1);wfLine(g,.3,0,barrel,-.9,'#323b35',1.7);
+  wfLine(g,1.2,-.45,barrel-.4,-1.25,'#a2a398',.75);wfOval(g,-.6,.4,1.4,1.2,'#c0a17a');g.restore();
+  wfOval(g,1,-14,3.1,3,'#bb9970');
+  wfOval(g,-.3,-16,4.6,3.1,'#424b37');
+  wfOval(g,-.4,-17,4.4,3.05,scout?'#86998c':'#959a71');wfOval(g,-1.2,-17.8,2.8,1.6,light);
+  wfLine(g,-4,-15.5,4.4,-15.1,dark,1.4);g.restore();
+}
+function wfIndicator(g,s,hp,maxHP,screenScale){
+  if(hp<=0)return;
+  const depot=s.t==='depot',w=depot?49:27;
+  const x=s.x-w/2,y=s.y+(depot?23:14);
+  g.fillStyle='rgba(36,42,35,.82)';g.fillRect(x-1.4,y-1.2,w+2.8,5.8);
+  g.fillStyle='#e39c76';g.fillRect(x,y,w*hp/maxHP,3.2);
+  if(depot){
+    g.font='700 '+Math.max(11,Math.min(18,8.3/screenScale))+'px system-ui,sans-serif';g.textAlign='center';
+    g.lineWidth=3;g.strokeStyle='#404235';g.strokeText('DEPOT',s.x,y+19);
+    g.fillStyle='#fff3cf';g.fillText('DEPOT',s.x,y+19);
+  }
+}
+function wfVolley(g,source,target,t,enemy=false){
+  if(t<0||t>1)return;
+  const u=Math.min(1,t*1.55),v=Math.max(0,u-.14);
+  const a=enemy?'#efa179':'#ffed9f',b=enemy?'#ffcf85':'#fff7ce';
+  g.lineCap='round';
+  wfLine(g,wfMix(source.x,target.x,v),wfMix(source.y,target.y,v),wfMix(source.x,target.x,u),wfMix(source.y,target.y,u),a,2.15);
+  if(t<.24){
+    const r=(1-t/.24)*5;
+    wfPoly(g,[[source.x-r,source.y],[source.x,source.y-r*.8],[source.x+r*1.7,source.y],[source.x,source.y+r*.6]],b);
+  }
+  if(t>.62){
+    const q=(t-.62)/.38;g.save();g.globalAlpha=1-q;
+    wfOval(g,target.x,target.y,2.3+4*q,1.5+3*q,b);
+    for(let i=0;i<3;i++){
+      const a=-2.55+i*.94;wfLine(g,target.x+Math.cos(a)*3,target.y+Math.sin(a)*3,target.x+Math.cos(a)*(5+7*q),target.y+Math.sin(a)*(5+7*q),'#ffe0a1',1.5);
+    }
+    g.restore();
+  }
+}
+function wfBanner(g,x,y,text,frac,screenScale,color='#fff1b7'){
+  const font=Math.min(28,Math.max(16,11.5/screenScale));
+  g.save();g.translate(x,y-8*frac);g.globalAlpha=Math.min(1,frac*7+.1,(1-frac)*10+.22);
+  g.font='750 '+font+'px system-ui,sans-serif';g.textAlign='center';
+  const w=g.measureText(text).width;g.fillStyle='rgba(35,41,34,.9)';
+  g.beginPath();g.roundRect(-w/2-6,-font+1,w+12,font+7,4);g.fill();
+  g.fillStyle=color;g.fillText(text,0,0);g.restore();
+}
+function wfTimeline(report){
+  const path=wfPaths[report.route],phases=[];
+  let at=0,time=0;
+  const push=(type,ms,to,event)=>{
+    phases.push({type,ms,from:at,to,start:time,event});time+=ms;at=to;
+  };
+  // Sprint spends less time exposed. Final reserves travel as one larger column.
+  const rate=report.order==='sprint'?475:365;
+  for(const event of report.events){
+    const tower=wfSites[event.id];if(!tower)continue;
+    const target=wfDistanceAtX(path,tower.roadX-(event.type==='depot'?24:9));
+    if(target>at+2)push('march',Math.max(150,(target-at)*1000/rate),target,null);
+    const ms=event.type==='stop'?530:event.type==='pass'?390:event.type==='depot'?730:630;
+    push(event.type,ms,at,event);
+  }
+  return {phases,duration:time,path};
+}
+function wfSoldierPositions(path,distance,count,report,sec,aim){
+  const p=wfAt(path,distance),sco=report.faces?.includes('scout'),pistol=report.faces?.includes('pistol')&&!report.faces?.includes('carbine');
+  const positions=[];
+  for(let i=0;i<count;i++){
+    const lane=i===0?0:i%2?-1:1;
+    const trailing=Math.ceil(i/2)*27+(lane===1?10:0);
+    if(i&&distance<trailing+5)continue;
+    const q=wfAt(path,Math.max(0,distance-trailing));
+    const offset=lane*13.2;
+    const x=q.x-Math.sin(q.angle)*offset,y=q.y+Math.cos(q.angle)*offset*.75;
+    positions.push({x,y,angle:aim?p.angle:q.angle,step:sec*(report.order==='sprint'?14:10)+i*2.4,aim,role:sco&&i===0?'scout':'recruit',kit:pistol&&i===0?'pistol':'carbine'});
+  }
+  return positions;
+}
+function wfInfantry(g,units,now,walking,worldScale,reserve){
+  const scale=wfFigureScale(worldScale);
+  if(reserve&&units.length)wfFlag(g,units[0].x-5,units[0].y-6,'#76a897');
+  for(const unit of units.slice().sort((a,b)=>a.y-b.y)){
+    if(walking){
+      const phase=(now*1.6+unit.step*.14)%1;
+      wfOval(g,unit.x-4-phase*7,unit.y+1-phase*1.5,1.3+phase*1.7,1+phase,'rgba(203,186,139,'+(.33*(1-phase))+')');
+    }
+    if(unit.retreat){
+      g.save();g.translate(unit.x,unit.y);g.scale(-1,1);wfSoldier(g,0,0,-unit.angle,unit.step,false,unit.role,unit.kit,scale);g.restore();
+    }else wfSoldier(g,unit.x,unit.y,unit.angle,unit.step,unit.aim,unit.role,unit.kit,scale);
+  }
+}
+function wfTag(g,x,y,label,scale){
+  g.textAlign='center';g.font='750 '+Math.max(12,Math.min(27,9/scale))+'px system-ui,sans-serif';g.lineWidth=3.3;g.lineJoin='round';
+  g.strokeStyle='rgba(50,57,43,.74)';g.strokeText(label,x,y);g.fillStyle='#f8efcf';g.fillText(label,x,y);
+}
+function wfFallback(g){
+  g.fillStyle='#818366';g.fillRect(0,0,wfWidth,wfHeight);
+  for(const path of Object.values(wfPaths)){
+    wfPathStroke(g,path,'#777358',47);wfPathStroke(g,path,'#b2a47c',41);wfPathStroke(g,path,'#bcaf8b',31);
+  }
+}
+function waveMount(host,{onRoute}={}){
+  const canvas=document.createElement('canvas');canvas.className='wvMapCanvas';canvas.setAttribute('role','img');
+  host.replaceChildren(canvas);
+  const g=canvas.getContext('2d'),terrain=new Image();
+  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let state=null,animation=null,rate=1,frame=0,size={w:1,h:1,dpr:1},destroyed=false;
+  function measure(){
+    if(destroyed)return;
+    const bounds=host.getBoundingClientRect(),dpr=Math.min(2.5,window.devicePixelRatio||1);
+    if(!(bounds.width&&bounds.height))return;
+    size={w:bounds.width,h:bounds.height,dpr};
+    const w=Math.round(size.w*dpr),h=Math.round(size.h*dpr);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    paint();
+  }
+  // The artist registered this wider expanse of country to the same original
+  // 1000 × 510 survey. Landscape crops the outskirts; portrait reveals them.
+  function transform(){
+    const sx=size.w/wfWidth;
+    const imageHeight=terrain.naturalWidth?wfWidth*terrain.naturalHeight/terrain.naturalWidth:wfHeight;
+    const sy=wfClamp(sx,size.h/Math.max(wfHeight,imageHeight),size.h/wfHeight);
+    return {sx,sy,top:(size.h-wfHeight*sy)/2,imageHeight};
+  }
+  function paint(){
+    if(!state||!g||destroyed)return;
+    const {dpr,w,h}=size,{sx,sy,top,imageHeight}=transform();
+    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#404e3f';g.fillRect(0,0,w,h);
+    const loaded=terrain.complete&&terrain.naturalWidth;
+    g.setTransform(dpr*sx,0,0,dpr*sy,0,dpr*top);
+    if(loaded)g.drawImage(terrain,0,(wfHeight-imageHeight)/2,wfWidth,imageHeight);
+    else wfFallback(g);
+    const report=animation?.receipt,route=report?.route||state.route;
+    wfRouteMarks(g,wfPaths[route==='ridge'?'road':'ridge'],false);
+    wfRouteMarks(g,wfPaths[route]||wfPaths.road,true);
+    wfFlag(g,62,250,'#629984');
+    wfTag(g,293,184,'RIDGE',sx);wfTag(g,292,348,'ROAD',sx);
+    const health=Object.fromEntries(state.posts.map(p=>[p.id,p.hp]));
+    let depot=state.depot,phase=null,frac=0,distance=0,force=report?.force||0,flash=0,units=[];
+    if(animation){
+      for(const step of animation.timeline.phases){
+        if(animation.elapsed<step.start+step.ms){
+          phase=step;frac=wfClamp((animation.elapsed-step.start)/step.ms,0,1);
+          distance=wfMix(step.from,step.to,frac);break;
+        }
+        if(step.event){
+          if(step.type==='post')health[step.event.id]=step.event.after;
+          if(step.type==='depot')depot=step.event.after;
+          force=step.event.remaining;
+        }
+        distance=step.to;
+      }
+      if(phase?.event&&frac>.53){
+        const e=phase.event;
+        if(phase.type==='post')health[e.id]=e.after;
+        if(phase.type==='depot')depot=e.after;
+        if(phase.type!=='stop')force=wfMix(force,e.remaining,wfEase(wfClamp((frac-.53)/.46,0,1)));
+        if(phase.type==='post'||phase.type==='depot')flash=Math.max(0,1-(frac-.53)*5);
+      }
+      const initial=wfClamp(2+report.sections*2,3,14),count=Math.ceil(initial*force/Math.max(1,report.force));
+      const aim=!!phase&&['post','depot'].includes(phase.type);
+      units=wfSoldierPositions(animation.timeline.path,distance,count,report,animation.elapsed/1000,aim);
+      if(aim){
+        const target=wfSites[phase.event.id];
+        for(const u of units)u.angle=Math.atan2(target.y-11-(u.y-12),target.x-u.x);
+      }
+      if(phase?.type==='stop'){
+        // Force measures this wave's ability to push forward. Show a withdrawal
+        // when it runs out; the company and later waves are still at the depot.
+        units=wfSoldierPositions(animation.timeline.path,distance-15*frac,2,report,animation.elapsed/1000,false);
+        for(const unit of units)unit.retreat=true;
+      }
+    }else{
+      const n=state.phase==='play'?Math.max(0,3-state.rolls):state.phase==='final'?4:0;
+      for(let i=0;i<n;i++)units.push({x:37+i*15,y:276+(i%2)*12,angle:-.07,step:i*2,aim:true,role:'recruit',kit:'carbine'});
+    }
+    for(const p of state.posts){
+      wfStructure(g,p.id,health[p.id],p.maxHP,animation?.elapsed||0,phase?.event?.id===p.id?flash:0);
+      wfIndicator(g,wfSites[p.id],health[p.id],p.maxHP,sx);
+    }
+    wfStructure(g,'depot',depot,state.maxDepot,animation?.elapsed||0,phase?.type==='depot'?flash:0);
+    wfIndicator(g,wfSites.depot,depot,state.maxDepot,sx);
+    wfInfantry(g,units,(animation?.elapsed||0)/1000,phase?.type==='march',sx,report?.kind==='final');
+    if(phase?.event){
+      const e=phase.event,s=wfSites[e.id],at=wfAt(animation.timeline.path,distance);
+      const first=units[0],turn=first?wfFacing(first.angle,first.aim):0,unitScale=wfFigureScale(sx);
+      const src={x:(first?.x??at.x)+unitScale*(11*Math.cos(turn)+11*Math.sin(turn)),y:(first?.y??at.y)+unitScale*(11*Math.sin(turn)-11*Math.cos(turn))};
+      const tar={x:s.x-3,y:s.y-11};
+      if(phase.type==='post'||phase.type==='depot'){
+        wfVolley(g,src,tar,frac*1.75);wfVolley(g,{x:src.x-7,y:src.y+3},tar,(frac-.32)*2);
+        if(e.damage&&frac>.28)wfBanner(g,s.x-2,s.y-(s.t==='lookout'?53:40),((e.after===0&&e.id!=='depot')?'Cleared · ':'')+'−'+e.damage,(frac-.28)/.72,sx);
+      }else if(phase.type==='pass'){
+        if(e.loss){wfVolley(g,tar,src,frac*1.3,true);if(frac>.35)wfBanner(g,at.x,at.y-23,'−'+e.loss+' force',(frac-.35)/.65,sx,'#ffc4a0');}
+        else if(frac>.1)wfBanner(g,at.x,at.y-22,'Evaded',(frac-.1)/.9,sx,'#d8efc5');
+      }else if(phase.type==='stop')wfBanner(g,at.x,at.y-22,'Wave stopped',frac,sx,'#f0ca9e');
+    }
+  }
+  function label(run){
+    const road=run.posts.filter(p=>p.route==='road'&&p.hp>0).length,ridge=run.posts.filter(p=>p.route==='ridge'&&p.hp>0).length;
+    canvas.setAttribute('aria-label','Battlefield. '+run.route+' selected. Road has '+road+' active posts. Ridge has '+ridge+'. Depot health '+run.depot+' of '+run.maxDepot+'.');
+  }
+  function finish(){
+    if(!animation)return;
+    const a=animation;animation=null;cancelAnimationFrame(frame);state=a.next;label(state);paint();a.resolve();
+  }
+  function tick(now){
+    if(!animation)return;
+    const a=animation;
+    if(a.then!=null)a.elapsed+=(now-a.then)*rate;
+    a.then=now;
+    if(a.elapsed>=a.timeline.duration){finish();return;}
+    paint();frame=requestAnimationFrame(tick);
+  }
+  function draw(run){if(!run)return;finish();state=run;label(state);paint();}
+  function play(previous,next,receipt,{speed=1}={}){
+    finish();rate=wfClamp(Number(speed)||1,.25,12);
+    if(!receipt?.events?.length||!receipt.sections||!previous||reduce?.matches||destroyed){
+      draw(next);return Promise.resolve();
+    }
+    state=previous;label(next);const timeline=wfTimeline(receipt);
+    return new Promise(resolve=>{
+      animation={receipt,next,timeline,elapsed:0,then:null,resolve};paint();frame=requestAnimationFrame(tick);
+    });
+  }
+  function choose(event){
+    if(!onRoute||!state||animation||!['play','final'].includes(state.phase))return;
+    const bounds=canvas.getBoundingClientRect(),{sx,sy,top}=transform();
+    const x=(event.clientX-bounds.left)/sx,y=(event.clientY-bounds.top-top)/sy;
+    if(x<230||x>772)return;
+    const dist=id=>{const path=wfPaths[id],point=wfAt(path,wfDistanceAtX(path,x));return Math.abs(point.y-y);};
+    const road=dist('road'),ridge=dist('ridge');
+    if(Math.min(road,ridge)<65)onRoute(road<=ridge?'road':'ridge');
+  }
+  canvas.addEventListener('click',choose);
+  const resize=new ResizeObserver(measure);resize.observe(host);
+  terrain.onload=()=>paint();terrain.src='art/wave-valley.webp';measure();
+  return {draw,play,finish,setSpeed(speed){rate=wfClamp(Number(speed)||1,.25,12);},destroy(){
+    finish();destroyed=true;resize.disconnect();terrain.onload=null;canvas.removeEventListener('click',choose);
+  }};
+}
+
+
+
+
+
+const bwId=id=>document.getElementById(id);
+const bwDialog=bwId('bwDialog');
+const bwSlot='foothold.breakthrough.v1',bwSpdSlot='foothold.breakthrough.speed',bwChoiceSlot='foothold.breakthrough.choice';
+const bwEsc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bwCase=s=>s[0].toUpperCase()+s.slice(1);
+const bwQty=(n,word)=>n+' '+word+(n===1?'':'s');
+const bwBoxName=k=>waveBoxes.find(b=>b.key===k)?.name||'Box';
+const bwBoxLabels={upper1:'Ones',upper2:'Twos',upper3:'Threes',upper4:'Fours',upper5:'Fives',upper6:'Sixes',triple:'3-kind',quads:'4-kind',fullHouse:'House',smallStraight:'Sm str',largeStraight:'Lg str',five:'Yahtzee',chance:'Chance'};
+const bwRules={triple:'Three or more alike score the sum of all five dice.',quads:'Four or more alike score the sum of all five dice.',fullHouse:'Three alike plus a pair score 25.',smallStraight:'Four consecutive numbers score 30.',largeStraight:'Five consecutive numbers score 40.',five:'Five alike score 50.',chance:'Any five dice score their sum.'};
+const bwPipPositions=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+function bwRead(key){try{return window.localStorage.getItem(key)}catch{return null}}
+function bwPut(key,value){try{window.localStorage.setItem(key,value);return true}catch{return false}}
+function bwParse(text){try{const r=JSON.parse(text);return waveValid(r)?r:null}catch{return null}}
+function bwNewRun(){return waveNew(crypto.getRandomValues(new Uint32Array(1))[0])}
+let bwToken=bwRead(bwSlot);
+const bwCurrent=bwParse(bwToken),bwPrevious=bwCurrent?null:bwParse(bwRead(bwSlot+'.previous'));
+let bwRun=bwCurrent||bwPrevious||bwNewRun();
+let bwMessage=bwPrevious?'Recovered previous autosave':bwToken&&!bwCurrent?'Save unreadable · restore a copy in Menu':null;
+let bwBusy=false,bwPlaybackNumber=0,bwSpeed=Number(bwRead(bwSpdSlot))||1,bwChoice='',bwRestore=null;
+if(![1,2,3].includes(bwSpeed))bwSpeed=1;
+function bwLoadChoice(){
+  bwChoice='';
+  try{
+    const p=JSON.parse(bwRead(bwChoiceSlot));
+    if(p&&p.seed===bwRun.seed&&p.hand===bwRun.hand&&waveBoxes.some(b=>b.key===p.key)&&!Object.hasOwn(bwRun.boxes,p.key))bwChoice=p.key;
+  }catch{}
+}
+bwLoadChoice();
+function bwSave(next){
+  const current=bwRead(bwSlot);
+  if(current!==bwToken){
+    const newer=bwParse(current)||bwParse(bwRead(bwSlot+'.previous'));
+    if(newer){bwRun=newer;bwToken=current;bwLoadChoice();bwMessage='A newer saved hand is open';return false}
+    bwToken=current;
+  }
+  const text=JSON.stringify(next);
+  if(text===current)return true;
+  if(current&&bwParse(current))bwPut(bwSlot+'.previous',current);
+  if(bwPut(bwSlot,text))bwToken=text;
+  else bwMessage='Storage unavailable · use Menu to copy a save';
+  return true;
+}
+if(!bwToken&&bwSave(bwRun))bwToken=bwRead(bwSlot);
+const bwMap=waveMount(bwId('bwMap'),{onRoute:value=>bwPlan(value,bwRun.order)});
+function bwSelected(r=bwRun){
+  if(bwChoice&&!Object.hasOwn(r.boxes,bwChoice))return bwChoice;
+  if(!r.rolls||r.phase!=='play')return null;
+  const scores=waveScores(r),open=waveBoxes.filter(b=>!Object.hasOwn(r.boxes,b.key));
+  const combo=['five','largeStraight','fullHouse','quads','smallStraight','triple'].find(k=>scores[k]&&!Object.hasOwn(r.boxes,k));
+  const upper=open.filter(b=>b.key.startsWith('upper')).sort((a,b)=>scores[b.key]/Number(b.key.slice(5))-scores[a.key]/Number(a.key.slice(5))||scores[b.key]-scores[a.key]);
+  if(combo)return combo;
+  if(upper[0]&&scores[upper[0].key]>=2*Number(upper[0].key.slice(5)))return upper[0].key;
+  if(!Object.hasOwn(r.boxes,'chance'))return 'chance';
+  return upper.find(b=>scores[b.key]>0)?.key||open[0]?.key||null;
+}
+function bwPips(n){return '<span class="bw-pips">'+bwPipPositions[n].map(cell=>'<i style="grid-area:'+(1+Math.floor(cell/3))+'/'+(1+cell%3)+'"></i>').join('')+'</span>'}
+function bwDice(r,throwing=false){
+  return [r.dice.slice(0,3),r.dice.slice(3)].map((ds,g)=>'<div class="bw-dice-group" style="--count:'+ds.length+'" role="group" aria-label="'+(g?'Number dice':'Squad dice')+'">'+ds.map((face,j)=>{
+    const i=g?3+j:j,special=!g,def=special&&face?waveFaces[face]:null;
+    const blank=face===null,caption=blank?(special?'Squad':'Number'):special?def.name:String(face);
+    const graphic=blank?'<span class="bw-blankmark" aria-hidden="true">'+(special?'✦':'·')+'</span>':g?bwPips(face):tdStamp(face,def.kind,false);
+    const state=bwBusy||blank||r.rolls>=3||r.phase!=='play';
+    return '<button class="bw-die'+(special?' bw-special':'')+(blank?' bw-blank':'')+(throwing&&!r.held[i]?' bw-rolling':'')+'" data-wave="hold" data-index="'+i+'" aria-label="'+
+      bwEsc((special?'Squad':'Number')+' die '+(j+1)+', '+(blank?'unrolled':caption)+(r.held[i]?', held':', free'))+'" aria-pressed="'+r.held[i]+'" aria-disabled="'+state+'"'+
+      '><span class="bw-face" aria-hidden="true">'+graphic+'</span><small>'+caption+'</small></button>';
+  }).join('')+'</div>').join('');
+}
+function bwCard(r){
+  const n=Object.keys(r.boxes).length,scores=r.rolls?waveScores(r):{},picked=bwSelected(r),show=r.phase==='play'&&r.rolls>0;
+  bwId('bwCount').textContent=n+'/13 filed';
+  bwId('bwTotal').textContent=waveTotal(r)+' pts';
+  bwId('bwUpper').textContent='Upper '+waveUpper(r)+'/63 · '+(waveUpper(r)>=63?'35 earned':'+35 bonus');
+  bwId('bwReserve').textContent='Final push · '+bwQty(waveReserve(r),'section')+' ›';
+  return [waveBoxes.slice(0,6),waveBoxes.slice(6)].map(list=>'<div class="bw-card-row" style="--count:'+list.length+'">'+list.map(b=>{
+    const used=Object.hasOwn(r.boxes,b.key),value=used?r.boxes[b.key]:show?scores[b.key]:null;
+    const pickedNow=!used&&b.key===picked&&r.phase==='play';
+    const label=b.name+', '+(used?'filed for '+value:value!==null?'can score '+value+' points':'open')+(pickedNow?', selected':'');
+    return '<button class="bw-box'+(used?' bw-used':'')+'" data-wave="box" data-key="'+b.key+'" title="'+bwEsc(label)+'" aria-label="'+bwEsc(label)+'" aria-pressed="'+pickedNow+'"'+(bwBusy||r.phase!=='play'||used?' disabled':'')+'><small>'+bwBoxLabels[b.key]+'</small><b>'+(used?'✓ ':'')+(value===null?'–':value)+'</b></button>';
+  }).join('')+'</div>').join('');
+}
+function bwAction(key,title,sub,primary,disabled=false,full=false){
+  return '<button data-wave="'+key+'" class="'+(primary?'bw-primary':'bw-secondary')+(full?' bw-full':'')+'"'+(disabled?' disabled':'')+'><strong>'+bwEsc(title)+'</strong><small>'+bwEsc(sub)+'</small></button>';
+}
+function bwActions(r){
+  if(bwBusy)return bwAction('busy','Wave advancing','Watch the field or tap Skip',false,true,true);
+  if(r.phase==='won'||r.phase==='lost')return bwAction('debrief','Debrief',waveTotal(r)+' card points',false)+bwAction('new','New run','Fresh battlefield',true);
+  if(r.phase==='final')return bwAction('final','Launch final push',bwQty(waveReserve(r),'section')+' · '+bwCase(r.route),true,bwBusy,true);
+  const selected=bwSelected(r),scores=r.rolls?waveScores(r):{};
+  const canRoll=r.rolls<3&&!r.held.every(Boolean),canFile=r.rolls>0&&!!selected;
+  const n=3-r.rolls;
+  const gain=canFile?waveReserve({...r,boxes:{...r.boxes,[selected]:scores[selected]}})-waveReserve(r):0;
+  return bwAction('roll',r.rolls===3?'Throws used':r.held.every(Boolean)?'All dice held':'Throw & send',
+    r.rolls===3?'File this hand':r.held.every(Boolean)?'Release a die to throw':'Throw '+(r.rolls+1)+'/3 · 1 section',canRoll,bwBusy||!canRoll)+
+    bwAction('file',canFile?'File '+bwBoxLabels[selected]+' · '+scores[selected]:'File score',
+      canFile?(n?'Send '+bwQty(n,'section'):'Bank hand '+r.hand)+(gain?' · +'+gain+' reserve':''):'Choose a box after throwing',!canRoll,bwBusy||!canFile);
+}
+function bwPostName(id){return bwRun.posts.find(p=>p.id===id)?.name||'Post'}
+function bwHit(p,short=false){
+  if(!p)return '';
+  const hits=p.events.filter(e=>e.type==='post'&&e.damage);
+  if(p.depotDamage)return p.depotDamage+' depot damage';
+  if(hits.length){const hit=hits.at(-1);return bwPostName(hit.id)+(hit.after===0?' cleared':' −'+hit.damage+(short?'':' HP'))}
+  const stop=p.events.find(e=>e.type==='stop');
+  if(stop)return 'Stopped at '+bwPostName(stop.id);
+  return p.sections?'No depot damage':'Score filed';
+}
+function bwPlanLine(r){
+  if(r.phase==='final'){
+    const p=wavePreview(r,waveReserve(r));
+    return 'Final push forecast · '+bwHit(p,true)+' · '+p.afterDepot+' HP left';
+  }
+  if(r.rolls&&r.phase==='play'&&r.rolls<3){
+    const n=3-r.rolls;
+    return 'File now · '+bwQty(n,'section')+' → '+bwHit(wavePreview(r,n),true);
+  }
+  if(r.phase==='play'&&r.rolls===3)return 'Choose an open box and file your hand.';
+  return (r.order==='assault'?'Assault clears posts':'Sprint passes posts under fire')+' · '+bwCase(r.route);
+}
+function bwResultHeadline(p){
+  if(!p)return 'Reach the depot in 13 hands';
+  if(p.kind==='final')return 'Final push · '+bwHit(p);
+  if(p.kind==='file')return bwBoxName(p.key)+' filed for '+p.points+(p.bonus?' + '+p.bonus+' bonus':'')+(p.sections?' · '+bwHit(p,true):' points');
+  return 'Wave '+p.hand+'.'+p.roll+' · '+bwHit(p);
+}
+function bwReport(r,receipt=null){
+  let title=bwMessage||bwResultHeadline(r.last),line=bwPlanLine(r);
+  if(r.phase==='won'){title='Depot captured';line=Object.keys(r.boxes).length+'/13 boxes filed · '+waveTotal(r)+' points';}
+  if(r.phase==='lost'){title='The depot held · '+r.depot+' HP left';line='Card complete · '+waveTotal(r)+' points';}
+  if(r.phase==='final'){title='Scorecard complete · choose your final route';}
+  if(!r.last&&r.phase==='play'&&!bwMessage){title='Take the depot before your final push ends';line=bwPlanLine(r);}
+  if(receipt&&bwBusy){
+    title=receipt.kind==='final'?'Final reserve advancing':bwQty(receipt.sections,'section')+' advancing';
+    line=bwCase(receipt.route)+' · '+bwCase(receipt.order)+' · '+receipt.force+' force';
+  }
+  bwId('bwReport').innerHTML='<strong>'+bwEsc(title)+'</strong><small>'+bwEsc(line)+'</small>';
+}
+function bwRender(displayRun=bwRun,receipt=null){
+  const r=bwRun;
+  const moving=bwBusy&&receipt;
+  bwId('bwHand').textContent=(moving?receipt.kind==='final':r.phase==='final')?'Final push':'Hand '+(moving?receipt.hand:r.hand)+' / 13';
+  const visibleDepot=bwBusy&&receipt?receipt.beforeDepot:r.depot;
+  bwId('bwDepotText').textContent=visibleDepot+' / '+r.maxDepot;
+  bwId('bwDepotBar').style.width=(100*visibleDepot/r.maxDepot)+'%';
+  document.querySelector('[data-wave="menu"]').disabled=bwBusy;
+  bwId('bwThrow').textContent=moving?'Throw '+receipt.roll+'/3 · '+bwQty(receipt.sections,'section')+' sent':displayRun.phase==='play'?(displayRun.rolls?'Tap dice to hold · '+displayRun.rolls+'/3 thrown':'3 sections ready'):'';
+  bwId('bwRouteLabel').textContent=r.order==='sprint'?'Route · incoming fire':'Route · post health';
+  for(const b of document.querySelectorAll('[data-wave="route"],[data-wave="order"]')){
+    if(b.dataset.wave==='route'){
+      const posts=r.posts.filter(p=>p.route===b.dataset.value);
+      const hp=posts.reduce((n,p)=>n+p.hp,0),fire=posts.reduce((n,p)=>n+waveFire(p),0);
+      const label=bwCase(b.dataset.value)+' · '+(r.order==='sprint'?fire+' fire':hp+' HP');
+      b.innerHTML=bwCase(b.dataset.value)+' <small>'+((r.order==='sprint'?fire:hp))+'</small>';
+      b.setAttribute('aria-label',label);b.title=bwCase(b.dataset.value)+' · '+hp+' post HP · '+fire+' fire';
+    }
+    b.setAttribute('aria-pressed',String(r[b.dataset.wave]===b.dataset.value));
+    b.disabled=bwBusy||!['play','final'].includes(r.phase);
+  }
+  const reserve=r.phase==='final'&&!bwBusy?wavePreview(r):receipt?.kind==='final'?receipt:r.last?.kind==='final'?r.last:null;
+  bwId('bwTrayLabel').textContent=reserve?'Final reserve':'Dice';
+  bwId('bwDice').classList.toggle('bw-reserve-tray',!!reserve);
+  if(reserve){
+    bwId('bwThrow').textContent=waveTotal(r)+' card points';
+    bwId('bwDice').innerHTML='<div class="bw-muster"><b>'+bwQty(reserve.sections,'section')+'</b><span>'+reserve.perSection+' force each · '+reserve.evasion+' evasion</span></div>';
+  }else bwId('bwDice').innerHTML=bwDice(displayRun,bwBusy&&receipt?.kind==='throw');
+  bwId('bwCard').innerHTML=bwCard(r);
+  bwId('bwActions').innerHTML=bwActions(r);
+  bwId('bwPlayback').innerHTML=bwBusy?'<button data-wave="speed" aria-label="Playback speed">'+bwSpeed+'×</button><button data-wave="skip">Skip ›</button>':'';
+  bwReport(r,receipt);
+  if(!bwBusy)bwMap.draw(r);
+}
+function bwPlan(route,order){
+  if(bwBusy)return;
+  const next=structuredClone(bwRun);
+  if(waveSetPlan(next,route,order)&&bwSave(next)){bwRun=next;bwMessage=null}
+  bwRender();
+}
+function bwSheet(title,html){
+  bwId('bwDialogTitle').textContent=title;bwId('bwDialogBody').innerHTML=html;
+  if(!bwDialog.open)bwDialog.showModal();
+  bwId('bwDialogBody').scrollTop=0;
+}
+function bwClose(){if(bwDialog.open)bwDialog.close()}
+function bwSheetBtn(key,title,primary=false){return '<button data-wave="'+key+'" class="'+(primary?'bw-primary':'bw-secondary')+'">'+bwEsc(title)+'</button>'}
+function bwMenu(){bwSheet('Breakthrough','<div class="bw-sheet-actions">'+bwSheetBtn('help','How to play')+bwSheetBtn('guide','Dice & field guide')+
+  bwSheetBtn('backup','Copy or restore save')+bwSheetBtn('new','New run')+'<a class="bw-link" href="game.html">Main game</a></div>')}
+function bwHelp(){bwSheet('How to play','<p><b>Destroy the depot at the far end of either path.</b> Both routes lead to the same target.</p>'+
+  '<h3>Send a wave</h3><p>Choose a route and orders before throwing. Each throw sends one section immediately. Assault spends force on the posts and permanently weakens them. Sprint runs past the posts and takes fire. Force that makes it through hits the depot.</p>'+
+  '<h3>Hold or file</h3><p>Each hand supplies three sections. Tap squad dice or numbers to hold them for another throw. Or select a scorecard box and file early. Your remaining sections go together with the faces you already rolled.</p>'+
+  '<h3>The final push</h3><p>Use a different box each hand, including a zero when you need one. Once all 13 are filled, your card score musters the final reserve. Choose its route and orders, check the forecast, then send it. You win if the depot falls.</p>')}
+function bwDieInfo(index){
+  const face=bwRun.dice[index];
+  if(face===null){bwGuide();return}
+  if(index<3){const f=waveFaces[face];bwSheet(f.name+' die','<p>'+bwEsc(f.detail)+'</p><div class="bw-sheet-actions">'+bwSheetBtn('guide','All squad faces')+'</div>');return}
+  const scores=waveScores(bwRun),matches=waveBoxes.filter(b=>!Object.hasOwn(bwRun.boxes,b.key)&&scores[b.key]>0);
+  bwSheet('Number die · '+face,'<p>This die counts toward the five-number hand. Tap it once to keep its face for the next throw.</p><div class="bw-list">'+matches.map(b=>'<div><b>'+b.name+'</b><span>'+scores[b.key]+' pts</span></div>').join('')+'</div>');
+}
+function bwGuide(){bwSheet('Dice & field guide','<p>A soldier can carry one weapon. Tap a die to hold or release it. Press and hold a face for its details. Squad faces and number combinations set a section’s force.</p>'+
+  Object.values(waveFaces).map(f=>'<h3>'+bwEsc(f.name)+'</h3><p>'+bwEsc(f.detail)+'</p>').join('')+
+  '<h3>Road and ridge</h3><p>Posts lose firepower as they take damage. The ridge costs extra force when assaulting. Sprinting trades force for a chance to bypass both posts.</p><div class="bw-list">'+bwRun.posts.map(p=>'<div><b>'+bwEsc(p.name)+'</b><span>'+bwCase(p.route)+' · '+p.hp+' HP · '+waveFire(p)+' fire</span></div>').join('')+'</div>')}
+function bwCardInfo(){
+  const count=Object.keys(bwRun.boxes).length,upper=waveUpper(bwRun);
+  const k=bwSelected(),points=k&&bwRun.rolls?waveScores(bwRun)[k]:null;
+  const chosen=k?'<h3>'+bwEsc(bwBoxName(k))+'</h3><p>'+bwEsc(bwRules[k]||'Score the sum of all dice showing this number.')+(points!==null?' This hand scores '+points+'.':'')+'</p>':'';
+  bwSheet('Scorecard & reserve','<p>'+count+' of 13 boxes filed. Choose one open box per hand. A filled box, including a zero, stays used.</p>'+
+    '<div class="bw-list"><div><b>Upper section</b><span>'+upper+' / 63 · '+(upper>=63?'35 bonus earned':'35 bonus at 63')+'</span></div><div><b>Total</b><span>'+waveTotal(bwRun)+' pts</span></div><div><b>Final reserve</b><span>'+bwQty(waveReserve(bwRun),'section')+'</span></div></div>'+
+    '<p>Your final push starts with '+waveReserveBase+' sections. Every '+waveReserveStep+' card points adds one more. The upper bonus counts toward the reserve.</p>'+chosen);
+}
+function bwReceiptInfo(){
+  const r=bwRun,p=r.last,preview=r.phase==='final'?wavePreview(r):r.phase==='play'&&r.rolls&&r.rolls<3?wavePreview(r,3-r.rolls):null;
+  if(!p&&!preview){bwHelp();return}
+  function breakdown(report){
+    const details=report.events.filter(e=>e.type!=='stop').map(e=>{
+      const label=e.type==='depot'?'Depot':bwPostName(e.id);
+      const outcome=e.type==='pass'?'Bypassed · '+e.loss+' force lost':e.before+' → '+e.after+' HP';
+      return '<div><b>'+bwEsc(label)+'</b><span>'+bwEsc(outcome)+'</span></div>';
+    }).join('');
+    return '<p>'+bwCase(report.route)+' · '+bwCase(report.order)+' · '+bwQty(report.sections,'section')+'</p>'+
+      (report.sections?'<p>'+report.terms.map(t=>bwEsc(t.name)+' '+t.value).join(' + ')+' = <b>'+report.perSection+' force per section</b>.</p>'+
+      '<p>'+report.sections+' × ('+report.perSection+' force − '+report.travelCost+' travel) = <b>'+report.force+' force</b>.</p>':'')+
+      '<div class="bw-list">'+details+'</div>';
+  }
+  bwSheet('Wave report',(p?'<h3>Last wave · '+bwEsc(bwResultHeadline(p))+'</h3>'+breakdown(p):'')+(preview?'<h3>'+(r.phase==='final'?'Final push forecast':'If you file now')+'</h3>'+breakdown(preview):''));
+}
+function bwDebrief(){bwSheet(bwRun.phase==='won'?'Depot captured':'Depot held','<div class="bw-list"><div><b>Depot</b><span>'+bwRun.depot+' / '+bwRun.maxDepot+' HP</span></div><div><b>Scorecard</b><span>'+Object.keys(bwRun.boxes).length+' / 13 filed · '+waveTotal(bwRun)+' pts</span></div><div><b>Posts cleared</b><span>'+bwRun.posts.filter(p=>p.hp===0).length+' / '+bwRun.posts.length+'</span></div></div>')}
+function bwNewConfirm(){
+  bwSheet('Start a new run?','<p>This replaces this battlefield and scorecard. To keep a copy, use the save option in the menu.</p><div class="bw-sheet-actions">'+bwSheetBtn('confirm-new','Start new run',true)+bwSheetBtn('close','Keep this run')+'</div>');
+}
+function bwBackup(){
+  bwRestore=null;bwSheet('Breakthrough save','<p>Copy this save, or paste a Breakthrough save to restore it.</p><textarea id="bwBackupText" aria-label="Breakthrough backup text"></textarea><div class="bw-sheet-actions">'+bwSheetBtn('copy','Copy save')+bwSheetBtn('restore','Check pasted save')+'</div><p class="bw-status" role="status" id="bwBackupStatus"></p>');
+  bwId('bwBackupText').value=JSON.stringify(bwRun);
+}
+function bwRestoreCheck(){
+  const text=bwId('bwBackupText').value;
+  const candidate=text.length<=16000?bwParse(text):null;
+  if(!candidate){bwId('bwBackupStatus').textContent='This is not a valid Breakthrough save.';return}
+  bwRestore=candidate;
+  bwSheet('Restore this run?','<p>Hand '+candidate.hand+' · '+waveTotal(candidate)+' points · depot '+candidate.depot+' / '+candidate.maxDepot+'. Restoring replaces the current run.</p><div class="bw-sheet-actions">'+bwSheetBtn('confirm-restore','Restore run',true)+bwSheetBtn('close','Keep current run')+'</div>');
+}
+function bwPick(key){
+  if(!waveBoxes.some(b=>b.key===key)||Object.hasOwn(bwRun.boxes,key)||bwRun.phase!=='play')return;
+  bwChoice=key;bwPut(bwChoiceSlot,JSON.stringify({seed:bwRun.seed,hand:bwRun.hand,key}));bwMessage=null;bwRender();
+}
+async function bwDispatch(action){
+  if(bwBusy)return;
+  const prev=bwRun,next=structuredClone(prev),k=bwSelected();
+  const report=action==='roll'?waveRoll(next):action==='final'?waveFinal(next):waveFile(next,k);
+  if(!report)return;
+  bwMessage=null;
+  if(!bwSave(next)){bwRender();return}
+  bwRun=next;
+  if(action==='file')bwChoice='';
+  if(!report.sections){bwRender();return}
+  const seq=++bwPlaybackNumber;
+  bwBusy=true;
+  bwRender(report.kind==='file'?prev:next,report);
+  try{await bwMap.play(prev,next,report,{speed:bwSpeed})}
+  finally{if(seq===bwPlaybackNumber){bwBusy=false;bwRender()}}
+}
+async function bwClick(event){
+  const button=event.target.closest('[data-wave]');
+  if(!button||button.disabled)return;
+  const key=button.dataset.wave;
+  if(key==='skip'){bwMap.finish();return}
+  if(key==='speed'){bwSpeed=bwSpeed%3+1;bwPut(bwSpdSlot,String(bwSpeed));bwMap.setSpeed(bwSpeed);button.textContent=bwSpeed+'×';return}
+  if(bwBusy)return;
+  if(['roll','file','final'].includes(key)){await bwDispatch(key);return}
+  if(key==='route'){bwPlan(button.dataset.value,bwRun.order);return}
+  if(key==='order'){bwPlan(bwRun.route,button.dataset.value);return}
+  if(key==='hold'){
+    if(button.getAttribute('aria-disabled')==='true')return;
+    bwMessage=null;
+    const next=structuredClone(bwRun);
+    if(waveHold(next,Number(button.dataset.index))&&bwSave(next))bwRun=next;
+    bwRender();return;
+  }
+  if(key==='box'){bwPick(button.dataset.key);return}
+  if(key==='menu'){bwMenu();return}
+  if(key==='guide'){bwGuide();return}
+  if(key==='help'){bwHelp();return}
+  if(key==='cardinfo'){bwCardInfo();return}
+  if(key==='receipt'){bwReceiptInfo();return}
+  if(key==='debrief'){bwDebrief();return}
+  if(key==='close'){bwClose();return}
+  if(key==='new'){bwNewConfirm();return}
+  if(key==='backup'){bwBackup();return}
+  if(key==='restore'){bwRestoreCheck();return}
+  if(key==='copy'){
+    const box=bwId('bwBackupText');box.value=JSON.stringify(bwRun);box.select();
+    try{await navigator.clipboard.writeText(box.value);bwId('bwBackupStatus').textContent='Save copied.'}
+    catch{bwId('bwBackupStatus').textContent='Save selected. Use Copy to keep it.'}
+    return;
+  }
+  if(key==='confirm-new'||key==='confirm-restore'){
+    const next=key==='confirm-new'?bwNewRun():bwRestore;
+    if(next&&bwSave(next)){bwRun=next;bwChoice='';bwRestore=null;bwMessage=null}
+    bwClose();bwRender();
+  }
+}
+// Keep a short tap for holding, and expose face details without adding eight more buttons.
+let bwPress=null,bwSuppressUntil=0;
+function bwCancelPress(){if(bwPress)clearTimeout(bwPress.timer);bwPress=null}
+document.addEventListener('pointerdown',e=>{
+  const die=e.target.closest('[data-wave="hold"]');
+  if(!die||bwBusy||e.button!==0)return;
+  bwCancelPress();
+  const index=Number(die.dataset.index);
+  bwPress={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+    bwSuppressUntil=performance.now()+700;bwPress=null;bwDieInfo(index);
+  },500)};
+});
+document.addEventListener('pointermove',e=>{
+  if(bwPress&&Math.hypot(e.clientX-bwPress.x,e.clientY-bwPress.y)>8)bwCancelPress();
+});
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,bwCancelPress);
+document.addEventListener('contextmenu',e=>{
+  const die=e.target.closest('[data-wave="hold"]');
+  if(!die||bwBusy)return;
+  e.preventDefault();bwCancelPress();bwSuppressUntil=performance.now()+700;bwDieInfo(Number(die.dataset.index));
+});
+document.addEventListener('click',e=>{
+  if(performance.now()<bwSuppressUntil&&e.target.closest('[data-wave="hold"]')){e.preventDefault();return}
+  bwClick(e);
+});
+window.addEventListener('storage',e=>{
+  if(e.key!==bwSlot||e.newValue===bwToken)return;
+  const current=bwParse(e.newValue);if(!current)return;
+  bwPlaybackNumber++;bwMap.finish();bwBusy=false;bwRun=current;bwToken=e.newValue;bwMessage='Campaign updated in another tab';bwLoadChoice();bwClose();bwRender();
+});
+bwRender();
+</script>
+</body></html>
