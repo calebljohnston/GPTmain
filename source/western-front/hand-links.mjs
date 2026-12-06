@@ -18,7 +18,7 @@ export const skirmishLinks=Object.fromEntries(Object.entries(handFaceLinks).map(
   const pattern=({pair:'triple',twoPair:'fullHouse'})[link.pattern]||link.pattern;
   return [face,{...link,pattern,label:handRecipes.find(r=>r.key===pattern).name,effect:link.effect.replace('base damage','damage')}];
 }));
-export function handSpecialPlan(faces,pattern,classic=pattern?.classic){
+export function handSpecialPlan(faces,pattern,classic=pattern?.classic,supply=false){
   const links=classic?skirmishLinks:handFaceLinks;
   const specials=faces.map((face,slot)=>({slot,face,kind:handFaces[face]?.kind||'special',partner:null,active:false,rule:'',link:null}));
   const people=specials.filter(s=>s.kind==='person');
@@ -34,7 +34,7 @@ export function handSpecialPlan(faces,pattern,classic=pattern?.classic){
   for(const s of specials){
     const partner=s.partner===null?null:handFaces[specials[s.partner].face].name;
     if(s.kind==='person'){
-      s.active=true;s.rule=partner?'Carries '+partner:'Carries a standard rifle';
+      s.active=true;s.rule=partner?'Carries '+partner:supply?'Standard sidearm':'Carries a standard rifle';
     }else if(s.kind==='weapon'){
       s.active=!!partner;s.rule=partner?'Carried by '+partner:people.length?'No free soldier':'Needs a soldier';
     }else if(s.kind==='tactic'){

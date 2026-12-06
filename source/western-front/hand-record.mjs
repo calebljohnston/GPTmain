@@ -1,4 +1,4 @@
-import {handPositions,handRewards} from './hand-combat.mjs';
+import {handPositions,handPositionCount,handRewards} from './hand-combat.mjs';
 import {handHQMerge,handHQSummary} from './hand-hq.mjs';
 
 const handRecordIdOK=id=>typeof id==='string'&&/^(?:n[0-9a-f]{16}|l[0-9a-z]{1,7})$/.test(id);
@@ -19,9 +19,10 @@ export function handRecordValid(run){
   if(run.operationId!==undefined&&!handRecordIdOK(run.operationId))return false;
   const r=run.operationRecord;
   if(r===undefined)return true;
-  if(!r||typeof r!=='object'||!Number.isInteger(r.best)||r.best<0||r.best>handPositions.length||
+  const positions=handPositionCount(run);
+  if(!r||typeof r!=='object'||!Number.isInteger(r.best)||r.best<0||r.best>positions||
     !r.finished||typeof r.finished!=='object'||Array.isArray(r.finished))return false;
-  return Object.entries(r.finished).every(([id,won])=>handRecordIdOK(id)&&(won===0||won===1)&&(!won||r.best===handPositions.length));
+  return Object.entries(r.finished).every(([id,won])=>handRecordIdOK(id)&&(won===0||won===1)&&(!won||r.best===positions));
 }
 function handPositionsTaken(run){
   return run.step+Number(run.phase==='reward'||run.phase==='victory');
@@ -45,7 +46,7 @@ function handRecordCounts(record){
 export function handRecordTitle(run){
   const r=handRecordFor(run),c=handRecordCounts(r);
   if(!r.best&&!c.completed)return '';
-  return '<small class="huRecord">Best '+r.best+'/'+handPositions.length+' positions'+
+  return '<small class="huRecord">Best '+r.best+'/'+handPositionCount(run)+' positions'+
     (c.completed?' · '+c.won+' won / '+c.completed+' finished':'')+'</small>';
 }
 function handRecordKit(run){
@@ -61,6 +62,8 @@ function handRecordKit(run){
 export function handRecordDebrief(run){
   if(run.phase!=='defeat'&&run.phase!=='victory')return '';
   const record=handRecordFor(run),taken=handPositionsTaken(run),kit=handRecordKit(run);
+  const positions=handPositionCount(run);
+  if(run.supplyRun)return '<p>Secured '+taken+' of '+positions+' positions · Best '+record.best+'/'+positions+'.</p>';
   let goal='';
   if(record.best<handPositions.length)goal='Next time, take '+handPositions[record.best].name+' to set a new best. ';
   else if(run.phase==='defeat')goal='Next time, get past '+handPositions[run.step].name+'. ';

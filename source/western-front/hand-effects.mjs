@@ -1,6 +1,7 @@
 // All choreography is read from the committed attack. Timings are normal-speed
 // milliseconds. The final projectile lands exactly when the field applies HP.
 const hxShots={
+  pistol:{kind:'shot',brace:55,travel:150,flash:.64,kick:.63},
   standard:{kind:'shot',brace:100,travel:185,flash:1,kick:1},
   carbine:{kind:'carbine',brace:70,travel:145,flash:.75,kick:.72},
   marksman:{kind:'precision',brace:165,travel:130,flash:1.12,kick:.86},

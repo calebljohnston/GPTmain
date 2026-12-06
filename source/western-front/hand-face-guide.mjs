@@ -3,6 +3,7 @@ import {handFaceLinks,skirmishLinks} from './hand-links.mjs';
 import {handFaceRule,handPipDivisor} from './hand-combat.mjs';
 import {handCardScores} from './hand-scorecard.mjs';
 import {handShopRank} from './hand-shop.mjs';
+import {supplyName,supplyBoonRule} from './hand-supply.mjs';
 import {handPoints} from './hand-points.mjs';
 
 const fgChanges=[
@@ -14,6 +15,7 @@ const fgChanges=[
 export function handGuideSides(run,slot){
   const equipped=handSidesFor(run,slot);
   const faces=equipped.map(id=>({id,equipped:true}));
+  if(run.supplyRun)return faces;
   const change=fgChanges[slot];
   if(change&&(change.upgrade==='pip6'||run.skirmish&&handIsMixed(run))){
     const upgraded=equipped.includes(change.upgrade);
@@ -51,7 +53,7 @@ export function handGuideFace(run,slot,id,p){
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
   if(number)detail.push('Adds '+face.value+(face.value===1?' pip':' pips')+' when counted. Every '+handPipDivisor+' counted pips adds 10 to the squad’s attack before multiplication.');
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
-  else detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
+  else if(id!=='recruit'&&id!=='pistol')detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');
   if(['rifle','mortar','flank'].includes(id))detail.push('Good ground starts at '+run.position.range+' here.');
@@ -62,7 +64,15 @@ export function handGuideFace(run,slot,id,p){
     const value=face.value,box=['Ones','Twos','Threes','Fours','Fives','Sixes'][value-1],scores=handCardScores(p.pattern);
     card=box+' scores '+value+' point'+(value===1?'':'s')+' for every die showing '+value+' in your scoring five.'+(scores?' This hand scores '+scores['upper'+value]+' in '+box+'.':'')+' Every 15 card points earn 1 Supply.';
   }
-  const level=Object.hasOwn(fgTrainable,id)&&run.skirmish?{rank:handShopRank(run,id),rule:fgTrainable[id]}:null;
+  let level=null;
+  const kit=run.supplyRun;
+  const boonFace={sidearm:'pistol',trail:'scout',carbineDrill:'carbine',barricade:'rally'}[kit?.boon];
+  if(kit){
+    if(slot===0&&id===kit.weapon.id)level={rank:kit.weapon.rank,rule:'Each rank adds 5 attack before multiplication when this die’s weapon is carried.'};
+    if(kit.boon&&(boonFace===id||number))detail.push(supplyName(kit.boon)+' · '+supplyBoonRule(kit.boon));
+  }else if(Object.hasOwn(fgTrainable,id)&&run.skirmish){
+    level={rank:handShopRank(run,id),rule:fgTrainable[id]};
+  }
   const combo=link?recipes.find(r=>r.key===link.pattern):null;
   let thisHand='';
   if(current){
@@ -74,7 +84,8 @@ export function handGuideFace(run,slot,id,p){
       const counted=p.pattern.numberSlots.includes(slot),matches=p.pattern.slots.includes(slot);
       thisHand=counted?face.value+' of '+p.pattern.sum+' counted pips. '+(matches?'Part of ':'The other dice form ')+p.pattern.name+' ×'+p.pattern.multiplier+'.':'Outside the five scoring dice on this hand.';
     }
+    if(kit&&p.boonName&&(number||special?.active&&boonFace===id))thisHand+=' '+p.boonName+' active.';
   }
-  const combinations=(number||fieldSix)?recipes.map(r=>({...r,sample:fgComboSamples[r.key],partners:handIsMixed(run)?run.dice.slice(0,3).flatMap((d,i)=>handSidesFor(run,i)).filter(other=>links[other]?.pattern===r.key).map(other=>handFaces[other].name):[]})):[];
+  const combinations=(number||fieldSix)?recipes.map(r=>({...r,sample:fgComboSamples[r.key],partners:handIsMixed(run)?[...new Set(run.dice.slice(0,3).flatMap((d,i)=>handSidesFor(run,i)).filter(other=>links[other]?.pattern===r.key).map(other=>handFaces[other].name))]:[]})):[];
   return {id,title,role,side,detail,level,card,combo:combo?{...combo,effect:link.effect,sample:fgComboSamples[combo.key]}:null,combinations,thisHand,current};
 }

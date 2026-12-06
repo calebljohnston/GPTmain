@@ -1,0 +1,166 @@
+import {handSupply} from './hand-shop.mjs';
+
+const supplyNames={
+  recruit:'Recruit',pistol:'Pistol',scout:'Scout',carbine:'Carbine',sandbags:'Sandbags',mortar:'Field mortar',bazooka:'Launcher',
+  sidearm:'Steady Sidearm',trail:'Scout Patrol',carbineDrill:'Carbine Drill',barricade:'Rally Point'
+};
+const supplyBoonRules={
+  sidearm:'A carried Pistol and at least three matching numbers add 10 attack after the multiplier. Any Pistol qualifies, once per hand.',
+  trail:'A fielded Scout and a small or large straight give 1 extra cover this hand.',
+  carbineDrill:'A carried Carbine and a small or large straight add 15 attack after the multiplier.',
+  barricade:'Rally and at least two matching numbers give 1 extra cover this hand.'
+};
+const supplyKitBoons={scout:'trail',carbine:'carbineDrill',sandbags:'barricade'};
+const supplyArmory=['mortar','bazooka'];
+export const supplyRiverArmorPoints=100;
+const supplyWeaponRules={
+  mortar:'Good ground adds 10 attack before the multiplier.',
+  bazooka:'Up to 40 attack goes through armor directly to enemy health.'
+};
+const supplyTrainingPrices=[4,6,8];
+export const supplyName=id=>Object.hasOwn(supplyNames,id)?supplyNames[id]:'';
+export const supplyBoonRule=id=>Object.hasOwn(supplyBoonRules,id)?supplyBoonRules[id]:'';
+export function supplyKitNew(){
+  return {crate:null,boon:null,weapon:{id:'pistol',rank:0},reserve:null,armory:false};
+}
+function supplyWeaponValid(item){
+  return item&&['pistol',...supplyArmory].includes(item.id)&&Number.isInteger(item.rank)&&item.rank>=0&&item.rank<=3;
+}
+export function supplyKitValid(run){
+  if(!Object.hasOwn(run,'supplyRun'))return true;
+  const k=run.supplyRun;
+  if(!k||!supplyWeaponValid(k.weapon)||typeof k.armory!=='boolean')return false;
+  if(k.crate!==null&&!Object.hasOwn(supplyKitBoons,k.crate))return false;
+  if(k.boon!==null&&(!k.crate||!['sidearm',supplyKitBoons[k.crate]].includes(k.boon)))return false;
+  if(k.armory&&!k.boon)return false;
+  if(!k.armory&&(k.weapon.id!=='pistol'||k.reserve!==null))return false;
+  if(k.reserve!==null&&(!supplyWeaponValid(k.reserve)||k.reserve.id===k.weapon.id))return false;
+  if(k.weapon.id!=='pistol'&&!k.reserve)return false;
+  return k.reinforcedAt===undefined||(Number.isInteger(k.reinforcedAt)&&k.reinforcedAt>=0&&k.reinforcedAt<=2);
+}
+export function supplyProgressValid(run){
+  if(!supplyKitValid(run))return false;
+  const k=run.supplyRun;
+  if(!k)return true;
+  const boundary=run.step+Number(run.phase==='reward');
+  if((k.reinforcedAt??0)>boundary)return false;
+  if(run.step===0)return !k.armory&&(!k.boon||run.phase==='reward')&&(!k.crate||run.enemyHP<=run.maxEnemyHP/2);
+  if(!k.boon)return false;
+  if(run.step===1)return !k.armory||run.phase==='reward';
+  return run.step===2&&k.armory;
+}
+export function supplySides(run,slot){
+  if(!run.supplyRun||slot<0||slot>2)return null;
+  const kit=run.supplyRun,weapon=slot===0?kit.weapon.id:'pistol';
+  return ['recruit',slot===1&&kit.crate==='scout'?'scout':'recruit',weapon,
+    slot===1&&kit.crate==='carbine'?'carbine':weapon,'advance','rally'];
+}
+export function supplyTraining(run,plan){
+  const weapon=run.supplyRun?.weapon;
+  if(!weapon?.rank||!plan.specials?.some(s=>s.slot===0&&s.active&&s.face===weapon.id))return null;
+  return {slot:0,points:5*weapon.rank};
+}
+export function supplyBoon(run,plan,pattern){
+  const boon=run.supplyRun?.boon;
+  if(!boon||!pattern?.values)return null;
+  const active=plan.activeFaces||[];
+  const straight=['smallStraight','largeStraight'].includes(pattern.key);
+  const repeat=Math.max(...pattern.values.map(n=>pattern.values.filter(v=>v===n).length));
+  let damagePoints=0,cover=0;
+  if(boon==='sidearm'&&active.includes('pistol')&&repeat>=3)damagePoints=10;
+  else if(boon==='carbineDrill'&&active.includes('carbine')&&straight)damagePoints=15;
+  else if(boon==='trail'&&active.includes('scout')&&straight)cover=1;
+  else if(boon==='barricade'&&active.includes('rally')&&repeat>=2)cover=1;
+  return cover||damagePoints?{name:supplyName(boon),damagePoints,cover}:null;
+}
+function supplyExchangeText(kit,id){
+  const rank=Math.min(1,kit.weapon.rank);
+  const drop=kit.reserve?' Discards your reserved '+supplyName(kit.reserve.id)+' (rank '+kit.reserve.rank+').':'';
+  return 'Die I · both '+supplyName(kit.weapon.id)+' faces become '+supplyName(id)+' (rank '+rank+'). '+
+    supplyWeaponRules[id]+' Reserve '+supplyName(kit.weapon.id)+' at rank '+kit.weapon.rank+'.'+drop;
+}
+export function supplyDraft(run){
+  const k=run?.supplyRun;
+  if(!k||!['battle','reward'].includes(run.phase))return null;
+  if(run.step===0&&!k.crate&&run.enemyHP<=run.maxEnemyHP/2){
+    return {kind:'crate',title:'Field crate',detail:'Choose one free find. Equipment changes take effect on your next hand.',options:[
+      {id:'scout',name:'Scout',detail:'Die II · replace one Recruit face with a Scout. Gain 1 ground when rolled.'},
+      {id:'carbine',name:'Carbine',detail:'Die II · replace one Pistol face with a Carbine. Gain 1 ground when carried.'},
+      {id:'sandbags',name:'Sandbags',detail:'Keep your current dice. Block one more hit on the first hand at each remaining position.'}
+    ]};
+  }
+  if(run.phase!=='reward')return null;
+  if(run.step===0&&k.crate&&!k.boon){
+    return {kind:'boon',title:'Choose a boon',detail:'Your choice lasts this operation and can trigger once each hand.',options:
+      ['sidearm',supplyKitBoons[k.crate]].map(id=>({id,name:supplyName(id),detail:supplyBoonRule(id)}))};
+  }
+  if(run.step===1&&k.boon&&!k.armory){
+    return {kind:'armory',title:'Field armory',detail:'River Crossing opens with 200 health and '+supplyRiverArmorPoints+' armor. At 170 health with full armor, a 30-point pistol attack strips 30 armor. All 4 dice reply. A launcher deals those 30 to health, leaving 3 reply dice.',options:[
+      {id:'keep',name:'Keep '+supplyName(k.weapon.id),detail:'Keep your trained weapon on die I. Keep the reserve slot open.'},
+      ...supplyArmory.map(id=>({id,name:supplyName(id),detail:supplyExchangeText(k,id)}))
+    ]};
+  }
+  return null;
+}
+function supplyEquip(kit,id){
+  kit.reserve=kit.weapon;
+  kit.weapon={id,rank:Math.min(1,kit.reserve.rank)};
+}
+export function supplyChoose(run,id){
+  const draft=supplyDraft(run);
+  if(!draft?.options.some(o=>o.id===id))return false;
+  const kit=run.supplyRun;
+  if(draft.kind==='crate')kit.crate=id;
+  else if(draft.kind==='boon')kit.boon=id;
+  else{
+    kit.armory=true;
+    if(id!=='keep')supplyEquip(kit,id);
+  }
+  return true;
+}
+function supplyAtShop(run){
+  return !!run?.supplyRun&&(run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&run.rollsUsed===0));
+}
+export function supplyCanSwap(run){
+  return supplyAtShop(run)&&!!run.supplyRun.reserve;
+}
+export function supplySwap(run){
+  if(!supplyCanSwap(run))return false;
+  const k=run.supplyRun;
+  [k.weapon,k.reserve]=[k.reserve,k.weapon];
+  return true;
+}
+export function supplyOffers(run){
+  const k=run?.supplyRun;
+  if(!k)return [];
+  const wallet=handSupply(run),open=supplyAtShop(run);
+  const offers=[];
+  function offer(id,name,detail,cost,eligible=true){
+    offers.push({id,name,detail,cost,enabled:open&&eligible&&wallet>=cost});
+  }
+  const rank=k.weapon.rank;
+  if(rank<supplyTrainingPrices.length)offer('train','Train '+supplyName(k.weapon.id),
+    'Die I · rank '+rank+' → '+(rank+1)+'. Carried weapon adds '+5*rank+' → '+5*(rank+1)+' attack before the multiplier.',supplyTrainingPrices[rank]);
+  const day=run.step+Number(run.phase==='reward');
+  if(run.troops<run.maxTroops&&k.reinforcedAt!==day)offer('reinforce','Reinforcements',
+    'Recover '+Math.min(3,run.maxTroops-run.troops)+' troops now. Once per position.',5);
+  if(k.armory){
+    for(const id of supplyArmory){
+      if(id!==k.weapon.id&&id!==k.reserve?.id)offer('buy-'+id,'Issue '+supplyName(id),supplyExchangeText(k,id),8);
+    }
+  }
+  return offers;
+}
+export function supplyBuy(run,id){
+  const offer=supplyOffers(run).find(o=>o.id===id);
+  if(!offer?.enabled)return false;
+  const k=run.supplyRun;
+  const wallet=run.shop??={supply:handSupply(run),items:{}};
+  wallet.supply-=offer.cost;
+  if(id==='train')k.weapon={...k.weapon,rank:k.weapon.rank+1};
+  else if(id==='reinforce'){
+    k.reinforcedAt=run.step+Number(run.phase==='reward');
+    run.troops=Math.min(run.maxTroops,run.troops+3);
+  }else supplyEquip(k,id.slice(4));
+  return true;
+}

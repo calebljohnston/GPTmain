@@ -30,18 +30,21 @@ triads = bundle(
 # Older bookmarked practice encounters belong to the previous ruleset.
 redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);</script>"
 (out/'triads.html').write_text(triads.replace('</head>',redirect + '</head>'))
+hands_version = 'western-front-hands-49'
 hands = bundle(
-    ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
-    ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company'],
-    'western-front-hands-48',
+    ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-supply', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
+    ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company', 'hand-supply-ui'],
+    hands_version,
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
 for terrain in ('beach','pasture','crossing','depot','ridge','battery','defense'):
     asset = 'sidefront-' + terrain + '.webp'
     copyfile(src/asset, out/'art'/asset)
-for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp'):
+for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-pistols.webp'):
     copyfile(src/asset, out/'art'/asset)
+supply = hands.replace(f'data-foothold-build="{hands_version}"', 'data-foothold-build="western-front-supply-1"', 1)
+(out/'supply.html').write_text(supply.replace('<title>Foothold · Western Front</title>', '<title>Foothold · Supply Run</title>', 1))
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
 (out/'field-company.html').write_text(dice)
 (out/'card-front.html').write_text(classic)

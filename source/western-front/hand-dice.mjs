@@ -1,3 +1,4 @@
+import {supplySides,supplyDraft,supplyKitValid} from './hand-supply.mjs';
 import {handShopIssued} from './hand-shop.mjs';
 
 // Physical dice for Two Hands. Three mixed special dice and six number dice.
@@ -17,6 +18,8 @@ export const handFaces={};
 for(const [kind,entries] of [['person',handPeople],['weapon',handWeapons],['tactic',handActions]]){
   for(const [id,name,art,short] of entries)handFaces[id]={id,kind,name,short:short||name,art};
 }
+handFaces.recruit={id:'recruit',kind:'person',name:'Recruit',short:'Recruit',art:'rifle'};
+handFaces.pistol={id:'pistol',kind:'weapon',name:'Pistol',short:'Pistol',art:'pistol'};
 handFaces.sapper={id:'sapper',kind:'person',name:'Sapper',short:'Sapper',art:'engineer'};
 handFaces.burstRifle={id:'burstRifle',kind:'weapon',name:'Burst rifle',short:'Burst rifle',art:'longGun'};
 const handPips=Array.from({length:6},(_,i)=>{
@@ -40,6 +43,7 @@ const handModifiedSpecial=handFieldSixSide(handMixedSides[2]);
 export function handIsMixed(run){return run?.dice?.[0]?.kind==='special';}
 export function handRollLimit(run){return handIsMixed(run)?3:5;}
 export function handSidesFor(run,index){
+  if(run?.supplyRun&&index<3)return supplySides(run,index);
   const mixed=handIsMixed(run);
   if(index===2&&run.upgrades?.fieldSix)return mixed?handModifiedSpecial:handModifiedAction;
   const sides=(mixed?handMixedSides:handSides)[index];
@@ -71,7 +75,7 @@ export function handReady(run){
   return !!run?.dice&&[8,9].includes(run.dice.length)&&run.dice.every(d=>!!d?.face);
 }
 export function handCanRoll(run,group){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||(run.supplyRun&&supplyDraft(run))||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
   const other=group==='action'?3:0;
   if(group!=='both'&&run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
   return handRollGroups[group].some(i=>(run.dice[i]||!run.skirmish)&&!run.dice[i]?.held);
@@ -88,15 +92,17 @@ export function handRoll(run,group){
   return true;
 }
 export function handHold(run,index){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||(run.supplyRun&&supplyDraft(run))||run.rollsUsed>=handRollLimit(run)||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
   const die=run.dice[index];if(!die.face)return false;
   die.held=!die.held;return true;
 }
 export function handDiceValid(r){
+  const rolled=r?.supplyRun&&r.phase!=='battle'&&r.report?.supplyKit?{...r,supplyRun:r.report.supplyKit}:r;
+  if(rolled?.supplyRun&&!supplyKitValid(rolled))return false;
   const mixed=handIsMixed(r),kinds=mixed?handKinds:handLegacyKinds;
   if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
     !Array.isArray(r.dice)||!(r.skirmish?mixed&&r.dice.length===8:r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
-      (d.face===null?!d.held:handSidesFor(r,i).includes(d.face))))return false;
+      (d.face===null?!d.held:handSidesFor(rolled,i).includes(d.face))))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
   return (action===0||action===3)&&(numbers===0||numbers===r.dice.length-3)&&

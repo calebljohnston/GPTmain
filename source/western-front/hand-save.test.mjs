@@ -64,3 +64,36 @@ test('a resumed five-die hand keeps its faces and holds until the next number th
   const blank=legacyCompany(2);blank.dice.pop();const restored=handImport(handExport(blank));
   assert.equal(restored.dice.length,9);assert(restored.dice.every(d=>!d.face));
 });
+
+test('Supply Run has independent autosave, backups and stale-write detection on the same origin',async t=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{dataset:{footholdBuild:'western-front-supply-1'}}}});
+  t.after(()=>{if(descriptor)Object.defineProperty(globalThis,'document',descriptor);else delete globalThis.document;});
+  const supply=await import('./hand-save.mjs?supply-page');
+  const {handNewSupply}=await import('./hand-combat.mjs');
+  const storage=handMemory(),main=handNew(511,true),patrol=handNewSupply(511);
+  const a=handStore(main,null,storage),b=supply.handStore(patrol,null,storage);
+  assert.notEqual(handSaveKey,supply.handSaveKey);
+  assert.equal(supply.handImport(a),null);assert.equal(handImport(b),null);
+  assert.throws(()=>supply.handStore(main,b,storage));assert.throws(()=>handStore(patrol,a,storage));
+  assert.equal(storage.getItem(handSaveKey),a);assert.equal(storage.getItem(supply.handSaveKey),b);
+
+  const forged=JSON.parse(b);
+  forged.edition=JSON.parse(a).edition;
+  assert.equal(handImport(JSON.stringify(forged)),null);
+  const wrongRun=JSON.parse(b);
+  wrongRun.run=main;
+  assert.equal(supply.handImport(JSON.stringify(wrongRun)),null);
+
+  assert(handRoll(patrol,'both'));assert(handHold(patrol,0));assert(handHold(patrol,4));
+  const after=supply.handStore(patrol,b,storage);
+  assert.deepEqual(supply.handLoad(storage).run,patrol);
+  assert.deepEqual(supply.handImport(supply.handExport(patrol)),patrol);
+  assert.throws(()=>supply.handStore(handNewSupply(321),b,storage),{code:'conflict'});
+  storage.setItem(supply.handSaveKey,'incomplete');
+  const previous=supply.handLoad(storage);
+  assert(previous.recovered);assert.deepEqual(previous.run,supply.handImport(b));
+  assert.equal(handLoad(storage).token,a);
+  assert.equal(storage.getItem(handSaveKey+'.previous'),null);
+  assert.notEqual(after,previous.token);
+});

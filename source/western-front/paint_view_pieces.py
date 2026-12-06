@@ -73,8 +73,13 @@ def soldier(row, kit):
     if row==5:
         p.line((38,32,45,39,38,46),'#ddc78e',2)
     # Each kit has its own painted outline and a known right-hand barrel endpoint.
-    tip=KIT_TIPS[kit]
-    if kit==6:
+    tip=76 if kit=='pistol' else KIT_TIPS[kit]
+    if kit=='pistol':
+        p.polygon((61,42,65,41,67,46,65,51,61,50),'#584431')
+        p.block((59,39,tip,44),1,'#34423e','#28322f')
+        p.line((61,40,tip-1,40),'#bfbdad',1)
+        p.line((63,45,66,45,68,43),'#526055',1)
+    elif kit==6:
         p.oval((51,47,69,61),'#353d35','#9e9d80',2)
         p.line((60,54,tip,41),'#2f3733',8)
         p.line((61,53,tip,41),'#9aa18a',5)

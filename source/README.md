@@ -20,6 +20,12 @@ Use the view control on the battlefield to switch among Front line, Terrain boar
 
 For a repeatable campaign and save-recovery playtest, run `node playtests/hand-campaigns.mjs /tmp/foothold-runs 180 25` from the source directory. The arguments select the results directory, duration in minutes and CPU percentage. Each checkpoint records run totals and per-position pacing.
 
+## Supply Run
+
+Open **Supply Run** from the title or Menu. Its three positions have their own save and Headquarters record. Start with Recruits, Pistols, Rally and Advance on the three special dice. At half enemy health in the first battle, a field crate offers a Scout, a Carbine or Sandbags. Clearing the position lets you choose a boon for that kit. For example, Steady Sidearm adds 10 attack after the multiplier when a soldier carries a Pistol and at least three number dice match. The boon can fire once per hand.
+
+Training adds 5 attack per rank before the multiplier when the weapon on die I is carried. At the armory, keep the weapon or try a Field mortar or Launcher. A new weapon inherits up to one rank, and the previous weapon keeps its training in reserve. You can swap the two between positions or before the first throw of a position. Taking a third weapon shows which reserve item it will replace.
+
 ## Earlier Western Front triads
 
 Open `triads.html` for this edition. A new attack starts with eight unrolled dice. Press Roll to throw them, tap dice to hold them, and press Roll again to throw the loose dice. Each attack allows five throws including the first. You can attack earlier.

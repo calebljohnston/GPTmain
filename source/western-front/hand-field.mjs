@@ -16,6 +16,7 @@ const hfMuzzles=[
   [null,[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
   [null,[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
 ];
+const hfPistolMuzzles=[[91,25],[88,28],[90,27],[89,28],[88,30],[89,28]];
 const hfTerrains=['beach','pasture','crossing','depot','ridge','battery'];
 export const handViewNames=Object.freeze({side:'Front line',map:'Terrain board',scope:'Field glasses'});
 function hfView(view){return Object.hasOwn(handViewNames,view)?view:'side';}
@@ -55,27 +56,28 @@ function hfSoldiers(model){
 // Membership runs from the front to the rear. A casualty band removes the
 // last member in line without moving any of the survivors.
 const hfReserveRoles=['rifle','operator','engineer','rifle','medic','rifle','scout','operator'];
-function hfUniform(id,count,soldier,focusedIds){
+function hfUniform(id,count,soldier,focusedIds,issue){
   const {person,weapon,slots=[]}=soldier||{};
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
   const paintedKit=weapon==='burstRifle'?'automatic':weapon;
-  const equipped=person&&weapon&&hfKits.includes(paintedKit);
-  const kit=equipped?paintedKit:'rifle';
-  const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
+  const equipped=person&&weapon&&(hfKits.includes(paintedKit)||paintedKit==='pistol');
+  const kit=equipped?paintedKit:issue;
+  const col=Math.max(0,hfKits.indexOf(kit));
+  const muzzle=kit==='pistol'?hfPistolMuzzles[row]:hfMuzzles[row][col];
   const board=hfBoardRanks[id%hfBoardRanks.length];
-  const style='--hf-map-x:'+board[0]+'%;--hf-map-y:'+board[1]+'%;--hf-map-row:'+row*100/9+'%;--hf-map-mx:'+hfBoardMuzzles[col]/96*100+'%;--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
+  const style='--hf-map-x:'+board[0]+'%;--hf-map-y:'+board[1]+'%;--hf-map-row:'+row*100/9+'%;--hf-map-mx:'+(kit==='pistol'?76:hfBoardMuzzles[col])/96*100+'%;--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
-    ' data-weapon="'+(equipped?weapon:'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
+    ' data-weapon="'+(equipped?weapon:issue==='pistol'?'pistol':'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
     '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function hfCompany(run,soldiers,focusedIds,band){
   const count=hfSquadCount(run.troops,band,soldiers.length);
   const max=Math.max(soldiers.length,hfCount(run.maxTroops,band));
-  return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds)).join('');
+  return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds,run.supplyRun?'pistol':'rifle')).join('');
 }
 function hfEnemy(health,maxHealth,skirmish){
   const band=skirmish?handReplySize(true):hfEnemyBand;

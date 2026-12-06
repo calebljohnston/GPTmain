@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-hands-48"><head>
+<html lang="en" data-foothold-build="western-front-hands-49"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -994,6 +994,15 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 }
 
 
+.handField .rfWorld .rfFriend[data-weapon=pistol] .tfPerson,
+.handField[data-view=map] .rfWorld .rfFriend[data-weapon=pistol] .tfPerson{
+  background-image:url("art/supply-pistols.webp");background-size:200% 600%;
+  background-position:0% var(--tf-person-y);
+}
+.handField[data-view=map] .rfWorld .rfFriend[data-weapon=pistol] .tfPerson{
+  background-position:100% var(--tf-person-y);
+}
+
 .huBattle{display:grid;grid-template:48px minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:5px 9px}
 .huNav{min-width:0}
 .huPosition{position:relative;display:flex;align-items:center;flex:1;min-width:0;height:44px}
@@ -1847,6 +1856,29 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 .huWalkExample{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 8px;border:1px solid #647864;border-radius:6px;background:#233a30;color:#f7d58e}
 .huWalk footer{display:flex;justify-content:flex-end;gap:8px}
 .huWalk footer button{min-width:74px}
+
+.huSupplyEntry{border-color:#ac9164;background:#363c32}
+.huSupplyEntry small{display:block;font-size:11px;margin-top:2px}
+.huRoot .huSupplyStop{width:min(100%,620px);grid-template-columns:1fr;gap:12px;margin:auto;padding:10px 4px}
+.huSupplyStop>div>small,.huSupplyItem small{font-size:11px;font-weight:700;color:#c9bb95}
+.huSupplyStop h2{font-size:clamp(29px,6vw,52px);margin:3px 0}
+.huSupplyStop p{margin:4px 0;line-height:1.4}
+.huSupplyChoices,.huSupplyKit{display:grid;gap:7px}
+.huRoot .huSupplyChoice,.huSupplyItem{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;padding:9px;text-align:left;align-content:center;background:#273c33;border:1px solid #697766;border-radius:5px}
+.huRoot .huSupplyChoice:active{background:#435640}
+.huSupplyChoice>b{color:#f4ddab;font-size:17px}
+.huSupplyChoice>span,.huSupplyItem span,.huSupplyBoon span{font-size:13px;line-height:1.3;color:#d3dccd}
+.huSupplyStamp{align-self:center;position:relative;grid-column:1;grid-row:1/3;width:42px;height:42px;display:grid;place-items:center}
+.huSupplyStamp>small{position:absolute;bottom:0;right:0;border-radius:3px;padding:1px 3px;background:#293b2c;color:#ffe5a7;font:700 10px var(--tri-body)}
+.huSupplyItem>div,.huSupplyBoon{display:grid;gap:3px}
+.huSupplyItem strong,.huSupplyBoon strong{color:#f3e5bf}
+.huSupplyBoon{border-left:3px solid #9bcdb8;background:#294438;padding:8px}
+.huRoot .huPackEmpty,.huDialog .huPackEmpty{font-size:13px;color:var(--tri-muted);margin:0}
+.huSupplyStop>footer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:8px}
+.huSupplyShop article>div>p{margin:0 0 5px}
+@media (orientation:landscape) and (max-height:500px){
+  .huRoot .huSupplyStop:has(.huSupplyChoices){grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);align-items:start}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -2245,12 +2277,13 @@ function triLegacyAvailable(storage) {
 // as the selected face comes forward, including when a side repeats.
 const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
 const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
-const tdPortraits={sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
+const tdPortraits={recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
 const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
 const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const tdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const tdEquipment={
+  pistol:'<g transform="rotate(-18 21 21)"><path d="m7 14 2-2h4v2h21v7h-6c-1 5-4 7-9 6l-4 8-7-3 5-12-5-1z"/><path class="tdSteel" d="M8 14h26v4H8z"/><path class="tdFine" d="M14 15v2m3-2v2m4 4h4c-1 2-2 3-6 3"/></g>',
   burstRifle:'<path d="m3 31 11-12 5 1 3-4 12-6 4 5-15 9-2 7-4 1-1-8-8 11z"/><path class="tdSteel" d="m18 17 12-9 3 1 4-3 2 3-17 13z"/><path class="tdFine" d="m23 16 5-3m-2 5 6-4"/>',
   rifle:'<path d="M4 31 15 19l4 1 4-4 10-2 2 3-10 4-4 4-3-1-8 12z"/><path class="tdSteel" d="m20 17 17-9 2 3-17 10z"/><path class="tdFine" d="m25 15 11-6"/>',
   carbine:'<path d="m5 28 10-8 4 1 5-6 9-4 3 4-10 5-1 7-4 2-2-6-9 10z"/><path class="tdSteel" d="m23 16 10-8 2 1 3-1 2 3-14 9z"/><path class="tdFine" d="m26 16 9-5"/>',
@@ -2398,6 +2431,174 @@ function handShopView(run){
 
 
 
+const supplyNames={
+  recruit:'Recruit',pistol:'Pistol',scout:'Scout',carbine:'Carbine',sandbags:'Sandbags',mortar:'Field mortar',bazooka:'Launcher',
+  sidearm:'Steady Sidearm',trail:'Scout Patrol',carbineDrill:'Carbine Drill',barricade:'Rally Point'
+};
+const supplyBoonRules={
+  sidearm:'A carried Pistol and at least three matching numbers add 10 attack after the multiplier. Any Pistol qualifies, once per hand.',
+  trail:'A fielded Scout and a small or large straight give 1 extra cover this hand.',
+  carbineDrill:'A carried Carbine and a small or large straight add 15 attack after the multiplier.',
+  barricade:'Rally and at least two matching numbers give 1 extra cover this hand.'
+};
+const supplyKitBoons={scout:'trail',carbine:'carbineDrill',sandbags:'barricade'};
+const supplyArmory=['mortar','bazooka'];
+const supplyRiverArmorPoints=100;
+const supplyWeaponRules={
+  mortar:'Good ground adds 10 attack before the multiplier.',
+  bazooka:'Up to 40 attack goes through armor directly to enemy health.'
+};
+const supplyTrainingPrices=[4,6,8];
+const supplyName=id=>Object.hasOwn(supplyNames,id)?supplyNames[id]:'';
+const supplyBoonRule=id=>Object.hasOwn(supplyBoonRules,id)?supplyBoonRules[id]:'';
+function supplyKitNew(){
+  return {crate:null,boon:null,weapon:{id:'pistol',rank:0},reserve:null,armory:false};
+}
+function supplyWeaponValid(item){
+  return item&&['pistol',...supplyArmory].includes(item.id)&&Number.isInteger(item.rank)&&item.rank>=0&&item.rank<=3;
+}
+function supplyKitValid(run){
+  if(!Object.hasOwn(run,'supplyRun'))return true;
+  const k=run.supplyRun;
+  if(!k||!supplyWeaponValid(k.weapon)||typeof k.armory!=='boolean')return false;
+  if(k.crate!==null&&!Object.hasOwn(supplyKitBoons,k.crate))return false;
+  if(k.boon!==null&&(!k.crate||!['sidearm',supplyKitBoons[k.crate]].includes(k.boon)))return false;
+  if(k.armory&&!k.boon)return false;
+  if(!k.armory&&(k.weapon.id!=='pistol'||k.reserve!==null))return false;
+  if(k.reserve!==null&&(!supplyWeaponValid(k.reserve)||k.reserve.id===k.weapon.id))return false;
+  if(k.weapon.id!=='pistol'&&!k.reserve)return false;
+  return k.reinforcedAt===undefined||(Number.isInteger(k.reinforcedAt)&&k.reinforcedAt>=0&&k.reinforcedAt<=2);
+}
+function supplyProgressValid(run){
+  if(!supplyKitValid(run))return false;
+  const k=run.supplyRun;
+  if(!k)return true;
+  const boundary=run.step+Number(run.phase==='reward');
+  if((k.reinforcedAt??0)>boundary)return false;
+  if(run.step===0)return !k.armory&&(!k.boon||run.phase==='reward')&&(!k.crate||run.enemyHP<=run.maxEnemyHP/2);
+  if(!k.boon)return false;
+  if(run.step===1)return !k.armory||run.phase==='reward';
+  return run.step===2&&k.armory;
+}
+function supplySides(run,slot){
+  if(!run.supplyRun||slot<0||slot>2)return null;
+  const kit=run.supplyRun,weapon=slot===0?kit.weapon.id:'pistol';
+  return ['recruit',slot===1&&kit.crate==='scout'?'scout':'recruit',weapon,
+    slot===1&&kit.crate==='carbine'?'carbine':weapon,'advance','rally'];
+}
+function supplyTraining(run,plan){
+  const weapon=run.supplyRun?.weapon;
+  if(!weapon?.rank||!plan.specials?.some(s=>s.slot===0&&s.active&&s.face===weapon.id))return null;
+  return {slot:0,points:5*weapon.rank};
+}
+function supplyBoon(run,plan,pattern){
+  const boon=run.supplyRun?.boon;
+  if(!boon||!pattern?.values)return null;
+  const active=plan.activeFaces||[];
+  const straight=['smallStraight','largeStraight'].includes(pattern.key);
+  const repeat=Math.max(...pattern.values.map(n=>pattern.values.filter(v=>v===n).length));
+  let damagePoints=0,cover=0;
+  if(boon==='sidearm'&&active.includes('pistol')&&repeat>=3)damagePoints=10;
+  else if(boon==='carbineDrill'&&active.includes('carbine')&&straight)damagePoints=15;
+  else if(boon==='trail'&&active.includes('scout')&&straight)cover=1;
+  else if(boon==='barricade'&&active.includes('rally')&&repeat>=2)cover=1;
+  return cover||damagePoints?{name:supplyName(boon),damagePoints,cover}:null;
+}
+function supplyExchangeText(kit,id){
+  const rank=Math.min(1,kit.weapon.rank);
+  const drop=kit.reserve?' Discards your reserved '+supplyName(kit.reserve.id)+' (rank '+kit.reserve.rank+').':'';
+  return 'Die I · both '+supplyName(kit.weapon.id)+' faces become '+supplyName(id)+' (rank '+rank+'). '+
+    supplyWeaponRules[id]+' Reserve '+supplyName(kit.weapon.id)+' at rank '+kit.weapon.rank+'.'+drop;
+}
+function supplyDraft(run){
+  const k=run?.supplyRun;
+  if(!k||!['battle','reward'].includes(run.phase))return null;
+  if(run.step===0&&!k.crate&&run.enemyHP<=run.maxEnemyHP/2){
+    return {kind:'crate',title:'Field crate',detail:'Choose one free find. Equipment changes take effect on your next hand.',options:[
+      {id:'scout',name:'Scout',detail:'Die II · replace one Recruit face with a Scout. Gain 1 ground when rolled.'},
+      {id:'carbine',name:'Carbine',detail:'Die II · replace one Pistol face with a Carbine. Gain 1 ground when carried.'},
+      {id:'sandbags',name:'Sandbags',detail:'Keep your current dice. Block one more hit on the first hand at each remaining position.'}
+    ]};
+  }
+  if(run.phase!=='reward')return null;
+  if(run.step===0&&k.crate&&!k.boon){
+    return {kind:'boon',title:'Choose a boon',detail:'Your choice lasts this operation and can trigger once each hand.',options:
+      ['sidearm',supplyKitBoons[k.crate]].map(id=>({id,name:supplyName(id),detail:supplyBoonRule(id)}))};
+  }
+  if(run.step===1&&k.boon&&!k.armory){
+    return {kind:'armory',title:'Field armory',detail:'River Crossing opens with 200 health and '+supplyRiverArmorPoints+' armor. At 170 health with full armor, a 30-point pistol attack strips 30 armor. All 4 dice reply. A launcher deals those 30 to health, leaving 3 reply dice.',options:[
+      {id:'keep',name:'Keep '+supplyName(k.weapon.id),detail:'Keep your trained weapon on die I. Keep the reserve slot open.'},
+      ...supplyArmory.map(id=>({id,name:supplyName(id),detail:supplyExchangeText(k,id)}))
+    ]};
+  }
+  return null;
+}
+function supplyEquip(kit,id){
+  kit.reserve=kit.weapon;
+  kit.weapon={id,rank:Math.min(1,kit.reserve.rank)};
+}
+function supplyChoose(run,id){
+  const draft=supplyDraft(run);
+  if(!draft?.options.some(o=>o.id===id))return false;
+  const kit=run.supplyRun;
+  if(draft.kind==='crate')kit.crate=id;
+  else if(draft.kind==='boon')kit.boon=id;
+  else{
+    kit.armory=true;
+    if(id!=='keep')supplyEquip(kit,id);
+  }
+  return true;
+}
+function supplyAtShop(run){
+  return !!run?.supplyRun&&(run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&run.rollsUsed===0));
+}
+function supplyCanSwap(run){
+  return supplyAtShop(run)&&!!run.supplyRun.reserve;
+}
+function supplySwap(run){
+  if(!supplyCanSwap(run))return false;
+  const k=run.supplyRun;
+  [k.weapon,k.reserve]=[k.reserve,k.weapon];
+  return true;
+}
+function supplyOffers(run){
+  const k=run?.supplyRun;
+  if(!k)return [];
+  const wallet=handSupply(run),open=supplyAtShop(run);
+  const offers=[];
+  function offer(id,name,detail,cost,eligible=true){
+    offers.push({id,name,detail,cost,enabled:open&&eligible&&wallet>=cost});
+  }
+  const rank=k.weapon.rank;
+  if(rank<supplyTrainingPrices.length)offer('train','Train '+supplyName(k.weapon.id),
+    'Die I · rank '+rank+' → '+(rank+1)+'. Carried weapon adds '+5*rank+' → '+5*(rank+1)+' attack before the multiplier.',supplyTrainingPrices[rank]);
+  const day=run.step+Number(run.phase==='reward');
+  if(run.troops<run.maxTroops&&k.reinforcedAt!==day)offer('reinforce','Reinforcements',
+    'Recover '+Math.min(3,run.maxTroops-run.troops)+' troops now. Once per position.',5);
+  if(k.armory){
+    for(const id of supplyArmory){
+      if(id!==k.weapon.id&&id!==k.reserve?.id)offer('buy-'+id,'Issue '+supplyName(id),supplyExchangeText(k,id),8);
+    }
+  }
+  return offers;
+}
+function supplyBuy(run,id){
+  const offer=supplyOffers(run).find(o=>o.id===id);
+  if(!offer?.enabled)return false;
+  const k=run.supplyRun;
+  const wallet=run.shop??={supply:handSupply(run),items:{}};
+  wallet.supply-=offer.cost;
+  if(id==='train')k.weapon={...k.weapon,rank:k.weapon.rank+1};
+  else if(id==='reinforce'){
+    k.reinforcedAt=run.step+Number(run.phase==='reward');
+    run.troops=Math.min(run.maxTroops,run.troops+3);
+  }else supplyEquip(k,id.slice(4));
+  return true;
+}
+
+
+
+
 // Physical dice for Two Hands. Three mixed special dice and six number dice.
 const handPeople=[
   ['rifleman','Rifleman','rifle'],['scout','Scout','scout'],['engineer','Engineer','engineer'],
@@ -2415,6 +2616,8 @@ const handFaces={};
 for(const [kind,entries] of [['person',handPeople],['weapon',handWeapons],['tactic',handActions]]){
   for(const [id,name,art,short] of entries)handFaces[id]={id,kind,name,short:short||name,art};
 }
+handFaces.recruit={id:'recruit',kind:'person',name:'Recruit',short:'Recruit',art:'rifle'};
+handFaces.pistol={id:'pistol',kind:'weapon',name:'Pistol',short:'Pistol',art:'pistol'};
 handFaces.sapper={id:'sapper',kind:'person',name:'Sapper',short:'Sapper',art:'engineer'};
 handFaces.burstRifle={id:'burstRifle',kind:'weapon',name:'Burst rifle',short:'Burst rifle',art:'longGun'};
 const handPips=Array.from({length:6},(_,i)=>{
@@ -2438,6 +2641,7 @@ const handModifiedSpecial=handFieldSixSide(handMixedSides[2]);
 function handIsMixed(run){return run?.dice?.[0]?.kind==='special';}
 function handRollLimit(run){return handIsMixed(run)?3:5;}
 function handSidesFor(run,index){
+  if(run?.supplyRun&&index<3)return supplySides(run,index);
   const mixed=handIsMixed(run);
   if(index===2&&run.upgrades?.fieldSix)return mixed?handModifiedSpecial:handModifiedAction;
   const sides=(mixed?handMixedSides:handSides)[index];
@@ -2469,7 +2673,7 @@ function handReady(run){
   return !!run?.dice&&[8,9].includes(run.dice.length)&&run.dice.every(d=>!!d?.face);
 }
 function handCanRoll(run,group){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||(run.supplyRun&&supplyDraft(run))||run.rollsUsed>=handRollLimit(run)||!Object.hasOwn(handRollGroups,group))return false;
   const other=group==='action'?3:0;
   if(group!=='both'&&run.rollsUsed===handRollLimit(run)-1&&!run.dice[other].face)return false;
   return handRollGroups[group].some(i=>(run.dice[i]||!run.skirmish)&&!run.dice[i]?.held);
@@ -2486,15 +2690,17 @@ function handRoll(run,group){
   return true;
 }
 function handHold(run,index){
-  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||run.rollsUsed>=handRollLimit(run)||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
+  if(!run?.dice||(run.phase!==undefined&&run.phase!=='battle')||(run.supplyRun&&supplyDraft(run))||run.rollsUsed>=handRollLimit(run)||!Number.isInteger(index)||index<0||index>=run.dice.length)return false;
   const die=run.dice[index];if(!die.face)return false;
   die.held=!die.held;return true;
 }
 function handDiceValid(r){
+  const rolled=r?.supplyRun&&r.phase!=='battle'&&r.report?.supplyKit?{...r,supplyRun:r.report.supplyKit}:r;
+  if(rolled?.supplyRun&&!supplyKitValid(rolled))return false;
   const mixed=handIsMixed(r),kinds=mixed?handKinds:handLegacyKinds;
   if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
     !Array.isArray(r.dice)||!(r.skirmish?mixed&&r.dice.length===8:r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
-      (d.face===null?!d.held:handSidesFor(r,i).includes(d.face))))return false;
+      (d.face===null?!d.held:handSidesFor(rolled,i).includes(d.face))))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
   return (action===0||action===3)&&(numbers===0||numbers===r.dice.length-3)&&
@@ -2618,10 +2824,12 @@ function handPointProduct(p){
 }
 function handPointEquation(p){
   const raw=(p.base+p.numberBonus)*p.multiplier;
+  if(p.boonPoints)return handPointProduct(p)+' + '+p.boonPoints+' '+p.boonName+' → '+handPoints(p.rolledDamage);
   return handPointProduct(p)+(raw===p.rolledDamage?' = ':' → ')+handPoints(p.rolledDamage);
 }
 function handPointFormula(p){
   const raw=(p.base+p.numberBonus)*p.multiplier;
+  if(p.boonPoints)return handPointEquation(p)+' damage';
   const result=handPointProduct(p)+' = '+handPoints(raw);
   return raw===p.rolledDamage?result+' damage':result+', rounded down to '+handPoints(p.rolledDamage)+' damage';
 }
@@ -2646,7 +2854,7 @@ const skirmishLinks=Object.fromEntries(Object.entries(handFaceLinks).map(([face,
   const pattern=({pair:'triple',twoPair:'fullHouse'})[link.pattern]||link.pattern;
   return [face,{...link,pattern,label:handRecipes.find(r=>r.key===pattern).name,effect:link.effect.replace('base damage','damage')}];
 }));
-function handSpecialPlan(faces,pattern,classic=pattern?.classic){
+function handSpecialPlan(faces,pattern,classic=pattern?.classic,supply=false){
   const links=classic?skirmishLinks:handFaceLinks;
   const specials=faces.map((face,slot)=>({slot,face,kind:handFaces[face]?.kind||'special',partner:null,active:false,rule:'',link:null}));
   const people=specials.filter(s=>s.kind==='person');
@@ -2662,7 +2870,7 @@ function handSpecialPlan(faces,pattern,classic=pattern?.classic){
   for(const s of specials){
     const partner=s.partner===null?null:handFaces[specials[s.partner].face].name;
     if(s.kind==='person'){
-      s.active=true;s.rule=partner?'Carries '+partner:'Carries a standard rifle';
+      s.active=true;s.rule=partner?'Carries '+partner:supply?'Standard sidearm':'Carries a standard rifle';
     }else if(s.kind==='weapon'){
       s.active=!!partner;s.rule=partner?'Carried by '+partner:people.length?'No free soldier':'Needs a soldier';
     }else if(s.kind==='tactic'){
@@ -2834,6 +3042,7 @@ function handCardSheet(run,pattern){
 
 
 
+
 const handPositions=[
   {name:'Normandy Beach',art:'beach',count:8,armor:14,range:3,hitAt:5,surgeEvery:6},
   {name:'Hedgerow Lane',art:'pasture',count:8,armor:16,range:4,hitAt:5,surgeEvery:5},
@@ -2842,6 +3051,8 @@ const handPositions=[
   {name:'The Ridgeline',art:'ridge',count:9,armor:19,range:5,hitAt:5,surgeEvery:4},
   {name:'Hilltop Battery',art:'battery',count:9,armor:21,range:6,hitAt:5,surgeEvery:3}
 ];
+const handPositionCount=run=>run?.supplyRun?3:handPositions.length;
+const positionHP=(run,count)=>run.supplyRun&&run.step===0?180:count*handHealthPerDie;
 const handRewards=[
   {id:'recruit',name:'Reinforcements',description:'Raise your troop capacity by 2 and recover 9 troops now.'},
   {id:'training',name:'Weapons drill',description:'Gain +10 damage on the first and every fourth hand at each position. Stacks.'},
@@ -2853,7 +3064,7 @@ const handSpecialties=[
   {id:'support',name:'Support section',description:'During an enemy surge, a Support gun or Field mortar with a Small or Large Straight holds the ground you would otherwise lose.'}
 ];
 function handCanSpecialize(run){
-  return run?.phase==='battle'&&run.specialty==null&&(run.step>0||run.turn>=6);
+  return !run?.supplyRun&&run?.phase==='battle'&&run.specialty==null&&(run.step>0||run.turn>=6);
 }
 function handSpecialize(run,id){
   if(!handCanSpecialize(run)||!handSpecialties.some(s=>s.id===id))return false;
@@ -2869,6 +3080,8 @@ function handRankCapacity(run,step=run.step,recruits=run.upgrades.recruit){
 }
 const handRule=(cue,description)=>({cue,description});
 const handFaceRule={
+  recruit:handRule('+10 damage','Each Recruit contributes 10 attack and can carry one rolled weapon.'),
+  pistol:handRule('+10 damage','Adds 10 attack when carried by a soldier.'),
   sapper:handRule('Pierce 20','Up to 20 attack points go directly to enemy health through armor.'),
   burstRifle:handRule('Burst +10','With a soldier, add 10 attack for Three of a kind.'),
   rifleman:handRule('Rifle drill','Add 10 damage with a service rifle or support gun.'),
@@ -2895,10 +3108,15 @@ for(let value=1;value<=6;value++)handFaceRule['pip'+value]=handRule(value+' pips
 function handEnter(run,step){
   const original=handPositions[step];
   const p=run.skirmish?{...original,count:[2,2,2,3,3,3][step],armor:[2,3,4,3,4,5][step],hitAt:3}:original;
+  if(run.supplyRun&&step===2)p.armor=handToUnits(supplyRiverArmorPoints);
   run.step=step;run.position={...p};run.turn=1;run.phase='battle';
-  run.enemyHP=run.maxEnemyHP=p.count*handHealthPerDie;
+  run.enemyHP=run.maxEnemyHP=positionHP(run,p.count);
   run.armor=p.armor;run.maxArmor=p.armor;run.ground=Math.min(6,run.upgrades.scout);
   run.report=null;handReset(run);
+}
+function handNewSupply(seed){
+  const run=handNew(seed,true);
+  run.supplyRun=supplyKitNew();handEnter(run,0);return run;
 }
 function handNew(seed,skirmish=false){
   const number=Number(seed)>>>0;
@@ -2916,7 +3134,7 @@ function handAim(person,weapon,tactic){
 }
 function handEffectiveActions(run,pattern){
   const faces=run.dice.slice(0,3).map(d=>d.face);
-  if(handIsMixed(run))return handSpecialPlan(faces,pattern,run.skirmish);
+  if(handIsMixed(run))return handSpecialPlan(faces,pattern,run.skirmish,!!run.supplyRun);
   const [person,weapon,face]=faces;
   let fieldSixMode=null,tactic=face;
   if(face==='pip6'){
@@ -2966,6 +3184,7 @@ function handCoverTerms(plan,goodGround,scouts){
   if(goodGround)terms.push({name:'Good ground',value:1});
   if(faces.includes('smoke'))terms.push({name:'Smoke screen',value:2});
   if(faces.includes('rally'))terms.push({name:'Rally',value:1});
+  if(plan.boonCover)terms.push({name:plan.boonName,value:plan.boonCover});
   if(plan.sandbagCover)terms.push({name:'Sandbag rolls',value:1});
   if(plan.dugInCover)terms.push({name:'Prepared positions',value:1});
   if(scouts)terms.push({name:'Forward scouts',value:scouts});
@@ -2987,8 +3206,12 @@ function handPreview(run){
   const replyDice=handReplyDice(run.enemyHP,run.skirmish);
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
   const plan=handEffectiveActions(run,pattern);
+  if(run.supplyRun){
+    const boon=ready?supplyBoon(run,plan,pattern):null;
+    plan.boonName=boon?.name||null;plan.boonPoints=boon?.damagePoints||0;plan.boonCover=boon?.cover||0;
+  }
   if(run.skirmish&&run.turn===1){
-    if(handShopIssued(run,'sandbags'))plan.sandbagCover=true;
+    if(run.supplyRun?.crate==='sandbags'||handShopIssued(run,'sandbags'))plan.sandbagCover=true;
     if(run.hqCard==='dugIn')plan.dugInCover=true;
   }
   const {person,weapon,tactic,fieldSixMode,canFocus}=plan;
@@ -3010,8 +3233,12 @@ function handPreview(run){
     baseTerms.push(source?{name,value:1,slot:source.slot}:{name,value:1});
   }
   for(const special of plan.specials||[]){
-    if(special.active&&['person','weapon'].includes(special.kind))addBase(handFaces[special.face].name,special.face);
-    if(special.link?.active&&special.link.type==='base')addBase(handFaces[special.face].name+' + '+special.link.label,special.face);
+    if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:1,slot:special.slot});
+    if(special.link?.active&&special.link.type==='base')baseTerms.push({name:handFaces[special.face].name+' + '+special.link.label,value:1,slot:special.slot});
+  }
+  if(run.supplyRun){
+    const drill=supplyTraining(run,plan);
+    if(drill)baseTerms.push({name:handFaces[plan.specials[drill.slot].face].name+' training',value:handToUnits(drill.points),slot:drill.slot});
   }
   if(paired('rifleman','rifle'))addBase('Rifle drill','rifle');
   if(paired('rifleman','automatic'))addBase('Rifle drill','automatic');
@@ -3034,7 +3261,7 @@ function handPreview(run){
   }
   if(!plan.dud&&run.upgrades.training&&(run.turn===1||run.turn%4===0))baseTerms.push({name:'Weapons drill',value:run.upgrades.training});
   const base=baseTerms.reduce((n,v)=>n+v.value,0),numberBonus=pattern&&!plan.dud?Math.floor(pattern.sum/handPipDivisor):0,multiplier=pattern?.multiplier||1;
-  const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)):0;
+  const rolledDamage=ready?handToUnits(Math.floor(handToPoints(base+numberBonus)*multiplier)+(plan.boonPoints||0)):0;
   const pierce=handSumTerms(handPierceTerms(plan,goodGround,rolledDamage));
   const projection=handProjection(run,rolledDamage,pierce,directBonus);
   const win=ready&&!projection.remainingEnemies;
@@ -3042,7 +3269,7 @@ function handPreview(run){
   const retreatPrevented=faces.some(f=>handHoldsGround(specialty,f,pattern?.key))?threatenedGround:0;
   const retreat=threatenedGround-retreatPrevented;
   const endGround=attackGround-retreat;
-  const formula=ready?handPointFormula({base,numberBonus,multiplier,rolledDamage}):'Roll both hands to attack.';
+  const formula=ready?handPointFormula({base,numberBonus,multiplier,rolledDamage,boonPoints:plan.boonPoints,boonName:plan.boonName}):'Roll both hands to attack.';
   return {ready,step:run.step,turn:run.turn,...plan,pattern,canFocus,beforeArmor:run.armor,
     specialty,specialtyActive:directBonus>0||retreatPrevented>0,directBonus,supportCover:0,retreatPrevented,
     beforeGround:run.ground,groundGain:attackGround-run.ground,attackGround,endGround,retreat,goodGround,cover,heal,
@@ -3051,7 +3278,7 @@ function handPreview(run){
 }
 
 function handAttack(run){
-  if(run?.phase!=='battle'||!handReady(run))return null;
+  if(run?.phase!=='battle'||!handReady(run)||(run.supplyRun&&supplyDraft(run)))return null;
   const result=handPreview(run),enemyDice=Array.from({length:result.remainingEnemies},(_,id)=>{
     const value=1+Math.floor(handRandom(run)*6);return {id,value,hit:value>=result.pressure.hitAt};
   });
@@ -3059,6 +3286,7 @@ function handAttack(run){
   const blockedHits=Math.min(enemyHits,result.cover);
   const losses=Math.min(run.troops+result.heal,enemyHits-blockedHits),endTroops=run.troops+result.heal-losses;
   const report={...result,enemyDice,enemyHits,blockedHits,losses,endTroops,defeat:endTroops===0};
+  if(run.supplyRun)report.supplyKit=structuredClone(run.supplyRun);
   if(run.skirmish){
     const filed=handCardCommit(run,result.pattern);
     report.scorecard=filed;
@@ -3068,14 +3296,14 @@ function handAttack(run){
   }
   run.armor=report.endArmor;run.ground=report.endGround;run.troops=endTroops;
   run.enemyHP=report.afterEnemyHP;run.report=report;
-  if(report.win)run.phase=run.step===handPositions.length-1?'victory':'reward';
+  if(report.win)run.phase=run.step===handPositionCount(run)-1?'victory':'reward';
   else if(report.defeat)run.phase='defeat';
   else{run.turn++;handReset(run);}
   return report;
 }
 function handRewardPreview(run,id){
   const reward=handRewards.find(r=>r.id===id);
-  if(run?.phase!=='reward'||!reward||(reward.once&&run.upgrades[id]))return null;
+  if(run?.phase!=='reward'||(run.supplyRun&&(id!=='recruit'||supplyDraft(run)))||!reward||(reward.once&&run.upgrades[id]))return null;
   const maxTroops=handRankCapacity(run,run.step+1,run.upgrades.recruit+Number(id==='recruit'));
   const troops=Math.min(maxTroops,run.troops+(run.skirmish?1:handRegroup)+(id==='recruit'?(run.skirmish?3:9):0));
   return {troops,maxTroops,gain:troops-run.troops,rank:Number(run.upgrades[id])+1};
@@ -3142,7 +3370,7 @@ function handSpecialtyReceiptValid(run,p){
   const baseCover=handSumTerms(handCoverTerms(p,p.goodGround,p.turn<=3?run.upgrades.scout:0));
   const opening=run.skirmish&&p.turn===1;
   if(Boolean(p.dugInCover)!==Boolean(opening&&run.hqCard==='dugIn')||
-    Boolean(p.sandbagCover)!==Boolean(opening&&handShopIssued(run,'sandbags')))return false;
+    Boolean(p.sandbagCover)!==Boolean(opening&&(p.supplyKit?.crate==='sandbags'||handShopIssued(run,'sandbags'))))return false;
   if(p.specialtyActive!==(direct>0||stopped>0)||p.directBonus!==direct||p.supportCover!==0||
     p.retreatPrevented!==stopped||p.retreat!==threatenedGround-stopped||p.cover!==baseCover||
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
@@ -3158,8 +3386,10 @@ function handSpecialtyReceiptValid(run,p){
 function handReportValid(r){
   const p=r.report;
   if(!p)return p===null&&r.phase==='battle'&&r.turn===1;
+  const reinforced=r.phase==='reward'&&r.supplyRun?.reinforcedAt===r.step+1;
+  const afterTroops=reinforced?Math.min(r.maxTroops,p.endTroops+3):p.endTroops;
   if(p.ready!==true||p.step!==r.step||p.turn!==r.turn-(r.phase==='battle'?1:0)||!handInt(p.turn,1,999999)||
-    p.endTroops!==r.troops||p.endArmor!==r.armor||p.endGround!==r.ground||
+    afterTroops!==r.troops||p.endArmor!==r.armor||p.endGround!==r.ground||
     p.win!==['reward','victory'].includes(r.phase)||p.defeat!==(r.phase==='defeat'))return false;
   const old=Array.isArray(p.beforeEnemies),count=r.position.count;
   let alive;
@@ -3175,13 +3405,19 @@ function handReportValid(r){
       !handDamageValid(p.pierced,0,p.damage)||(!p.beforeArmor&&p.pierced!==0))return false;
     alive=Array.from({length:handReplyDice(r.enemyHP,r.skirmish)},(_,id)=>id);
   }
+  if(r.supplyRun?!p.supplyKit||!supplyKitValid({...r,supplyRun:p.supplyKit}):p.supplyKit!==undefined||p.boonPoints!==undefined||p.boonCover!==undefined||p.boonName!==undefined)return false;
+  const rolled=p.supplyKit?{...r,supplyRun:p.supplyKit}:r;
   const mixed=p.specials!==undefined;
   if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&(mixed||p.tactic===null),p.pipDivisor))return false;
   if(mixed){
     if(!Array.isArray(p.specials)||p.specials.length!==3)return false;
     const dice=p.specials.map(s=>({kind:'special',face:s?.face}));
-    if(!dice.every((d,i)=>handSidesFor({...r,dice},i).includes(d.face)))return false;
-    const expected=handSpecialPlan(dice.map(d=>d.face),p.pattern);
+    if(!dice.every((d,i)=>handSidesFor({...rolled,dice},i).includes(d.face)))return false;
+    const expected=handSpecialPlan(dice.map(d=>d.face),p.pattern,p.pattern.classic,!!r.supplyRun);
+    if(r.supplyRun){
+      const boon=supplyBoon(rolled,expected,p.pattern);
+      if(p.boonName!==(boon?.name||null)||p.boonPoints!==(boon?.damagePoints||0)||p.boonCover!==(boon?.cover||0))return false;
+    }
     for(const k of ['person','weapon','tactic','canFocus','dud','linkCover','linkPierce','linkGround','linkHeal','fieldSixMode'])
       if(p[k]!==expected[k])return false;
     if(!Array.isArray(p.activeFaces)||p.activeFaces.length!==expected.activeFaces.length||
@@ -3206,10 +3442,10 @@ function handReportValid(r){
   }
   if(old&&(p.canFocus?(!handInt(p.targetId,0,count-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
   if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>20||
-    !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||(['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name)&&handInt(t.value*2,1,3))))||
+    !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||((r.supplyRun&&['Pistol training','Launcher training','Field mortar training'].includes(t.name)||['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name))&&handInt(t.value*2,1,3))))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
-  if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)))return false;
+  if(mixed&&(p.dud&&(p.base||p.numberBonus)||handToPoints(p.rolledDamage)!==Math.floor(handToPoints(p.base+p.numberBonus)*p.multiplier)+(p.boonPoints||0)))return false;
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
@@ -3225,8 +3461,9 @@ function handReportValid(r){
     p.losses===Math.min(p.beforeTroops+p.heal,p.enemyHits-p.blockedHits)&&p.endTroops===p.beforeTroops+p.heal-p.losses;
 }
 function handCampaignValid(r){
-  if(!r||!handShopValid(r)||!handCardValid(r)||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositions.length-1)||
+  if(!r||(r.supplyRun!==undefined&&(!r.skirmish||!supplyProgressValid(r)||r.specialty!=null||r.shop&&Object.keys(r.shop.items||{}).length>0))||!handShopValid(r)||!handCardValid(r)||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositionCount(r)-1)||
     !handInt(r.turn,1,999999)||!['battle','reward','victory','defeat'].includes(r.phase)||!handDiceValid(r))return false;
+  if(r.supplyRun&&r.upgrades?.recruit!==r.step)return false;
   if(r.specialty!=null&&(!handSpecialties.some(s=>s.id===r.specialty)||(r.step===0&&r.turn<6)))return false;
   const u=r.upgrades,p=r.position;
   if(!u||typeof u.fieldSix!=='boolean'||!handRewards.filter(x=>!x.once).every(x=>handInt(u[x.id],0,r.step))||
@@ -3243,10 +3480,10 @@ function handCampaignValid(r){
     if(r.regroupGain!==undefined&&!handInt(r.regroupGain,0,handRegroup+9))return false;
   }
   if(old?(!handEnemiesValid(r.enemies,p.count)||(r.target!==null&&!handInt(r.target,0,p.count-1))):
-    (r.maxEnemyHP!==p.count*handHealthPerDie||!handInt(r.enemyHP,0,r.maxEnemyHP)||r.enemies!==undefined))return false;
+    (r.maxEnemyHP!==positionHP(r,p.count)||!handInt(r.enemyHP,0,r.maxEnemyHP)||r.enemies!==undefined))return false;
   const cleared=old?r.enemies.every(e=>e.hp===0):r.enemyHP===0;
   if((r.phase==='defeat')!==(r.troops===0)||['reward','victory'].includes(r.phase)!==cleared||
-    (r.phase==='victory'&&r.step!==handPositions.length-1)||(r.phase==='reward'&&r.step===handPositions.length-1))return false;
+    (r.phase==='victory'&&r.step!==handPositionCount(r)-1)||(r.phase==='reward'&&r.step===handPositionCount(r)-1))return false;
   return handReportValid(r);
 }
 
@@ -3360,8 +3597,8 @@ function sequenceSetup(report,add){
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
-    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover);
-    const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
+    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover)-(report.boonCover||0);
+    const source=[report.boonCover?report.boonName+' +'+report.boonCover:'',report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
       report.sandbagCover?'Sandbag rolls +1':'',report.dugInCover?'Prepared positions +1':''].filter(Boolean).join(' · ');
     add('cover',report.cover+' cover',source,[],'cover',425,{cover:report.cover});
   }
@@ -3377,9 +3614,10 @@ function handSequence(report){
   const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
   add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' damage',
     p.numberSlots,'base',500,{basePoints:base+dots});
-  const product=(base+dots)*report.multiplier;
-  add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
-    p.slots,'multiplier',1000,{attackPoints:attack,basePoints:base+dots});
+  const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0);
+  add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===rolled?' = ':' → ')+rolled+' attack',
+    p.slots,'multiplier',1000,{attackPoints:rolled,basePoints:base+dots});
+  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+attack+' attack',p.slots,'multiplier',510,{attackPoints:attack});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){
@@ -3445,7 +3683,7 @@ function handVolleySequence(report){
       slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
       points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
   }
-  return [...steps.slice(0,multiplier+1),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter'].includes(s.kind))];
+  return [...steps.slice(0,multiplier+1),...steps.slice(multiplier+1).filter(s=>s.kind==='boon'),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter','boon'].includes(s.kind))];
 }
 
 // A better pattern only merits a battle hint if it changes the actual enemy line.
@@ -3612,7 +3850,7 @@ function handHQView(run){
   const ribbons=hqDecorations.map(d=>{
     const earned=d.earned(s);
     return '<li class="hqMedal" data-earned="'+earned+'"><i class="hqRibbon hqRibbon-'+d.key+'" aria-hidden="true"></i><b>'+d.name+'</b><small>'+
-      (earned?(d.key==='service'?'Unlocks Quartermaster':'Awarded'):d.goal)+'</small></li>';
+      (earned?(d.key==='service'?'Unlocks Quartermaster':'Awarded'):run?.supplyRun&&d.key==='victory'?'Clear all three positions.':d.goal)+'</small></li>';
   }).join('');
   return '<section class="hqPanel" aria-label="Headquarters"><header><h3>Headquarters</h3><strong>'+Math.max(s.balance,0)+' merits</strong></header>'+
     (ended?'<p class="hqPay">This operation earned '+(run.phase==='victory'?5:3)+' merits for finishing. Each new personal-best position earns 1 more.</p>':
@@ -3644,9 +3882,10 @@ function handRecordValid(run){
   if(run.operationId!==undefined&&!handRecordIdOK(run.operationId))return false;
   const r=run.operationRecord;
   if(r===undefined)return true;
-  if(!r||typeof r!=='object'||!Number.isInteger(r.best)||r.best<0||r.best>handPositions.length||
+  const positions=handPositionCount(run);
+  if(!r||typeof r!=='object'||!Number.isInteger(r.best)||r.best<0||r.best>positions||
     !r.finished||typeof r.finished!=='object'||Array.isArray(r.finished))return false;
-  return Object.entries(r.finished).every(([id,won])=>handRecordIdOK(id)&&(won===0||won===1)&&(!won||r.best===handPositions.length));
+  return Object.entries(r.finished).every(([id,won])=>handRecordIdOK(id)&&(won===0||won===1)&&(!won||r.best===positions));
 }
 function handPositionsTaken(run){
   return run.step+Number(run.phase==='reward'||run.phase==='victory');
@@ -3670,7 +3909,7 @@ function handRecordCounts(record){
 function handRecordTitle(run){
   const r=handRecordFor(run),c=handRecordCounts(r);
   if(!r.best&&!c.completed)return '';
-  return '<small class="huRecord">Best '+r.best+'/'+handPositions.length+' positions'+
+  return '<small class="huRecord">Best '+r.best+'/'+handPositionCount(run)+' positions'+
     (c.completed?' · '+c.won+' won / '+c.completed+' finished':'')+'</small>';
 }
 function handRecordKit(run){
@@ -3686,6 +3925,8 @@ function handRecordKit(run){
 function handRecordDebrief(run){
   if(run.phase!=='defeat'&&run.phase!=='victory')return '';
   const record=handRecordFor(run),taken=handPositionsTaken(run),kit=handRecordKit(run);
+  const positions=handPositionCount(run);
+  if(run.supplyRun)return '<p>Secured '+taken+' of '+positions+' positions · Best '+record.best+'/'+positions+'.</p>';
   let goal='';
   if(record.best<handPositions.length)goal='Next time, take '+handPositions[record.best].name+' to set a new best. ';
   else if(run.phase==='defeat')goal='Next time, get past '+handPositions[run.step].name+'. ';
@@ -3702,12 +3943,19 @@ function handRecordDebrief(run){
 
 
 
-const handSaveKey = 'foothold.western-front.hands.v1';
+const handSupplyMode = globalThis.document?.documentElement?.dataset?.footholdBuild?.startsWith('western-front-supply-') === true;
+const handSaveKey = handSupplyMode ? 'foothold.western-front.supply.v1' : 'foothold.western-front.hands.v1';
+const handSaveEdition = handSupplyMode ? 'foothold-supply' : 'foothold-hands';
 const handBackupKey = handSaveKey + '.previous';
 
+function handSaveValid(run) {
+  return !!run && Object.hasOwn(run,'supplyRun') === handSupplyMode &&
+    handCampaignValid(run) && handRecordValid(run) && handHQValid(run);
+}
+
 function handExport(run) {
-  if (!handCampaignValid(run) || !handRecordValid(run)||!handHQValid(run)) throw new Error('This operation could not be saved.');
-  return JSON.stringify({edition:'foothold-hands', version:1, run});
+  if (!handSaveValid(run)) throw new Error('This operation could not be saved.');
+  return JSON.stringify({edition:handSaveEdition, version:1, run});
 }
 
 function handImport(text) {
@@ -3717,7 +3965,7 @@ function handImport(text) {
     // Preserve the game-state size limit as a long-lived operation record grows.
     if(text.length>250000 && (!backup?.run?.operationRecord ||
       JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
-    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run) && handHQValid(backup.run)) {
+    if (backup?.edition === handSaveEdition && backup.version === 1 && handSaveValid(backup.run)) {
       const run=backup.run;
       handMigrateHealth(run);
       if(run.phase==='battle'&&!run.rollsUsed&&!handIsMixed(run))handReset(run);
@@ -3773,12 +4021,13 @@ function handStore(run, expectedToken, storage) {
 }
 
 function handHasPrevious(storage) {
-  return !!triLoad(storage).run || triLegacyAvailable(storage);
+  return !handSupplyMode && (!!triLoad(storage).run || triLegacyAvailable(storage));
 }
 
 // All choreography is read from the committed attack. Timings are normal-speed
 // milliseconds. The final projectile lands exactly when the field applies HP.
 const hxShots={
+  pistol:{kind:'shot',brace:55,travel:150,flash:.64,kick:.63},
   standard:{kind:'shot',brace:100,travel:185,flash:1,kick:1},
   carbine:{kind:'carbine',brace:70,travel:145,flash:.75,kick:.72},
   marksman:{kind:'precision',brace:165,travel:130,flash:1.12,kick:.86},
@@ -3946,6 +4195,7 @@ const hfMuzzles=[
   [null,[93,38],[86,36],[91,37],[93,36],[88,36],[60,61]],
   [null,[93,36],[89,34],[93,35],[93,34],[91,34],[63,56]]
 ];
+const hfPistolMuzzles=[[91,25],[88,28],[90,27],[89,28],[88,30],[89,28]];
 const hfTerrains=['beach','pasture','crossing','depot','ridge','battery'];
 const handViewNames=Object.freeze({side:'Front line',map:'Terrain board',scope:'Field glasses'});
 function hfView(view){return Object.hasOwn(handViewNames,view)?view:'side';}
@@ -3985,27 +4235,28 @@ function hfSoldiers(model){
 // Membership runs from the front to the rear. A casualty band removes the
 // last member in line without moving any of the survivors.
 const hfReserveRoles=['rifle','operator','engineer','rifle','medic','rifle','scout','operator'];
-function hfUniform(id,count,soldier,focusedIds){
+function hfUniform(id,count,soldier,focusedIds,issue){
   const {person,weapon,slots=[]}=soldier||{};
   const role=person?handFaces[person]?.art:hfReserveRoles[id];
   const row=Math.max(0,hfRoles.indexOf(role));
   const paintedKit=weapon==='burstRifle'?'automatic':weapon;
-  const equipped=person&&weapon&&hfKits.includes(paintedKit);
-  const kit=equipped?paintedKit:'rifle';
-  const col=hfKits.indexOf(kit),muzzle=hfMuzzles[row][col];
+  const equipped=person&&weapon&&(hfKits.includes(paintedKit)||paintedKit==='pistol');
+  const kit=equipped?paintedKit:issue;
+  const col=Math.max(0,hfKits.indexOf(kit));
+  const muzzle=kit==='pistol'?hfPistolMuzzles[row]:hfMuzzles[row][col];
   const board=hfBoardRanks[id%hfBoardRanks.length];
-  const style='--hf-map-x:'+board[0]+'%;--hf-map-y:'+board[1]+'%;--hf-map-row:'+row*100/9+'%;--hf-map-mx:'+hfBoardMuzzles[col]/96*100+'%;--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
+  const style='--hf-map-x:'+board[0]+'%;--hf-map-y:'+board[1]+'%;--hf-map-row:'+row*100/9+'%;--hf-map-mx:'+(kit==='pistol'?76:hfBoardMuzzles[col])/96*100+'%;--hf-offset:'+hfSquadOffsets[id]+';--tf-kit-x:'+(col*100/6)+'%;--tf-person-y:'+row*20+'%'+
     (muzzle?';--tf-mx:'+muzzle[0]/96*100+'%;--tf-my:'+muzzle[1]/96*100+'%':'');
   const focus=slots.some(slot=>focusedIds.includes(slot));
   return '<div class="rfActor rfFriend '+(id===0?'hfLead':'hfWing')+(person?' hfSpecialist':'')+(focus?' tfFocused':'')+'" data-role="'+hfRoles[row]+'"'+
-    ' data-weapon="'+(equipped?weapon:'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
+    ' data-weapon="'+(equipped?weapon:issue==='pistol'?'pistol':'standard')+'"'+' data-hf-slots="'+slots.join(' ')+'" data-company-troop="'+id+'"'+(count>id?'':' hidden')+' style="'+style+'">'+
     '<i class="rfShadow"></i><i class="tfFocusMark"></i><span class="rfFigure">'+
     '<i class="tfPerson tfLoadout" data-kit="'+kit+'"></i>'+(muzzle?'<i class="tfMuzzle"></i>':'')+'<i class="tfTarget"></i></span></div>';
 }
 function hfCompany(run,soldiers,focusedIds,band){
   const count=hfSquadCount(run.troops,band,soldiers.length);
   const max=Math.max(soldiers.length,hfCount(run.maxTroops,band));
-  return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds)).join('');
+  return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds,run.supplyRun?'pistol':'rifle')).join('');
 }
 function hfEnemy(health,maxHealth,skirmish){
   const band=skirmish?handReplySize(true):hfEnemyBand;
@@ -4298,6 +4549,7 @@ async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,onImpac
 
 
 
+
 const fgChanges=[
   {base:'rifleman',upgrade:'sapper',unlock:'Recruit the Sapper in the field shop.'},
   {base:'rifle',upgrade:'burstRifle',unlock:'Buy the Burst rifle in the field shop.'},
@@ -4307,6 +4559,7 @@ const fgChanges=[
 function handGuideSides(run,slot){
   const equipped=handSidesFor(run,slot);
   const faces=equipped.map(id=>({id,equipped:true}));
+  if(run.supplyRun)return faces;
   const change=fgChanges[slot];
   if(change&&(change.upgrade==='pip6'||run.skirmish&&handIsMixed(run))){
     const upgraded=equipped.includes(change.upgrade);
@@ -4344,7 +4597,7 @@ function handGuideFace(run,slot,id,p){
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
   if(number)detail.push('Adds '+face.value+(face.value===1?' pip':' pips')+' when counted. Every '+handPipDivisor+' counted pips adds 10 to the squad’s attack before multiplication.');
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
-  else detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
+  else if(id!=='recruit'&&id!=='pistol')detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');
   if(['rifle','mortar','flank'].includes(id))detail.push('Good ground starts at '+run.position.range+' here.');
@@ -4355,7 +4608,15 @@ function handGuideFace(run,slot,id,p){
     const value=face.value,box=['Ones','Twos','Threes','Fours','Fives','Sixes'][value-1],scores=handCardScores(p.pattern);
     card=box+' scores '+value+' point'+(value===1?'':'s')+' for every die showing '+value+' in your scoring five.'+(scores?' This hand scores '+scores['upper'+value]+' in '+box+'.':'')+' Every 15 card points earn 1 Supply.';
   }
-  const level=Object.hasOwn(fgTrainable,id)&&run.skirmish?{rank:handShopRank(run,id),rule:fgTrainable[id]}:null;
+  let level=null;
+  const kit=run.supplyRun;
+  const boonFace={sidearm:'pistol',trail:'scout',carbineDrill:'carbine',barricade:'rally'}[kit?.boon];
+  if(kit){
+    if(slot===0&&id===kit.weapon.id)level={rank:kit.weapon.rank,rule:'Each rank adds 5 attack before multiplication when this die’s weapon is carried.'};
+    if(kit.boon&&(boonFace===id||number))detail.push(supplyName(kit.boon)+' · '+supplyBoonRule(kit.boon));
+  }else if(Object.hasOwn(fgTrainable,id)&&run.skirmish){
+    level={rank:handShopRank(run,id),rule:fgTrainable[id]};
+  }
   const combo=link?recipes.find(r=>r.key===link.pattern):null;
   let thisHand='';
   if(current){
@@ -4367,10 +4628,12 @@ function handGuideFace(run,slot,id,p){
       const counted=p.pattern.numberSlots.includes(slot),matches=p.pattern.slots.includes(slot);
       thisHand=counted?face.value+' of '+p.pattern.sum+' counted pips. '+(matches?'Part of ':'The other dice form ')+p.pattern.name+' ×'+p.pattern.multiplier+'.':'Outside the five scoring dice on this hand.';
     }
+    if(kit&&p.boonName&&(number||special?.active&&boonFace===id))thisHand+=' '+p.boonName+' active.';
   }
-  const combinations=(number||fieldSix)?recipes.map(r=>({...r,sample:fgComboSamples[r.key],partners:handIsMixed(run)?run.dice.slice(0,3).flatMap((d,i)=>handSidesFor(run,i)).filter(other=>links[other]?.pattern===r.key).map(other=>handFaces[other].name):[]})):[];
+  const combinations=(number||fieldSix)?recipes.map(r=>({...r,sample:fgComboSamples[r.key],partners:handIsMixed(run)?[...new Set(run.dice.slice(0,3).flatMap((d,i)=>handSidesFor(run,i)).filter(other=>links[other]?.pattern===r.key).map(other=>handFaces[other].name))]:[]})):[];
   return {id,title,role,side,detail,level,card,combo:combo?{...combo,effect:link.effect,sample:fgComboSamples[combo.key]}:null,combinations,thisHand,current};
 }
+
 
 
 
@@ -4451,7 +4714,7 @@ function huSaveChange(change,id){
   return false;
 }
 function huOpenShop(){
-  huSheet('Quartermaster',handShopView(huRun),'shop');
+  huSheet('Quartermaster',huRun.supplyRun?huSupplyShop(huRun):handShopView(huRun),'shop');
 }
 function huOpenHQ(){huSheet('Company headquarters',handHQView(huRun),'hq');}
 function huShopButton(run,compact=false){
@@ -4461,7 +4724,7 @@ function huShopButton(run,compact=false){
 }
 function huRefreshShop(id,headquarters=false){
   const selector=headquarters?'.hqPanel':'.hsDepot';
-  const content=headquarters?handHQView(huRun):handShopView(huRun);
+  const content=headquarters?handHQView(huRun):huRun.supplyRun?huSupplyShop(huRun):handShopView(huRun);
   if(!headquarters){
     const wallet=handSupply(huRun)+' Supply';
     for(const button of huRoot.querySelectorAll('[data-do="huShop"]')){
@@ -4488,26 +4751,28 @@ function huRefreshShop(id,headquarters=false){
 }
 function huNew(){
   const firstDeployment=!huRun&&!handHasPrevious();
-  huRun=handBeginRecord(handNew(crypto.getRandomValues(new Uint32Array(1))[0],true),huRun);huReward='';huSelected=0;huScreen='run';
+  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  huRun=handBeginRecord(handSupplyMode?handNewSupply(seed):handNew(seed,true),huRun);huReward='';huSelected=0;huScreen='run';
   huClose();const saved=huPersist();huRender();
   if(firstDeployment&&saved&&!huWalkSeen())huWalk(0);
 }
 function huHome(){
   const active=huRun&&!huFinished(huRun);
   const primary=active?huBtn('huContinue','Continue operation','triPrimary'):huFinished(huRun)?
-    huBtn('huContinue','Return to headquarters','triPrimary'):huBtn('huStart','Start operation','triPrimary');
+    huBtn('huContinue','Return to headquarters','triPrimary'):huBtn('huStart',handSupplyMode?'Start Supply Run':'Start operation','triPrimary');
+  const modeLink=handSupplyMode?'<a class="triLink" href="game.html">Western Front</a>':'<a class="triLink huSupplyEntry" href="supply.html"><b>Supply Run</b><small>Three positions · Build your kit</small></a>';
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
-    '<span class="triOverline">Western Front</span><h1>FOOTHOLD</h1></div><div class="triTitleActions">'+
-    (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+
+    '<span class="triOverline">'+(handSupplyMode?'Foothold · Western Front':'Western Front')+'</span><h1>'+(handSupplyMode?'Supply Run':'FOOTHOLD')+'</h1>'+(handSupplyMode?'<p>Recruits and pistols. Build your kit across three positions.</p>':'')+'</div><div class="triTitleActions">'+
+    (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+modeLink+
     (active?huBtn('huHQ','Headquarters','triQuiet','aria-haspopup="dialog"'):'')+handRecordTitle(huRun)+huBtn('huWalk','Walkthrough','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
 }
 function huNav(run){
-  const position=(run.step+1)+' / '+handPositions.length;
+  const position=(run.step+1)+' / '+handPositionCount(run);
   const rollLimit=handRollLimit(run);
   const specialtyReady=handCanSpecialize(run);
   const rollMarks='<i class="huRollMarks" aria-hidden="true">'+Array.from({length:rollLimit},(_,i)=>'<i'+(i<run.rollsUsed?' class="used"':'')+'></i>').join('')+'</i>';
   return '<header class="huNav triNav"><div class="huPosition"><h1>'+huEsc(run.position.name)+'</h1>'+
-    huBtn('huKit','<span>'+position+' · <u>'+(specialtyReady?'Kit · Specialty ready':'Company kit')+'</u> ›</span>',specialtyReady?'huKitOpen huKitReady':'huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc((specialtyReady?'Company kit, specialty ready for ':'Company kit for ')+run.position.name+', position '+(run.step+1)+' of '+handPositions.length)+'"')+'</div>'+
+    huBtn('huKit','<span>'+position+' · <u>'+(specialtyReady?'Kit · Specialty ready':'Company kit')+'</u> ›</span>',specialtyReady?'huKitOpen huKitReady':'huKitOpen','aria-haspopup="dialog" aria-label="'+huEsc((specialtyReady?'Company kit, specialty ready for ':'Company kit for ')+run.position.name+', position '+(run.step+1)+' of '+handPositionCount(run))+'"')+'</div>'+
     '<span class="huTurn">Turn '+run.turn+'<small>Throw '+run.rollsUsed+' / '+rollLimit+'</small>'+rollMarks+'</span>'+huShopButton(run,true)+huBtn('huMenu','Menu','triQuiet')+'</header>';
 }
 function huGroundReadout(run,p){
@@ -4546,7 +4811,7 @@ function huStatus(run,preview){
 }
 function huPatternModel(run,preview){
   const pattern=preview.pattern,near=pattern&&!preview.win?handTacticalHint(run,preview):null;
-  return {pattern,near,fieldSixMode:preview.fieldSixMode,specials:preview.specials||[],baseTerms:preview.baseTerms,dud:preview.dud};
+  return {pattern,near,boonName:preview.boonName,fieldSixMode:preview.fieldSixMode,specials:preview.specials||[],baseTerms:preview.baseTerms,dud:preview.dud};
 }
 const huSixCues={pending:'Six or Aim',aim:'Aim',number:'Scoring six'};
 const huLetters=['1','2','3'];
@@ -4613,7 +4878,7 @@ function huNumberTitle(model){
   const bonus=Math.floor(pattern.sum/handPipDivisor);
   const pipText=pattern.sum+' pips · '+(bonus?'+'+handPoints(bonus)+(model.dud?' with a soldier':' damage'):(handPipDivisor-pattern.sum)+' short of +'+handPoints(1));
   return huBtn('huPattern','<strong>'+huEsc(pattern.name)+' <b>×'+pattern.multiplier+'</b></strong><small>'+huEsc(pipText)+'</small>'+
-    (links.active.length?'<small class="huLinkNames">◆ '+huEsc(links.active.map(s=>handFaces[s.face].short+' '+s.link.effect).join(' · '))+'</small>':near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+pipText+'. '+(links.active.length?'Linked to '+links.names+'. ':'')+(near?near.text:'See all combinations.'))+'"');
+    (model.boonName?'<small class="huLinkNames">◆ '+huEsc(model.boonName)+'</small>':links.active.length?'<small class="huLinkNames">◆ '+huEsc(links.active.map(s=>handFaces[s.face].short+' '+s.link.effect).join(' · '))+'</small>':near?'<small class="huNear" title="'+huEsc(near.text)+'">'+huEsc(near.compact)+'</small>':''),'huPattern','aria-label="'+huEsc(pattern.name+', times '+pattern.multiplier+'. '+pipText+'. '+(links.active.length?'Linked to '+links.names+'. ':'')+(near?near.text:'See all combinations.'))+'"');
 }
 function huHand(run,mode,model,rolling){
   const action=mode==='action',key=action?'huRollAction':'huRollNumbers',slots=huGroups[mode].filter(i=>!run.skirmish||i<run.dice.length),has=action?run.dice[0].face:run.dice[3].face;
@@ -4639,7 +4904,7 @@ function huTable(run,p,model,rolling){
   const detail=run.rollsUsed>=handRollLimit(run)?'Throws spent':held?loose+' loose · '+held+' held':'All '+loose+' dice';
   return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
     '<footer class="huRollFooter">'+huBtn('huRollBoth','<b>Roll both</b><small>'+detail+'</small>','huRollBoth',handCanRoll(run,'both')?'':'disabled')+
-    handCardSummary(run,model.pattern)+huBtn('huAttack',p.win?(run.step===handPositions.length-1?'Win operation':'Secure position'):p.ready&&p.dud?'End hand':'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
+    handCardSummary(run,model.pattern)+huBtn('huAttack',p.win?(run.step===handPositionCount(run)-1?'Win operation':'Secure position'):p.ready&&p.dud?'End hand':'Attack','triPrimary',p.ready?'':'disabled')+'</footer></section>';
 }
 function huForecast(run,p){
   const chance=p.pressure;
@@ -4651,7 +4916,7 @@ function huForecast(run,p){
   }
   const rolled=handPoints(p.rolledDamage),damage=handPoints(p.damage),armor=handPoints(p.armorSpent);
   const effect=p.dud?'No soldier · 0 damage':rolled+' attack'+(p.directBonus?' + '+handPoints(p.directBonus)+' Hunter':'');
-  const equation=p.dud?(run.rollsUsed>=handRollLimit(run)?'End hand to resolve the enemy reply.':handCanRoll(run,'action')?'Reroll specials for a soldier.':'Release a special, then reroll it.'):'('+handPoints(p.base)+' squad + '+handPoints(p.numberBonus)+' dice bonus) × '+p.multiplier;
+  const equation=p.dud?(run.rollsUsed>=handRollLimit(run)?'End hand to resolve the enemy reply.':handCanRoll(run,'action')?'Reroll specials for a soldier.':'Release a special, then reroll it.'):'('+handPoints(p.base)+' squad + '+handPoints(p.numberBonus)+' dice bonus) × '+p.multiplier+(p.boonPoints?' + '+p.boonPoints+' boon':'');
   const split=p.dud?[p.groundGain?'+'+p.groundGain+' ground':'',p.heal?'Recover '+huName(p.heal,'troop','troops'):''].filter(Boolean).join(' · '):armor+' to armor · '+damage+' to health';
   return huBtn('huDetails','<span><strong>'+effect+'</strong><small class="huEquation">'+equation+'</small>'+(split?'<small class="huSplit">'+split+'</small>':'')+
     '</span><b><span>Enemy reply</span><small>'+(p.win?'None · position cleared':(p.surge?'Surge · ':'')+reply)+'</small>'+
@@ -4688,6 +4953,7 @@ function huOwnedEffect(run,reward){
   }
 }
 function huKit(){
+  if(huRun.supplyRun){huSheet('Company kit',huSupplyKit(huRun),'kit');return;}
   const run=huRun,owned=handRewards.filter(r=>run.upgrades[r.id]);
   const gear=handShopInventory(run),order=hqOrders.find(card=>card.id===run.hqCard);
   const specialty=handSpecialties.find(s=>s.id===run.specialty);
@@ -4714,12 +4980,54 @@ function huRewardChoice(run,reward){
   return huBtn('huReward','<i aria-hidden="true" class="huPromotionArt">'+tdStamp(...art,false)+'</i><b>'+huEsc(reward.name)+'</b><span>'+huEsc(run.skirmish?reward.description.replace('recover 9','recover 3'):reward.description)+'</span>'+
     '<span class="huTroopAfter">Troops '+run.troops+' → '+next.troops+' / '+next.maxTroops+' (+'+next.gain+')</span>','triChoice','data-id="'+reward.id+'" aria-pressed="'+(huReward===reward.id)+'"');
 }
+function huSupplyStamp(id,level=0){
+  const art={sidearm:'pistol',carbineDrill:'carbine',trail:'scout',barricade:'sandbags',reinforce:'recruit',keep:huRun.supplyRun.weapon.id};
+  const symbol=art[id]||id.replace(/^buy-/,'');
+  const face=handFaces[symbol];
+  const icon=face?tdStamp(symbol,face.kind,false):'<i class="hsBags"><i></i><i></i><i></i></i>';
+  return '<i class="hsStamp huSupplyStamp" aria-hidden="true">'+icon+(level?'<small>+'+(level*5)+'</small>':'')+'</i>';
+}
+function huSupplyKit(run){
+  const kit=run.supplyRun;
+  const item=(weapon,location)=>'<div class="huSupplyItem">'+huSupplyStamp(weapon.id,weapon.rank)+'<div><small>'+location+'</small><strong>'+huEsc(supplyName(weapon.id))+'</strong><span>'+(weapon.rank?'Rank '+weapon.rank+' · +'+(weapon.rank*5)+' attack when carried':'Untrained')+'</span></div></div>';
+  return '<section class="huSupplyKit">'+item(kit.weapon,'Die I · 2 faces')+(kit.reserve?item(kit.reserve,'Reserve slot · packed'):'<p class="huPackEmpty">Reserve slot empty</p>')+
+    (kit.reserve&&supplyCanSwap(run)?huBtn('huSupplySwap','Equip '+huEsc(supplyName(kit.reserve.id))+' · pack '+huEsc(supplyName(kit.weapon.id)),'triQuiet'):'')+
+    (kit.crate?'<p><b>Field crate</b> · '+huEsc(supplyName(kit.crate))+'</p>':'')+
+    (kit.boon?'<div class="huSupplyBoon"><strong>◆ '+huEsc(supplyName(kit.boon))+'</strong><span>'+huEsc(supplyBoonRule(kit.boon))+'</span></div>':'')+'</section>';
+}
+function huSupplyShop(run){
+  const items=supplyOffers(run),wallet=handSupply(run);
+  const offers=items.map(item=>{
+    const symbol=item.id==='train'?run.supplyRun.weapon.id:item.id;
+    const price=item.cost+' Supply';
+    const replacesReserve=item.id.startsWith('buy-')&&run.supplyRun.reserve;
+    const action=huBtn(replacesReserve?'huSupplyReview':'huSupplyBuy',huEsc(price),'triQuiet','data-id="'+huEsc(item.id)+'" aria-label="'+huEsc(item.name+', '+price)+'"'+(item.enabled?'':' disabled'));
+    return '<article class="hsItem">'+huSupplyStamp(symbol)+'<div class="hsText"><h4>'+huEsc(item.name)+'</h4><p>'+huEsc(item.detail)+'</p>'+action+'</div></article>';
+  }).join('');
+  return '<section class="hsDepot huSupplyShop"><header><h3>Field shop</h3><b>'+wallet+' Supply</b></header>'+
+    (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+'<div class="hsGrid">'+offers+'</div></section>';
+}
+function huSupplyDraft(run,draft){
+  const optionButtons=draft.options.map(o=>huBtn('huSupplyChoose',huSupplyStamp(o.id)+'<b>'+huEsc(o.name)+'</b><span>'+huEsc(o.detail)+'</span>',
+    'huSupplyChoice','data-id="'+huEsc(o.id)+'"')).join('');
+  return huNav(run)+'<section class="triAfter huSupplyStop"><div><small>'+huEsc(run.position.name)+(run.phase==='reward'?' secured':'')+'</small><h2>'+huEsc(draft.title)+'</h2>'+
+    (draft.detail?'<p>'+huEsc(draft.detail)+'</p>':'')+'</div><div class="huSupplyChoices">'+optionButtons+'</div></section>';
+}
+function huSupplyDebrief(run){
+  const preview=handRewardPreview(run,'recruit'),next=handPositions[run.step+1];
+  return huNav(run)+'<section class="triAfter huSupplyStop"><div><small>Position secured</small><h2>'+huEsc(run.position.name)+'</h2><p>Your troops '+run.troops+' → '+preview.troops+' / '+preview.maxTroops+' after regrouping.</p></div>'+
+    huSupplyKit(run)+'<footer>'+huShopButton(run)+huBtn('huSupplyAdvance','Advance to '+huEsc(next.name),'triPrimary')+'</footer></section>';
+}
+function huFocusSupply(){
+  huRoot.querySelector('[data-do=huSupplyChoose], [data-do=huSupplyAdvance], [data-do=huRollBoth]')?.focus({preventScroll:true});
+}
+
 function huAfter(run){
   const reward=run.phase==='reward',victory=run.phase==='victory';
   if(!reward){
     return '<header class="triNav huEndNav"><h1>Company headquarters</h1>'+huBtn('huMenu','Menu','triQuiet')+'</header>'+
       '<section class="triAfter huAfter huHQAfter"><div class="huDebriefLead"><span class="triOverline">'+(victory?'Operation complete':'Operation ended')+'</span>'+
-      '<h2>'+huEsc(victory?'Front secured':'Company overrun')+'</h2><p>'+huEsc(run.position.name)+' · '+(run.step+Number(victory))+' of '+handPositions.length+' positions secured</p></div>'+
+      '<h2>'+huEsc(victory?'Front secured':'Company overrun')+'</h2><p>'+huEsc(run.position.name)+' · '+(run.step+Number(victory))+' of '+handPositionCount(run)+' positions secured</p></div>'+
       handHQView(run)+'<footer>'+huBtn('huStart','Deploy next company','triPrimary')+'</footer>'+
       '<details class="huOperationReview"><summary>Operation record and final attack</summary>'+handRecordDebrief(run)+(run.report?huReceiptButton(run.report):'')+
       handCardSummary(run,null)+'</details></section>';
@@ -4731,10 +5039,12 @@ function huAfter(run){
     '<footer class="huRewardFooter">'+huShopButton(run)+huBtn('huAdvance','Next position','triPrimary',huReward?'':'disabled')+'</footer></section>';
 }
 function huRender(rolling=[]){
-  const active=huScreen==='run'&&huRun,battle=active&&huRun.phase==='battle';
+  const active=huScreen==='run'&&huRun,draft=active&&huRun.supplyRun?supplyDraft(huRun):null;
+  const battle=active&&!draft&&huRun.phase==='battle';
   huRoot.className='triRoot huRoot '+(battle?'arena huBattle':active?'warroom triDebrief':'titleLaunch triHome');
   if(!active){huRoot.innerHTML=huHome();return;}
-  if(!battle){huRoot.innerHTML=huAfter(huRun);return;}
+  if(draft){huRoot.innerHTML=huSupplyDraft(huRun,draft);return;}
+  if(!battle){huRoot.innerHTML=huRun.supplyRun&&huRun.phase==='reward'?huSupplyDebrief(huRun):huAfter(huRun);return;}
   const p=handPreview(huRun),model=huPatternModel(huRun,p);
   if(!huRun.dice[huSelected].face){
     const first=huRun.dice.findIndex(d=>d.face);
@@ -4757,10 +5067,11 @@ function huAttackMath(p){
   const bypassSources=bypass.map(t=>huEsc(t.name)+' '+handPoints(t.value)).join(' + ');
   const penetration=p.pierced?' '+handPoints(p.pierced)+' bypassed armor ('+bypassSources+
     (bypassCap>handToPoints(p.pierced)?' capacity, limited by the shot or remaining health':'')+'). ':'';
+  const boon=p.boonName?'<li><b>◆ '+huEsc(p.boonName)+'</b><span>'+huEsc(supplyBoonRule(p.supplyKit?.boon||huRun.supplyRun?.boon))+'</span></li>':'';
   const wasted=handToUnits(handToPoints(p.rolledDamage)+handToPoints(p.directBonus||0)-handToPoints(p.armorSpent)-handToPoints(p.damage));
   return '<ol class="huMath"><li><b>Build the attack · '+handPoints(p.base)+' damage before dice</b><span>'+terms+'</span></li>'+
     '<li><b>Add the five dice · +'+handPoints(p.numberBonus)+'</b><span>'+p.pattern.values.join(' + ')+' = '+p.pattern.sum+' dots. Every '+p.pipDivisor+' dots add '+handPoints(1)+' damage.</span></li>'+
-    '<li><b>Multiply for '+huEsc(p.pattern.name)+' · ×'+p.multiplier+'</b><span>'+huEsc(handPointFormula(p))+'.</span></li>'+
+    '<li><b>Multiply for '+huEsc(p.pattern.name)+' · ×'+p.multiplier+'</b><span>'+huEsc(p.boonPoints?p.formula:handPointFormula(p))+'.</span></li>'+boon+
     '<li><b>Apply the hit · '+handPoints(p.damage)+' enemy HP lost</b><span>'+handPoints(p.armorSpent)+' damage absorbed by shared armor ('+handPoints(p.beforeArmor)+' → '+handPoints(p.endArmor)+'). '+
     penetration+(p.directBonus?'Hunter adds '+handPoints(p.directBonus)+' direct damage, included in enemy HP lost. ':'')+
     (wasted>0?handPoints(wasted)+' excess damage after enemy health reaches zero.':'')+'</span></li></ol>';
@@ -4844,7 +5155,7 @@ function huMenu(){
     (huRun?huBtn('huHQ','Headquarters · permanent orders','triQuiet'):'')+(huScreen==='run'?huShopButton(huRun):'')+
     (huRun?.skirmish?huBtn('huScoreCard','Yahtzee scorecard','triQuiet'):'')+
     (active?huBtn('huRestart','Start a new operation','triQuiet'):'')+(huRun?.report?huBtn('huLast','Last attack and enemy dice','triQuiet'):'')+
-    huBtn('huBackup','Copy or restore a save','triQuiet')+'<a class="triLink" data-do="huLegacy" href="triads.html">Earlier dice campaigns</a></div>');
+    huBtn('huBackup','Copy or restore a save','triQuiet')+(handSupplyMode?'<a class="triLink" href="game.html">Western Front</a>':'<a class="triLink" href="supply.html">Supply Run</a><a class="triLink" data-do="huLegacy" href="triads.html">Earlier dice campaigns</a>')+'</div>');
 }
 function huAdvanceExample(useAdvance){
   // The example goes through the live forecast without touching the player's operation.
@@ -4888,7 +5199,8 @@ function huHelp(){
   const legacy=huRun&&!huFinished(huRun)&&!handIsMixed(huRun);
   const start=legacy?'This saved hand has five throws and dedicated soldier, weapon and action dice. After this hand, you get three throws and three mixed special dice.':
     'You have three throws per hand. Roll either set on its own, or roll both. Each special die mixes soldiers, weapons and actions.';
-  huSheet('How to play','<p><b>Roll your two hands.</b> '+start+' All five dice score in new battles. A pair or two pairs score as Chance.</p>'+
+  const supplyRules=handSupplyMode?'<p><b>Build your kit.</b> Start with Recruits and Pistols. Halfway through the first enemy’s health, a crate lets you choose a new face or Sandbags. Clear the position to pick a boon for one face and number combination. The next position opens the armory. Training stays with a packed weapon. Open Company kit between positions or before the first throw to switch it back in.</p>':'';
+  huSheet('How to play','<p><b>Roll your two hands.</b> '+start+' All five dice score in new battles. A pair or two pairs score as Chance.</p>'+supplyRules+
     '<p><b>Build a squad.</b> A soldier attacks for 10 damage. One weapon can join each soldier for 10 more. Actions support the squad. A hand without a soldier can still use ground, cover and recovery.</p>'+
     '<p><b>Look for ◆ links.</b> A face can trigger an extra effect when its exact number combination scores. Tap Info below a special die to inspect its link. The diamond appears on both ends of an active link.</p>'+
     '<p><b>Hold the faces you want.</b> After a throw, tap a die or its name to hold it. A checkmark and Held label mark dice that stay on the table. Tap the same die to release it. Info below each die shows its six faces and combinations, even before the first throw and after the last. Roll both spends one throw and rerolls every loose die across the two rows. Roll specials or Roll numbers to reroll loose dice in just that row.</p>'+
@@ -4994,7 +5306,7 @@ async function huSubmit(){
   }finally{
     const focusWasOnPlayback=huRoot.contains(document.activeElement);
     huPlayback=null;huBusy=false;huSelected=0;huReward='';huRender();
-    if(focusWasOnPlayback)huRoot.querySelector('[data-do=huRollBoth]:enabled,[data-do=huReward]:enabled,[data-do=huHQBuy]:enabled,[data-do=huStart]:enabled')?.focus({preventScroll:true});
+    if(focusWasOnPlayback)huRoot.querySelector('[data-do=huRollBoth]:enabled,[data-do=huSupplyChoose]:enabled,[data-do=huSupplyAdvance]:enabled,[data-do=huReward]:enabled,[data-do=huHQBuy]:enabled,[data-do=huStart]:enabled')?.focus({preventScroll:true});
   }
 }
 function huRollGroup(mode){
@@ -5020,7 +5332,40 @@ async function huClick(event){
   if(act==='huMenu'){huMenu();return;}
   if(act==='huHQ'){huOpenHQ();return;}
   if(act==='huShop'&&run?.skirmish&&!huFinished(run)){huOpenShop();return;}
-  if(act==='huBuyGear'&&huSaveChange(handShopBuy,el.dataset.id)){
+  if(act==='huSupplyReview'&&run?.supplyRun){
+    const offer=supplyOffers(run).find(item=>item.id===el.dataset.id&&item.enabled);
+    if(!offer)return;
+    const reserve=run.supplyRun.reserve;
+    huSheet('Replace reserved weapon?', '<p>'+huEsc(offer.detail)+'</p>'+
+      huBtn('huShop','Keep '+huEsc(supplyName(reserve.id)),'triQuiet')+
+      huBtn('huSupplyBuy',huEsc(offer.name)+' · '+offer.cost+' Supply','triPrimary','data-id="'+offer.id+'"'),'trade');
+    return;
+  }
+  if(act==='huSupplyBuy'&&run?.supplyRun&&huSaveChange(supplyBuy,el.dataset.id)){
+    const scroll=huRoot.querySelector('.triAfter')?.scrollTop||0;
+    if(huDialog.dataset.sheet==='trade'){huClose();huRender();huOpenShop();}
+    else{
+      huRender();huRefreshShop(el.dataset.id);
+    }
+    const debrief=huRoot.querySelector('.triAfter');if(debrief)debrief.scrollTop=scroll;
+    huTell('Purchase added to your company.');return;
+  }
+  if(act==='huSupplySwap'&&run?.supplyRun&&huSaveChange(supplySwap)){
+    const kitOpen=huDialog.open;
+    const scroll=huRoot.querySelector('.triAfter')?.scrollTop||0;
+    huRender();
+    if(kitOpen)huKit();
+    const debrief=huRoot.querySelector('.triAfter');if(debrief)debrief.scrollTop=scroll;
+    const host=kitOpen?huBody:huRoot;host.querySelector('[data-do=huSupplySwap]')?.focus({preventScroll:true});
+    huTell(supplyName(huRun.supplyRun.weapon.id)+' equipped on die I.');return;
+  }
+  if(act==='huSupplyChoose'&&run?.supplyRun&&huSaveChange(supplyChoose,el.dataset.id)){
+    huRender();huFocusSupply();return;
+  }
+  if(act==='huSupplyAdvance'&&run?.supplyRun&&!supplyDraft(run)&&huSaveChange(draft=>handAdvance(draft,'recruit',true))){
+    huSelected=0;huRender();huRoot.classList.add('huPatrolArrives');huFocusSupply();return;
+  }
+  if(act==='huBuyGear'&&!run?.supplyRun&&huSaveChange(handShopBuy,el.dataset.id)){
     huRefreshShop(el.dataset.id);huTell('Purchase added to your field kit.');return;
   }
   if(act==='huHQBuy'||act==='huHQEquip'){
@@ -5053,7 +5398,7 @@ async function huClick(event){
   if(act==='huBackup'){huBackup();return;}
   if(act==='huStart'){if(!run||huFinished(run))huNew();return;}
   if(act==='huContinue'){huClose();huScreen='run';huRender();return;}
-  if(act==='huRestart'){huSheet('Start a new operation?','<p>This replaces your current two-hand campaign. Copy a backup from Menu to keep it.</p>'+huBtn('huReplace','Start new operation','triPrimary'));return;}
+  if(act==='huRestart'){huSheet('Start a new operation?','<p>This replaces your current '+(handSupplyMode?'Supply Run':'Western Front operation')+'. Copy a backup from Menu to keep it.</p>'+huBtn('huReplace','Start new operation','triPrimary'));return;}
   if(act==='huReplace'){huNew();return;}
   if(act==='huCopy'){
     const box=huBody.querySelector('textarea');box.value=handExport(run);
@@ -5082,7 +5427,7 @@ async function huClick(event){
     huRoot.querySelector('[data-do="huAdvance"]').disabled=false;
     return;
   }
-  if(act==='huAdvance'&&handAdvance(run,huReward,true)){huReward='';huSelected=0;huPersist();huRender();huRoot.classList.add('huPatrolArrives');return;}
+  if(act==='huAdvance'&&!run.supplyRun&&handAdvance(run,huReward,true)){huReward='';huSelected=0;huPersist();huRender();huRoot.classList.add('huPatrolArrives');return;}
   if(run.phase!=='battle')return;
   if(act==='huRollAction'||act==='huRollNumbers'||act==='huRollBoth'){huRollGroup(act==='huRollBoth'?'both':act==='huRollAction'?'action':'numbers');return;}
   if((act==='huInspect'||act==='huInspectSide')&&Number.isInteger(n)&&run.dice[n]){

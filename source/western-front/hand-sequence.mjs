@@ -96,8 +96,8 @@ function sequenceSetup(report,add){
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
-    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover);
-    const source=[report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
+    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover)-(report.boonCover||0);
+    const source=[report.boonCover?report.boonName+' +'+report.boonCover:'',report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
       report.sandbagCover?'Sandbag rolls +1':'',report.dugInCover?'Prepared positions +1':''].filter(Boolean).join(' · ');
     add('cover',report.cover+' cover',source,[],'cover',425,{cover:report.cover});
   }
@@ -113,9 +113,10 @@ export function handSequence(report){
   const p=report.pattern,base=handToPoints(report.base),dots=handToPoints(report.numberBonus),attack=handToPoints(report.rolledDamage);
   add('numbers',p.sum+' counted dots',report.dud?'No soldier to use the dice bonus':p.values.join(' + ')+' → +'+dots+' damage',
     p.numberSlots,'base',500,{basePoints:base+dots});
-  const product=(base+dots)*report.multiplier;
-  add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===attack?' = ':' → ')+attack+' attack',
-    p.slots,'multiplier',1000,{attackPoints:attack,basePoints:base+dots});
+  const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0);
+  add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===rolled?' = ':' → ')+rolled+' attack',
+    p.slots,'multiplier',1000,{attackPoints:rolled,basePoints:base+dots});
+  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+attack+' attack',p.slots,'multiplier',510,{attackPoints:attack});
   const bonus=handToPoints(report.directBonus||0);
   const damage=handToPoints(report.damage),armorLoss=handToPoints(report.armorSpent);
   if(bonus){
@@ -181,5 +182,5 @@ export function handVolleySequence(report){
       slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
       points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
   }
-  return [...steps.slice(0,multiplier+1),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter'].includes(s.kind))];
+  return [...steps.slice(0,multiplier+1),...steps.slice(multiplier+1).filter(s=>s.kind==='boon'),...shots,...steps.slice(multiplier+1).filter(s=>!['armor','health','hunter','boon'].includes(s.kind))];
 }

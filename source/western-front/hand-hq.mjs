@@ -73,7 +73,7 @@ export function handHQView(run){
   const ribbons=hqDecorations.map(d=>{
     const earned=d.earned(s);
     return '<li class="hqMedal" data-earned="'+earned+'"><i class="hqRibbon hqRibbon-'+d.key+'" aria-hidden="true"></i><b>'+d.name+'</b><small>'+
-      (earned?(d.key==='service'?'Unlocks Quartermaster':'Awarded'):d.goal)+'</small></li>';
+      (earned?(d.key==='service'?'Unlocks Quartermaster':'Awarded'):run?.supplyRun&&d.key==='victory'?'Clear all three positions.':d.goal)+'</small></li>';
   }).join('');
   return '<section class="hqPanel" aria-label="Headquarters"><header><h3>Headquarters</h3><strong>'+Math.max(s.balance,0)+' merits</strong></header>'+
     (ended?'<p class="hqPay">This operation earned '+(run.phase==='victory'?5:3)+' merits for finishing. Each new personal-best position earns 1 more.</p>':

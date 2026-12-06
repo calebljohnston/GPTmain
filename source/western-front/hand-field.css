@@ -41,3 +41,12 @@
   @keyframes hfSettleDie{from{transform:translateY(-5px) rotate(-12deg)}to{transform:translateY(0) rotate(0)}}
 }
 
+
+.handField .rfWorld .rfFriend[data-weapon=pistol] .tfPerson,
+.handField[data-view=map] .rfWorld .rfFriend[data-weapon=pistol] .tfPerson{
+  background-image:url("art/supply-pistols.webp");background-size:200% 600%;
+  background-position:0% var(--tf-person-y);
+}
+.handField[data-view=map] .rfWorld .rfFriend[data-weapon=pistol] .tfPerson{
+  background-position:100% var(--tf-person-y);
+}

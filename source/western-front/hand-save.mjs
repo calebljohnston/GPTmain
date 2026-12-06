@@ -4,12 +4,19 @@ import {triLoad,triLegacyAvailable} from './triad-save.mjs';
 import {handRecordFor,handRecordValid} from './hand-record.mjs';
 import {handHQValid,handHQMerge} from './hand-hq.mjs';
 
-export const handSaveKey = 'foothold.western-front.hands.v1';
+export const handSupplyMode = globalThis.document?.documentElement?.dataset?.footholdBuild?.startsWith('western-front-supply-') === true;
+export const handSaveKey = handSupplyMode ? 'foothold.western-front.supply.v1' : 'foothold.western-front.hands.v1';
+const handSaveEdition = handSupplyMode ? 'foothold-supply' : 'foothold-hands';
 const handBackupKey = handSaveKey + '.previous';
 
+function handSaveValid(run) {
+  return !!run && Object.hasOwn(run,'supplyRun') === handSupplyMode &&
+    handCampaignValid(run) && handRecordValid(run) && handHQValid(run);
+}
+
 export function handExport(run) {
-  if (!handCampaignValid(run) || !handRecordValid(run)||!handHQValid(run)) throw new Error('This operation could not be saved.');
-  return JSON.stringify({edition:'foothold-hands', version:1, run});
+  if (!handSaveValid(run)) throw new Error('This operation could not be saved.');
+  return JSON.stringify({edition:handSaveEdition, version:1, run});
 }
 
 export function handImport(text) {
@@ -19,7 +26,7 @@ export function handImport(text) {
     // Preserve the game-state size limit as a long-lived operation record grows.
     if(text.length>250000 && (!backup?.run?.operationRecord ||
       JSON.stringify({...backup,run:{...backup.run,operationRecord:undefined}}).length>250000))return null;
-    if (backup?.edition === 'foothold-hands' && backup.version === 1 && handCampaignValid(backup.run) && handRecordValid(backup.run) && handHQValid(backup.run)) {
+    if (backup?.edition === handSaveEdition && backup.version === 1 && handSaveValid(backup.run)) {
       const run=backup.run;
       handMigrateHealth(run);
       if(run.phase==='battle'&&!run.rollsUsed&&!handIsMixed(run))handReset(run);
@@ -75,5 +82,5 @@ export function handStore(run, expectedToken, storage) {
 }
 
 export function handHasPrevious(storage) {
-  return !!triLoad(storage).run || triLegacyAvailable(storage);
+  return !handSupplyMode && (!!triLoad(storage).run || triLegacyAvailable(storage));
 }

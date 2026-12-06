@@ -101,3 +101,23 @@ test('a failed primary write cannot attach a successful-looking merge to the liv
   const retry=handStore(fresh,token,memory);assert.equal(handLoad(memory).token,retry);
   assert.match(handRecordTitle(fresh),/1 finished/);
 });
+
+test('Supply headquarters records a three-position victory and applies its order to the next Supply company',async()=>{
+  const {handNewSupply}=await import('./hand-combat.mjs');
+  const {handHQBuy,handHQSummary,handHQView}=await import('./hand-hq.mjs');
+  const {handRecordValid}=await import('./hand-record.mjs');
+  const supply=handBeginRecord(handNewSupply(889));
+  assert.match(handHQView(supply),/Clear all three positions/);
+  Object.assign(supply,{phase:'victory',step:2});
+  supply.operationRecord=handRecordFor(supply);
+  assert(handRecordValid(supply));
+  assert.match(handRecordTitle(supply),/Best 3\/3 positions · 1 won/);
+  assert.match(handRecordDebrief(supply),/Secured 3 of 3/);
+  assert.equal(handHQSummary(supply).earned,8);
+  assert(handHQBuy(supply,'openingSalvo'));
+  const next=handBeginRecord(handNewSupply(890),supply);
+  assert.equal(next.hqCard,'openingSalvo');
+  assert.deepEqual(handHQSummary(next),handHQSummary(supply));
+  next.operationRecord.best=4;
+  assert.equal(handRecordValid(next),false);
+});
