@@ -1,6 +1,14 @@
 # Foothold
 
-## Two Hands
+## Western Front campaign
+
+Open the main bookmark and choose **Start campaign**. New companies play the three-position Supply Run. A saved Supply Run resumes from the same title, including runs started through the original trial link. Start with Recruits, Pistols, Rally and Advance on the three special dice. At half enemy health in the first battle, a field crate offers a Scout, a Carbine or Sandbags. Clearing the position lets you choose a boon for that kit. For example, Steady Sidearm adds 10 attack after the multiplier when a soldier carries a Pistol and at least three number dice match. The boon can fire once per hand.
+
+Training adds 5 attack per rank before the multiplier when the weapon on die I is carried. At the armory, keep the weapon or try a Field mortar or Launcher. A new weapon inherits up to one rank, and the previous weapon keeps its training in reserve. You can swap the two between positions or before the first throw of a position. Taking a third weapon shows which reserve item it will replace.
+
+**Menu → Older version** opens the previous six-position game. Start a company or continue an earlier save there. **Menu → Main game** returns to the current campaign. The older game is archived in `western-front/archives/older.html` from release `6df13e18623eeca05444430e8b2871ad82ba9d95`, with updated title and menu navigation. The build copies that snapshot to `older.html`.
+
+## Earlier six-position campaign
 
 Lead a company through six short battles, starting with 12 troops. Each hand gives you three manual throws across three special dice and five number dice. Tap a rolled die or its name to hold it. Tap a held die again to release it. Held dice keep their faces on rerolls of either row or both rows. Info below each die shows all its faces, equipment and combo links, including before the first throw and after the last. Soldiers and equipped weapons add 10 damage each. A total of at least 17 dots adds 10 damage for each complete group of 17. Three or four of a kind, full house, small or large straight, and Yahtzee multiply the damage. Other rolls score as Chance. These are Foothold damage multipliers. Armor takes the hit first unless a face grants penetration. Every 50 enemy HP remaining gives one reply die, rounding up. Clear the patrol, pick a reward and advance to the next position. Saved battles from an earlier version finish under their original rules and switch on advancing.
 
@@ -19,12 +27,6 @@ Both defeat and victory bring you to **Headquarters**. The company earns 3 merit
 Use the view control on the battlefield to switch among Front line, Terrain board and Field glasses. Your dice, health and encounter carry across views.
 
 For a repeatable campaign and save-recovery playtest, run `node playtests/hand-campaigns.mjs /tmp/foothold-runs 180 25` from the source directory. The arguments select the results directory, duration in minutes and CPU percentage. Each checkpoint records run totals and per-position pacing.
-
-## Supply Run
-
-Open **Supply Run** from the title or Menu. Its three positions have their own save and Headquarters record. Start with Recruits, Pistols, Rally and Advance on the three special dice. At half enemy health in the first battle, a field crate offers a Scout, a Carbine or Sandbags. Clearing the position lets you choose a boon for that kit. For example, Steady Sidearm adds 10 attack after the multiplier when a soldier carries a Pistol and at least three number dice match. The boon can fire once per hand.
-
-Training adds 5 attack per rank before the multiplier when the weapon on die I is carried. At the armory, keep the weapon or try a Field mortar or Launcher. A new weapon inherits up to one rank, and the previous weapon keeps its training in reserve. You can swap the two between positions or before the first throw of a position. Taking a third weapon shows which reserve item it will replace.
 
 ## Earlier Western Front triads
 

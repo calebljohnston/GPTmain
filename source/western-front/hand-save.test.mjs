@@ -97,3 +97,31 @@ test('Supply Run has independent autosave, backups and stale-write detection on 
   assert.equal(storage.getItem(handSaveKey+'.previous'),null);
   assert.notEqual(after,previous.token);
 });
+
+test('the main campaign and archived build open their own saves',async t=>{
+  const documentDescriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{dataset:{footholdBuild:'western-front-supply-2'}}}});
+  t.after(()=>{
+    if(documentDescriptor)Object.defineProperty(globalThis,'document',documentDescriptor);else delete globalThis.document;
+  });
+
+  const main=await import('./hand-save.mjs?main-game');
+  const storage=handMemory(),earlier=handNew(53,true);
+  assert(handRoll(earlier,'both'));assert(handHold(earlier,4));
+  const earlierToken=handStore(earlier,null,storage);
+  assert(main.handSupplyMode);
+  assert.equal(main.handLoad(storage).run,null);
+  storage.setItem(triSaveKey,triExport(triNew(2)));
+  assert.equal(main.handHasPrevious(storage),false);
+
+  const {handNewSupply}=await import('./hand-combat.mjs');
+  const patrol=handNewSupply(71),patrolToken=main.handStore(patrol,null,storage);
+  globalThis.document.documentElement.dataset.footholdBuild='western-front-hands-49';
+  const classic=await import('./hand-save.mjs?classic-route');
+  assert.equal(classic.handSupplyMode,false);
+  assert.equal(classic.handSaveKey,handSaveKey);
+  assert.deepEqual(classic.handLoad(storage).run,earlier);
+  assert.equal(classic.handLoad(storage).token,earlierToken);
+  assert.equal(main.handLoad(storage).token,patrolToken);
+  assert.deepEqual(main.handLoad(storage).run,patrol);
+});

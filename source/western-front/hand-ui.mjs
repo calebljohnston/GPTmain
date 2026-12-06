@@ -5,7 +5,7 @@ import {handTacticalHint} from './hand-hint.mjs';
 import {handField,handAttackField,handFieldReceipt,handReceiptOutcome,handViewControl,handViewNames} from './hand-field.mjs';
 import {handGuideSides,handGuideFace} from './hand-face-guide.mjs';
 import {tdNormals,tdUpright,tdStamp} from './triad-dice.mjs';
-import {handSupplyMode,handLoad,handStore,handExport,handImport,handHasPrevious} from './hand-save.mjs';
+import {handSupplyMode,handLoad,handStore,handExport,handImport} from './hand-save.mjs';
 import {handBeginRecord,handRecordDebrief,handRecordTitle} from './hand-record.mjs';
 
 import {handShopBuy,handShopInventory,handShopView,handSupply} from './hand-shop.mjs';
@@ -114,7 +114,7 @@ function huRefreshShop(id,headquarters=false){
   }
 }
 function huNew(){
-  const firstDeployment=!huRun&&!handHasPrevious();
+  const firstDeployment=!huRun;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
   huRun=handBeginRecord(handSupplyMode?handNewSupply(seed):handNew(seed,true),huRun);huReward='';huSelected=0;huScreen='run';
   huClose();const saved=huPersist();huRender();
@@ -122,13 +122,13 @@ function huNew(){
 }
 function huHome(){
   const active=huRun&&!huFinished(huRun);
-  const primary=active?huBtn('huContinue','Continue operation','triPrimary'):huFinished(huRun)?
-    huBtn('huContinue','Return to headquarters','triPrimary'):huBtn('huStart',handSupplyMode?'Start Supply Run':'Start operation','triPrimary');
-  const modeLink=handSupplyMode?'<a class="triLink" href="game.html">Western Front</a>':'<a class="triLink huSupplyEntry" href="supply.html"><b>Supply Run</b><small>Three positions · Build your kit</small></a>';
+  const primary=active?huBtn('huContinue','Continue campaign','triPrimary'):huFinished(huRun)?
+    huBtn('huContinue','Return to headquarters','triPrimary'):huBtn('huStart','Start campaign','triPrimary');
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
-    '<span class="triOverline">'+(handSupplyMode?'Foothold · Western Front':'Western Front')+'</span><h1>'+(handSupplyMode?'Supply Run':'FOOTHOLD')+'</h1>'+(handSupplyMode?'<p>Recruits and pistols. Build your kit across three positions.</p>':'')+'</div><div class="triTitleActions">'+
-    (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+modeLink+
-    (active?huBtn('huHQ','Headquarters','triQuiet','aria-haspopup="dialog"'):'')+handRecordTitle(huRun)+huBtn('huWalk','Walkthrough','triQuiet')+(handHasPrevious()?'<a class="triLink" data-do="huLegacy" href="triads.html">Continue earlier campaign</a>':'')+'</div></div></section>';
+    '<span class="triOverline">'+(handSupplyMode?'Western Front':'Western Front · Older version')+'</span><h1>FOOTHOLD</h1>'+
+    (handSupplyMode?'<p>Start with recruits and pistols. Build your kit across three positions.</p>':'')+'</div><div class="triTitleActions">'+
+    (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+
+    (active?huBtn('huHQ','Headquarters','triQuiet','aria-haspopup="dialog"'):'')+handRecordTitle(huRun)+huBtn('huWalk','Walkthrough','triQuiet')+'</div></div></section>';
 }
 function huNav(run){
   const position=(run.step+1)+' / '+handPositionCount(run);
@@ -515,11 +515,13 @@ function huFaceDetails(slot=huSelected,id=null){
 }
 function huMenu(){
   const active=huRun&&!huFinished(huRun);
-  huSheet('Command menu','<div class="triMenuList">'+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+(huScreen==='run'?huBtn('huHome','Return to title','triQuiet'):'')+
+  const main=handSupplyMode?huBtn('huHome','Main game','triQuiet','aria-current="page"'):'<a class="triLink" href="game.html">Main game</a>';
+  const earlier=handSupplyMode?'<a class="triLink" href="older.html">Older version</a>':huBtn('huHome','Older version','triQuiet','aria-current="page"');
+  huSheet('Command menu','<div class="triMenuList">'+main+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
     (huRun?huBtn('huHQ','Headquarters · permanent orders','triQuiet'):'')+(huScreen==='run'?huShopButton(huRun):'')+
     (huRun?.skirmish?huBtn('huScoreCard','Yahtzee scorecard','triQuiet'):'')+
     (active?huBtn('huRestart','Start a new operation','triQuiet'):'')+(huRun?.report?huBtn('huLast','Last attack and enemy dice','triQuiet'):'')+
-    huBtn('huBackup','Copy or restore a save','triQuiet')+(handSupplyMode?'<a class="triLink" href="game.html">Western Front</a>':'<a class="triLink" href="supply.html">Supply Run</a><a class="triLink" data-do="huLegacy" href="triads.html">Earlier dice campaigns</a>')+'</div>');
+    huBtn('huBackup','Copy or restore a save','triQuiet')+'</div>');
 }
 function huAdvanceExample(useAdvance){
   // The example goes through the live forecast without touching the player's operation.
@@ -762,7 +764,7 @@ async function huClick(event){
   if(act==='huBackup'){huBackup();return;}
   if(act==='huStart'){if(!run||huFinished(run))huNew();return;}
   if(act==='huContinue'){huClose();huScreen='run';huRender();return;}
-  if(act==='huRestart'){huSheet('Start a new operation?','<p>This replaces your current '+(handSupplyMode?'Supply Run':'Western Front operation')+'. Copy a backup from Menu to keep it.</p>'+huBtn('huReplace','Start new operation','triPrimary'));return;}
+  if(act==='huRestart'){huSheet('Start a new operation?','<p>This replaces your current campaign. Copy a backup from Menu to keep it.</p>'+huBtn('huReplace','Start new operation','triPrimary'));return;}
   if(act==='huReplace'){huNew();return;}
   if(act==='huCopy'){
     const box=huBody.querySelector('textarea');box.value=handExport(run);
