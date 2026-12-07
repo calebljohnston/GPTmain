@@ -78,7 +78,14 @@
     const last=s.history[s.history.length-1];
     return routesAt(s,s.sector,s.step+1).filter(r=>!last || Math.abs(last.lane-r.lane)<=1);
   }
-  function available(s,entries) { return entries.filter(e=>(e.unlock || 0)<=s.meta.best); }
+  function bestDepth(meta) { return Number.isSafeInteger(meta?.best)?Math.max(0,meta.best):0; }
+  function available(meta,entries) {
+    const best=bestDepth(meta);
+    return entries.filter(e=>(e.unlock || 0)<=best);
+  }
+  function availableCharacters(meta) { return available(meta,catalog().characters); }
+  function availableWeapons(meta) { return available(meta,catalog().weapons); }
+  function starter(pool,id) { return pool.find(entry=>entry.id===id) || pool[0]; }
   function soldier(id,weapon,rank=0) {
     const maxHp=15+rank;
     return {id,hp:maxHp,maxHp,weapon,tactic:null,gear:null};
@@ -90,17 +97,17 @@
     s.bag.push(d);
     return d;
   }
-  function newRun(seed,meta,characterId) {
+  function newRun(seed,meta,characterId,weaponId) {
     seed=seed??Math.floor(Math.random()*4294967296);
-    const cat=catalog(), first=cat.characters[0], basic=cat.weapons[0];
-    const best=Number.isSafeInteger(meta?.best)?Math.max(0,meta.best):0;
-    const selected=cat.characters.find(c=>c.id===characterId && (c.unlock||0)<=best) || first;
+    const cat=catalog(), best=bestDepth(meta);
+    const selected=starter(availableCharacters(meta),characterId);
+    const weapon=starter(availableWeapons(meta),weaponId);
     const s={version,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
-      history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,basic.id)],actor:0,
+      history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta:{best},newUnlocks:[],last:null,previous:[],lastAttack:0,
       nextOrders:0,openingOrders:0,carryGuard:0,openingBonus:0};
-    addDie(s,"weapon",basic.id);
+    addDie(s,"weapon",weapon.id);
     addDie(s,"field",null); addDie(s,"field",null);
     addDie(s,"supply",cat.gear[0].id); addDie(s,"tactic",cat.tactics[0].id);
     s.routes=nextRoutes(s);
@@ -129,6 +136,16 @@
     const count=(s.route.fort || s.sector>=3)?3:2;
     s.enemy.dice=Array.from({length:count},()=>d6(s));
   }
+  function defenderHealth(s,r) {
+    return 8+2*r.risk+Math.floor(s.depth*1.15)+(r.fort?12:0);
+  }
+  function diePoints(die) {
+    const attack = die.value < 3 ? 0 : die.value > 4 ? 2 : 1;
+    const guard = Math.max(0,3-die.value);
+    const power = [0,2,5,10][die.level || 0];
+    const bonusGuard = die.type === "supply" ? power : die.type === "tactic" ? Math.ceil(power/2) : 0;
+    return {attack,guard,bonusGuard,bonusAttack:power-bonusGuard};
+  }
   function enter(s,id) {
     if(s.phase!=="route") return false;
     const r=s.routes.find(route=>route.id===id);
@@ -137,7 +154,7 @@
     s.last=null; s.turn=0; s.previous=[]; s.lastAttack=0; s.newUnlocks=[];
     if(s.objective?.kind==="event") { s.phase="event"; s.enemy=null; s.hand=[]; return true; }
     s.phase="battle"; s.openingBonus=s.openingOrders; s.openingOrders=0;
-    const hp=8+2*r.risk+Math.floor(s.depth*1.15)+(r.fort?12:0);
+    const hp=defenderHealth(s,r);
     const enemyNames={road:"Road patrol",woods:"Woodland guard",ridge:"Ridge post",marsh:"Marsh patrol",village:"Village guard",bridge:"Bridge watch",depot:"Yard guard"};
     s.enemy={name:r.fort?"Fort garrison":enemyNames[r.terrain],hp,maxHp:hp,dice:[],target:0};
     startClash(s);
@@ -177,23 +194,26 @@
     const p=pattern(cat.shape?cat.shape(ctx):h.map(d=>d.value));
     const rival=objectives()?.fortReply?.(s.route.rival,h,enemy.dice,s.turn);
     let attack=2+(squadSize-1), guard=s.carryGuard;
-    for (const d of h) {
-      if(d.value<3) guard+=3-d.value;
-      else attack+=d.value>4?2:1;
-    }
+    const faceValues=h.map(diePoints);
+    const squadAttack=attack;
+    const printedAttack=faceValues.reduce((sum,v)=>sum+v.attack,0);
+    const printedGuard=faceValues.reduce((sum,v)=>sum+v.guard,0);
+    attack+=printedAttack;
+    guard+=printedGuard;
     const effects=[];
     function add(id,name,text) { effects.push({id,name,text}); }
     if(s.carryGuard) add("bank","Banked guard","+"+s.carryGuard+" guard");
     if(p.attack) { attack+=p.attack; add("pattern",p.name,"+"+p.attack+" attack"); }
-    for (const d of h) {
-      if(!d.level) continue;
-      const pts=[0,2,5,10][d.level], name=(cat.byId[d.source]?.name||"Field")+" "+d.value;
-      if(d.type==="supply") { guard+=pts; add(d.id,name,"+"+pts+" guard"); }
-      else if(d.type==="tactic") {
-        const block=Math.ceil(pts/2),hit=Math.floor(pts/2);
-        guard+=block; attack+=hit; add(d.id,name,"+"+hit+" attack, +"+block+" guard");
-      } else { attack+=pts; add(d.id,name,"+"+pts+" attack"); }
-    }
+    h.forEach((d,i)=>{
+      if(!d.level) return;
+      const {bonusAttack,bonusGuard}=faceValues[i];
+      attack+=bonusAttack;
+      guard+=bonusGuard;
+      const amounts=[];
+      if(bonusAttack) amounts.push("+"+bonusAttack+" attack");
+      if(bonusGuard) amounts.push("+"+bonusGuard+" guard");
+      add(d.id,(cat.byId[d.source]?.name||"Field")+" "+d.value,amounts.join(", "));
+    });
     const matches=h.map(d=>d.value);
     let counters=0;
     for(const pip of enemy.dice) {
@@ -220,7 +240,7 @@
     attack=Math.max(0,Math.round(attack+(delta.attack||0)));
     guard=Math.max(0,Math.round(guard+(delta.guard||0)));
     const incoming=Math.max(0,Math.round(ctx.incoming+(delta.incoming||0))), hurt=Math.max(0,incoming-guard);
-    const out={attack,guard,incoming,hurt,heal:Math.max(0,delta.heal||0),coins:coins+(delta.credits||0),
+    const out={attack,guard,incoming,hurt,base:{squadAttack,printedAttack,printedGuard},heal:Math.max(0,delta.heal||0),coins:coins+(delta.credits||0),
       nextOrders:nextOrders+(delta.nextActions||0),carryGuard:delta.carryGuard||0,pattern:p,
       fortReply:rival||null,matched:counters,effects:effects.concat(delta.effects||[]),targetIndex:enemy.target,targetName:cat.byId[target.id].name,
       actorName:cat.byId[actor.id].name,enemyRoll:enemy.dice.slice(),enemyName:enemy.name};
@@ -280,7 +300,7 @@
   }
   function makeOffers(s) {
     const cat=catalog(), offers=[];
-    const stock=available(s,[...cat.weapons,...cat.tactics,...cat.gear]);
+    const stock=available(s.meta,[...cat.weapons,...cat.tactics,...cat.gear]);
     const owned=new Set(s.bag.map(d=>d.source));
     const candidates=stock.filter(e=>!owned.has(e.id));
     const pool=shuffle(s,candidates.length?candidates:stock);
@@ -292,7 +312,7 @@
       offers.push({id:"die-"+e.id,kind:"die",source:e.id,name:e.name,cost,
         text:e.description || e.text});
     }
-    const recruits=available(s,cat.characters).filter(c=>!s.squad.some(a=>a.hp>0 && a.id===c.id));
+    const recruits=availableCharacters(s.meta).filter(c=>!s.squad.some(a=>a.hp>0 && a.id===c.id));
     const active=s.squad.filter(a=>a.hp>0);
     const link=pick(s,linkRules.filter(l=>!s.links.includes(l.id)));
     if(active.length<3 && recruits.length && (s.depth===1 || s.depth%2===1 || !link)) {
@@ -507,6 +527,6 @@
       return true;
     } catch { return false; }
   }
-  return {version,sectorLength,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,act,preview,
+  return {version,sectorLength,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });

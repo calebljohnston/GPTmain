@@ -67,7 +67,7 @@ def run():
                 return True
             snap('home')
             if tap('new'):
-                snap('new'); tap('deploy-as')
+                snap('new'); assert tap('choose-soldier') and tap('choose-weapon') and tap('deploy')
                 assert available('route').count(), (page.locator('main').inner_text(),errors)
                 if tap('route'): snap('route')
                 if tap('enter'):
@@ -97,8 +97,9 @@ def run():
                         die=b.get_attribute('data-id');old=b.get_attribute('aria-pressed');assert tap('hold')
                         other=second.locator(f'[data-act="hold"][data-id="{die}"]')
                         other.wait_for();second.wait_for_function('(v)=>document.querySelector(`[data-act="hold"][data-id="${v[0]}"]`).getAttribute("aria-pressed")!==v[1]',arg=[die,old]);second.close()
-                    if tap('loadout'):
-                        if not tap('equip'): tap('close')
+                    if not available('loadout').count(): assert tap('squad')
+                    assert tap('loadout')
+                    if not tap('equip'): assert tap('close')
                     for round_no in range(15):
                         if not tap('commit'): break
                         page.wait_for_timeout(250)

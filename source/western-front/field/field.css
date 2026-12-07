@@ -181,3 +181,13 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
 .map-note:has(.opening-tip){top:auto;left:8px;bottom:7px;right:8px}
 .opening-tip{display:flex;align-items:center;gap:4px;max-width:340px;padding:4px 5px 4px 8px;border:1px solid #8b977b;border-radius:4px;color:#f2e9d0;background:#21382df2;font:600 11px/1.25 var(--body);pointer-events:auto}
 .tip-close{border:0;background:transparent;min-width:28px;height:27px;color:var(--gold);font-size:19px;line-height:1}
+
+.deployment-chip{display:flex;align-items:center;gap:7px}.deployment-chip .portrait{width:29px;height:29px;flex-basis:29px}.deployment-chip small,.roll-instructions small{display:block;color:var(--sub);margin-top:2px}
+.roll-name{color:var(--gold);font:700 12px var(--body)}.die-wrap{position:relative}.die-impact{color:var(--ink);font:650 10px/1.1 var(--body);white-space:nowrap}.kept-badge{position:absolute;top:-6px;left:0;color:var(--deep);background:var(--gold);border-radius:3px;padding:1px 3px;font:750 9px var(--body);pointer-events:none}
+.roll-instructions{font:600 12px/1.2 var(--body)}.roll-instructions small{font-size:11px}.reroll-control{min-height:40px;flex-shrink:0}
+.enemy-strip,.forecast-tools{display:flex;align-items:center;justify-content:space-between;gap:5px}.attack-preview{padding:8px 0;border-block:1px solid var(--border)}.attack-preview .tiny-label{color:var(--gold);margin-bottom:5px}
+.attack-preview .spread{gap:6px;font-size:13px;margin:3px 0}.attack-preview strong{font:750 16px var(--mono);white-space:nowrap}.danger{color:var(--red)}.attack-verdict{margin-top:5px;font:700 12px var(--body)}
+.forecast-tools .rule-button{min-height:26px;text-align:left}.shell[data-phase=battle] .focus-primary{min-height:42px}.sheet-body>.secondary:has(+.paper){margin-bottom:8px}
+@media(max-width:700px) and (orientation:landscape){.roll-name{font-size:10px}.die-impact{font-size:9px}.roll-instructions{font-size:11px}.roll-instructions small{font-size:10px}.attack-preview{padding:5px 0}}
+
+.risk-caption{display:block;color:var(--sub);font:500 10px/1.2 var(--body)}

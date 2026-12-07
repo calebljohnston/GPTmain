@@ -31,10 +31,13 @@ with sync_playwright() as pw:
         tab.goto(f'http://127.0.0.1:{server.server_port}{prefix}foothold-iron-vale-v1/play.html')
         tab.locator('iframe#game:visible').wait_for(timeout=8000)
         f=tab.frame_locator('iframe#game');f.locator('[data-act="new"]').tap()
-        if f.locator('[data-act="deploy-as"]:visible').count(): f.locator('[data-act="deploy-as"]').first.tap()
+        for action in ('choose-soldier','choose-weapon','deploy'):
+            f.locator(f'[data-act="{action}"]:visible').first.tap()
+        f.locator('#game[data-phase="route"]').wait_for()
         assert f.locator('#game').get_attribute('data-phase')=='route'
         f.locator('[data-act="enter"]').tap()
-        assert f.locator('#game').get_attribute('data-phase')=='battle'
+        f.locator('#game[data-phase="battle"]').wait_for()
+        assert f.locator('button[data-act="hold"]').count()==5
         assert not errors,errors
         print(json.dumps({'lookup':'unavailable' if failed else 'success','frame':tab.locator('iframe').get_attribute('src'),'phase':'battle','errors':errors}))
         context.close()

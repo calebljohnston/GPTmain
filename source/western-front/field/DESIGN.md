@@ -1,6 +1,6 @@
 # Foothold · Western Front
 
-A run begins with Mara Lane, an M1 Garand and five physical dice. The question on the first turn is whether the squad can afford to accept what it rolled. The question at camp is which future rolls are worth buying.
+Choose one soldier and one weapon before deploying. A fresh campaign offers four of each. Your soldier carries the selected weapon, and its signature die joins the five-die starting bag. The question on the first turn is whether the squad can afford to accept what it rolled. The question at camp is which future rolls are worth buying.
 
 ## What a turn asks of you
 

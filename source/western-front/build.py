@@ -57,8 +57,9 @@ for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-p
 # Keep the current campaign self-contained for commit-addressed iPhone bookmarks.
 field_src = src / 'field'
 field = (field_src / 'field.html').read_text()
-field = field.replace('<link rel="stylesheet" href="field.css">',
-                      '<style>' + (field_src / 'field.css').read_text() + '</style>')
+for stylesheet in ('field.css', 'field-setup.css'):
+    tag = f'<link rel="stylesheet" href="{stylesheet}">'
+    field = field.replace(tag, '<style>' + (field_src / stylesheet).read_text() + '</style>')
 def field_script(match):
     return '<script>' + (field_src / match[1]).read_text() + '</script>'
 field = re.sub(r'<script src="(field-[a-z]+\.js)"></script>', field_script, field)
