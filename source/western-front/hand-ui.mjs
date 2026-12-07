@@ -146,6 +146,7 @@ function huHome(){
     '<span class="triOverline">'+(handSupplyMode?'Western Front':'Western Front · Older version')+'</span><h1>FOOTHOLD</h1>'+
     (handSupplyMode?'<p>Take three positions with a company you equip. Complete a scorecard to call in support.</p>':'')+'</div><div class="triTitleActions">'+
     (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+
+    (handSupplyMode?'<a class="triLink" href="frontline.html">Play Frontline Dice</a>':'')+
     (active?huBtn('huHQ','Headquarters','triQuiet','aria-haspopup="dialog"'):'')+handRecordTitle(huRun)+huBtn('huWalk','Walkthrough','triQuiet')+'</div></div></section>';
 }
 function huNav(run){
@@ -611,7 +612,7 @@ function huFaceDetails(slot=huSelected,id=null){
 function huMenu(){
   const active=huRun&&!huFinished(huRun);
   const main=handSupplyMode?huBtn('huHome','Main game','triQuiet','aria-current="page"'):'<a class="triLink" href="game.html">Main game</a>';
-  const alternate='<a class="triLink" href="breakthrough.html">Alternate · Breakthrough</a>';
+  const alternate='<a class="triLink" href="frontline.html">Frontline Dice</a><a class="triLink" href="breakthrough.html">Alternate · Breakthrough</a>';
   const earlier=handSupplyMode?'<a class="triLink" href="older.html">Older version</a>':huBtn('huHome','Older version','triQuiet','aria-current="page"');
   huSheet('Command menu','<div class="triMenuList">'+main+alternate+earlier+huBtn('huWalk','Replay walkthrough','triQuiet')+huBtn('huHelp','Game rules','triQuiet')+
     (huRun?huBtn('huHQ','Headquarters · permanent orders','triQuiet'):'')+(huScreen==='run'?huShopButton(huRun):'')+

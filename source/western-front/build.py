@@ -34,12 +34,16 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-bag', 'hand-supply', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company', 'hand-supply-ui'],
-    'western-front-supply-11',
+    'western-front-supply-12',
 )
 breakthrough = bundle(
     ['triad-rules', 'triad-dice', 'hand-scorecard', 'wave-model', 'wave-field', 'wave-ui'],
     ['wave-field', 'wave-ui'],
     'western-front-breakthrough-2', 'wave-screen.html',
+)
+frontline = bundle(
+    ['frontline-signatures', 'frontline-model', 'frontline-ui'], ['frontline'],
+    'western-front-frontline-1', 'frontline-screen.html',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)
@@ -50,6 +54,10 @@ for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-p
     copyfile(src/asset, out/'art'/asset)
 (out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
 (out/'breakthrough.html').write_text(breakthrough)
+(out/'frontline.html').write_text(frontline)
+loadouts = src.parents[1] / 'art' / 'field-loadouts.webp'
+if loadouts.resolve() != (out/'art'/'field-loadouts.webp').resolve():
+    copyfile(loadouts, out/'art'/'field-loadouts.webp')
 # The previous six-position game stays playable across future combat changes.
 copyfile(src/'archives'/'older.html', out/'older.html')
 # Existing links to the trial enter the same game and save as the launcher.
