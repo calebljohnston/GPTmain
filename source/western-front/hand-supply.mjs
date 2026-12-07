@@ -1,4 +1,4 @@
-import {bagValid,bagWorkshop,bagHand,bagDraft,bagEntry,bagFindBoon,bagFindRule} from './hand-bag.mjs';
+import {bagValid,bagWorkshop,bagHand,bagDraft,bagEntry,bagFocusRule,bagFindBoon,bagFindRule} from './hand-bag.mjs';
 import {handSupply} from './hand-shop.mjs';
 import {handToPoints} from './hand-points.mjs';
 
@@ -182,7 +182,7 @@ export function supplyOffers(run){
   }
   if(k.bag){
     for(const item of k.bag.items.filter(x=>!x.trained&&!k.bag.marks?.[x.id+'-3'])){
-      offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],'Roll '+bagEntry(item.id)[0]+' more often on its die (4 of 6 sides, up from 3).',4);
+      offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],bagFocusRule(item.id),4);
     }
   }
   const rank=k.weapon.rank;

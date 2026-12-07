@@ -10,7 +10,7 @@
 .hsText small{font:600 .68rem/1.15 system-ui,sans-serif;color:#cbbd93;letter-spacing:.05em;text-transform:uppercase}
 .hsText h4{color:#fff4d7;font-size:1.05rem}
 .hsText p{color:#e1e3d2;font-size:.83rem;line-height:1.35;margin:0 0 5px}
-.hsText button{margin-top:auto;min-height:40px;border:1px solid #c7ae73;border-radius:4px;padding:5px 12px;font-weight:750;background:#dbc691;color:#202820;cursor:pointer}
+.hsText button{margin-top:auto;min-height:44px;border:1px solid #c7ae73;border-radius:4px;padding:5px 12px;font-weight:750;background:#dbc691;color:#202820;cursor:pointer}
 .hsText button:disabled{background:#303a31;color:#c0c3b7;border-color:#586557;cursor:default}
 .hsStamp{position:relative;overflow:hidden;display:block;width:38px;aspect-ratio:1;box-sizing:border-box;background:linear-gradient(140deg,#e1cda3,#b3a580);border:2px solid #8c795d;border-radius:6px;box-shadow:inset 1px 1px 0 #f3e6c9;color:#3c4639}
 .hsStamp svg{width:100%;height:100%;fill:#35463b;stroke:#252f28;stroke-linejoin:round}

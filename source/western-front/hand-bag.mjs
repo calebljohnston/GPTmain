@@ -49,6 +49,12 @@ export function bagEntry(id,bag){
   if(bagHasFinds(bag)&&Object.hasOwn(bagFinds,id))return [entry[0],bagFindRule(bagFinds[id],bag)];
   return entry;
 }
+export function bagFocusRule(id){
+  const role=bagRole(id),entry=bagEntry(id);
+  if(!role||!entry)return '';
+  const replaced=role==='person'?'weapon':'soldier';
+  return '4 '+entry[0]+' faces instead of 3. One '+replaced+' face on its die becomes '+entry[0]+'.';
+}
 export function bagFindBoon(bag,active,values){
   const scoped=active.includes('marksman'),rifleman=active.includes('rifleman');
   if(!bagHasFinds(bag)||(!scoped&&!rifleman))return null;

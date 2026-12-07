@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark,bagEntry,bagFindTrigger} from './hand-bag.mjs';
+import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark,bagEntry,bagFocusRule,bagFindTrigger} from './hand-bag.mjs';
 import {handNewSupply,handPreview,handAttack,handAdvance,handCampaignValid} from './hand-combat.mjs';
 import {handRoll,handHold,handFaces} from './hand-dice.mjs';
-import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace,supplyBoonRule} from './hand-supply.mjs';
+import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace,supplyOffers,supplyBoonRule} from './hand-supply.mjs';
 import {handSupply} from './hand-shop.mjs';
 
 test('a held face and its physical die survive rerolls and save/restore',()=>{
@@ -14,6 +14,16 @@ test('a held face and its physical die survive rerolls and save/restore',()=>{
   handRoll(r,'both');const face=r.dice[0].face;handHold(r,0);handRoll(r,'both');
   const loaded=JSON.parse(JSON.stringify(r));
   assert.ok(handCampaignValid(loaded));assert.equal(loaded.dice[0].face,face);assert.deepEqual(bagHand(loaded),dice);
+});
+
+test('item training names the signature face gained and the squad face it replaces',()=>{
+  assert.equal(bagFocusRule('scout'),'4 Scout faces instead of 3. One weapon face on its die becomes Scout.');
+  assert.equal(bagFocusRule('pistol'),'4 Pistol faces instead of 3. One soldier face on its die becomes Pistol.');
+  assert.equal(bagFocusRule('smoke'),'4 Smoke screen faces instead of 3. One soldier face on its die becomes Smoke screen.');
+  const run=handNewSupply(5,['scout','pistol','smoke']);
+  const offers=supplyOffers(run);
+  assert.match(offers.find(x=>x.id==='focus-scout').detail,/weapon face/);
+  assert.match(offers.find(x=>x.id==='focus-pistol').detail,/soldier face/);
 });
 
 test('a carried pistol pays once for an early attack, zero for waiting',()=>{
