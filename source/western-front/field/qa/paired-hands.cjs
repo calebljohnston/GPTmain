@@ -18,7 +18,7 @@ function exactActions(s) {
   for(let face=1;face<=6;face++){
    t.hand[i].value=face;
    t.hand[i].level=t.bag.find(x=>x.id===t.hand[i].id).levels[face-1];
-   for(let enemyFace=1;enemyFace<=6;enemyFace++){ t.enemy.dice[enemyIndex]=Math.max(min,enemyFace); options.push(E.preview(t)); }
+   for(let enemyFace=1;enemyFace<=6;enemyFace++){ t.enemy.dice[enemyIndex]=min; options.push(E.preview(t)); }
   }
   result.push({options});
  }
@@ -37,13 +37,13 @@ E.act(fixture,{type:'enter',id:route.id});
 fixture.orders=1;fixture.rerolls=1;fixture.squad[0].hp=7;fixture.enemy.hp=fixture.enemy.maxHp=15;
 fixture.enemy.dice=[3,6];
 for(const face of fixture.hand){
- face.value=face.type==='weapon'?1:2;
+ face.value=face===fixture.hand[0]?1:2;
  face.level=fixture.bag.find(die=>die.id===face.id).levels[face.value-1];
 }
-const weaponIx=1+fixture.hand.findIndex(d=>d.type==='weapon');
+const weaponIx=1;
 const check=id=>{fixture.squad[0].id=id;return means(fixture,exactActions(fixture));};
 const lane=check('char-lane'),moss=check('char-moss');
-const report={printedPips:fixture.hand.map(d=>d.value),enemy:fixture.enemy.dice,lane:{commit:lane[0],rerollWeapon:lane[weaponIx]},moss:{commit:moss[0],rerollWeapon:moss[weaponIx]}};
+const report={printedPips:fixture.hand.map(d=>d.value),enemy:fixture.enemy.dice,lane:{commit:lane[0],rerollFirstNumber:lane[weaponIx]},moss:{commit:moss[0],rerollFirstNumber:moss[weaponIx]}};
 assert.equal(lane[0],0);
 assert.equal(moss[0],1);
 assert.ok(lane[weaponIx]>lane[0] && moss[weaponIx]<moss[0]);

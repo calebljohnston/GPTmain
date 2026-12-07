@@ -108,7 +108,7 @@
       links:[],offers:[],meta:{best},newUnlocks:[],last:null,previous:[],lastAttack:0,
       nextOrders:0,openingOrders:0,carryGuard:0,openingBonus:0};
     addDie(s,"weapon",weapon.id);
-    addDie(s,"field",null); addDie(s,"field",null);
+    for(let i=0;i<5;i++) addDie(s,"field",null);
     addDie(s,"supply",cat.gear[0].id); addDie(s,"tactic",cat.tactics[0].id);
     s.routes=nextRoutes(s);
     return s;
@@ -129,9 +129,14 @@
     s.nextOrders=0; s.rerolls=0; s.equips=0;
     const alive=s.squad.map((actor,i)=>actor.hp>0?i:-1).filter(i=>i!==-1);
     if (s.squad[s.actor].hp<=0) s.actor=alive[0];
-    const shuffled=shuffle(s,s.bag), arrange=catalog().arrange;
-    const pile=arrange?arrange(shuffled,loadout(s)):shuffled;
-    s.hand=pile.slice(0,5).map(d=>makeFace(s,d));
+    // Older campaigns retain every engraving and gain enough independent number dice.
+    while(s.bag.filter(d=>d.type==="field").length<5) addDie(s,"field",null);
+    s.hand=shuffle(s,s.bag.filter(d=>d.type==="field")).slice(0,5).map(d=>makeFace(s,d));
+    s.kitRoll=[];
+    for(const type of ["weapon","supply","tactic"]){
+      const pool=s.bag.filter(d=>d.type===type);
+      if(pool.length) s.kitRoll.push(makeFace(s,pick(s,pool)));
+    }
     s.enemy.target=alive[(s.turn+s.depth-1)%alive.length];
     const count=(s.route.fort || s.sector>=3)?3:2;
     s.enemy.dice=Array.from({length:count},()=>d6(s));
@@ -185,7 +190,18 @@
   }
   function preview(s) {
     if(s.phase!=="battle") return null;
-    const cat=catalog(), actor=s.squad[s.actor], h=s.hand, enemy=s.enemy;
+    const cat=catalog(), actor=s.squad[s.actor], enemy=s.enemy;
+    const h=s.hand.map(d=>({...d}));
+    const matchesKit=[];
+    for(const item of s.kitRoll || []){
+      if(actor[slots[item.type]]!==item.source) continue;
+      const number=h.find(d=>d.type==="field" && d.value===item.value);
+      if(number) {
+        number.type=item.type; number.source=item.source;
+        number.level=Math.max(number.level,item.level);
+        matchesKit.push(item);
+      }
+    }
     const squadSize=s.squad.filter(x=>x.hp>0).length, target=s.squad[enemy.target];
     const ctx={...loadout(s),targeted:s.actor===enemy.target,
       rolls:h.map(d=>({...d,held:d.kept,id:d.id})),enemy:enemy.dice.slice(),rerolls:s.rerolls,equips:s.equips,
@@ -194,7 +210,7 @@
     const p=pattern(cat.shape?cat.shape(ctx):h.map(d=>d.value));
     const rival=objectives()?.fortReply?.(s.route.rival,h,enemy.dice,s.turn);
     let attack=2+(squadSize-1), guard=s.carryGuard;
-    const faceValues=h.map(diePoints);
+    const faceValues=s.hand.map(diePoints);
     const squadAttack=attack;
     const printedAttack=faceValues.reduce((sum,v)=>sum+v.attack,0);
     const printedGuard=faceValues.reduce((sum,v)=>sum+v.guard,0);
@@ -204,7 +220,15 @@
     function add(id,name,text) { effects.push({id,name,text}); }
     if(s.carryGuard) add("bank","Banked guard","+"+s.carryGuard+" guard");
     if(p.attack) { attack+=p.attack; add("pattern",p.name,"+"+p.attack+" attack"); }
-    h.forEach((d,i)=>{
+    for(const item of s.kitRoll || []){
+      if(actor[slots[item.type]]!==item.source) continue;
+      const power=diePoints(item), matched=matchesKit.includes(item);
+      const hit=power.bonusAttack+(matched && item.type!=="supply"?2:0);
+      const block=power.bonusGuard+(matched && item.type==="supply"?2:0);
+      attack+=hit; guard+=block;
+      if(hit || block) add(item.id,cat.byId[item.source].name+" "+item.value,[hit && "+"+hit+" attack",block && "+"+block+" guard"].filter(Boolean).join(", "));
+    }
+    s.hand.forEach((d,i)=>{
       if(!d.level) return;
       const {bonusAttack,bonusGuard}=faceValues[i];
       attack+=bonusAttack;
@@ -255,7 +279,7 @@
     --s.orders; ++s.rerolls;
     s.hand=s.hand.map(d=>d.held?{...d,kept:true}:makeFace(s,s.bag.find(b=>b.id===d.id)));
     const enemy=s.enemy.dice, weakest=enemy.indexOf(Math.min(...enemy));
-    enemy[weakest]=Math.max(enemy[weakest],d6(s));
+    if(s.hand.filter(d=>!d.held).length>1) enemy[weakest]=Math.max(enemy[weakest],d6(s));
     return true;
   }
   const slots={weapon:"weapon",tactic:"tactic",supply:"gear"};
@@ -271,6 +295,7 @@
   }
   function issueOptions(s,kind) {
     if(s.phase!=="battle" || s.orders<=0 || !slots[kind]) return [];
+    if(s.kitRoll) return s.bag.filter(d=>d.type===kind);
     const free=s.hand.some(d=>!d.held);
     return s.bag.filter(d=>{
       if(d.type!==kind || !d.source) return false;
@@ -283,7 +308,11 @@
     const options=issueOptions(s,kind);
     if(!options.length) return false;
     const d=pick(s,options);
-    if(!s.hand.some(h=>h.id===d.id)) {
+    if(s.kitRoll){
+      const index=s.kitRoll.findIndex(x=>x.type===kind);
+      const face=makeFace(s,d);
+      if(index<0) s.kitRoll.push(face); else s.kitRoll[index]=face;
+    } else if(!s.hand.some(h=>h.id===d.id)) {
       const i=s.hand.findIndex(h=>!h.held);
       s.hand[i]=makeFace(s,d);
     }
@@ -348,7 +377,7 @@
     s.previous=s.hand.map(d=>d.value); s.lastAttack=out.attack;
     s.nextOrders=Math.max(0,out.nextOrders); s.carryGuard=Math.max(0,out.carryGuard);
     if(out.objective) s.objective.progress=out.objective.progress;
-    s.last={...out,appliedHeal,enemyBefore,enemyAfter:s.enemy.hp,targetBefore,targetAfter:target.hp,
+    s.last={...out,exchangeId:s.sector+"/"+s.step+"/"+s.turn,appliedHeal,enemyBefore,enemyAfter:s.enemy.hp,targetBefore,targetAfter:target.hp,
       capturedBy:out.objective?.complete?"objective":(s.enemy.hp===0?"attack":null),
       turn:s.turn,routeName:s.route.name};
     if(s.squad.every(a=>a.hp<=0)) { s.phase="over"; s.last.capturedBy=null; }
@@ -422,7 +451,7 @@
       }
       if(a.type==="reroll") return reroll(s);
       if(a.type==="issue") return issue(s,a.kind);
-      if(a.type==="equip") return equip(s,s.hand.find(d=>d.id===a.id));
+      if(a.type==="equip") return equip(s,(s.kitRoll || s.hand).find(d=>d.id===a.id));
       if(a.type==="commit") return commit(s);
     }
     if(s.phase==="camp") {
@@ -522,7 +551,10 @@
         !s.squad[s.enemy.target]?.hp || !int(s.enemy.dice.length,2,3) || !s.enemy.dice.every(n=>int(n,1,6)) ||
         new Set(s.hand.map(h=>h.id)).size!==5 || !s.hand.every(h=>int(h.value,1,6) && typeof h.held==="boolean" && typeof h.kept==="boolean" &&
         s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level)))) return false;
-      if(s.phase==="over" && (!s.enemy || !int(s.enemy.hp,0,s.enemy.maxHp) || !int(s.enemy.maxHp,1) ||
+      if(s.phase==="battle" && s.kitRoll!==undefined && (!Array.isArray(s.kitRoll) ||
+      !s.hand.every(d=>d.type==="field") || new Set(s.kitRoll.map(d=>d.type)).size!==s.kitRoll.length ||
+      !s.kitRoll.every(h=>slots[h.type] && int(h.value,1,6) && s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
+    if(s.phase==="over" && (!s.enemy || !int(s.enemy.hp,0,s.enemy.maxHp) || !int(s.enemy.maxHp,1) ||
         !s.last || s.last.capturedBy!==null || s.last.targetAfter!==0)) return false;
       return true;
     } catch { return false; }

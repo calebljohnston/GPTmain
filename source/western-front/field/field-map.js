@@ -602,7 +602,7 @@
     const elapsed=now-(last?.moveTime??-1e6);
     const walk=advancing&&!reduced&&elapsed>=0&&elapsed<1350;
     const t=walk?clamp(elapsed/1350,0,1):1,position=walk?roadPoint(current,to,t):to;
-    const close=v.scene.close,blend=close?(reduced?1:clamp((elapsed-1050)/400,0,1)):0;
+    const close=v.scene.close,blend=close?(reduced||s.last?1:clamp((elapsed-1050)/400,0,1)):0;
     if(close&&blend){
       g.save();g.globalAlpha=blend;g.drawImage(close.plate,0,0,w,h);g.restore();
     }
@@ -628,8 +628,25 @@
         const fx=enemyX,fy=enemyY-28*unitScale;
         poly(g,[[fx-3.2*sc,fy-3.5*sc],[fx+3.2*sc,fy-3.5*sc],[fx,fy]],'#943f32','#e7af89',.8*sc);
       }
-      const foes=(s.enemy?.hp||0)>0?(s.route.fort?3:s.enemy?.hp>16?2:1):0;
-      for(let i=foes-1;i>=0;i--)soldier(g,enemyX+i*7.5*unitScale,enemyY+(i===1?-4:i===2?4:0)*unitScale,unitScale*.97,'enemy',i,false,now,actionTime>390&&actionTime<1000);
+      const foes=s.route.fort?4:3;
+      const positions=Array.from({length:foes},(_,i)=>({
+        x:clamp(enemyX+[0,25,-22,42][i]*unitScale,15,w-16),
+        y:clamp(enemyY+[0,-19,18,11][i]*unitScale,26,h-8)
+      }));
+      for(const [i,p] of positions.entries())soldier(g,p.x,p.y,unitScale*.84,'enemy',i,false,now,actionTime>500&&actionTime<850);
+      if(!v.overview && !reduced && s.last && actionTime>=0 && actionTime<900){
+        const beat=Math.floor(actionTime/150),t=(actionTime%150)/150;
+        const foe=positions[beat%foes],reply=beat>=4;
+        const activeIndex=Math.max(0,troopers.indexOf(s.squad[s.actor])),targetIndex=Math.max(0,troopers.indexOf(s.squad[s.enemy.target]));
+        const soldierPoint=i=>[allyX-i*7.7*unitScale,allyY+(i===0?.2:i===1?-4:4)*unitScale];
+        const shooter=soldierPoint(activeIndex),target=soldierPoint(targetIndex);
+        const from=reply?[foe.x-4*sc,foe.y-14*unitScale]:[shooter[0]+7*sc,shooter[1]-16*unitScale];
+        const to=reply?[target[0],target[1]-15*unitScale]:[foe.x,foe.y-15*unitScale];
+        const tip=[lerp(from[0],to[0],t),lerp(from[1],to[1],t)];
+        path(g,[[lerp(from[0],to[0],Math.max(0,t-.17)),lerp(from[1],to[1],Math.max(0,t-.17))],tip],reply?'#ffa889':'#fff1a4',1.7*sc);
+        if(t<.3)oval(g,...from,4*sc,2*sc,'#ffdf81');
+        if(t>.78)oval(g,...to,4*sc,2.6*sc,'#e6cda4');
+      }
       const hitTime=now-(last?.hitTime??-1e6);
       if(!v.overview&&!reduced&&hitTime>=0&&s.last){
         damageFlare(g,enemyX,enemyY-19*unitScale,hitTime/740,(s.last.enemyBefore||0)-(s.last.enemyAfter||0),'#ffd58b',sc);
@@ -676,7 +693,7 @@
       last.moveTime=arrived&&last.descriptor?now:-1e6;last.hitTime=-1e6;last.hit=null;last.descriptor=descriptor;
     }
     if(s.last){
-      const sig=[s.sector,s.step,s.turn,s.last.enemyBefore,s.last.enemyAfter,s.last.targetAfter].join('/');
+      const sig=[s.last.exchangeId||s.turn,s.last.enemyBefore,s.last.enemyAfter,s.last.targetAfter].join('/');
       if(sig!==last.hit){last.hit=sig;last.hitTime=now;}
     }
     remembered.set(id,last);if(remembered.size>24)remembered.delete(remembered.keys().next().value);

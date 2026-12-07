@@ -70,7 +70,7 @@ def play(context, width, height, url):
     assert page.locator('#game').get_attribute('data-phase')=='title'
     press(page,'new');press(page,'choose-soldier',chosen);press(page,'choose-weapon',chosen_weapon);press(page,'deploy')
     run=json.loads(raw_run(page))
-    assert run['phase']=='route' and len(run['squad'])==1 and len(run['bag'])==5
+    assert run['phase']=='route' and len(run['squad'])==1 and len(run['bag'])==8
     assert (run['squad'][0]['id'],run['squad'][0]['weapon'])==(chosen,chosen_weapon)
     weapon_dice=[d for d in run['bag'] if d['type']=='weapon']
     assert len(weapon_dice)==1 and weapon_dice[0]['source']==chosen_weapon
@@ -90,6 +90,16 @@ def play(context, width, height, url):
     pre=json.loads(raw_run(page));assert pre['phase']=='battle' and len(pre['hand'])==5
     assert not any(d['source']=='w-garand' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()
+    if width==844:
+        press(page,'squad')
+        assert page.locator('.doll-figure:visible').count()==1 and page.locator('.gear-slot:visible').count()==3
+        page.locator('dialog[open] button[data-act=slot][data-id=supply]').tap()
+        number_roll=pre['hand']
+        press(page,'equip',next(d['id'] for d in pre['kitRoll'] if d['type']=='supply'))
+        pre=json.loads(raw_run(page))
+        assert pre['squad'][0]['gear'] and pre['hand']==number_roll
+        page.wait_for_timeout(1400)
+        page.screenshot(path='/tmp/foothold-battle.png')
     forecast=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     tray=page.locator('#orders').inner_text()
     assert str(forecast['attack']) in buttons(page,'commit').first.inner_text(), ('Attack missing from action',forecast,tray)
@@ -103,6 +113,7 @@ def play(context, width, height, url):
     press(page,'hold',held['id']);press(page,'reroll')
     rolled=json.loads(raw_run(page));retained=next(d for d in rolled['hand'] if d['id']==held['id'])
     assert retained['held'] and retained['kept'] and retained['value']==held['value']
+    assert rolled['kitRoll']==pre['kitRoll'] and all(d['type']=='field' for d in rolled['hand'])
     assert rolled['orders']==pre['orders']-1 and rolled['rerolls']==pre['rerolls']+1
     shown=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     assert in_view(page,'commit')
@@ -110,6 +121,7 @@ def play(context, width, height, url):
     for k in ('attack','hurt','incoming','targetName'):
         assert after['last'][k]==shown[k], ('Forecast and result differ',k)
     # Start a different kit from a live run; only the final button may replace it.
+    page.wait_for_timeout(1100)
     live=raw_run(page)
     press(page,'menu');press(page,'new');press(page,'choose-soldier',original);press(page,'choose-weapon',weapons[0])
     assert raw_run(page)==live

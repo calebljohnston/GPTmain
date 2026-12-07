@@ -38,7 +38,7 @@ function fieldOrder(s, m) {
   }
   if(action){act(s,'actor',{index:action.index});return true;}
   if(!s.orders)return false;
-  for(const die of s.hand.filter(d=>engine.canEquip(s,d))) {
+  for(const die of s.kitRoll.filter(d=>engine.canEquip(s,d))) {
     const c=clone(s);act(c,'equip',{id:die.id});
     const empty = die.type==='supply' ? !s.squad[s.actor].gear : die.type==='tactic' && !s.squad[s.actor].tactic;
     const v=value(c)+(empty?1.2:0);

@@ -10,7 +10,7 @@
   const canvas = $('#terrain');
   const keys = {run:'foothold.field-bag.run.v1', meta:'foothold.field-bag.meta.v1'};
   const guideTabs = {how:'How to play',characters:'People',weapons:'Weapons',tactics:'Tactics',gear:'Equipment',links:'Links'};
-  const typeNames = {weapon:'Weapon',field:'Field',supply:'Supply',tactic:'Tactic',gear:'Equipment'};
+  const typeNames = {weapon:'Weapon',field:'Number',supply:'Equipment',tactic:'Tactic',gear:'Equipment'};
   const pipCells = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const storeRead = key => {try {return JSON.parse(localStorage.getItem(key));} catch {return null;}};
@@ -19,7 +19,7 @@
   const known = id => C.byId[id] || null;
   const nameOf = id => known(id)?.name || '';
   const descOf = id => known(id)?.description || '';
-  const dName = die => nameOf(die.source) || (typeNames[die.type] || 'Field') + ' die';
+  const dName = die => nameOf(die.source) || 'Number '+die.id.slice(1);
   const button = (act, label, cls='secondary', opts={}) => {
     const id = opts.id != null ? ` data-id="${esc(opts.id)}"` : '';
     const val = opts.value != null ? ` data-value="${esc(opts.value)}"` : '';
@@ -38,6 +38,7 @@
   let meta = storeRead(keys.meta) || {};
   let observedRun = rawRun();
   let state = parseRun(observedRun);
+  let playback=false;
   let rollTipSeen = Boolean(storeRead('foothold.field-bag.guide.v1'));
   let home = true;
   let selectedRoute = null;
@@ -192,13 +193,17 @@
     if(!hpAfter) result=falls?'Your last soldier will fall.':secure?'Position secured. This soldier will fall.':'This soldier will fall.';
     const rerollText=loose?'Reroll '+loose+(loose===1?' die':' dice'):'All dice kept';
     const instruction=held ? held+' kept · '+loose+' to reroll' : 'Tap dice to keep them.';
-    $('#tray').innerHTML = `<div class="spread"><span class="eyebrow">Your dice</span><span class="roll-name">${esc(f.pattern.name)}${f.pattern.attack?' · +'+f.pattern.attack+' attack':''}</span></div>
-      <div class="dice-row">${state.hand.map(diceButton).join('')}</div>
+    $('#tray').innerHTML = `
+      ${state.kitRoll?`<div class="kit-line" aria-label="Gear dice"><small class="gear-caption">Gear<br>roll</small>${state.kitRoll.map(d=>{
+        const active=unit[d.type==='supply'?'gear':d.type]===d.source;
+        return button('slot',`<b>${d.value}${d.level?'✦':''}</b><span>${esc(dName(d))}<small>${active?(f.effects.some(e=>e.id===d.id)?'Bonus active':'Match a '+d.value):'Tap to equip'}</small></span>`,'kit-chip'+(active?' active':''),{id:d.type,value:state.actor});
+      }).join('')}</div>`:''}
+      <div class="spread"><span class="eyebrow">Number dice</span><span class="roll-name">${esc(f.pattern.name)}${f.pattern.attack?' · +'+f.pattern.attack+' attack':''}</span></div><div class="dice-row">${state.hand.map(diceButton).join('')}</div>
       <div class="tray-tools"><div class="roll-instructions"><b>${esc(instruction)}</b><small>${state.orders?state.orders+' '+(state.orders===1?'order':'orders')+' left · Rerolls cost 1':'No orders left · Use this roll'}</small></div>
       ${button('reroll',rerollText,'secondary reroll-control',{disabled:!state.orders||!loose})}</div>`;
     $('#orders').innerHTML = `<div class="eyebrow">${esc(state.route.name)} · Turn ${state.turn}</div>
       <h2>${esc(e.name)}</h2>
-      <div class="enemy-strip"><span class="hint">Enemy dice<small class="risk-caption">Your reroll can raise theirs.</small></span><div class="enemy-row">${e.dice.map(d=>`<span class="enemy-die">${d}</span>`).join('')}</div></div>
+      <div class="enemy-strip"><span class="hint">Enemy dice<small class="risk-caption">${loose===1?'Reroll one safely.':'Reroll 2+ and theirs can rise.'}</small></span><div class="enemy-row">${e.dice.map(d=>`<span class="enemy-die">${d}</span>`).join('')}</div></div>
       <div class="attack-preview"><div class="tiny-label">If you attack now</div>
         <div class="spread"><b>Enemy health</b><strong>${e.hp} → ${enemyAfter}</strong></div>
         <div class="spread"><b>${esc(nameOf(target.id))}</b><strong class="${hpAfter<target.hp?'danger':''}">${target.hp} → ${hpAfter}</strong></div>
@@ -209,7 +214,7 @@
       <div class="spacer"></div>${button('commit',falls?'Attack · lose squad':'Attack now · '+f.attack+' damage','primary focus-primary'+(falls?' final-loss':''))}`;
     if(state.last && state.turn>1) $('#mapNote').innerHTML=button('last',`Last attack · ${esc(state.last.attack)} damage · ${esc(state.last.hurt)} HP lost ›`,'map-chip clickable');
     if(!rollTipSeen && state.depth===0 && state.turn===1) {
-      const hint=state.rerolls?'Your new roll is ready. Check both health totals before attacking.':'Attack uses all five dice. Rerolling can also strengthen the enemy.';
+      const hint=state.rerolls?'Your new roll is ready. Check both health totals before attacking.':'Keep number dice that match your equipped gear. Gear dice stay put on a reroll.';
       $('#mapNote').innerHTML=`<div class="opening-tip"><span>${hint}</span>${button('dismiss-tip','×','tip-close',{aria:'Dismiss first-roll tip'})}</div>`;
     }
   }
@@ -248,9 +253,9 @@
     return `<div class="stack">
       <div class="paper"><h3>Take ground</h3><p class="rule-line">Tap a road or destination to inspect it. Move your squad once you’ve compared the risks and rewards. Some landmarks can be secured by fulfilling a local objective.</p></div>
       <div class="paper"><h3>Read the exchange</h3><p class="rule-line">Both sides roll. Your 1s and 2s give guard, higher pips give attack, and matching enemy pips adds guard. Pairs, triples and runs add damage. Tap Attack now to resolve both sides.</p></div>
-      <div class="paper"><h3>Keep dice or attack</h3><p class="rule-line">Tap dice to hold them. A reroll costs one order and lets the enemy reroll its lowest die and keep the higher result. A rule that rewards holding a die triggers once it survives a reroll.</p></div>
+      <div class="paper"><h3>Keep dice or attack</h3><p class="rule-line">Tap dice to hold them. A reroll costs one order. Reroll one die safely. Reroll two or more and the enemy can reroll its lowest die and keep the higher result. A rule that rewards holding a die triggers once it survives a reroll.</p></div>
       <div class="paper"><h3>Build your squad</h3><p class="rule-line">Spend a combat order to issue equipment from your bag. A soldier keeps their loadout across the run. Recruit more soldiers at camp and switch who acts from Squad.</p></div>
-      <div class="paper"><h3>Shape your bag</h3><p class="rule-line">A new clash draws five dice. Each ✦ marks a powered face. Upgrade one face, commission a fresh copy, or store a die at camp. A smaller bag draws its strongest dice more often.</p></div></div>`;
+      <div class="paper"><h3>Shape your bag</h3><p class="rule-line">Each turn draws five number dice and one die from each gear bag. Match an equipped gear die with a number for a bonus. Each ✦ marks a powered face. Upgrade one face, commission a fresh copy, or store a die at camp. A smaller bag draws its strongest dice more often.</p></div></div>`;
   }
   function guidePanel(reset) {
     const tabs = Object.entries(guideTabs).map(([key,name])=>button('guide-tab',esc(name),'tab'+(guideTab===key?' selected':''),{id:key,pressed:key===guideTab})).join('');
@@ -276,13 +281,13 @@
       if(die.type==='tactic') return `${Math.floor(points/2)} attack + ${Math.ceil(points/2)} guard`;
       return `${points} attack`;
     };
-    const chance = Math.round(Math.min(1,5/state.bag.length)*100);
+    const chance = Math.round(Math.min(1,(die.type==='field'?5:1)/state.bag.filter(d=>d.type===die.type).length)*100);
     return `${button(workshop?'workshop':'bag','‹ All dice','small-btn')}<div class="group-title"><h3>${esc(dName(die))}</h3>${chip(diceType)}</div>
-      <p class="hint">Die ${esc(die.id.replace(/^d/,''))} · Standard draw chance ${chance}%. ${die.source?'When equipped: '+esc(descOf(die.source)):''}</p><div class="faces">${faces}</div>
+      <p class="hint">Die ${esc(die.id.replace(/^d/,''))} · ${chance}% chance to draw · 1 in 6 to roll face ${face}. ${die.source?'When equipped: '+esc(descOf(die.source)):''}</p><div class="faces">${faces}</div>
       <div class="paper"><div class="spread"><b>Face ${face}</b>${chip(level?'Power '+level:'Basic')}</div>
          <p class="rule-line">${level>=3?`Maximum power · Adds ${power(level)}.`:`${level?'Adds '+power(level):'No face bonus'} → ${power(level+1)} when upgraded. This face still rolls as a ${face}.`}</p></div>
       ${allowed&&level<3?`<div class="action-row" style="margin-top:9px">${button('upgrade',`Upgrade face ${face} · ${esc(upgradeCost)} supply`,'primary',{id:die.id,value:face,disabled:state.coins<upgradeCost})}</div>`:''}
-      ${allowed?`<div class="group-title"><h3>Tune this bag</h3></div><p class="sheet-note">Copies start with their original powered face. Stored dice keep their upgrades outside the draw. At least five dice must stay in the bag.</p><div class="action-row">${die.source?button('copyDie','Commission copy · 5 supply','secondary',{id:die.id,disabled:state.coins<5}):''}${button('stow','Store die','secondary',{id:die.id,disabled:state.bag.length<=5})}</div>`:''}
+      ${allowed?`<div class="group-title"><h3>Tune this bag</h3></div><p class="sheet-note">Gear copies start with one powered face. Number copies start with six basic faces. Stored dice keep their upgrades outside the draw. Keep five number dice and one die per gear bag.</p><div class="action-row">${button('copyDie','Commission copy · 5 supply','secondary',{id:die.id,disabled:state.coins<5})}${button('stow','Store die','secondary',{id:die.id,disabled:state.bag.filter(d=>d.type===die.type).length<=(die.type==='field'?5:1)})}</div>`:''}
       ${!allowed?'<p class="sheet-note">Upgrade individual faces after you secure ground.</p>':''}`;
   }
   function bagPanel(reset) {
@@ -290,24 +295,25 @@
     const die = state.bag.find(d=>d.id===selectedDie);
     if (die) {panelShell(workshop?'Camp workshop':'Dice bag',`${state.coins} supply available`,bagDetail(die,workshop),reset);return;}
     const types = [...new Set(state.bag.map(d=>d.type))];
-    const tabs = ['all',...types].map(key=>button('bag-filter',key==='all'?'All dice':esc(typeNames[key]||key),'tab'+(key===bagFilter?' selected':''),{id:key,pressed:key===bagFilter})).join('');
+    const tabs = types.map(key=>button('bag-filter',key==='all'?'All dice':esc(typeNames[key]||key),'tab'+(key===bagFilter?' selected':''),{id:key,pressed:key===bagFilter})).join('');
     const dice = state.bag.filter(d=>bagFilter==='all'||bagFilter===d.type);
-    const reserve = state.reserve || [];
+    const reserve = (state.reserve || []).filter(d=>d.type===bagFilter);
     const stored = reserve.length?`<div class="group-title"><h3>Stored dice</h3></div><div class="stack">${reserve.map(d=>`<div class="paper spread"><span><b>${esc(dName(d))}</b> · ${esc(d.id)}</span>${state.phase==='camp'?button('restoreDie','Return to bag','small-btn',{id:d.id}):chip('Stored')}</div>`).join('')}</div>`:'';
     const activeLinks = state.links.map(id=>E.links.find(link=>link.id===id)).filter(Boolean);
     const links = activeLinks.length?`<div class="group-title"><h3>Active links</h3></div>${activeLinks.map(l=>`<div class="paper"><b>${esc(l.name)}</b><p class="rule-line">${esc(l.text)}</p></div>`).join('')}`:'';
-    panelShell(workshop?'Camp workshop':'Your inventory',workshop?'Upgrade a die face':'Dice bag',`<p class="sheet-note">Draw 5 of ${state.bag.length} active dice each clash · ${esc(state.coins)} supply. ${workshop?'Choose a die, then one of its six faces.':'Tap a die to inspect its six faces.'}</p><div class="tab-row">${tabs}</div><div class="bag-grid">${dice.map(d=>button('die',`<div class="card-top"><b>${esc(dName(d))}</b>${chip(typeNames[d.type]||d.type)}</div><div class="face-sequence">${d.levels.map((level,i)=>`<span class="${level?'powered':''}">${i+1}${level?'<sup>✦'+level+'</sup>':''}</span>`).join('')}</div>`,'die-pick',{id:d.id})).join('')}</div>${stored}${links}`,reset);
+    panelShell(workshop?'Camp workshop':'Your inventory',workshop?'Upgrade a die face':'Dice bag',`<p class="sheet-note">Draw five number dice and one die from each gear bag · ${esc(state.coins)} supply. ${workshop?'Choose a die, then one of its six faces.':'Tap a die to inspect its six faces.'}</p><div class="tab-row">${tabs}</div><div class="bag-grid">${dice.map(d=>button('die',`<div class="card-top"><b>${esc(dName(d))}</b>${chip(typeNames[d.type]||d.type)}</div><div class="face-sequence">${d.levels.map((level,i)=>`<span class="${level?'powered':''}">${i+1}${level?'<sup>✦'+level+'</sup>':''}</span>`).join('')}</div>`,'die-pick',{id:d.id})).join('')}</div>${stored}${links}`,reset);
   }
   function squadCard(unit,index) {
     const selected = index===state.actor;
-    const equipment = [['Weapon',unit.weapon],['Tactic',unit.tactic],['Equipment',unit.gear]].map(([label,id])=>`<div class="loadout-line"><span class="tiny-label">${label}</span><div><b>${esc(nameOf(id)||'Empty')}</b>${id?`<p class="rule-line">${esc(descOf(id))}</p>`:''}</div></div>`).join('');
+    const equipment=`<div class="doll"><div class="doll-figure" aria-hidden="true" style="background-position:0 ${(Math.max(0,C.characters.findIndex(c=>c.id===unit.id))%3)*25}%"></div><div class="doll-slots">${[['weapon','Weapon',unit.weapon],['supply','Equipment / vehicle',unit.gear],['tactic','Tactic',unit.tactic]].map(([kind,label,id])=>button('slot',`<small>${label}</small><strong>${esc(nameOf(id)||'Empty slot')} ›</strong>`,'gear-slot',{id:kind,value:index,disabled:!unit.hp})).join('')}</div></div>`;
     return `<div class="paper"><div class="mug-row">${mug(unit.id)}<div class="mug-info"><b>${esc(nameOf(unit.id))}</b><p class="hint">${esc(known(unit.id)?.role||'Soldier')} · ${unit.hp}/${unit.maxHp} HP</p></div>
       ${selected?chip('Active'):['battle','camp','route'].includes(state.phase)?button('actor','Make active','small-btn',{value:index,disabled:unit.hp<=0}):''}</div><p class="rule-line">${esc(descOf(unit.id))}</p>${equipment}</div>`;
   }
   function loadoutPanel(reset) {
     const unit = activeUnit();
-    const knownRolls = state.hand.filter(d=>E.canEquip(state,d));
-    const types = ['weapon','tactic','supply'].filter(type=>E.canIssue(state,type));
+    const filter=modal.detail;
+    const knownRolls = (state.kitRoll||state.hand).filter(d=>(!filter||d.type===filter) && E.canEquip(state,d));
+    const types = ['weapon','tactic','supply'].filter(type=>(!filter||filter===type) && E.canIssue(state,type));
     const cards = knownRolls.map(die => {
       const physical = state.bag.find(d=>d.id===die.id);
       const powered = physical.levels.map((level,i)=>level ? i+1 : null).filter(Boolean);
@@ -320,9 +326,9 @@
         <p class="rule-line"><strong>While equipped</strong> · ${esc(descOf(die.source))}</p>`,'shop-card',{id:die.id,disabled:!state.orders});
     }).join('');
     const hires = state.squad.filter(x=>x.hp>0).length>1 ? `<div class="tab-row">${state.squad.map((u,i)=>button('actor',esc(nameOf(u.id)),'tab'+(state.actor===i?' selected':''),{value:i,disabled:!u.hp})).join('')}</div>`:'';
-    panelShell('1 order per equip','Equip '+nameOf(unit.id),`${hires}<p class="sheet-note">Equipping activates the item’s rule. It stays with this soldier until swapped.</p>
+    panelShell('1 order per equip','Equip '+nameOf(unit.id),`${hires}${filter && unit[filter==='supply'?'gear':filter] ? `<div class="paper"><b>${esc(nameOf(unit[filter==='supply'?'gear':filter]))} · Equipped</b><p>${esc(descOf(unit[filter==='supply'?'gear':filter]))}</p></div>` : ''}<p class="sheet-note">Equipping activates the item’s rule. It stays with this soldier until swapped.</p>
       ${cards?`<div class="group-title"><h3>Choose a die in your roll</h3></div><p class="sheet-note">Equip that exact item and keep the face showing.</p><div class="shop-grid">${cards}</div>`:''}
-      ${types.length?`<div class="group-title"><h3>Draw and equip by type</h3></div><p class="sheet-note">Draw a random eligible die of that type. A die from outside your roll replaces your first unheld die and rolls a new face.</p><div class="tab-row">${types.map(t=>button('issue','Draw '+typeNames[t].toLowerCase(),'secondary',{id:t,disabled:!state.orders})).join('')}</div>`:''}
+      ${types.length?`<div class="group-title"><h3>Draw and equip by type</h3></div><p class="sheet-note">Draw a random eligible die of that type. Refresh this gear bag’s face. Your five number dice keep their rolls.</p><div class="tab-row">${types.map(t=>button('issue','Draw & equip '+typeNames[t].toLowerCase(),'secondary',{id:t,disabled:!state.orders})).join('')}</div>`:''}
       ${!cards&&!types.length?`<div class="paper"><b>No eligible equipment</b><p class="rule-line">Buy a new die at camp to add another choice.</p></div>`:''}`,reset);
   }
   function forecastPanel(last,reset) {
@@ -423,7 +429,7 @@
       const preview=E.newRun(0,setupMeta(),person.id,weapon.id);
       const unit=preview.squad[0];
       const items=preview.bag.reduce((names,die)=>{
-        const name=dName(die);
+        const name=die.type==="field"?"Number die":dName(die);
         names.set(name,(names.get(name)||0)+1);
         return names;
       },new Map());
@@ -433,7 +439,7 @@
           <section class="setup-summary">${mug(unit.id)}<div><small>Your soldier · ${unit.maxHp} HP</small><strong>${esc(person.name)}</strong><span>${esc(openingRules[person.id]||person.description)}</span></div></section>
           <section class="setup-summary">${setupDie(weapon.pip)}<div><small>Equipped · powered ${weapon.pip}</small><strong>${esc(weapon.name)}</strong><span>${esc(openingRules[weapon.id]||weapon.description)}</span></div></section>
         </div>
-        <div class="setup-bag"><b>Starting bag · ${preview.bag.length} dice</b><span>${bag}</span></div>
+        <div class="setup-bag"><b>Starting bags · 5 number dice + 3 gear dice</b><span>${bag}</span></div>
         ${state && state.phase!=='over'?'<p class="setup-replace">Deploying replaces your current run. Your milestone unlocks carry over.</p>':''}
         <div class="setup-footer">${button('setup-back','‹ Change weapon','small-btn')}${button('deploy','Deploy squad','primary')}</div>`;
       panelShell('New campaign · 3 of 3','Review your kit',summary,reset);
@@ -526,16 +532,32 @@
         tell('Attack '+before.attack+' → '+after.attack+' · HP loss '+before.hurt+' → '+after.hurt);
         return;
       }
-      case 'commit': if (!action({type:'commit'}))return;break;
+      case 'commit': {
+        const scene=structuredClone(state);
+        if(!action({type:'commit'}))return;
+        if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)break;
+        playback=true;
+        scene.last=state.last;
+        M.render(canvas,scene,{overview:false});
+        document.querySelector('[data-act="commit"]').textContent='Resolving attack…';
+        setTimeout(()=>{playback=false;render();},950);
+        return;
+      }
       case 'event': if (!action({type:'event',id}))return;break;
       case 'leave': if (!action({type:'leave'}))return;break;
       case 'rest': if (!action({type:'rest'}))return;tell('Squad treated.');break;
       case 'actor': if (!action({type:'actor',index:Number(value)}))return;break;
       case 'equip': if (!action({type:'equip',id}))return;closePanel();tell('Loadout updated.');break;
       case 'issue': if (!action({type:'issue',kind:id}))return;closePanel();tell('Item issued to '+nameOf(activeUnit().id)+'.');break;
+      case 'slot': {
+        if(Number(value)!==state.actor && !action({type:'actor',index:Number(value)}))return;
+        if(state.phase==='battle')openPanel('loadout',id);
+        else {selectedDie=null;bagFilter=id;openPanel('bag');}
+        return;
+      }
       case 'loadout': openPanel('loadout');return;
       case 'last':case 'forecast':case 'squad':case 'objective':openPanel(act);return;
-      case 'bag':case 'workshop': selectedDie=null;selectedFace=1;bagFilter='all';openPanel(act);return;
+      case 'bag':case 'workshop': selectedDie=null;selectedFace=1;bagFilter='field';openPanel(act);return;
       case 'die': selectedDie=id;selectedFace=1;renderModal(true);return;
       case 'face': selectedFace=Number(value);renderModal();return;
       case 'bag-filter': bagFilter=id;renderModal();return;
@@ -552,10 +574,10 @@
     }
     render();
   }
-  const mutations = new Set(['deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
+  const mutations = new Set(['slot','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
   document.addEventListener('click',event=>{
     const target = event.target.closest?.('[data-act]');
-    if (!target || target.disabled) return;
+    if (!target || target.disabled || playback) return;
     const keyboard = event.detail===0;
     const pending = observedRun;
     const act = target.dataset.act;

@@ -82,15 +82,15 @@ test('recruit equips their own persistent gear and a casualty does not erase the
   const s=sampleCamp();s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
   tapped(s,'buy',{id:offer.id});tapped(s,'leave');const routes=s.routes;
   const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'actor',{index:1});
-  const kit=s.hand.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);
+  const kit=s.kitRoll.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);
   s.squad[1].hp=1;s.enemy.target=1;s.orders=0;s.route.risk=3;s.enemy.dice=[6,6];s.enemy.hp=200;s.enemy.maxHp=200;
   for(const d of s.hand){d.value=5;d.level=0;}
   assert.ok(E.preview(s).hurt>=1);tapped(s,'commit');assert.equal(s.squad[1].hp,0);assert.equal(s.phase,'battle');assert.equal(s.actor,0);
   assert.equal(move(s,'actor',{index:1}),false);
 });
-test('typed requisition spends one order and a second issue of the only equipped die is rejected',()=>{
+test('typed requisition spends one order and a second issue refreshes its face while preserving the number roll',()=>{
   const s=sampleBattle();const orders=s.orders;tapped(s,'issue',{kind:'supply'});assert.equal(s.orders,orders-1);assert.equal(s.squad[0].gear,'g-dressing');
-  const before=clone(s);assert.equal(move(s,'issue',{kind:'supply'}),false);assert.deepEqual(s,before);
+  const before=clone(s);tapped(s,'issue',{kind:'supply'});assert.deepEqual(s.hand,before.hand);assert.equal(s.orders,before.orders-1);
 });
 test('milestones disclose newly unlocked entries once and make a starter selectable',()=>{
   const s=sampleCamp();const names=s.newUnlocks.map(id=>C.byId[id]);assert.ok(names.length&&names.every(e=>e.unlock===1));

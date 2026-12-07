@@ -19,17 +19,17 @@
     const index=s.bag.findIndex(die=>die.id===command.id);
     if(index<0) return false;
     if(command.type==='stow'){
-      if(s.bag.length<=handSize) return false;
+      if(s.bag.filter(d=>d.type===s.bag[index].type).length<=(s.bag[index].type==="field"?handSize:1)) return false;
       s.reserve=reserve;
       reserve.push(s.bag.splice(index,1)[0]);
       return true;
     }
     if(command.type==='copyDie'){
       const original=s.bag[index], item=catalog.byId[original.source];
-      if(!item || s.coins<copyCost) return false;
+      if((!item && original.type!=="field") || s.coins<copyCost) return false;
       const levels=[0,0,0,0,0,0];
-      levels[item.pip-1]=1;
-      s.bag.push({id:'d'+(++s.serial),type:original.type,source:item.id,levels});
+      if(item) levels[item.pip-1]=1;
+      s.bag.push({id:'d'+(++s.serial),type:original.type,source:original.source,levels});
       s.coins-=copyCost;
       return true;
     }

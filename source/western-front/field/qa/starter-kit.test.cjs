@@ -10,7 +10,7 @@ function verifyKit(s,person,weapon) {
   assert.equal(s.squad[0].weapon,weapon.id);
   assert.equal(s.squad[0].gear,null);
   assert.equal(s.squad[0].tactic,null);
-  assert.equal(s.bag.length,5);
+  assert.equal(s.bag.length,8);
   const weapons=s.bag.filter(d=>d.type==='weapon');
   assert.equal(weapons.length,1);
   const die=weapons[0];
@@ -24,7 +24,7 @@ test('all fresh-start combinations bring their selected weapon and its physical 
     const s=E.newRun(78,{},person.id,weapon.id);
     verifyKit(s,person,weapon);
     assert.ok(E.act(s,{type:'enter',id:s.routes[0].id}));
-    const kit=s.hand.find(d=>d.type==='weapon');
+    const kit=s.kitRoll.find(d=>d.type==='weapon');
     assert.equal(kit.source,weapon.id);
     assert.equal(kit.level,Number(kit.value===weapon.pip));
     assert.ok(E.validate(JSON.parse(JSON.stringify(s))));

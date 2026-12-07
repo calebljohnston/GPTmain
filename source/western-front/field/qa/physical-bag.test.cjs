@@ -13,7 +13,7 @@ test('a second Garand changes frequency and creates a separate upgrade track',()
   assert.equal(copy.levels[face],1); assert.equal(copy.levels.reduce((x,y)=>x+y),1);
   assert.equal(original.levels[face],3); assert.equal(s.coins,7);
   assert.ok(bag.action(s,{type:'stow',id:original.id},cat));
-  assert.equal(s.bag.length,5); assert.equal(s.reserve[0].levels[face],3);
+  assert.equal(s.bag.length,8); assert.equal(s.reserve[0].levels[face],3);
   assert.equal(bag.action(s,{type:'stow',id:copy.id},cat),false);
   assert.ok(bag.action(s,{type:'restoreDie',id:original.id},cat));
   assert.equal(s.bag.at(-1),original); assert.equal(s.reserve.length,0);
