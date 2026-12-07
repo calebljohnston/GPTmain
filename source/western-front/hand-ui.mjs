@@ -2,7 +2,7 @@ import {bagRoles,bagStarters,bagEntry,bagAttack,bagRolledMark,bagWorkshop,bagHan
 import {handPoints,handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 import {handSpecialSlots,handNumberSlots,handAllSlots,handRollLimit,handIsMixed,handFaces,handSidesFor,handHold,handRoll,handOpeningRoll,handCanRoll,handPattern,handClassicRecipes,handRecipes} from './hand-dice.mjs';
 import {handNewCompany,handBridgeAttack,handPositionCount,handNew,handPreview,handAttack,handAdvance,handRewards,handRewardPreview,handPositions,handFaceRule,handCoverTerms,handPierceTerms,handReplySize,handPipDivisor,handRegroup,handPromotionCapacity,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
-import {handTacticalHint,handOpeningChase} from './hand-hint.mjs';
+import {handTacticalHint,handOpeningChase,handEncounterGuidance} from './hand-hint.mjs';
 import {handField,handAttackField,handFieldReceipt,handReceiptOutcome,handViewControl,handViewNames} from './hand-field.mjs';
 import {handGuideSides,handGuideFace} from './hand-face-guide.mjs';
 import {tdNormals,tdUpright,tdStamp} from './triad-dice.mjs';
@@ -324,11 +324,12 @@ function huSupplyTable(run,p,model,rolling){
   const issued=run.issuedOpening&&run.step===0&&run.turn===1&&run.rollsUsed===1;
   const keptNumbers=run.dice.slice(3).filter(d=>d.held).map(d=>d.face);
   const chasing=keptNumbers.length===4&&new Set(keptNumbers).size===4;
-  const guidance=issued&&chasing?'Reroll numbers. A 1 or 6 makes a large straight.':
+  const encounterGuidance=handEncounterGuidance(run,p);
+  const guidance=encounterGuidance||(issued&&chasing?'Reroll numbers. A 1 or 6 makes a large straight.':
     issued&&!held?'Attack now for cover, or risk it for a stronger hand.':
     !run.rollsUsed?'Roll to see your squad and attack.':!p.ready?'Roll the missing row to attack.':
     !left?'Final throw. Your hand is ready.':allHeld?'All dice held. Tap one to release it.':
-    !held?'Tap dice to hold them before a reroll.':huName(held,'die held','dice held')+' · tap again to release.';
+    !held?'Tap dice to hold them before a reroll.':huName(held,'die held','dice held')+' · tap again to release.');
   const reroll=run.rollsUsed?'Reroll loose dice':'Roll dice';
   const cost=p.quickCover>0&&(p.bridgeInterrupted||p.pressure.dice>=p.cover)?'−1 cover':null;
   const sub=run.rollsUsed&&left?(left===1?'1 reroll left':left+' rerolls left')+(cost?' · '+cost:''):'';

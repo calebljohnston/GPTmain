@@ -106,3 +106,11 @@ export function handOpeningChase(run){
   run.dice.forEach((die,i)=>{die.held=prior[i];});
   return rolled?hint:null;
 }
+
+// The River interrupt is a deliberately reversible success: another throw can
+// improve the shot, but it can also put the enemy reply back into the hand.
+// Name that stake where the player chooses between attacking and rerolling.
+export function handEncounterGuidance(run,preview){
+  return run?.bridgeGuns&&run.step===2&&run.turn===2&&preview?.bridgeInterrupted?
+    'Attack is safe; reroll risks fire.':'';
+}

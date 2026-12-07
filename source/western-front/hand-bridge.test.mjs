@@ -3,6 +3,7 @@ import test from 'node:test';
 import {handNewCompany,handNewSupply,handAdvance,handPreview,handAttack,handCampaignValid} from './hand-combat.mjs';
 import {handRoll,handSidesFor} from './hand-dice.mjs';
 import {supplyChoose} from './hand-supply.mjs';
+import {handEncounterGuidance} from './hand-hint.mjs';
 import {handToPoints} from './hand-points.mjs';
 
 const picks=['scout','pistol','smoke'];
@@ -50,6 +51,7 @@ test('60 attack silences the River guns through armor for the second hand only',
   assert(p.remainingEnemies>0);
   assert.equal(p.pressure.dice,0);
   assert.equal(p.pressure.lossChance,0);
+  assert.equal(handEncounterGuidance(r,p),'Attack is safe; reroll risks fire.');
   const report=handAttack(r);
   assert.equal(r.rng,rng);
   assert.deepEqual(report.enemyDice,[]);
@@ -63,8 +65,10 @@ test('60 attack silences the River guns through armor for the second hand only',
   delete altered.report.bridgeInterrupted;
   assert.equal(handCampaignValid(altered),false);
   deal(r,[1,2,3,4,5]);
-  assert.equal(handPreview(r).bridgeInterrupted,undefined);
-  assert(handPreview(r).pressure.dice>0);
+  const next=handPreview(r);
+  assert.equal(next.bridgeInterrupted,undefined);
+  assert.equal(handEncounterGuidance(r,next),'');
+  assert(next.pressure.dice>0);
 });
 
 test('failing the threshold leaves the usual reply and every reroll still spends cover',()=>{
