@@ -29,28 +29,26 @@
 .huDialog[data-sheet=starter] .triScroll>p{margin:0 0 6px}
 .huStarterGrid{display:grid;gap:7px}
 .huStarterRow,.huRewardPick{display:grid;align-items:center;grid-template-columns:42px minmax(0,1fr);column-gap:10px;background:#273c33;border:1px solid #697766;border-radius:6px;padding:8px}
-.huStarterRow label{display:grid;gap:2px}
-.huStarterRow small{font-size:11px;color:#cfceba}
-.huStarterRow select{background:#1d3028;color:#fff1cf;font:inherit;font-weight:700;border:1px solid #8a9986;padding:4px;border-radius:3px;width:100%}
+.huStarterRow strong{color:#f2dfb7}
+.huStarterRow .huSupplyStamp{grid-row:1;height:32px;width:32px}
+.huStarterRow .huPickGroup,.huStarterRow p{grid-column:1/-1}
+.huPickGroup,.huBenchSides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .huStarterRow p,.huRewardPick p{font-size:14px;line-height:1.3;margin:4px 0}
-.huStarterRow p{grid-column:2}
+.huStarterRow{row-gap:3px}
+.huDialog .huPick{font-size:13px;min-height:44px;padding:4px;line-height:1.12;overflow-wrap:anywhere}
+.huDialog .huPick[aria-pressed=true]{background:#f0d596;color:#222a20;border-color:#fff0c6;box-shadow:inset 0 -3px #b69550}
 .huDeploy{width:100%;margin-top:8px}
 .huRewardPick .huSupplyStamp{grid-row:auto}
 .huRewardPick button{margin:3px 5px 0 0}
 @media (orientation:landscape) and (max-height:500px){
- .huStarterRow{grid-template-columns:36px minmax(110px,.8fr) minmax(0,1.4fr);padding:5px 8px}
- .huStarterRow .huSupplyStamp{grid-row:auto;width:32px;height:32px}
- .huStarterRow p{grid-column:3}
-}
-@media (orientation:landscape) and (max-height:500px){
- .huDialog[data-sheet=starter]{width:min(94vw,790px)}
+ .huDialog[data-sheet=starter]{width:min(96vw,860px)}
  .huStarterGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
- .huStarterGrid .huStarterRow{grid-template-columns:32px minmax(0,1fr);align-content:start}
- .huStarterGrid .huStarterRow p{grid-column:1/-1}
+ .huStarterGrid .huStarterRow{align-content:start}
  .huDialog[data-sheet=starter] .huDeploy{margin:0}
 }
 .huBench{margin:6px 0;padding:8px;border:1px solid #788971;border-radius:5px}
 .huBench summary{cursor:pointer;color:#f5dfac}
-.huFaceBench{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}
-.huFaceBench select{display:block;width:100%;min-height:36px;font:inherit;background:#1d3028;color:#fff1cf}
-.huFaceBench p,.huFaceBench button{grid-column:1/-1}
+.huFaceBench{display:grid;gap:6px;padding-top:8px}
+.huBenchDice{display:flex;flex-wrap:wrap;gap:4px}
+.huBenchDice .huPick{flex:1 1 75px}
+.huBenchSides .huPick{min-width:0}

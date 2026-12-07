@@ -79,7 +79,7 @@ function huSaveChange(change,id){
   return false;
 }
 function huOpenShop(){
-  huSheet('Quartermaster',huRun.supplyRun?huSupplyShop(huRun):handShopView(huRun),'shop');
+  huSheet('Quartermaster',huRun.supplyRun?huSupplyShop(huRun):handShopView(huRun),'shop');huUpdateBench();
 }
 function huOpenHQ(){huSheet('Company headquarters',handHQView(huRun),'hq');}
 function huShopButton(run,compact=false){
@@ -106,6 +106,7 @@ function huRefreshShop(id,headquarters=false){
     const panel=host.querySelector(selector);
     if(panel)panel.outerHTML=content;
   }
+  huUpdateBench();
   const visible=huDialog.open?huBody:huRoot;
   const next=visible.querySelector(selector+' button[data-id="'+id+'"]');
   if(next){
@@ -118,8 +119,8 @@ let huPicks=[];
 function huSelectStarter(){
   const rows=bagRoles.map((role,i)=>{
     const id=huPicks[i],label=['Soldier','Weapon','Tactic'][i];
-    const options=bagStarters(role).map(key=>'<option value="'+key+'"'+(key===id?' selected':'')+'>'+huEsc(bagEntry(key)[0])+'</option>').join('');
-    return '<div class="huStarterRow">'+huSupplyStamp(id)+'<label><small>'+label+'</small><select data-starter="'+i+'" aria-label="'+label+'">'+options+'</select></label><p>'+huEsc(bagEntry(id)[1])+'</p></div>';
+    const choices=bagStarters(role).map(key=>huBtn('huPickStarter',huEsc(bagEntry(key)[0]),'huPick','data-id="'+key+'" data-n="'+i+'" aria-pressed="'+(key===id)+'"')).join('');
+    return '<div class="huStarterRow">'+huSupplyStamp(id)+'<strong>'+label+'</strong><div class="huPickGroup" role="group" aria-label="'+label+'">'+choices+'</div><p aria-live="polite">'+huEsc(bagEntry(id)[1])+'</p></div>';
   }).join('');
   huSheet('Your starting squad','<div class="huStarterGrid">'+rows+'</div>'+huBtn('huDeploy','Start battle','triPrimary huDeploy'),'starter','Cancel');
 }
@@ -412,12 +413,27 @@ function huSupplyKit(run){
 let huWorkDie='n1',huWorkSide=5;
 function huWorkbench(run){
   const dice=bagWorkshop(run),die=dice.find(d=>d.key===huWorkDie)||dice[0];
-  const key=die.key+'-'+huWorkSide,trained=!!run.supplyRun.bag.marks?.[key];
-  const open=run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&!run.rollsUsed);
-  const options=dice.map(d=>'<option value="'+d.key+'"'+(d===die?' selected':'')+'>'+huEsc(d.name)+'</option>').join('');
-  const sides=die.faces.map((id,i)=>'<option value="'+(i+1)+'"'+(i===huWorkSide?' selected':'')+'>'+ (die.key.startsWith('n')?'':'Side '+(i+1)+' · ')+huEsc(handFaces[id].name)+(run.supplyRun.bag.marks?.[die.key+'-'+i]?' ★':'')+'</option>').join('');
-  return '<div class="huFaceBench"><label>Die <select data-work="die">'+options+'</select></label><label>Face <select data-work="side">'+sides+'</select></label><p>Roll this face with a soldier for +10 attack before multiplication. '+(die.key.startsWith('n')?'Its number still scores normally.':'This side keeps the pictured symbol. A weapon still needs a carrier.')+'</p>'+
-    huBtn('huTrainFace',trained?'Already trained':'Train face · 4 Supply','triQuiet','data-id="'+key+'"'+(!open||trained||handSupply(run)<4?' disabled':''))+'</div>';
+  const choices=dice.map(d=>huBtn('huPickDie',huEsc(d.name),'huPick','data-id="'+d.key+'" aria-pressed="'+(d===die)+'"')).join('');
+  const faces=die.faces.map((_,i)=>huBtn('huPickSide','','huPick','data-n="'+i+'"')).join('');
+  return '<div class="huFaceBench"><strong>Die</strong><div class="huBenchDice" role="group" aria-label="Choose a die">'+choices+'</div><strong>Face</strong><div class="huBenchSides" role="group" aria-label="Choose a face">'+faces+'</div><p></p>'+huBtn('huTrainFace','','triQuiet')+'</div>';
+}
+function huUpdateBench(){
+  const bench=huBody.querySelector('.huFaceBench');
+  if(!bench||!huRun?.supplyRun?.bag)return;
+  const dice=bagWorkshop(huRun),die=dice.find(d=>d.key===huWorkDie)||dice[0];
+  huWorkDie=die.key;
+  const marks=huRun.supplyRun.bag.marks||{};
+  for(const b of bench.querySelectorAll('[data-do=huPickDie]'))b.setAttribute('aria-pressed',b.dataset.id===die.key);
+  for(const b of bench.querySelectorAll('[data-do=huPickSide]')){
+    const i=Number(b.dataset.n),name=handFaces[die.faces[i]].name;
+    const label=(/^n[1-5]$/.test(die.key)?'':(i+1)+' · ')+name+(marks[die.key+'-'+i]?' ★':'');
+    b.textContent=label;b.setAttribute('aria-pressed',i===huWorkSide);
+  }
+  const key=die.key+'-'+huWorkSide,face=handFaces[die.faces[huWorkSide]].name;
+  bench.querySelector('p').textContent=die.name+' · '+face+' gives +10 attack before multiplication when active with a soldier.';
+  const buy=bench.querySelector('[data-do=huTrainFace]');
+  buy.dataset.id=key;buy.textContent=marks[key]?'Already trained':'Train face · 4 Supply';
+  buy.disabled=!!marks[key]||handSupply(huRun)<4||!(huRun.phase==='reward'||(huRun.phase==='battle'&&huRun.turn===1&&!huRun.rollsUsed));
 }
 function huSupplyShop(run){
   const items=supplyOffers(run),wallet=handSupply(run);
@@ -775,6 +791,18 @@ async function huClick(event){
     return;
   }
   const act=el.dataset.do,n=Number(el.dataset.n),run=huRun;
+  if(act==='huPickStarter'){
+    const id=el.dataset.id,row=el.closest('.huStarterRow');
+    if(!row||!bagStarters(bagRoles[n]).includes(id))return;
+    huPicks[n]=id;
+    for(const b of row.querySelectorAll('.huPick'))b.setAttribute('aria-pressed',b===el);
+    row.querySelector('.huSupplyStamp').outerHTML=huSupplyStamp(id);
+    row.querySelector('p').textContent=bagEntry(id)[1];return;
+  }
+  if(act==='huPickDie'||act==='huPickSide'){
+    if(act==='huPickDie')huWorkDie=el.dataset.id;else huWorkSide=n;
+    huUpdateBench();return;
+  }
   if(act==='huDeploy'&&huDialog.open&&huDialog.dataset.sheet==='starter'){huDeploy();return;}
   if(act==='huClose'){huClose();return;}
   if(act==='huWalk'){huWalk(0);return;}
@@ -784,8 +812,9 @@ async function huClick(event){
   if(act==='huHQ'){huOpenHQ();return;}
   if(act==='huShop'&&run?.skirmish&&!huFinished(run)){huOpenShop();return;}
   if(act==='huTrainFace'&&huSaveChange(supplyTrainFace,el.dataset.id)){
-    huRender();huOpenShop();huBody.querySelector('.huBench').open=true;
-    huBody.querySelector('[data-work="side"]').focus({preventScroll:true});huTell('Face trained · +10 attack when active.');return;
+    const scroller=huBody.querySelector('.triScroll'),top=scroller.scrollTop;
+    huRefreshShop('');huBody.querySelector('.huBench').open=true;
+    scroller.scrollTop=top;huBody.querySelector('[data-do=huPickSide][aria-pressed=true]').focus({preventScroll:true});huTell('Face trained · +10 attack when active.');return;
   }
   if(act==='huSupplyReview'&&run?.supplyRun){
     const offer=supplyOffers(run).find(item=>item.id===el.dataset.id&&item.enabled);
@@ -918,21 +947,6 @@ async function huClick(event){
 }
 huDialog.className='triDialog huDialog';
 document.addEventListener('click',huClick);
-huDialog.addEventListener('change',event=>{
-  const work=event.target.closest('select[data-work]');
-  if(work&&huRun?.supplyRun?.bag){
-    if(work.dataset.work==='die')huWorkDie=work.value;else huWorkSide=Number(work.value)-1;
-    huBody.querySelector('.huFaceBench').outerHTML=huWorkbench(huRun);
-    huBody.querySelector('[data-work="'+work.dataset.work+'"]').focus({preventScroll:true});return;
-  }
-  const field=event.target.closest('select[data-starter]');
-  if(!field)return;
-  const index=Number(field.dataset.starter);
-  if(!bagStarters(bagRoles[index]).includes(field.value))return;
-  huPicks[index]=field.value;
-  huSelectStarter();
-  huDialog.querySelector('[data-starter="'+index+'"]').focus({preventScroll:true});
-});
 huDialog.addEventListener('click',e=>{if(e.target===huDialog)huClose();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)huPlayback?.abort();});
 window.addEventListener('pagehide',()=>huPlayback?.abort());
