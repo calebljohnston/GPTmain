@@ -49,6 +49,9 @@ export function handRankCapacity(run,step=run.step,recruits=run.upgrades.recruit
 }
 const handRule=(cue,description)=>({cue,description});
 export const handFaceRule={
+  courier:handRule('+1 Supply','Earn 1 Supply if you gain ground this hand.'),
+  counter:handRule('After block +20','Add 20 attack after blocking a hit on the previous hand here.'),
+  salvage:handRule('Armor break pays 2','Earn 2 Supply when this hand removes the last enemy armor.'),
   recruit:handRule('+10 damage','Each Recruit contributes 10 attack and can carry one rolled weapon.'),
   pistol:handRule('+10 damage','Adds 10 attack when carried by a soldier.'),
   sapper:handRule('Pierce 20','Up to 20 attack points go directly to enemy health through armor.'),
@@ -229,6 +232,11 @@ export function handPreview(run){
   if(paired('rifleman','rifle'))addBase('Rifle drill','rifle');
   if(paired('rifleman','automatic'))addBase('Rifle drill','automatic');
   if(paired('scout','carbine'))addBase('Scout carbine','carbine');
+  if(run.supplyRun?.bag){
+    if(has('sapper')&&run.report?.armorSpent>0)addBase('Previous armor breach','sapper');
+    if(has('counter')&&run.report?.blockedHits>0)addBase('Counterattack after block','counter',2);
+    if(has('marksman')&&run.enemyHP<=run.maxEnemyHP/2)addBase('Wounded target','marksman');
+  }
   if(has('veteran')&&run.enemyHP<run.maxEnemyHP)addBase('Wounded line','veteran');
   if(has('rifle')&&goodGround)addBase('Rifle range','rifle');
   if(has('mortar')&&(goodGround||paired('spotter','mortar')))addBase('Mortar range','mortar');

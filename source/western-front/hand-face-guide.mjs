@@ -58,6 +58,7 @@ export function handGuideFace(run,slot,id,p){
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
   if(number)detail.push('Adds '+face.value+(face.value===1?' pip':' pips')+' when counted. Every '+handPipDivisor+' counted pips adds 10 to the squad’s attack before multiplication.');
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
+  else if(kit?.bag&&face.kind!=='weapon'&&bagEntry(id))detail.push(bagEntry(id)[1]);
   else if(id!=='recruit'&&id!=='pistol'&&!(kit&&face.kind==='weapon'))detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');

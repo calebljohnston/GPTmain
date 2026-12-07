@@ -119,3 +119,27 @@ test('holding one trained physical side preserves it across rerolls and save/loa
   }
   assert.fail('no duplicate face');
 });
+
+test('Courier movement and early Pistol pay stack only when their conditions are met',()=>{
+  const run=handNewSupply(36,['scout','pistol','advance']);
+  function fire(ground){
+    run.ground=ground;handRoll(run,'both');
+    ['courier','pistol','advance'].forEach((id,i)=>run.dice[i].face=id);
+    return handAttack(run);
+  }
+  const moved=fire(0);
+  assert.equal(moved.supplyBreakdown.courier,1);assert.equal(moved.supplyBreakdown.quickDraw,2);
+  assert.equal(fire(6).supplyBreakdown.courier,undefined);
+});
+
+test('Salvage pays on the armor break and a Sapper can counter on the following hand',()=>{
+  const run=handNewSupply(3,['scout','carbine','smoke']);
+  handRoll(run,'both');['scout','carbine','salvage'].forEach((id,i)=>run.dice[i].face=id);
+  const opened=handAttack(run);assert.equal(opened.supplyBreakdown.salvage,2);
+  handRoll(run,'both');['sapper','rifle','counter'].forEach((id,i)=>run.dice[i].face=id);
+  const terms=handPreview(run).baseTerms;
+  assert.ok(terms.some(t=>t.name==='Previous armor breach'));
+  assert.equal(terms.some(t=>t.name==='Counterattack after block'),opened.blockedHits>0);
+  run.report.blockedHits=1;
+  assert.equal(handPreview(run).baseTerms.find(t=>t.name==='Counterattack after block').value,2);
+});

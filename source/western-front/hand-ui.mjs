@@ -331,7 +331,7 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.courier&&'1 from the Courier',award.salvage&&'2 from Salvage',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
     (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':award?.quickDraw?' ('+award.quickDraw+' from Pistol)':'')+'</span>';
 }

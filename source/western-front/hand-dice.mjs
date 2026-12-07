@@ -22,6 +22,9 @@ handFaces.recruit={id:'recruit',kind:'person',name:'Recruit',short:'Recruit',art
 handFaces.pistol={id:'pistol',kind:'weapon',name:'Pistol',short:'Pistol',art:'pistol'};
 handFaces.sapper={id:'sapper',kind:'person',name:'Sapper',short:'Sapper',art:'engineer'};
 handFaces.burstRifle={id:'burstRifle',kind:'weapon',name:'Burst rifle',short:'Burst rifle',art:'longGun'};
+handFaces.courier={id:'courier',kind:'person',name:'Courier',short:'Courier',art:'operator'};
+handFaces.counter={id:'counter',kind:'tactic',name:'Counterattack',short:'Counter',art:'mark'};
+handFaces.salvage={id:'salvage',kind:'tactic',name:'Salvage',short:'Salvage',art:'map'};
 const handPips=Array.from({length:6},(_,i)=>{
   const value=i+1,id='pip'+value;
   handFaces[id]={id,kind:'number',name:String(value),short:String(value),art:id,value};

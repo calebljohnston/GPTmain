@@ -5,21 +5,30 @@ export const bagCatalog={
     medic:['Medic','Bring back 1 troop lost on the previous hand.'],
     engineer:['Engineer','Up to 20 of your attack hits enemy health through armor.'],
     veteran:['Veteran','Add 10 attack if the enemy has already lost health.'],
-    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
+    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.'],
+    rifleman:['Rifleman','Add 10 attack when carrying a Service rifle or Support gun.'],
+    sapper:['Sapper','Pierce 20 armor. Add 10 attack if your last hand removed armor here.'],
+    courier:['Courier','Earn 1 Supply if you move forward this hand. Stacks with Pistol pay.']
   },
   weapon:{
     pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 2 extra Supply.'],
-    carbine:['Carbine','Move forward 1. Add 10 attack, or 30 when carried by a Scout.'],
+    carbine:['Carbine','Move forward 1. Add 10 attack, or 20 when carried by a Scout.'],
     automatic:['Support gun','10 attack, or 30 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
-    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
+    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.'],
+    rifle:['Service rifle','10 attack. Add 10 on good ground and 10 with a Rifleman.'],
+    marksman:['Scoped rifle','10 attack and 10 armor piercing. Add 10 attack at half enemy health or less.'],
+    burstRifle:['Burst rifle','10 attack. Three of a kind adds 10 before multiplication. A large straight also adds 10.']
   },
   tactic:{
     smoke:['Smoke screen','Block up to 2 hits from the next enemy reply.'],
     advance:['Advance','Move forward 2. On good ground your squad blocks 1 extra hit.'],
     crossfire:['Crossfire','Add 10 attack if you roll a soldier and the enemy starts the hand with 2 or more reply dice.'],
     flank:['Flank','Gain 1 ground. On good ground the whole attack bypasses armor.'],
-    rally:['Rally','Block 1 hit and recover one troop lost to the last reply.']
+    rally:['Rally','Block 1 hit and recover one troop lost to the last reply.'],
+    precision:['Called shot','Pierce 10 armor with a soldier. A Full house also adds 10 attack.'],
+    counter:['Counterattack','With a soldier, add 20 attack if your last hand blocked a hit here.'],
+    salvage:['Salvage','With a soldier, earn 2 Supply if this attack breaks the last armor.']
   }
 };
 export const bagRoles=Object.keys(bagCatalog);
@@ -80,7 +89,7 @@ function bagMarksValid(bag){
   if(!bag.marks||typeof bag.marks!=='object'||Array.isArray(bag.marks))return false;
   const items=bag.items.map(x=>x.id);
   return Object.entries(bag.marks).every(([key,face])=>{
-    const match=/^([a-z0-9]+)-([0-5])$/.exec(key);
+    const match=/^([a-zA-Z0-9]+)-([0-5])$/.exec(key);
     if(!match)return false;
     return /^n[1-5]$/.test(match[1])?face==='pip'+(Number(match[2])+1):
       (match[1]==='company'||items.includes(match[1]))&&items.includes(face);

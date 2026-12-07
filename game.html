@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-9"><head>
+<html lang="en" data-foothold-build="western-front-supply-10"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2574,7 +2574,7 @@ function triLegacyAvailable(storage) {
 // as the selected face comes forward, including when a side repeats.
 const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
 const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
-const tdPortraits={recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
+const tdPortraits={courier:7,recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
 const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
 const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const tdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2590,6 +2590,8 @@ const tdEquipment={
   mortar:'<path class="tdSteel" d="m11 8 8-4 9 23-8 4z"/><path d="m13 16 8-3 2 4-8 3zM25 23l5 1 6 11h-5zM20 28l6 2-9 6h-8z"/><path class="tdFine" d="m14 9 4-2"/>'
 };
 const tdTactics={
+  counter:'<path d="M5 17 19 5v8c12 0 17 7 18 22-5-10-10-14-18-14v7z"/>',
+  salvage:'<path d="m5 15 16-8 16 8-16 8zM6 19l13 7v11L6 30zm17 7 13-7v11l-13 7z"/>',
   smoke:'<path d="M5 27c-3-5 0-9 5-9-2-5 2-9 7-8 1-7 13-7 14 1 5-1 9 5 5 10 6 6 1 12-5 11H12z"/><path class="tdFine" d="M12 23c0-4 3-6 6-5m4-5c4-3 8 0 7 3"/>',
   advance:'<path d="m5 11 7-4 13 14-13 14-7-4 10-10z"/><path d="m20 11 6-4 13 14-13 14-6-4 10-10z"/>',
   crossfire:'<path d="m3 32 14-14 5 4L8 36zM25 15l9-10 4 1-2 8-7 6zM3 7l7-1 10 10-5 5L4 13zM21 25l5-5 12 12-5 5z"/>',
@@ -2692,9 +2694,12 @@ function handShopCredit(run,report,scoreSupply=0){
   const quickDraw=run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol')?2:0;
   const crate=run.supplyRun?.bag&&run.step===0&&report.afterEnemyHP<=half&&!run.supplyRun.bag.claimed?2:0;
   if(crate)run.supplyRun.bag.claimed=1;
-  const total=scoreSupply+milestone+capture+quickDraw+crate;
+  const active=run.supplyRun?.bag?report.activeFaces||[]:[];
+  const courier=Number(active.includes('courier')&&report.groundGain>0);
+  const salvage=active.includes('salvage')&&report.beforeArmor>0&&!report.endArmor?2:0;
+  const total=scoreSupply+milestone+capture+quickDraw+crate+courier+salvage;
   handWallet(run).supply+=total;
-  return {scorecard:scoreSupply,milestone,capture,total,...(quickDraw?{quickDraw}:{}),...(crate?{crate}:{})};
+  return {scorecard:scoreSupply,milestone,capture,total,...(quickDraw?{quickDraw}:{}),...(crate?{crate}:{}),...(courier?{courier}:{}),...(salvage?{salvage}:{})};
 }
 function handShopValid(run){
   const shop=run?.shop;
@@ -2736,21 +2741,30 @@ const bagCatalog={
     medic:['Medic','Bring back 1 troop lost on the previous hand.'],
     engineer:['Engineer','Up to 20 of your attack hits enemy health through armor.'],
     veteran:['Veteran','Add 10 attack if the enemy has already lost health.'],
-    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
+    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.'],
+    rifleman:['Rifleman','Add 10 attack when carrying a Service rifle or Support gun.'],
+    sapper:['Sapper','Pierce 20 armor. Add 10 attack if your last hand removed armor here.'],
+    courier:['Courier','Earn 1 Supply if you move forward this hand. Stacks with Pistol pay.']
   },
   weapon:{
     pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 2 extra Supply.'],
-    carbine:['Carbine','Move forward 1. Add 10 attack, or 30 when carried by a Scout.'],
+    carbine:['Carbine','Move forward 1. Add 10 attack, or 20 when carried by a Scout.'],
     automatic:['Support gun','10 attack, or 30 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
-    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
+    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.'],
+    rifle:['Service rifle','10 attack. Add 10 on good ground and 10 with a Rifleman.'],
+    marksman:['Scoped rifle','10 attack and 10 armor piercing. Add 10 attack at half enemy health or less.'],
+    burstRifle:['Burst rifle','10 attack. Three of a kind adds 10 before multiplication. A large straight also adds 10.']
   },
   tactic:{
     smoke:['Smoke screen','Block up to 2 hits from the next enemy reply.'],
     advance:['Advance','Move forward 2. On good ground your squad blocks 1 extra hit.'],
     crossfire:['Crossfire','Add 10 attack if you roll a soldier and the enemy starts the hand with 2 or more reply dice.'],
     flank:['Flank','Gain 1 ground. On good ground the whole attack bypasses armor.'],
-    rally:['Rally','Block 1 hit and recover one troop lost to the last reply.']
+    rally:['Rally','Block 1 hit and recover one troop lost to the last reply.'],
+    precision:['Called shot','Pierce 10 armor with a soldier. A Full house also adds 10 attack.'],
+    counter:['Counterattack','With a soldier, add 20 attack if your last hand blocked a hit here.'],
+    salvage:['Salvage','With a soldier, earn 2 Supply if this attack breaks the last armor.']
   }
 };
 const bagRoles=Object.keys(bagCatalog);
@@ -2811,7 +2825,7 @@ function bagMarksValid(bag){
   if(!bag.marks||typeof bag.marks!=='object'||Array.isArray(bag.marks))return false;
   const items=bag.items.map(x=>x.id);
   return Object.entries(bag.marks).every(([key,face])=>{
-    const match=/^([a-z0-9]+)-([0-5])$/.exec(key);
+    const match=/^([a-zA-Z0-9]+)-([0-5])$/.exec(key);
     if(!match)return false;
     return /^n[1-5]$/.test(match[1])?face==='pip'+(Number(match[2])+1):
       (match[1]==='company'||items.includes(match[1]))&&items.includes(face);
@@ -3083,6 +3097,9 @@ handFaces.recruit={id:'recruit',kind:'person',name:'Recruit',short:'Recruit',art
 handFaces.pistol={id:'pistol',kind:'weapon',name:'Pistol',short:'Pistol',art:'pistol'};
 handFaces.sapper={id:'sapper',kind:'person',name:'Sapper',short:'Sapper',art:'engineer'};
 handFaces.burstRifle={id:'burstRifle',kind:'weapon',name:'Burst rifle',short:'Burst rifle',art:'longGun'};
+handFaces.courier={id:'courier',kind:'person',name:'Courier',short:'Courier',art:'operator'};
+handFaces.counter={id:'counter',kind:'tactic',name:'Counterattack',short:'Counter',art:'mark'};
+handFaces.salvage={id:'salvage',kind:'tactic',name:'Salvage',short:'Salvage',art:'map'};
 const handPips=Array.from({length:6},(_,i)=>{
   const value=i+1,id='pip'+value;
   handFaces[id]={id,kind:'number',name:String(value),short:String(value),art:id,value};
@@ -3599,6 +3616,9 @@ function handRankCapacity(run,step=run.step,recruits=run.upgrades.recruit){
 }
 const handRule=(cue,description)=>({cue,description});
 const handFaceRule={
+  courier:handRule('+1 Supply','Earn 1 Supply if you gain ground this hand.'),
+  counter:handRule('After block +20','Add 20 attack after blocking a hit on the previous hand here.'),
+  salvage:handRule('Armor break pays 2','Earn 2 Supply when this hand removes the last enemy armor.'),
   recruit:handRule('+10 damage','Each Recruit contributes 10 attack and can carry one rolled weapon.'),
   pistol:handRule('+10 damage','Adds 10 attack when carried by a soldier.'),
   sapper:handRule('Pierce 20','Up to 20 attack points go directly to enemy health through armor.'),
@@ -3779,6 +3799,11 @@ function handPreview(run){
   if(paired('rifleman','rifle'))addBase('Rifle drill','rifle');
   if(paired('rifleman','automatic'))addBase('Rifle drill','automatic');
   if(paired('scout','carbine'))addBase('Scout carbine','carbine');
+  if(run.supplyRun?.bag){
+    if(has('sapper')&&run.report?.armorSpent>0)addBase('Previous armor breach','sapper');
+    if(has('counter')&&run.report?.blockedHits>0)addBase('Counterattack after block','counter',2);
+    if(has('marksman')&&run.enemyHP<=run.maxEnemyHP/2)addBase('Wounded target','marksman');
+  }
   if(has('veteran')&&run.enemyHP<run.maxEnemyHP)addBase('Wounded line','veteran');
   if(has('rifle')&&goodGround)addBase('Rifle range','rifle');
   if(has('mortar')&&(goodGround||paired('spotter','mortar')))addBase('Mortar range','mortar');
@@ -5166,6 +5191,7 @@ function handGuideFace(run,slot,id,p){
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
   if(number)detail.push('Adds '+face.value+(face.value===1?' pip':' pips')+' when counted. Every '+handPipDivisor+' counted pips adds 10 to the squad’s attack before multiplication.');
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
+  else if(kit?.bag&&face.kind!=='weapon'&&bagEntry(id))detail.push(bagEntry(id)[1]);
   else if(id!=='recruit'&&id!=='pistol'&&!(kit&&face.kind==='weapon'))detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');
@@ -5535,7 +5561,7 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.courier&&'1 from the Courier',award.salvage&&'2 from Salvage',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
     (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':award?.quickDraw?' ('+award.quickDraw+' from Pistol)':'')+'</span>';
 }

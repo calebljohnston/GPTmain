@@ -4,7 +4,7 @@ import {triFaces,triSides} from './triad-rules.mjs';
 // as the selected face comes forward, including when a side repeats.
 export const tdNormals=['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
 export const tdUpright=['rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(180deg)'];
-const tdPortraits={recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
+const tdPortraits={courier:7,recruit:0,sapper:5,rifleman:0,scout:1,engineer:2,medic:3,spotter:4,veteran:6};
 const tdFamilyNames={person:'Troop',weapon:'Weapon',number:'Number',tactic:'Tactic'};
 const tdPips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
 const tdEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,6 +20,8 @@ const tdEquipment={
   mortar:'<path class="tdSteel" d="m11 8 8-4 9 23-8 4z"/><path d="m13 16 8-3 2 4-8 3zM25 23l5 1 6 11h-5zM20 28l6 2-9 6h-8z"/><path class="tdFine" d="m14 9 4-2"/>'
 };
 const tdTactics={
+  counter:'<path d="M5 17 19 5v8c12 0 17 7 18 22-5-10-10-14-18-14v7z"/>',
+  salvage:'<path d="m5 15 16-8 16 8-16 8zM6 19l13 7v11L6 30zm17 7 13-7v11l-13 7z"/>',
   smoke:'<path d="M5 27c-3-5 0-9 5-9-2-5 2-9 7-8 1-7 13-7 14 1 5-1 9 5 5 10 6 6 1 12-5 11H12z"/><path class="tdFine" d="M12 23c0-4 3-6 6-5m4-5c4-3 8 0 7 3"/>',
   advance:'<path d="m5 11 7-4 13 14-13 14-7-4 10-10z"/><path d="m20 11 6-4 13 14-13 14-6-4 10-10z"/>',
   crossfire:'<path d="m3 32 14-14 5 4L8 36zM25 15l9-10 4 1-2 8-7 6zM3 7l7-1 10 10-5 5L4 13zM21 25l5-5 12 12-5 5z"/>',
