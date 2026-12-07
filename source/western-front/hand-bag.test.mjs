@@ -41,3 +41,21 @@ test('play every opening kit through a complete operation and validate every rec
     for(const role of bagRoles)assert.ok(r.supplyRun.bag.items.filter(x=>handFaces[x.id].kind===role).length<=2);
   }
 });
+
+test('the first crate pays once without stopping combat, then one reward unlocks the next position',()=>{
+  const run=handNewSupply(42,['scout','carbine','smoke']);
+  let paid=0;
+  while(run.phase==='battle'){
+    assert.equal(supplyDraft(run),null);
+    handRoll(run,'both');
+    ['scout','carbine','smoke'].forEach((id,i)=>run.dice[i].face=id);
+    paid+=handAttack(run).supplyBreakdown.crate||0;
+  }
+  assert.equal(paid,2);
+  const draft=supplyDraft(run);
+  assert.equal(draft.options.length,3);
+  assert.ok(supplyChoose(run,'pass'));
+  assert.equal(supplyDraft(run),null);
+  assert.ok(handAdvance(run,'recruit',true));
+  assert.ok(handCampaignValid(run));
+});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-6"><head>
+<html lang="en" data-foothold-build="western-front-supply-7"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2149,6 +2149,28 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
 }
 .huDialog .huSupplyChoices .huSupplyChoice{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:2px 12px;text-align:left;background:#273c33;border:1px solid #697766;border-radius:6px;padding:8px;color:inherit}
 .huDialog[data-sheet=starter] .triScroll>p{margin:0 0 6px}
+.huStarterGrid{display:grid;gap:7px}
+.huStarterRow,.huRewardPick{display:grid;align-items:center;grid-template-columns:42px minmax(0,1fr);column-gap:10px;background:#273c33;border:1px solid #697766;border-radius:6px;padding:8px}
+.huStarterRow label{display:grid;gap:2px}
+.huStarterRow small{font-size:11px;color:#cfceba}
+.huStarterRow select{background:#1d3028;color:#fff1cf;font:inherit;font-weight:700;border:1px solid #8a9986;padding:4px;border-radius:3px;width:100%}
+.huStarterRow p,.huRewardPick p{font-size:14px;line-height:1.3;margin:4px 0}
+.huStarterRow p{grid-column:2}
+.huDeploy{width:100%;margin-top:8px}
+.huRewardPick .huSupplyStamp{grid-row:auto}
+.huRewardPick button{margin:3px 5px 0 0}
+@media (orientation:landscape) and (max-height:500px){
+ .huStarterRow{grid-template-columns:36px minmax(110px,.8fr) minmax(0,1.4fr);padding:5px 8px}
+ .huStarterRow .huSupplyStamp{grid-row:auto;width:32px;height:32px}
+ .huStarterRow p{grid-column:3}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .huDialog[data-sheet=starter]{width:min(94vw,790px)}
+ .huStarterGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+ .huStarterGrid .huStarterRow{grid-template-columns:32px minmax(0,1fr);align-content:start}
+ .huStarterGrid .huStarterRow p{grid-column:1/-1}
+ .huDialog[data-sheet=starter] .huDeploy{margin:0}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -2663,9 +2685,11 @@ function handShopCredit(run,report,scoreSupply=0){
   const milestone=report.beforeEnemyHP>half&&report.afterEnemyHP<=half?1:0;
   const capture=report.win?3:0;
   const quickDraw=Number(!!run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol'));
-  const total=scoreSupply+milestone+capture+quickDraw;
+  const crate=run.supplyRun?.bag&&run.step===0&&report.afterEnemyHP<=half&&!run.supplyRun.bag.claimed?2:0;
+  if(crate)run.supplyRun.bag.claimed=1;
+  const total=scoreSupply+milestone+capture+quickDraw+crate;
   handWallet(run).supply+=total;
-  return {scorecard:scoreSupply,milestone,capture,total,...(quickDraw?{quickDraw}:{})};
+  return {scorecard:scoreSupply,milestone,capture,total,...(quickDraw?{quickDraw}:{}),...(crate?{crate}:{})};
 }
 function handShopValid(run){
   const shop=run?.shop;
@@ -2703,23 +2727,23 @@ function handShopView(run){
 // Each named die has six faces. The company die keeps a small kit playable.
 const bagCatalog={
   person:{
-    scout:['Scout','Gain 1 ground. Carry a Carbine for 10 extra attack.'],
-    medic:['Medic','Recover one troop lost to the last reply.'],
-    engineer:['Engineer','Send up to 20 damage through armor.'],
-    veteran:['Veteran','Gain 10 attack against a wounded position.'],
-    spotter:['Spotter','Aim bypasses 10 armor. A carried mortar gets its range bonus anywhere.']
+    scout:['Scout','Move forward 1. Add 10 attack when carrying a Carbine.'],
+    medic:['Medic','Bring back 1 troop lost on the previous hand.'],
+    engineer:['Engineer','Up to 20 of your attack hits enemy health through armor.'],
+    veteran:['Veteran','Add 10 attack if the enemy has already lost health.'],
+    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
   },
   weapon:{
-    pistol:['Pistol','10 attack. Fire before the third throw to earn 1 Supply, once per hand.'],
-    carbine:['Carbine','20 attack and 1 ground. An equipped Scout adds another 10 attack.'],
-    automatic:['Support gun','10 attack. Add 10 when the numbers score as Chance.'],
+    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 1 extra Supply.'],
+    carbine:['Carbine','20 attack, or 30 with a Scout. Move forward 1.'],
+    automatic:['Support gun','10 attack, or 20 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
-    bazooka:['Launcher','10 attack. Up to 40 of the whole attack bypasses armor.']
+    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
   },
   tactic:{
-    smoke:['Smoke screen','Block up to 2 enemy hits, even without a soldier.'],
-    advance:['Advance','Gain 2 ground. Reaching good ground gives cover and enables range bonuses.'],
-    crossfire:['Crossfire','With a soldier, add 10 attack while at least two enemies can reply.'],
+    smoke:['Smoke screen','Block up to 2 hits from the next enemy reply.'],
+    advance:['Advance','Move forward 2. On good ground your squad blocks 1 extra hit.'],
+    crossfire:['Crossfire','Add 10 attack if you roll a soldier and the enemy starts the hand with 2 or more reply dice.'],
     flank:['Flank','Gain 1 ground. On good ground the whole attack bypasses armor.'],
     rally:['Rally','Block 1 hit and recover one troop lost to the last reply.']
   }
@@ -2773,13 +2797,14 @@ function bagHand(run){
 const bagAttack=id=>['carbine','mortar'].includes(id)?20:10;
 function bagDraft(run){
   const bag=run.supplyRun.bag;
-  const target=run.phase==='reward'?run.step+2:Number(run.step===0&&run.enemyHP<=run.maxEnemyHP/2);
-  if(!['battle','reward'].includes(run.phase)||bag.claimed>=target)return null;
+  if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;
   const random=bagRandom(run.seed^Math.imul(bag.claimed+1,0x85ebca6b));
-  const drops=bagRoles.map((role,i)=>{
+  const first=(run.seed+bag.claimed)%3;
+  const roles=[bagRoles[first],bagRoles[(first+1)%3]];
+  const drops=roles.map((role,i)=>{
     const pool=Object.keys(bagCatalog[role]).filter(id=>!bag.items.some(x=>x.id===id));
     const rare=pool.filter(id=>!bagStarters(role).includes(id));
-    const choices=i===(run.seed+bag.claimed)%3&&rare.length?rare:pool;
+    const choices=i===0&&rare.length?rare:pool;
     return choices[Math.floor(random()*choices.length)];
   });
   const options=drops.flatMap(id=>{
@@ -2928,7 +2953,7 @@ function supplyChoose(run,id){
       const [add,remove]=id.split('~');
       kit.bag.items=kit.bag.items.filter(x=>x.id!==remove).concat({id:add,trained:false});
     }
-    kit.bag.claimed++;
+    kit.bag.claimed=run.step+2;
   }else if(draft.kind==='crate')kit.crate=id;
   else if(draft.kind==='boon')kit.boon=id;
   else{
@@ -2959,7 +2984,7 @@ function supplyOffers(run){
   }
   if(k.bag){
     for(const item of k.bag.items.filter(x=>!x.trained)){
-      offer('focus-'+item.id,'Specialize '+bagEntry(item.id)[0],'Its signature face goes from 3 to 4 sides on its own die. The die still has all three roles.',4);
+      offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],'Roll '+bagEntry(item.id)[0]+' more often on its die (4 of 6 sides, up from 3).',4);
     }
   }
   const rank=k.weapon.rank;
@@ -5240,13 +5265,15 @@ function huRefreshShop(id,headquarters=false){
 }
 let huPicks=[];
 function huSelectStarter(){
-  const role=bagRoles[huPicks.length];
-  const choices=bagStarters(role).map(id=>huBtn('huStarter',huSupplyStamp(id)+'<b>'+huEsc(bagEntry(id)[0])+'</b><span>'+huEsc(bagEntry(id)[1])+'</span>','huSupplyChoice','data-id="'+id+'"')).join('');
-  const selected=huPicks.map(id=>bagEntry(id)[0]).join(' · ');
-  huSheet('Choose your '+(role==='person'?'soldier':role),'<p>Company kit · '+(huPicks.length+1)+' of 3'+(selected?' · '+huEsc(selected):'')+'</p><div class="huSupplyChoices">'+choices+'</div>'+(huPicks.length?huBtn('huStarterBack','Back','triQuiet'):''),'starter','Cancel');
+  const rows=bagRoles.map((role,i)=>{
+    const id=huPicks[i],label=['Soldier','Weapon','Tactic'][i];
+    const options=bagStarters(role).map(key=>'<option value="'+key+'"'+(key===id?' selected':'')+'>'+huEsc(bagEntry(key)[0])+'</option>').join('');
+    return '<div class="huStarterRow">'+huSupplyStamp(id)+'<label><small>'+label+'</small><select data-starter="'+i+'" aria-label="'+label+'">'+options+'</select></label><p>'+huEsc(bagEntry(id)[1])+'</p></div>';
+  }).join('');
+  huSheet('Your starting squad','<div class="huStarterGrid">'+rows+'</div>'+huBtn('huDeploy','Start battle','triPrimary huDeploy'),'starter','Cancel');
 }
 function huNew(){
-  if(handSupplyMode){huPicks=[];huSelectStarter();return;}
+  if(handSupplyMode){huPicks=['scout','carbine','smoke'];huSelectStarter();return;}
   huDeploy();
 }
 function huDeploy(){
@@ -5254,7 +5281,10 @@ function huDeploy(){
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
   huRun=handBeginRecord(handSupplyMode?handNewSupply(seed,huPicks):handNew(seed,true),huRun);huReward='';huSelected=0;huScreen='run';
   huClose();const saved=huPersist();huRender();
-  if(firstDeployment&&saved&&!huWalkSeen())huWalk(0);
+  if(firstDeployment&&saved&&!huWalkSeen()){
+    if(huRun.supplyRun?.bag)huTell('Tap Roll to start. Tap any rolled die to hold it.');
+    else huWalk(0);
+  }
 }
 function huHome(){
   const active=huRun&&!huFinished(huRun);
@@ -5448,7 +5478,7 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.quickDraw&&'1 for a quick Pistol attack',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&'1 for a quick Pistol attack',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
     (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':'')+'</span>';
 }
@@ -5539,6 +5569,21 @@ function huSupplyShop(run){
     (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+'<div class="hsGrid">'+offers+'</div></section>';
 }
 function huSupplyDraft(run,draft){
+  if(draft.kind==='bag'){
+    const ids=[...new Set(draft.options.map(o=>o.id.split('~')[0]))];
+    const choices=ids.map(id=>{
+      const variants=draft.options.filter(o=>o.id.split('~')[0]===id);
+      const item=bagEntry(id);
+      const buttons=variants.map(o=>{
+        const old=o.id.split('~')[1];
+        const label=old?'Replace '+bagEntry(old)[0]+(run.supplyRun.bag.items.find(x=>x.id===old)?.trained?' (trained)':''):item?'Take '+item[0]:'Take 2 Supply';
+        return huBtn('huSupplyChoose',huEsc(label),'triQuiet','data-id="'+huEsc(o.id)+'"');
+      }).join('');
+      return '<article class="huRewardPick">'+huSupplyStamp(id)+'<div><b>'+huEsc(item?item[0]:'Keep your dice')+'</b><p>'+huEsc(item?item[1]:'Gain 2 Supply to spend in the shop.')+'</p>'+buttons+'</div></article>';
+    }).join('');
+    const next=handPositions[run.step+1];
+    return huNav(run)+'<section class="triAfter huSupplyStop"><div><small>'+huEsc(run.position.name)+' secured</small><h2>Choose a reward</h2><p>Your pick takes you to '+huEsc(next.name)+'.</p>'+huCardMilestone(run)+'</div><div class="huSupplyChoices">'+choices+'</div></section>';
+  }
   const optionButtons=draft.options.map(o=>huBtn('huSupplyChoose',huSupplyStamp(o.id)+'<b>'+huEsc(o.name)+'</b><span>'+huEsc(o.detail)+'</span>',
     'huSupplyChoice','data-id="'+huEsc(o.id)+'"')).join('');
   return huNav(run)+'<section class="triAfter huSupplyStop"><div><small>'+huEsc(run.position.name)+(run.phase==='reward'?' secured':'')+'</small><h2>'+huEsc(draft.title)+'</h2>'+
@@ -5867,13 +5912,7 @@ async function huClick(event){
     return;
   }
   const act=el.dataset.do,n=Number(el.dataset.n),run=huRun;
-  if(act==='huStarter'&&huDialog.open&&huDialog.dataset.sheet==='starter'){
-    if(!bagStarters(bagRoles[huPicks.length]).includes(el.dataset.id))return;
-    huPicks.push(el.dataset.id);
-    if(huPicks.length===3)huDeploy();else huSelectStarter();
-    return;
-  }
-  if(act==='huStarterBack'){huPicks.pop();huSelectStarter();return;}
+  if(act==='huDeploy'&&huDialog.open&&huDialog.dataset.sheet==='starter'){huDeploy();return;}
   if(act==='huClose'){huClose();return;}
   if(act==='huWalk'){huWalk(0);return;}
   if(act==='huWalkNext'&&huWalkStep<huWalkSteps.length-1){huWalk(huWalkStep+1);return;}
@@ -5908,8 +5947,11 @@ async function huClick(event){
     const host=kitOpen?huBody:huRoot;host.querySelector('[data-do=huSupplySwap]')?.focus({preventScroll:true});
     huTell(supplyName(huRun.supplyRun.weapon.id)+' equipped on die I.');return;
   }
-  if(act==='huSupplyChoose'&&run?.supplyRun&&huSaveChange(supplyChoose,el.dataset.id)){
-    huRender();huFocusSupply();return;
+  if(act==='huSupplyChoose'&&run?.supplyRun&&huSaveChange((draft,id)=>{
+    if(!supplyChoose(draft,id))return false;
+    return draft.supplyRun.bag&&draft.phase==='reward'?handAdvance(draft,'recruit',true):true;
+  },el.dataset.id)){
+    huSelected=0;huRender();huFocusSupply();return;
   }
   if(act==='huSupplyAdvance'&&run?.supplyRun&&!supplyDraft(run)&&huSaveChange(draft=>handAdvance(draft,'recruit',true))){
     huSelected=0;huRender();huRoot.classList.add('huPatrolArrives');huFocusSupply();return;
@@ -6009,6 +6051,15 @@ async function huClick(event){
 }
 huDialog.className='triDialog huDialog';
 document.addEventListener('click',huClick);
+huDialog.addEventListener('change',event=>{
+  const field=event.target.closest('select[data-starter]');
+  if(!field)return;
+  const index=Number(field.dataset.starter);
+  if(!bagStarters(bagRoles[index]).includes(field.value))return;
+  huPicks[index]=field.value;
+  huSelectStarter();
+  huDialog.querySelector('[data-starter="'+index+'"]').focus({preventScroll:true});
+});
 huDialog.addEventListener('click',e=>{if(e.target===huDialog)huClose();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)huPlayback?.abort();});
 window.addEventListener('pagehide',()=>huPlayback?.abort());

@@ -1,23 +1,23 @@
 // Each named die has six faces. The company die keeps a small kit playable.
 export const bagCatalog={
   person:{
-    scout:['Scout','Gain 1 ground. Carry a Carbine for 10 extra attack.'],
-    medic:['Medic','Recover one troop lost to the last reply.'],
-    engineer:['Engineer','Send up to 20 damage through armor.'],
-    veteran:['Veteran','Gain 10 attack against a wounded position.'],
-    spotter:['Spotter','Aim bypasses 10 armor. A carried mortar gets its range bonus anywhere.']
+    scout:['Scout','Move forward 1. Add 10 attack when carrying a Carbine.'],
+    medic:['Medic','Bring back 1 troop lost on the previous hand.'],
+    engineer:['Engineer','Up to 20 of your attack hits enemy health through armor.'],
+    veteran:['Veteran','Add 10 attack if the enemy has already lost health.'],
+    spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
   },
   weapon:{
-    pistol:['Pistol','10 attack. Fire before the third throw to earn 1 Supply, once per hand.'],
-    carbine:['Carbine','20 attack and 1 ground. An equipped Scout adds another 10 attack.'],
-    automatic:['Support gun','10 attack. Add 10 when the numbers score as Chance.'],
+    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 1 extra Supply.'],
+    carbine:['Carbine','20 attack, or 30 with a Scout. Move forward 1.'],
+    automatic:['Support gun','10 attack, or 20 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
-    bazooka:['Launcher','10 attack. Up to 40 of the whole attack bypasses armor.']
+    bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
   },
   tactic:{
-    smoke:['Smoke screen','Block up to 2 enemy hits, even without a soldier.'],
-    advance:['Advance','Gain 2 ground. Reaching good ground gives cover and enables range bonuses.'],
-    crossfire:['Crossfire','With a soldier, add 10 attack while at least two enemies can reply.'],
+    smoke:['Smoke screen','Block up to 2 hits from the next enemy reply.'],
+    advance:['Advance','Move forward 2. On good ground your squad blocks 1 extra hit.'],
+    crossfire:['Crossfire','Add 10 attack if you roll a soldier and the enemy starts the hand with 2 or more reply dice.'],
     flank:['Flank','Gain 1 ground. On good ground the whole attack bypasses armor.'],
     rally:['Rally','Block 1 hit and recover one troop lost to the last reply.']
   }
@@ -71,13 +71,14 @@ export function bagHand(run){
 export const bagAttack=id=>['carbine','mortar'].includes(id)?20:10;
 export function bagDraft(run){
   const bag=run.supplyRun.bag;
-  const target=run.phase==='reward'?run.step+2:Number(run.step===0&&run.enemyHP<=run.maxEnemyHP/2);
-  if(!['battle','reward'].includes(run.phase)||bag.claimed>=target)return null;
+  if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;
   const random=bagRandom(run.seed^Math.imul(bag.claimed+1,0x85ebca6b));
-  const drops=bagRoles.map((role,i)=>{
+  const first=(run.seed+bag.claimed)%3;
+  const roles=[bagRoles[first],bagRoles[(first+1)%3]];
+  const drops=roles.map((role,i)=>{
     const pool=Object.keys(bagCatalog[role]).filter(id=>!bag.items.some(x=>x.id===id));
     const rare=pool.filter(id=>!bagStarters(role).includes(id));
-    const choices=i===(run.seed+bag.claimed)%3&&rare.length?rare:pool;
+    const choices=i===0&&rare.length?rare:pool;
     return choices[Math.floor(random()*choices.length)];
   });
   const options=drops.flatMap(id=>{

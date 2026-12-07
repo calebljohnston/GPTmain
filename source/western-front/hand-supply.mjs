@@ -135,7 +135,7 @@ export function supplyChoose(run,id){
       const [add,remove]=id.split('~');
       kit.bag.items=kit.bag.items.filter(x=>x.id!==remove).concat({id:add,trained:false});
     }
-    kit.bag.claimed++;
+    kit.bag.claimed=run.step+2;
   }else if(draft.kind==='crate')kit.crate=id;
   else if(draft.kind==='boon')kit.boon=id;
   else{
@@ -166,7 +166,7 @@ export function supplyOffers(run){
   }
   if(k.bag){
     for(const item of k.bag.items.filter(x=>!x.trained)){
-      offer('focus-'+item.id,'Specialize '+bagEntry(item.id)[0],'Its signature face goes from 3 to 4 sides on its own die. The die still has all three roles.',4);
+      offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],'Roll '+bagEntry(item.id)[0]+' more often on its die (4 of 6 sides, up from 3).',4);
     }
   }
   const rank=k.weapon.rank;
