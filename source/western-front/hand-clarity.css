@@ -1,0 +1,116 @@
+/* Keep the combat decision and both hands visible together on a phone. */
+.huCardBattle .huDeskTools {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-width:0;color:#dce3d4;font:550 13px/1.2 var(--tri-body);
+}
+.huDeskTools>div {display:flex;flex:none;align-items:center;gap:5px}
+.huRoot .huDeskLink {
+  padding:4px 5px;min-height:32px;border:0;border-radius:3px;box-shadow:none;
+  color:#eed19a;background:transparent;text-decoration:underline;text-underline-offset:3px;
+  font:650 12px/1.1 var(--tri-body);
+}
+.huRoot.huCardBattle .huHand>header {padding:0 3px}
+.huRoot.huCardBattle .huHand>header :is(.huHandTitle,.huPattern) {min-width:0;flex:1}
+.huRoot.huCardBattle .huHand>header .huRollOne {
+  min-height:34px;flex:none;align-self:center;padding:3px 8px;
+  background:transparent;color:#e4e9d9;border-color:#728270;box-shadow:none;
+}
+.huRoot.huCardBattle .huRollOne b {font:650 12px/1.1 var(--tri-body)}
+.huRoot.huCardBattle .huRack .huDieCell {grid-template-rows:minmax(0,1fr);width:100%}
+.huRoot.huCardBattle .huRack button.tdDie {
+  grid-template:minmax(0,1fr) auto / minmax(0,1fr);gap:1px;
+  padding:3px 1px;justify-items:center;align-content:center;border-radius:5px;
+}
+.huRoot.huCardBattle .huRack .tdDock {
+  grid-area:auto;width:100%;height:100%;padding:0;
+  --td-size:clamp(15px,min(55cqh,52cqw),72px);
+}
+.huRoot.huCardBattle .huRack .tdLabel {
+  grid-area:auto;align-content:end;justify-items:center;padding:0;gap:1px;line-height:1.07;
+}
+.huRoot.huCardBattle .huRack :is(.tdCaption,.tdCue) {
+  text-align:center;line-height:1.08;max-width:100%;
+}
+.huRoot.huCardBattle .huRack .tdCaption {font-size:clamp(12px,2vmin,15px)}
+.huRoot.huCardBattle .huRack .tdCue {font-size:clamp(10px,1.7vmin,12px)}
+.huRoot.huCardBattle .huRack .tdHeld {
+  background:#54482e;box-shadow:inset 0 0 0 2px #f4d38f;color:#ffe7aa;
+}
+.huRoot.huCardBattle .huRack .huHeldTag {position:static;color:#ffdd8e;white-space:nowrap}
+.huRoot.huCardBattle .huRack .huHeldTag:after {content:'✓';font-size:12px}
+.huRoot.huCardBattle .huBoard .huDecision {
+  display:grid;grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;
+  min-height:56px;gap:6px;padding:6px 8px;border-color:#8d8768;background:#263c33;
+}
+.huRoot.huCardBattle .huBoard .huDecision>span {
+  display:grid;align-content:center;gap:2px;min-width:0;
+}
+.huRoot.huCardBattle .huBoard .huDecision>span:only-child {grid-column:1/-1}
+.huRoot.huCardBattle .huBoard .huDecision>span+span {padding-left:8px;border-left:1px solid #627263}
+.huRoot.huCardBattle .huBoard .huDecision strong {font:700 clamp(14px,2.35vmin,21px)/1.05 var(--tri-body);color:#ffdf9d}
+.huRoot.huCardBattle .huBoard .huDecision small {font:550 clamp(11px,1.65vmin,13px)/1.12 var(--tri-body);color:#d4dece}
+.huRoot.huCardBattle .huBoard .huDecision span+span strong {color:#f3e8d8}
+.huRoot.huCardBattle .huBoard .huDecision small:first-child {font-weight:700;color:#b8c7b8}
+.huRoot.huCardBattle .huTable .huRollFooter {gap:7px}
+.huRoot.huCardBattle .huTable .huRollFooter button {align-content:center;justify-content:center;min-height:0}
+.huRoot.huCardBattle .huRollFooter button b {font:700 clamp(15px,2.6vmin,22px)/1.05 var(--tri-body)}
+.huRoot.huCardBattle .huRollFooter .huRollBoth small {font:600 11px/1.1 var(--tri-body)}
+.huGuidePick {display:flex;flex-wrap:wrap;gap:6px}
+.huGuidePick button {display:grid;align-content:center;gap:3px;min-height:44px;flex:1 1 72px}
+.huGuidePick small {font-weight:500}
+.huRoot.huCardBattle .huBoard .huLastReply {
+  justify-content:space-between;align-items:center;min-height:27px;padding:3px 7px;
+}
+@media(orientation:landscape){
+  .huRoot.huBattle.huCardBattle {grid-template-rows:44px minmax(0,1fr)}
+  .huRoot.huBattle.huCardBattle .huTable {
+    grid-template-rows:minmax(0,1.13fr) minmax(0,1fr) auto clamp(44px,8vh,54px);
+    gap:4px;
+  }
+}
+@media(orientation:portrait){
+  .huRoot.huBattle.huCardBattle {
+    grid-template-rows:44px minmax(0,1fr) clamp(92px,17dvh,156px) clamp(86px,15dvh,142px) auto 46px;
+    gap:4px;
+  }
+  .huRoot.huCardBattle .huDeskTools {grid-row:5}
+  .huRoot.huCardBattle .huRollFooter {grid-row:6}
+}
+@media(orientation:landscape) and (max-height:350px),(orientation:portrait) and (max-height:640px){
+  .huCardBattle .huDeskTools {font-size:12px;gap:4px}
+  .huRoot.huCardBattle .huBoard .huDecision {padding:4px;min-height:44px}
+  .huRoot.huCardBattle .huRack .tdDock {--td-size:clamp(12px,min(51cqh,42cqw),54px)}
+}
+
+.huDialog .huKitGround {min-height:44px;margin-top:8px;width:100%}
+.huDialog[data-sheet=menu] .triMenuList>button {min-height:44px}
+@media(orientation:landscape) and (max-height:500px){
+  .huRoot .huSupplyStop:has(.huRewardPick) {
+    width:100%;max-width:1000px;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto;gap:8px;align-content:center;margin:auto;
+    padding:3px 4px;
+  }
+  .huSupplyStop:has(.huRewardPick)>div:first-child {
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;
+  }
+  .huSupplyStop:has(.huRewardPick)>div:first-child>small {flex-basis:100%}
+  .huSupplyStop:has(.huRewardPick)>div:first-child>h2 {font-size:26px}
+  .huSupplyStop:has(.huRewardPick) .huSupplyChoices {
+    grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:7px;
+  }
+  .huSupplyStop .huRewardPick {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    min-width:0;padding:8px;gap:5px;
+  }
+  .huRewardPick>.huSupplyStamp {grid-area:auto;width:32px;height:32px;align-self:start}
+  .huRewardPick>div {display:flex;flex-direction:column;min-height:0;flex:1;align-items:stretch}
+  .huRewardPick>div>b {font-size:16px;line-height:1.05}
+  .huRewardPick>div>p {flex:1;font-size:13px;line-height:1.19}
+  .huRewardPick>div>button {margin:3px 0 0;min-height:44px;padding:5px}
+}
+
+.huRoot.huCardBattle .huDecision .huBridgeNote {
+  grid-column:1/-1;min-width:0;white-space:normal;padding-top:4px;border-top:1px solid #627263;
+  color:#f3dfaf;font:600 clamp(11px,1.65vmin,13px)/1.15 var(--tri-body);
+}
+.huRoot.huCardBattle .huBoard .huDecision>span:has(+.huBridgeNote):first-child {grid-column:1/-1}

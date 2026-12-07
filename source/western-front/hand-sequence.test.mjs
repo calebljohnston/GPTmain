@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handNew,handAttack,handPreview} from './hand-combat.mjs';
-import {handRoll} from './hand-dice.mjs';
+import {handNew,handNewCompany,handAttack,handPreview} from './hand-combat.mjs';
+import {handOpeningRoll,handRoll} from './hand-dice.mjs';
 import {handSequence,handVolleySequence} from './hand-sequence.mjs';
+import {handFieldReceipt} from './hand-field.mjs';
 
 function rolled(seed,faces){
   const run=handNew(seed);
@@ -11,6 +12,70 @@ function rolled(seed,faces){
   return run;
 }
 const sumMs=steps=>steps.reduce((sum,s)=>sum+s.ms,0);
+
+test('silencing the bridge shows surviving defenders without a return volley or capture',()=>{
+  const run=handNewCompany(17,['scout','pistol','smoke']);
+  handOpeningRoll(run,true);
+  const receipt=handAttack(run);
+  const report={...receipt,bridgeInterrupted:true,pressure:{...receipt.pressure,dice:0},
+    enemyDice:[],enemyHits:0,blockedHits:0,losses:0,endTroops:receipt.beforeTroops+receipt.heal};
+  assert(report.remainingEnemies>0&&!report.win);
+  const steps=handVolleySequence(report),end=steps.at(-1);
+  assert.equal(end.kind,'interrupt');
+  assert.equal(end.title,'Bridge guns silenced');
+  assert(end.detail.includes(report.afterEnemyHP+' enemy health remains'));
+  assert.equal(end.troops,report.endTroops);
+  assert(!steps.some(s=>['enemy-roll','reply','block','capture'].includes(s.kind)));
+  const summary=handFieldReceipt(report);
+  assert(summary.includes('Bridge guns silenced')&&summary.includes(report.afterEnemyHP+' enemy health remains'));
+  assert(!summary.includes('hfReplyDice')&&!summary.includes('cleared'));
+});
+
+test('a company volley names the source of cover, shows each hit and presents the entire reply together',()=>{
+  const run=handNewCompany(17,['scout','pistol','smoke']);
+  handOpeningRoll(run,true);
+  const report=handAttack(run),original=structuredClone(report),steps=handVolleySequence(report);
+  assert.deepEqual(report,original);
+  assert.equal(steps[0].title,'Scout + Pistol');
+  assert.equal(steps[0].ground,report.attackGround);
+  assert.match(steps.find(s=>s.kind==='cover').detail,/Firing early \+2/);
+  assert(!steps.some(s=>s.detail.includes('Forward scouts')));
+  assert.deepEqual(steps.filter(s=>s.kind==='shot').map(s=>s.points),[10,10,10,10]);
+  assert.equal(steps.filter(s=>s.kind==='enemy-roll').length,1);
+  assert.equal(steps.at(-1).troops,report.endTroops);
+  assert(sumMs(steps)<5500);
+  assert.deepEqual(steps,handVolleySequence(original));
+});
+
+test('short volleys stop at the last effective point and retain scorecard effects',()=>{
+  const run=handNewCompany(12,['scout','pistol','smoke']);
+  run.enemyHP=27;
+  run.scorecard={pages:0,banked:0,selected:null,last:null,boxes:{
+    upper1:3,upper2:6,upper3:9,upper4:12,upper5:15,upper6:18,
+    triple:0,quads:0,fullHouse:25,smallStraight:30,largeStraight:40,five:50
+  }};
+  handOpeningRoll(run,true);
+  const report=handAttack(run),steps=handVolleySequence(report),shots=steps.filter(s=>s.kind==='shot');
+  assert(report.win&&report.cardStrike);
+  assert(steps.findIndex(s=>s.kind==='card-volley')<steps.findIndex(s=>s.cardStrike));
+  assert.deepEqual(shots.map(s=>s.points),[10,10,10,10,7]);
+  assert.equal(shots.at(-1).enemyHP,0);
+  assert(shots.every(s=>s.hpLoss+s.absorbed===s.points));
+  assert.equal(steps.at(-1).kind,'capture');
+  assert(!steps.some(s=>s.kind==='enemy-roll'));
+});
+
+test('duplicate cover dice resolve once while a rerolled hand keeps its correct early-fire cover',()=>{
+  const run=handNewCompany(35,['scout','pistol','smoke']);
+  handOpeningRoll(run);
+  handRoll(run,'both');
+  ['scout','smoke','smoke','pip1','pip2','pip4','pip4','pip6'].forEach((f,i)=>{run.dice[i].face=f;});
+  const report=handAttack(run),steps=handVolleySequence(report);
+  assert.equal(report.cover,3);
+  assert.equal(steps.filter(s=>s.title==='Smoke screen').length,1);
+  assert.equal(steps.find(s=>s.kind==='cover').detail,'Firing early +1');
+  assert.equal(steps.filter(s=>s.cover!==undefined).at(-1).cover,3);
+});
 
 test('Spotter and Scope score separately and Aim counts once, then a linked three settles armor and health at different beats',()=>{
   const run=rolled(6);

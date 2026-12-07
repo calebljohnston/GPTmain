@@ -1,4 +1,4 @@
-import {bagValid,bagWorkshop,bagHand,bagDraft,bagEntry} from './hand-bag.mjs';
+import {bagValid,bagWorkshop,bagHand,bagDraft,bagEntry,bagFindBoon,bagFindRule} from './hand-bag.mjs';
 import {handSupply} from './hand-shop.mjs';
 import {handToPoints} from './hand-points.mjs';
 
@@ -32,7 +32,7 @@ export function supplyWeaponRating(id,rank=0){
 export function supplyDieWeaponRank(kit,slot,id){return slot===0&&kit.weapon.id===id?kit.weapon.rank:0;}
 const supplyTrainingPrices=[4,6,8];
 export const supplyName=id=>Object.hasOwn(supplyNames,id)?supplyNames[id]:'';
-export const supplyBoonRule=id=>Object.hasOwn(supplyBoonRules,id)?supplyBoonRules[id]:'';
+export const supplyBoonRule=(id,bag)=>Object.hasOwn(supplyBoonRules,id)?supplyBoonRules[id]:bagFindRule(id,bag);
 export function supplyKitNew(){
   return {version:2,crate:null,boon:null,weapon:{id:'pistol',rank:0},reserve:null,armory:false};
 }
@@ -77,8 +77,10 @@ export function supplyTraining(run,plan){
   return {slot:0,points:supplyRankPoints*weapon.rank};
 }
 export function supplyBoon(run,plan,pattern){
+  if(!pattern?.values)return null;
+  if(run.supplyRun?.bag)return bagFindBoon(run.supplyRun.bag,plan.activeFaces||[],pattern.values);
   const boon=run.supplyRun?.boon;
-  if(!boon||!pattern?.values)return null;
+  if(!boon)return null;
   const active=plan.activeFaces||[];
   const straight=['smallStraight','largeStraight'].includes(pattern.key);
   const repeat=Math.max(...pattern.values.map(n=>pattern.values.filter(v=>v===n).length));

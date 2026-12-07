@@ -3,6 +3,7 @@
 import {handFaces,handNumberSlots,handIsMixed,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
 import {handPoints,handToPoints,handToUnits} from './hand-points.mjs';
 import {handPreview} from './hand-combat.mjs';
+import {bagRolledMark} from './hand-bag.mjs';
 
 function handHintEffect(option){
   const parts=[];
@@ -33,14 +34,11 @@ export function handTacticalHint(run,preview){
   const before=preview||handPreview(run);
   const mixed=handIsMixed(run);
   if(!before.ready||before.win||before.dud||(!mixed&&before.pattern.key==='five'))return null;
-  const dice=run.dice.slice(),draft={...run,dice};
-  const attempted=new Set();
+  const dice=run.dice.slice(),draft={...run,dice,rollsUsed:run.rollsUsed+1};
   let best=null;
   for(let slot=3;slot<dice.length;slot++){
     const source=run.dice[slot];
-    if(source.held||attempted.has(source.face))continue;
-    // Equal loose faces are interchangeable when the other four stay fixed.
-    attempted.add(source.face);
+    if(source.held)continue;
     const options=new Map();
     for(let value=1;value<=6;value++){
       const face='pip'+value;
@@ -51,15 +49,17 @@ export function handTacticalHint(run,preview){
       if(!stronger&&!mixed)continue;
       const next=handPreview(draft);
       const newLinks=mixed?(next.specials||[]).filter(s=>s.link?.active&&!before.specials?.[s.slot]?.link?.active):[];
-      if(!stronger&&!newLinks.length)continue;
-      if(mixed&&(next.cover<before.cover||next.endGround<before.endGround||next.heal<before.heal))continue;
+      const betterFind=(next.boonPoints||0)>(before.boonPoints||0);
+      const betterFace=bagRolledMark(draft,slot)&&!bagRolledMark(run,slot);
+      if(!stronger&&!newLinks.length&&!betterFind&&!betterFace)continue;
+      if(mixed&&(next.cover-(next.quickCover||0)<before.cover-(before.quickCover||0)||next.endGround<before.endGround||next.heal<before.heal))continue;
       const hpGain=handToUnits(handToPoints(next.damage)-handToPoints(before.damage));
       const armorGain=handToUnits(handToPoints(next.armorSpent)-handToPoints(before.armorSpent));
       const replyDiceRemoved=before.pressure.dice-next.pressure.dice;
       if(hpGain<0||armorGain<0||replyDiceRemoved<0||(!hpGain&&!armorGain&&!replyDiceRemoved))continue;
-      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved,...newLinks.map(s=>s.slot)].join('/');
+      const key=[pattern.key,hpGain,armorGain,replyDiceRemoved,next.pressure.maxLoss,...newLinks.map(s=>s.slot)].join('/');
       const plan=options.get(key)||{key:pattern.key,name:pattern.name,multiplier:pattern.multiplier,
-        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win,linked:newLinks.map(s=>handFaces[s.face].name)};
+        slot,faces:[],hpGain,armorGain,replyDiceRemoved,capture:next.win,maxLoss:next.pressure.maxLoss,linked:newLinks.map(s=>handFaces[s.face].name)};
       plan.faces.push(value);
       options.set(key,plan);
     }
@@ -84,5 +84,14 @@ export function handTacticalHint(run,preview){
   else if(best.replyDiceRemoved)gains.push('remove '+best.replyDiceRemoved+' reply '+(best.replyDiceRemoved===1?'die':'dice'));
   const text='Hold the other '+(keep.length===5?'five':'four')+' numbers. On die '+die+', '+best.faces.join(' or ')+' makes '+
     best.name+' ×'+best.multiplier+(best.linked.length?' and activates '+best.linked.join(' and '):'')+'. That would '+gains.join(' and ')+'.';
-  return {...best,keep,effect,compact,text};
+  const categoryFaces=[];
+  if(run.quickFire){
+    const source=dice[best.slot];
+    for(let face=1;face<=6;face++){
+      dice[best.slot]={...source,face:'pip'+face};
+      if(handPattern(draft).key===best.key)categoryFaces.push(face);
+    }
+    dice[best.slot]=source;
+  }
+  return {...best,keep,effect,compact,text,categoryFaces};
 }

@@ -33,14 +33,49 @@ export const bagCatalog={
 };
 export const bagRoles=Object.keys(bagCatalog);
 export const bagRole=id=>bagRoles.find(role=>Object.hasOwn(bagCatalog[role],id));
-export const bagEntry=id=>bagCatalog[bagRole(id)]?.[id];
+const bagFinds={marksman:'Scoped rifle',rifleman:'Rifleman'};
+const bagHasFinds=bag=>bag?.edition===2||bag?.edition===3;
+const bagRunStep=bag=>bag?.edition===3?30:15;
+export function bagEntry(id,bag){
+  const entry=bagCatalog[bagRole(id)]?.[id];
+  if(bagHasFinds(bag)&&Object.hasOwn(bagFinds,id))return [entry[0],bagFindRule(bagFinds[id],bag)];
+  return entry;
+}
+export function bagFindBoon(bag,active,values){
+  const scoped=active.includes('marksman'),rifleman=active.includes('rifleman');
+  if(!bagHasFinds(bag)||(!scoped&&!rifleman))return null;
+  const counts=[0,0,0,0,0,0];
+  for(const value of values)counts[value-1]++;
+  let consecutive=0,longest=0;
+  for(const count of counts){
+    consecutive=count?consecutive+1:0;
+    longest=Math.max(longest,consecutive);
+  }
+  const matchBonus=scoped?15*(Math.max(...counts)-1):0;
+  const runBonus=rifleman?bagRunStep(bag)*Math.max(0,longest-2):0;
+  if(!matchBonus&&!runBonus)return null;
+  const names=[];
+  if(matchBonus)names.push(bagFinds.marksman);
+  if(runBonus)names.push(bagFinds.rifleman);
+  return {name:names.join(' + '),damagePoints:matchBonus+runBonus,cover:0};
+}
+export function bagFindRule(name,bag){
+  if(typeof name!=='string')return '';
+  const names=name.split(' + '),rules=[];
+  if(names.includes(bagFinds.marksman))rules.push('A carried rifle adds 15 attack for each extra die in your largest matching group.');
+  if(names.includes(bagFinds.rifleman)){
+    const step=bagRunStep(bag);
+    rules.push('Roll this soldier with 3 consecutive numbers for +'+step+' attack, 4 for +'+(step*2)+', or 5 for +'+(step*3)+'.');
+  }
+  return rules.join(' ');
+}
 export const bagStarters=role=>Object.keys(bagCatalog[role]).slice(0,3);
 export function bagNew(picks){
   if(!Array.isArray(picks)||picks.length!==3||!picks.every((id,i)=>bagStarters(bagRoles[i]).includes(id)))throw new Error('Choose one starter in each category');
-  return {items:picks.map(id=>({id,trained:false})),claimed:0};
+  return {edition:3,items:picks.map(id=>({id,trained:false})),claimed:0};
 }
 export function bagValid(bag){
-  return !!bag&&Number.isInteger(bag.claimed)&&bag.claimed>=0&&bag.claimed<=3&&Array.isArray(bag.items)&&
+  return !!bag&&(bag.edition===undefined||bagHasFinds(bag))&&Number.isInteger(bag.claimed)&&bag.claimed>=0&&bag.claimed<=3&&Array.isArray(bag.items)&&
     bag.items.every(item=>item&&bagRole(item.id)&&typeof item.trained==='boolean')&&
     bagMarksValid(bag)&&new Set(bag.items.map(x=>x.id)).size===bag.items.length&&bagRoles.every(role=>{
       const count=bag.items.filter(x=>bagRole(x.id)===role).length;
@@ -57,6 +92,12 @@ function bagShuffle(array,random){
     [array[i],array[j]]=[array[j],array[i]];
   }
   return array;
+}
+function bagIssuedFind(run){
+  const bag=run.supplyRun?.bag;
+  if(!bagHasFinds(bag)||run.step!==1||run.turn!==1||bag.items.length!==4)return null;
+  const id=bag.items.at(-1).id;
+  return Object.hasOwn(bagFinds,id)?id:null;
 }
 export function bagDraw(run){
   const items=run.supplyRun.bag.items;
@@ -77,9 +118,26 @@ export function bagDraw(run){
     faces=faces.map((face,side)=>run.supplyRun.bag.marks?.[key+'-'+side]||face);
     return {key,name:item?bagEntry(item.id)[0]:'Company',faces};
   });
-  return bagShuffle(dice,random);
+  bagShuffle(dice,random);
+  const issued=bagIssuedFind(run);
+  if(issued){
+    const index=dice.findIndex(die=>die.key===issued);
+    [dice[0],dice[index]]=[dice[index],dice[0]];
+  }
+  return dice;
 }
 export const bagHand=run=>bagDraw(run).slice(0,3);
+
+// On first use, show the new find in action. Sample a real physical side so
+// that individual face training, holds, and the other random rolls still work.
+export function bagIssuedSide(run,slot,sides,random){
+  const find=bagIssuedFind(run);
+  if(!find||slot>1||run.dice[slot].face)return Math.floor(random*6);
+  const matches=sides.flatMap((face,i)=>
+    (slot===0?face===find:find==='marksman'&&bagRole(face)==='person')?[i]:[]
+  );
+  return matches.length?matches[Math.floor(random*matches.length)]:Math.floor(random*6);
+}
 export function bagWorkshop(run){
   const numbers=Array.from({length:5},(_,i)=>({key:'n'+(i+1),name:'Number die '+(i+1),faces:Array.from({length:6},(_,j)=>'pip'+(j+1))}));
   return numbers.concat(bagDraw(run));
@@ -103,21 +161,24 @@ export function bagRolledMark(run,slot){
   return marks[key+'-'+side]===die.face;
 }
 export const bagAttack=id=>id==='mortar'?20:10;
-export function bagDraft(run){
-  const bag=run.supplyRun.bag;
-  if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;
+function bagRandomDrops(run,bag){
   const random=bagRandom(run.seed^Math.imul(bag.claimed+1,0x85ebca6b));
   const first=(run.seed+bag.claimed)%3;
   const roles=[bagRoles[first],bagRoles[(first+1)%3]];
-  const drops=roles.map((role,i)=>{
+  return roles.map((role,i)=>{
     const pool=Object.keys(bagCatalog[role]).filter(id=>!bag.items.some(x=>x.id===id));
     const rare=pool.filter(id=>!bagStarters(role).includes(id));
     const choices=i===0&&rare.length?rare:pool;
     return choices[Math.floor(random()*choices.length)];
   });
+}
+export function bagDraft(run){
+  const bag=run.supplyRun.bag;
+  if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;
+  const drops=bagHasFinds(bag)&&run.step===0?Object.keys(bagFinds):bagRandomDrops(run,bag);
   const options=drops.flatMap(id=>{
     const owned=bag.items.filter(x=>bagRole(x.id)===bagRole(id));
-    const choice=old=>({id:old?id+'~'+old:id,name:bagEntry(id)[0],detail:(old?'Replace '+bagEntry(old)[0]+' and its training. ':'Add its die. ')+bagEntry(id)[1]});
+    const choice=old=>({id:old?id+'~'+old:id,name:bagEntry(id)[0],detail:(old?'Replace '+bagEntry(old)[0]+' and its training. ':'Add its die. ')+bagEntry(id,bag)[1]});
     return owned.length===2?owned.map(x=>choice(x.id)):[choice(null)];
   });
   options.push({id:'pass',name:'Travel light',detail:'Keep the same draw odds and collect 2 Supply.'});

@@ -1,8 +1,36 @@
 import {legacyDice} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handInit,handHold,handReset,handRandom,handSidesFor,handRoll,handCanRoll,
+import {handInit,handHold,handReset,handRandom,handSidesFor,handRoll,handOpeningRoll,handCanRoll,
   handReady,handPattern,handNearPattern,handDiceValid,handFaces} from './hand-dice.mjs';
+import {handNewSupply,handCampaignValid} from './hand-combat.mjs';
+
+test('the issued opening uses real sides and spends one ordinary throw',()=>{
+  for(let seed=0;seed<24;seed++){
+    const run=handNewSupply(seed,['scout','pistol','smoke']);
+    const ordinary=structuredClone(run);
+    handRoll(ordinary,'both');
+    assert(handOpeningRoll(run,true));
+    assert.equal(run.rng,ordinary.rng);
+    assert.equal(run.rollsUsed,1);
+    assert.deepEqual(run.dice.map(d=>d.face),['scout','pistol','smoke','pip2','pip2','pip3','pip4','pip5']);
+    for(const [i,die] of run.dice.slice(0,3).entries())assert.equal(handSidesFor(run,i)[die.side],die.face);
+    assert(handCampaignValid(run));
+    const after=structuredClone(run);
+    assert.equal(handOpeningRoll(run,true),false);
+    assert.deepEqual(run,after);
+  }
+});
+
+test('repeat and custom companies keep their naturally rolled first hand',()=>{
+  for(const [picks,issued] of [[['scout','pistol','smoke'],false],[['medic','carbine','advance'],true]]){
+    const run=handNewSupply(35,picks);
+    const ordinary=structuredClone(run);
+    handRoll(ordinary,'both');
+    assert(handOpeningRoll(run,issued));
+    assert.deepEqual(run,ordinary);
+  }
+});
 
 function numeric(values,extra=false){
   const r=handInit(42);r.upgrades={fieldSix:extra};

@@ -93,6 +93,12 @@ export function handNewSupply(seed,picks){
   const run=handNew(seed,true);
   run.supplyRun=supplyKitNew();if(picks)run.supplyRun.bag=bagNew(picks);handEnter(run,0);return run;
 }
+export function handNewCompany(seed,picks){
+  const run=handNewSupply(seed,picks);
+  run.quickFire=true;
+  run.bridgeGuns=true;
+  return run;
+}
 export function handNew(seed,skirmish=false){
   const number=Number(seed)>>>0;
   const run={version:1,seed:number,...handInit(number),rankOrigin:handStartingTroops,troops:handStartingTroops,maxTroops:handStartingTroops,specialty:null,upgrades:{recruit:0,training:0,scout:0,fieldSix:false}};
@@ -101,8 +107,17 @@ export function handNew(seed,skirmish=false){
 }
 // Health is stored in whole scoreboard points. Reply strength drops at each full loss of 100.
 export const handHealthPerDie=100;
-export const handReplySize=classic=>classic?50:handHealthPerDie;
-export const handReplyDice=(health,classic)=>Math.ceil(health/handReplySize(classic));
+export const handBridgeAttack=60;
+function handInterruptsBridge(run,turn,rolledDamage,remainingHealth){
+  return run.bridgeGuns===true&&run.step===2&&turn===2&&remainingHealth>0&&
+    handToPoints(rolledDamage)>=handBridgeAttack;
+}
+const companyReplySize=[25,25,28];
+export function handReplySize(classic,run){
+  if(run?.quickFire)return companyReplySize[run.step];
+  return classic?50:handHealthPerDie;
+}
+export const handReplyDice=(health,classic,run)=>Math.ceil(health/handReplySize(classic,run));
 const handLegacyHealth=enemies=>enemies.reduce((hp,e)=>hp+handToPoints(e.hp),0);
 function handAim(person,weapon,tactic){
   return person==='spotter'||weapon==='marksman'||tactic==='precision';
@@ -122,12 +137,13 @@ function handEffectiveActions(run,pattern){
 function handPressure(dice,hitAt,cover,available){
   // Exact expectation of max(0, rolled hits - cover), capped by living troops.
   const p=(7-hitAt)/6;
-  let probability=(1-p)**dice,expectedLoss=0;
+  let probability=(1-p)**dice,expectedLoss=0,lossChance=0;
   for(let hits=0;hits<=dice;hits++){
     expectedLoss+=probability*Math.min(available,Math.max(0,hits-cover));
+    if(available>0&&hits>cover)lossChance+=probability;
     probability*=((dice-hits)/(hits+1))*(p/(1-p));
   }
-  return {dice,hitAt,minLoss:0,maxLoss:Math.min(available,Math.max(0,dice-cover)),expectedLoss:Math.round(expectedLoss*100)/100};
+  return {dice,hitAt,minLoss:0,maxLoss:Math.min(available,Math.max(0,dice-cover)),expectedLoss:Math.round(expectedLoss*100)/100,lossChance:Math.min(1,lossChance)};
 }
 
 function handHoldsGround(specialty,weapon,patternKey){
@@ -156,6 +172,7 @@ export function handPierceTerms(plan,goodGround,rolledDamage){
 export function handCoverTerms(plan,goodGround,scouts){
   const faces=plan.activeFaces||[plan.person,plan.weapon,plan.tactic];
   const terms=[];
+  if(plan.quickCover)terms.push({name:'Firing early',value:plan.quickCover});
   if(goodGround)terms.push({name:'Good ground',value:1});
   if(faces.includes('smoke'))terms.push({name:'Smoke screen',value:2});
   if(faces.includes('rally'))terms.push({name:'Rally',value:1});
@@ -178,14 +195,18 @@ function handProjection(run,rolledDamage,pierce,directBonus,cardStrike){
   const afterEnemyHP=run.enemyHP-hpLost-cardHealthPoints;
   return {beforeEnemyHP:run.enemyHP,afterEnemyHP,maxEnemyHP:run.maxEnemyHP,
     armorSpent:handToUnits(absorbed+cardArmorPoints),endArmor:handToUnits(armor-absorbed-cardArmorPoints),
-    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP,run.skirmish),
+    pierced:armor>0?handToUnits(Math.min(hpLost,bypass+bonus)):0,remainingEnemies:handReplyDice(afterEnemyHP,run.skirmish,run),
     damage:handToUnits(hpLost+cardHealthPoints),...(cardStrike?{cardArmorPoints,cardHealthPoints}:{})};
 }
 
 export function handPreview(run){
-  const replyDice=handReplyDice(run.enemyHP,run.skirmish);
+  const replyDice=handReplyDice(run.enemyHP,run.skirmish,run);
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
   const plan=handEffectiveActions(run,pattern);
+  if(run.quickFire){
+    plan.quickCover=ready?3-run.rollsUsed:0;
+    plan.replySize=handReplySize(true,run);
+  }
   if(run.supplyRun){
     if(run.supplyRun.bag&&run.turn>1&&run.report?.step===run.step&&run.report?.turn===run.turn-1&&run.report.activeFaces.includes('mortar'))plan.mortarCover=true;
     const boon=ready?supplyBoon(run,plan,pattern):null;
@@ -260,6 +281,8 @@ export function handPreview(run){
   const pierce=handSumTerms(handPierceTerms(plan,goodGround,rolledDamage));
   const projection=handProjection(run,rolledDamage,pierce,directBonus,cardStrike);
   const win=ready&&!projection.remainingEnemies;
+  const bridgeInterrupted=ready&&handInterruptsBridge(run,run.turn,rolledDamage,projection.afterEnemyHP);
+  const replyCount=bridgeInterrupted?0:projection.remainingEnemies;
   const threatenedGround=ready&&surge&&!win?Math.min(2,attackGround):0;
   const retreatPrevented=faces.some(f=>handHoldsGround(specialty,f,pattern?.key))?threatenedGround:0;
   const retreat=threatenedGround-retreatPrevented;
@@ -269,12 +292,13 @@ export function handPreview(run){
     specialty,specialtyActive:directBonus>0||retreatPrevented>0,directBonus,supportCover:0,retreatPrevented,
     beforeGround:run.ground,groundGain:attackGround-run.ground,attackGround,endGround,retreat,goodGround,cover,heal,
     beforeTroops:run.troops,baseTerms,base,numberBonus,pipDivisor:handPipDivisor,multiplier,rolledDamage,formula,...projection,...(cardStrike?{cardStrike}:{}),
-    pressure:handPressure(projection.remainingEnemies,hitAt,cover,run.troops+heal),surge,win};
+    ...(bridgeInterrupted?{bridgeInterrupted:true}:{}),
+    pressure:handPressure(replyCount,hitAt,cover,run.troops+heal),surge,win};
 }
 
 export function handAttack(run){
   if(run?.phase!=='battle'||!handReady(run)||(run.supplyRun&&supplyDraft(run)))return null;
-  const result=handPreview(run),enemyDice=Array.from({length:result.remainingEnemies},(_,id)=>{
+  const result=handPreview(run),enemyDice=Array.from({length:result.pressure.dice},(_,id)=>{
     const value=1+Math.floor(handRandom(run)*6);return {id,value,hit:value>=result.pressure.hitAt};
   });
   const enemyHits=enemyDice.reduce((n,d)=>n+Number(d.hit),0);
@@ -371,7 +395,7 @@ function handSpecialtyReceiptValid(run,p){
     handToPoints(p.damage)>handToPoints(p.rolledDamage)-handToPoints(p.armorSpent)+handToPoints(direct))return false;
   if(!old){
     const pierce=handSumTerms(handPierceTerms(p,p.goodGround,p.rolledDamage));
-    const expected=handProjection({skirmish:run.skirmish,enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct,p.cardStrike);
+    const expected=handProjection({quickFire:run.quickFire,step:run.step,skirmish:run.skirmish,enemyHP:p.beforeEnemyHP,maxEnemyHP:p.maxEnemyHP,armor:p.beforeArmor},p.rolledDamage,pierce,direct,p.cardStrike);
     return ['afterEnemyHP','armorSpent','endArmor','pierced','remainingEnemies','damage','cardArmorPoints','cardHealthPoints'].every(key=>p[key]===expected[key]);
   }
   if(direct&&!p.strikes.some(s=>s.enemyId===p.targetId&&s.directBonus===direct))return false;
@@ -382,6 +406,9 @@ function handReportValid(r){
   const p=r.report;
   if(!p)return p===null&&r.phase==='battle'&&r.turn===1;
   if(!handCardMilestoneValid(r,p))return false;
+  if(r.quickFire){
+    if(!handInt(p.quickCover,0,2)||p.replySize!==handReplySize(true,r))return false;
+  }else if(p.quickCover!==undefined||p.replySize!==undefined)return false;
   const reinforced=r.phase==='reward'&&r.supplyRun?.reinforcedAt===r.step+1;
   const afterTroops=reinforced?Math.min(r.maxTroops,p.endTroops+3):p.endTroops;
   if(p.ready!==true||p.step!==r.step||p.turn!==r.turn-(r.phase==='battle'?1:0)||!handInt(p.turn,1,999999)||
@@ -399,7 +426,7 @@ function handReportValid(r){
     if(!handInt(p.beforeEnemyHP,1,r.maxEnemyHP)||p.maxEnemyHP!==r.maxEnemyHP||p.afterEnemyHP!==r.enemyHP||
       !handInt(p.afterEnemyHP,0,p.beforeEnemyHP)||p.beforeEnemyHP-p.afterEnemyHP!==handToPoints(p.damage)||
       !handDamageValid(p.pierced,0,p.damage)||(!p.beforeArmor&&p.pierced!==0))return false;
-    alive=Array.from({length:handReplyDice(r.enemyHP,r.skirmish)},(_,id)=>id);
+    alive=Array.from({length:handReplyDice(r.enemyHP,r.skirmish,r)},(_,id)=>id);
   }
   if(r.supplyRun?!p.supplyKit||!supplyKitValid({...r,supplyRun:p.supplyKit}):p.supplyKit!==undefined||p.boonPoints!==undefined||p.boonCover!==undefined||p.boonName!==undefined)return false;
   const rolled=p.supplyKit?{...r,turn:p.turn,supplyRun:p.supplyKit}:r;
@@ -445,20 +472,26 @@ function handReportValid(r){
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
-    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?5:2)||
+    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8+(p.quickCover||0))||!handInt(p.heal,0,mixed?5:2)||
     !handInt(p.beforeTroops,1,r.maxTroops-p.heal)||(old&&!handLegacyStrikesValid(p))||!handSpecialtyReceiptValid(r,p))return false;
   const pressure=p.pressure;
-  if(!Array.isArray(p.enemyDice)||p.enemyDice.length!==alive.length||p.remainingEnemies!==alive.length||
-    !pressure||pressure.dice!==alive.length||pressure.hitAt!==r.position.hitAt-Number(p.surge)||pressure.minLoss!==0||
-    pressure.maxLoss!==Math.min(p.beforeTroops+p.heal,Math.max(0,alive.length-p.cover))||
+  const interrupted=handInterruptsBridge(r,p.turn,p.rolledDamage,p.afterEnemyHP);
+  const replying=interrupted?[]:alive;
+  if(p.bridgeInterrupted!==(interrupted?true:undefined)||p.remainingEnemies!==alive.length||
+    !Array.isArray(p.enemyDice)||p.enemyDice.length!==replying.length||
+    !pressure||pressure.dice!==replying.length||pressure.hitAt!==r.position.hitAt-Number(p.surge)||pressure.minLoss!==0||
+    pressure.maxLoss!==Math.min(p.beforeTroops+p.heal,Math.max(0,replying.length-p.cover))||
     !Number.isFinite(pressure.expectedLoss)||pressure.expectedLoss<0||pressure.expectedLoss>pressure.maxLoss||
-    !p.enemyDice.every((d,i)=>d?.id===alive[i]&&handInt(d.value,1,6)&&d.hit===(d.value>=pressure.hitAt)))return false;
+    (interrupted&&pressure.lossChance!==0)||
+    !p.enemyDice.every((d,i)=>d?.id===replying[i]&&handInt(d.value,1,6)&&d.hit===(d.value>=pressure.hitAt)))return false;
   return p.enemyHits===p.enemyDice.reduce((sum,d)=>sum+Number(d.hit),0)&&p.blockedHits===Math.min(p.enemyHits,p.cover)&&
     p.losses===Math.min(p.beforeTroops+p.heal,p.enemyHits-p.blockedHits)&&p.endTroops===p.beforeTroops+p.heal-p.losses;
 }
 export function handCampaignValid(r){
   if(!r||(r.supplyRun!==undefined&&(!r.skirmish||!supplyProgressValid(r)||r.specialty!=null||r.shop&&Object.keys(r.shop.items||{}).length>0))||!handShopValid(r)||!handCardValid(r)||(r.skirmish!==undefined&&r.skirmish!==true)||r.version!==1||!handInt(r.seed,0,0xffffffff)||!handInt(r.step,0,handPositionCount(r)-1)||
     !handInt(r.turn,1,999999)||!['battle','reward','victory','defeat'].includes(r.phase)||!handDiceValid(r))return false;
+  if(r.quickFire!==undefined&&(r.quickFire!==true||!r.supplyRun?.bag))return false;
+  if(r.bridgeGuns!==undefined&&(r.bridgeGuns!==true||!r.quickFire))return false;
   if(r.supplyRun&&r.upgrades?.recruit!==r.step)return false;
   if(r.specialty!=null&&(!handSpecialties.some(s=>s.id===r.specialty)||(r.step===0&&r.turn<6)))return false;
   const u=r.upgrades,p=r.position;

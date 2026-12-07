@@ -2,8 +2,8 @@ import {legacyDice,legacyCompany,useLegacyRoster} from '../tests/legacy-hand.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {handExport,handImport} from './hand-save.mjs';
-import {handInit,handRoll,handRandom} from './hand-dice.mjs';
-import {handRegroup,handPositions,handPipDivisor,handNew,handAttack,handAdvance,handPreview,handRewardPreview,handCampaignValid,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
+import {handInit,handRoll,handRandom,handOpeningRoll} from './hand-dice.mjs';
+import {handRegroup,handPositions,handPipDivisor,handNew,handNewSupply,handNewCompany,handAttack,handAdvance,handPreview,handRewardPreview,handCampaignValid,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
 
 const copy=state=>JSON.parse(JSON.stringify(state));
 const ones=[1,1,1,1,1];
@@ -330,4 +330,43 @@ test('loss of the last troop is final and resumes without another enemy roll',()
   assert(final);assert.equal(final.phase,'defeat');assert(handCampaignValid(final));
   const restored=copy(final);assert.equal(handAttack(restored),null);
   assert.equal(handAdvance(restored,'recruit'),false);assert.deepEqual(restored,final);
+});
+
+test('spare throws buy cover, the preview quotes the actual loss odds and saves retain their rules',()=>{
+  const kit=['scout','pistol','smoke'];
+  const old=handNewSupply(77,kit),fresh=handNewCompany(77,kit);
+  for(const run of [old,fresh])assert(handOpeningRoll(run,true));
+  const legacy=handPreview(old);
+  assert.equal(legacy.quickCover,undefined);
+  assert.equal(legacy.pressure.dice,4);
+  // Six enemy faces per die. Exhaustively count hits past cover for the issued hand.
+  const lossOdds=(dice,hitAt,cover)=>{
+    let counts=[1];
+    for(let i=0;i<dice;i++){
+      const next=Array(counts.length+1).fill(0);
+      counts.forEach((count,hits)=>{
+        next[hits]+=count*(hitAt-1);
+        next[hits+1]+=count*(7-hitAt);
+      });
+      counts=next;
+    }
+    return counts.slice(cover+1).reduce((a,b)=>a+b,0)/6**dice;
+  };
+  for(const throwCount of [1,2,3]){
+    const run=structuredClone(fresh);
+    run.rollsUsed=throwCount;
+    const p=handPreview(run);
+    assert.equal(p.quickCover,3-throwCount);
+    assert.equal(p.cover,legacy.cover+p.quickCover);
+    assert.equal(p.pressure.dice,Math.ceil(p.afterEnemyHP/p.replySize));
+    assert(Math.abs(p.pressure.lossChance-lossOdds(p.pressure.dice,p.pressure.hitAt,p.cover))<1e-10);
+    const report=handAttack(run);
+    assert.equal(report.cover,p.cover);
+    assert.equal(report.pressure.lossChance,p.pressure.lossChance);
+    assert(handCampaignValid(JSON.parse(JSON.stringify(run))));
+  }
+  assert(handAttack(old));
+  assert(handCampaignValid(old));
+  old.report.quickCover=2;
+  assert.equal(handCampaignValid(old),false);
 });

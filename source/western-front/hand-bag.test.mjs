@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark} from './hand-bag.mjs';
+import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark,bagEntry} from './hand-bag.mjs';
 import {handNewSupply,handPreview,handAttack,handAdvance,handCampaignValid} from './hand-combat.mjs';
 import {handRoll,handHold,handFaces} from './hand-dice.mjs';
-import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace} from './hand-supply.mjs';
+import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace,supplyBoonRule} from './hand-supply.mjs';
 import {handSupply} from './hand-shop.mjs';
 
 test('a held face and its physical die survive rerolls and save/restore',()=>{
@@ -142,4 +142,90 @@ test('Salvage pays on the armor break and a Sapper can counter on the following 
   assert.equal(terms.some(t=>t.name==='Counterattack after block'),opened.blockedHits>0);
   run.report.blockedHits=1;
   assert.equal(handPreview(run).baseTerms.find(t=>t.name==='Counterattack after block').value,2);
+});
+
+test('new first finds offer matches or runs while saved company bags keep their previous draft',()=>{
+  const run=handNewSupply(42,['scout','pistol','smoke']);
+  run.phase='reward';
+  const current=supplyDraft(run).options;
+  assert.deepEqual(current.map(o=>o.id),['marksman','rifleman','pass']);
+  assert.match(current[0].detail,/matching group/);
+  assert.match(current[1].detail,/consecutive numbers for \+30/);
+  run.supplyRun.bag.edition=2;
+  assert.match(supplyDraft(run).options[1].detail,/consecutive numbers for \+15/);
+  assert.equal(supplyBoonRule('Rifleman',run.supplyRun.bag),bagEntry('rifleman',run.supplyRun.bag)[1]);
+  delete run.supplyRun.bag.edition;
+  assert.notDeepEqual(supplyDraft(run).options.map(o=>o.id),current.map(o=>o.id));
+  assert.ok(supplyChoose(run,'pass'));
+  assert.equal(supplyDraft(run),null);
+});
+
+test('matches and runs reward the active find, stack with each other, and preserve old receipts',()=>{
+  const inspect=(faces,values,edition=3)=>{
+    const run=handNewSupply(49,['scout','pistol','smoke']);
+    run.supplyRun.bag.items.push({id:'marksman',trained:false},{id:'rifleman',trained:false});
+    if(edition===1)delete run.supplyRun.bag.edition;
+    else run.supplyRun.bag.edition=edition;
+    handRoll(run,'both');
+    [...faces,...values.map(v=>'pip'+v)].forEach((face,i)=>run.dice[i].face=face);
+    return handPreview(run);
+  };
+  const hand=[1,1,2,3,6];
+  assert.equal(inspect(['scout','marksman','smoke'],hand).boonPoints,15);
+  assert.equal(inspect(['rifleman','pistol','smoke'],hand).boonPoints,30);
+  assert.equal(inspect(['rifleman','pistol','smoke'],hand,2).boonPoints,15);
+  const both=inspect(['rifleman','marksman','smoke'],hand);
+  assert.equal(both.boonPoints,45);
+  assert.equal(both.boonName,'Scoped rifle + Rifleman');
+  assert.equal(inspect(['marksman','smoke','smoke'],[5,5,5,5,5]).boonPoints,0);
+  assert.equal(inspect(['scout','marksman','smoke'],[2,2,4,4,6]).boonPoints,15);
+  assert.equal(inspect(['rifleman','pistol','smoke'],[5,4,4,3,2]).boonPoints,60);
+  assert.equal(inspect(['rifleman','pistol','smoke'],[5,4,3,2,1]).boonPoints,90);
+  assert.equal(inspect(['rifleman','marksman','smoke'],hand,1).boonPoints,0);
+});
+
+test('the first throw after taking a find fields it on its own die, then ordinary rerolls resume',()=>{
+  for(const id of ['marksman','rifleman']){
+    let rerolled=false;
+    for(let seed=0;seed<30;seed++){
+      const run=handNewSupply(seed,['scout','pistol','smoke']);
+      run.step=1;run.turn=1;run.supplyRun.bag.claimed=2;
+      run.supplyRun.bag.items.push({id,trained:false});
+      assert.ok(handRoll(run,'numbers'));
+      assert.ok(handRoll(run,'action'));
+      assert.equal(bagHand(run)[0].key,id);
+      assert.equal(bagHand(run)[0].faces[run.dice[0].side],id);
+      assert.ok(handPreview(run).activeFaces.includes(id));
+      const saved=structuredClone(run);
+      handHold(saved,0);handRoll(saved,'both');
+      assert.deepEqual(saved.dice[0],{...run.dice[0],held:true});
+      handRoll(run,'both');
+      if(run.dice[0].face!==id)rerolled=true;
+    }
+    assert.ok(rerolled);
+  }
+});
+
+test('a shared 1,1,2,3,6 hand favors different number holds with the two first finds',()=>{
+  function averageAttack(find,held){
+    const run=handNewSupply(11,['scout','pistol','smoke']);
+    run.supplyRun.bag.items.push({id:find,trained:false});
+    handRoll(run,'both');
+    const squad=find==='marksman'?['scout','marksman','smoke']:['rifleman','pistol','smoke'];
+    squad.forEach((face,i)=>run.dice[i].face=face);
+    held.forEach((value,i)=>run.dice[3+i].face='pip'+value);
+    function reroll(index){
+      if(index===run.dice.length)return handPreview(run).rolledDamage*10;
+      let sum=0;
+      for(let value=1;value<=6;value++){
+        run.dice[index].face='pip'+value;
+        sum+=reroll(index+1);
+      }
+      return sum/6;
+    }
+    return reroll(3+held.length);
+  }
+  const matching=[1,1],consecutive=[1,2,3];
+  assert.ok(averageAttack('marksman',matching)>averageAttack('marksman',consecutive)+10);
+  assert.ok(averageAttack('rifleman',consecutive)>averageAttack('rifleman',matching)+10);
 });

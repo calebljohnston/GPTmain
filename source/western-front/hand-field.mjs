@@ -1,6 +1,6 @@
 import {handFaces} from './hand-dice.mjs';
 import {handPoints} from './hand-points.mjs';
-import {handReplyDice,handReplySize} from './hand-combat.mjs';
+import {handReplySize} from './hand-combat.mjs';
 import {handFieldShot,handRetireFigure} from './hand-effects.mjs';
 import {handVolleySequence} from './hand-sequence.mjs';
 
@@ -79,8 +79,7 @@ function hfCompany(run,soldiers,focusedIds,band){
   const max=Math.max(soldiers.length,hfCount(run.maxTroops,band));
   return Array.from({length:max},(_,i)=>hfUniform(i,count,soldiers[i],focusedIds,run.supplyRun?'pistol':'rifle')).join('');
 }
-function hfEnemy(health,maxHealth,skirmish){
-  const band=skirmish?handReplySize(true):hfEnemyBand;
+function hfEnemy(health,maxHealth,skirmish,band){
   const count=hfCount(health,band),max=Math.min(8,hfCount(maxHealth,band));
   return Array.from({length:max},(_,seat)=>{
     // In patrols the exposed front member is removed first. Survivors keep
@@ -116,15 +115,16 @@ function hfProtection(armor,max,terrain){
 }
 export function handField(run,preview,focusedIds=[],view='side'){
   const terrain=hfTerrains.includes(run.position?.art)?run.position.art:'beach',band=hfCompanyBand(run.maxTroops);
+  const enemyBand=run.skirmish?handReplySize(true,run):hfEnemyBand;
   const previous=run.rollsUsed===0&&run.report;
   const soldiers=hfSoldiers(previous||preview);
   const sceneScale=Math.min(9.6,60/hfCount(run.maxTroops,band));
   const name=hfEscape(run.position?.name||'Battlefield');
   const accessible=name+'. '+run.troops+' company troops. '+run.enemyHP+' enemy health. '+handPoints(run.armor)+' shared armor.';
   return '<section class="handField triField rollField" data-beat="planning" data-view="'+hfView(view)+'" aria-label="Battlefield">'+
-    '<div class="rfWorld rfTerrain-'+terrain+'" data-enemy-band="'+(run.skirmish?handReplySize(true):hfEnemyBand)+'" data-battle-name="'+name+'" data-capacity="'+run.maxTroops+'" data-specialists="'+soldiers.length+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
+    '<div class="rfWorld rfTerrain-'+terrain+'" data-enemy-band="'+enemyBand+'" data-battle-name="'+name+'" data-capacity="'+run.maxTroops+'" data-specialists="'+soldiers.length+'" aria-label="'+accessible+'" role="img" style="--rf-advance:'+hfAdvance(run.ground)+'%;--hf-cell-width:'+sceneScale+'cqw">'+
     '<div class="hfSideTrack"><div class="hfScenery"></div>'+
-    hfCompany(run,soldiers,previous?[]:focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP,run.skirmish)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i><i class="hxGuidon" aria-hidden="true"></i></div>'+
+    hfCompany(run,soldiers,previous?[]:focusedIds,band)+hfEnemy(run.enemyHP,run.maxEnemyHP,run.skirmish,enemyBand)+hfProtection(run.armor,run.maxArmor,terrain)+'<i class="hfSmoke" aria-hidden="true"></i><i class="hxGuidon" aria-hidden="true"></i></div>'+
     '<div class="tfFx"></div></div><output class="hfAnnounce" hidden></output>'+
     '<div class="hfReturnRoll" hidden></div><button type="button" class="tfSkip" data-hf-skip hidden aria-label="Skip attack animation">Skip</button></section>';
 }
@@ -140,7 +140,7 @@ function hfLossText(losses){
   return losses?'Lost '+losses+' '+(losses===1?'troop':'troops'):'No troops lost';
 }
 export function handReceiptOutcome(report){
-  const defeated=Math.max(0,handReplyDice(report.beforeEnemyHP,report.pattern?.classic)-report.remainingEnemies);
+  const defeated=Math.max(0,Math.ceil(report.beforeEnemyHP/(report.replySize||handReplySize(report.pattern?.classic)))-report.remainingEnemies);
   const attack=[];
   if(report.dud&&report.cardStrike?.damagePoints)attack.push('Support volley · '+(report.damage?'−':'')+handPoints(report.damage)+' enemy HP');
   else if(report.dud)attack.push('No soldier · no shot');
@@ -164,9 +164,10 @@ export function handFieldReceipt(report){
   const {attack,defeated}=handReceiptOutcome(report);
   const threshold=report.pressure.hitAt;
   const rule=threshold===6?'Only 6 hits':threshold+'–6 hit';
-  const pool=handReplyDice(report.afterEnemyHP,report.pattern?.classic)===dice.length?report.afterEnemyHP+' HP → ':'';
+  const pool=Math.ceil(report.afterEnemyHP/(report.replySize||handReplySize(report.pattern?.classic)))===dice.length?report.afterEnemyHP+' HP → ':'';
+  const noReply=report.bridgeInterrupted?'Bridge guns silenced · No reply this turn · '+report.afterEnemyHP+' enemy health remains':'Enemy line cleared before it could reply';
   return '<div class="hfReceipt"><div class="hfReceiptCaption hfAttackSummary" data-hp="'+report.damage+'" data-armor="'+report.armorSpent+'" data-defeated="'+defeated+'"><b>Your attack</b><span>'+attack+'</span></div>'+
-    '<div class="hfReceiptCaption"><b>Enemy reply</b><span>'+(dice.length?pool+dice.length+' '+(dice.length===1?'die':'dice')+' · '+rule:'Enemy line cleared before it could reply')+'</span></div>'+
+    '<div class="hfReceiptCaption"><b>Enemy reply</b><span>'+(dice.length?pool+dice.length+' '+(dice.length===1?'die':'dice')+' · '+rule:noReply)+'</span></div>'+
     (dice.length?'<div class="hfReplyDice" aria-label="Enemy dice. '+rule+'">'+dice.map(hfDie).join('')+'</div>'+
       '<div class="hfReplyMath">'+hfReplyMath(report)+'</div>':'')+'</div>';
 }
@@ -263,6 +264,8 @@ function hfStageBeat(world,beat,report,projection,speed,path,equationHost){
     return {flight,target,effect:againstArmor?'block':'hit'};
   }else if(kind==='enemy-roll'){
     enemy?.setAttribute('data-effect','ready');
+  }else if(kind==='interrupt'){
+    enemy?.setAttribute('data-effect','cover');
   }else if(kind==='block'||(kind==='reply'&&(report.losses||(!report.enemyHits&&report.enemyDice.length)))){
     const blocked=kind==='block',miss=!blocked&&!report.losses;
     const band=hfCompanyBand(Number(world.dataset.capacity));
@@ -351,7 +354,8 @@ export async function handAttackField(root,report,onBeat,{getSpeed=()=>1,signal,
         apply();
         onImpact?.({...state,step:beat.kind,beat:null,index,total});
       }
-      if(!stopped)await clock.wait(Math.max(0,beat.ms-flight));
+      const holdAfterImpact=report.quickCover!==undefined&&beat.kind==='shot'?110:0;
+      if(!stopped)await clock.wait(Math.max(holdAfterImpact,beat.ms-flight));
     }
   }finally{
     clock.interrupt();

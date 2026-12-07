@@ -1,3 +1,4 @@
+import {bagIssuedSide} from './hand-bag.mjs';
 import {supplySides,supplyDraft,supplyKitValid} from './hand-supply.mjs';
 import {handShopIssued} from './hand-shop.mjs';
 
@@ -89,11 +90,26 @@ export function handRoll(run,group){
   for(const i of handRollGroups[group]){
     const die=run.dice[i];
     if(!die||die.held)continue;
-    const side=Math.floor(handRandom(run)*6);
-    die.face=handSidesFor(run,i)[side];
+    const sides=handSidesFor(run,i),random=handRandom(run);
+    const side=i<3&&run.supplyRun?.bag?bagIssuedSide(run,i,sides,random):Math.floor(random*6);
+    die.face=sides[side];
     if(i<3&&run.supplyRun?.bag)die.side=side;
   }
   run.rollsUsed++;
+  return true;
+}
+export function handOpeningRoll(run,issued=false){
+  const bag=run?.supplyRun?.bag;
+  if(!bag||run.step!==0||run.turn!==1||run.rollsUsed!==0||!handRoll(run,'both'))return false;
+  if(!issued||bag.items.some(item=>item.trained)||Object.keys(bag.marks||{}).length)return true;
+  const faces=['scout','pistol','smoke','pip2','pip2','pip3','pip4','pip5'];
+  const sides=faces.map((face,i)=>handSidesFor(run,i).indexOf(face));
+  if(sides.some(side=>side<0))return true;
+  for(const [i,face] of faces.entries()){
+    run.dice[i].face=face;
+    if(i<3)run.dice[i].side=sides[i];
+  }
+  run.issuedOpening=true;
   return true;
 }
 export function handHold(run,index){

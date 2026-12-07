@@ -60,6 +60,7 @@ export function handGuideFace(run,slot,id,p){
   else if(fieldSix)detail.push('Can replace one of the five numbers if it improves the combination. Otherwise a soldier gains Aim and up to 10 attack bypasses armor.');
   else if(kit?.bag&&face.kind!=='weapon'&&bagEntry(id))detail.push(bagEntry(id)[1]);
   else if(id!=='recruit'&&id!=='pistol'&&!(kit&&face.kind==='weapon'))detail.push(id==='automatic'&&run.skirmish?'Adds 10 more attack when the five numbers score as Chance.':handFaceRule[id].description);
+  if(kit?.bag?.edition>=2&&['marksman','rifleman'].includes(id))detail.push(bagEntry(id,kit.bag)[1]);
   if(id==='rifle'||id==='automatic')detail.push('Carried by a Rifleman, it adds 10 more attack.');
   if(id==='spotter')detail.push('A Spotter carrying the Field mortar gets its 10-point range bonus at any ground.');
   if(['rifle','mortar','flank'].includes(id))detail.push('Good ground starts at '+run.position.range+' here.');
