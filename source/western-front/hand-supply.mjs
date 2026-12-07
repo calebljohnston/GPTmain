@@ -1,4 +1,4 @@
-import {bagValid,bagHand,bagDraft,bagEntry} from './hand-bag.mjs';
+import {bagValid,bagWorkshop,bagHand,bagDraft,bagEntry} from './hand-bag.mjs';
 import {handSupply} from './hand-shop.mjs';
 import {handToPoints} from './hand-points.mjs';
 
@@ -133,6 +133,9 @@ export function supplyChoose(run,id){
       wallet.supply+=2;
     }else{
       const [add,remove]=id.split('~');
+      if(remove&&kit.bag.marks){
+        for(const [key,face] of Object.entries(kit.bag.marks))if(key.startsWith(remove+'-')||face===remove)delete kit.bag.marks[key];
+      }
       kit.bag.items=kit.bag.items.filter(x=>x.id!==remove).concat({id:add,trained:false});
     }
     kit.bag.claimed=run.step+2;
@@ -156,6 +159,17 @@ export function supplySwap(run){
   [k.weapon,k.reserve]=[k.reserve,k.weapon];
   return true;
 }
+export function supplyTrainFace(run,key){
+  if(!run?.supplyRun?.bag||!supplyAtShop(run)||handSupply(run)<4)return false;
+  const bag=run.supplyRun.bag;
+  const die=bagWorkshop(run).find(d=>d.faces.some((_,i)=>key===d.key+'-'+i));
+  if(!die||bag.marks?.[key])return false;
+  const side=Number(key.split('-')[1]);
+  const wallet=run.shop??={supply:handSupply(run),items:{}};
+  wallet.supply-=4;
+  (bag.marks??={})[key]=die.faces[side];
+  return true;
+}
 export function supplyOffers(run){
   const k=run?.supplyRun;
   if(!k)return [];
@@ -165,7 +179,7 @@ export function supplyOffers(run){
     offers.push({id,name,detail,cost,enabled:open&&eligible&&wallet>=cost});
   }
   if(k.bag){
-    for(const item of k.bag.items.filter(x=>!x.trained)){
+    for(const item of k.bag.items.filter(x=>!x.trained&&!k.bag.marks?.[x.id+'-3'])){
       offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],'Roll '+bagEntry(item.id)[0]+' more often on its die (4 of 6 sides, up from 3).',4);
     }
   }

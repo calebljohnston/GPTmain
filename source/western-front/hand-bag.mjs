@@ -33,7 +33,7 @@ export function bagNew(picks){
 export function bagValid(bag){
   return !!bag&&Number.isInteger(bag.claimed)&&bag.claimed>=0&&bag.claimed<=3&&Array.isArray(bag.items)&&
     bag.items.every(item=>item&&bagRole(item.id)&&typeof item.trained==='boolean')&&
-    new Set(bag.items.map(x=>x.id)).size===bag.items.length&&bagRoles.every(role=>{
+    bagMarksValid(bag)&&new Set(bag.items.map(x=>x.id)).size===bag.items.length&&bagRoles.every(role=>{
       const count=bag.items.filter(x=>bagRole(x.id)===role).length;
       return count>=1&&count<=2;
     });
@@ -49,7 +49,7 @@ function bagShuffle(array,random){
   }
   return array;
 }
-export function bagHand(run){
+export function bagDraw(run){
   const items=run.supplyRun.bag.items;
   const random=bagRandom(run.seed^Math.imul(run.turn,0x85ebca6b)^Math.imul(run.step+1,0xc2b2ae35));
   const dice=[null,...items].map(item=>{
@@ -64,9 +64,34 @@ export function bagHand(run){
       const extra=bagRole(item.id)==='person'?w:p;
       faces=[p,w,t,item.trained?item.id:extra,item.id,item.id];
     }
-    return {name:item?bagEntry(item.id)[0]:'Company',faces};
+    const key=item?.id||'company';
+    faces=faces.map((face,side)=>run.supplyRun.bag.marks?.[key+'-'+side]||face);
+    return {key,name:item?bagEntry(item.id)[0]:'Company',faces};
   });
-  return bagShuffle(dice,random).slice(0,3);
+  return bagShuffle(dice,random);
+}
+export const bagHand=run=>bagDraw(run).slice(0,3);
+export function bagWorkshop(run){
+  const numbers=Array.from({length:5},(_,i)=>({key:'n'+(i+1),name:'Number die '+(i+1),faces:Array.from({length:6},(_,j)=>'pip'+(j+1))}));
+  return numbers.concat(bagDraw(run));
+}
+function bagMarksValid(bag){
+  if(bag.marks===undefined)return true;
+  if(!bag.marks||typeof bag.marks!=='object'||Array.isArray(bag.marks))return false;
+  const items=bag.items.map(x=>x.id);
+  return Object.entries(bag.marks).every(([key,face])=>{
+    const match=/^([a-z0-9]+)-([0-5])$/.exec(key);
+    if(!match)return false;
+    return /^n[1-5]$/.test(match[1])?face==='pip'+(Number(match[2])+1):
+      (match[1]==='company'||items.includes(match[1]))&&items.includes(face);
+  });
+}
+export function bagRolledMark(run,slot){
+  const marks=run.supplyRun?.bag?.marks,die=run.dice[slot];
+  if(!marks||!die?.face)return false;
+  const key=slot<3?bagHand(run)[slot].key:'n'+(slot-2);
+  const side=slot<3?die.side:Number(die.face.slice(3))-1;
+  return marks[key+'-'+side]===die.face;
 }
 export const bagAttack=id=>id==='mortar'?20:10;
 export function bagDraft(run){

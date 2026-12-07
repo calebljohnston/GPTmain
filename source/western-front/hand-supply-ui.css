@@ -49,3 +49,8 @@
  .huStarterGrid .huStarterRow p{grid-column:1/-1}
  .huDialog[data-sheet=starter] .huDeploy{margin:0}
 }
+.huBench{margin:6px 0;padding:8px;border:1px solid #788971;border-radius:5px}
+.huBench summary{cursor:pointer;color:#f5dfac}
+.huFaceBench{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}
+.huFaceBench select{display:block;width:100%;min-height:36px;font:inherit;background:#1d3028;color:#fff1cf}
+.huFaceBench p,.huFaceBench button{grid-column:1/-1}

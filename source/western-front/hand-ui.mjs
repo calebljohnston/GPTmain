@@ -1,4 +1,4 @@
-import {bagRoles,bagStarters,bagEntry,bagAttack,bagHand} from './hand-bag.mjs';
+import {bagRoles,bagStarters,bagEntry,bagAttack,bagRolledMark,bagWorkshop,bagHand} from './hand-bag.mjs';
 import {handPoints,handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 import {handSpecialSlots,handNumberSlots,handAllSlots,handRollLimit,handIsMixed,handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handClassicRecipes,handRecipes} from './hand-dice.mjs';
 import {handNewSupply,handPositionCount,handNew,handPreview,handAttack,handAdvance,handRewards,handRewardPreview,handPositions,handFaceRule,handCoverTerms,handPierceTerms,handReplySize,handPipDivisor,handRegroup,handPromotionCapacity,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
@@ -11,7 +11,7 @@ import {handBeginRecord,handRecordDebrief,handRecordTitle} from './hand-record.m
 
 import {handShopBuy,handShopInventory,handShopView,handSupply} from './hand-shop.mjs';
 import {handHQBuy,handHQEquip,handHQView,hqOrders} from './hand-hq.mjs';
-import {supplyDraft,supplyChoose,supplyOffers,supplyBuy,supplySwap,supplyCanSwap,supplyName,supplyBoonRule,supplyWeaponAttack,supplyWeaponRating,supplyDieWeaponRank} from './hand-supply.mjs';
+import {supplyDraft,supplyChoose,supplyTrainFace,supplyOffers,supplyBuy,supplySwap,supplyCanSwap,supplyName,supplyBoonRule,supplyWeaponAttack,supplyWeaponRating,supplyDieWeaponRank} from './hand-supply.mjs';
 import {handCardBoard,handCardChoose,handCardPreview,handCardSheet,handCardSummary} from './hand-scorecard.mjs';
 
 const huRoot=document.querySelector('#game'),huDialog=document.querySelector('#dialog'),huBody=document.querySelector('#dialogBody'),huNotice=document.querySelector('#notice');
@@ -232,10 +232,12 @@ function huDie(run,index,model,rolling){
   const special=model.specials.find(s=>s.slot===index),mixed=kind==='special';
   const matching=!!pattern&&pattern.slots.includes(index),spare=kind==='number'&&!!pattern&&!pattern.numberSlots.includes(index);
   const joined=!!special?.link?.active||(matching&&huConnections(model).active.length>0);
+  const marked=bagRolledMark(run,index);
   const label=face?(face.short||face.name):kind==='number'?'Die '+(index-2):huFamilies[kind];
   const valueCue=face?.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue;
   let support=!face||kind==='number'?'':valueCue||'';
   if(mixed&&special&&face)support=huSpecialCue(special,model,run);
+  if(marked&&kind==='number')support=model.dud?'+10 with soldier':'+10 attack';
   const canHold=!!face&&run.phase==='battle'&&run.rollsUsed<handRollLimit(run);
   const dieName=huFamilies[kind]+' die '+(index<3?index+1:index-2);
   const cue=canHold?(die.held?'Held. Tap to release':'Tap to hold'):face?(die.held?'Held. ':'')+'Final throw. Holds locked':'Roll to reveal';
@@ -254,7 +256,7 @@ function huDie(run,index,model,rolling){
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (badge?'<span class="huDieMark">'+badge+'</span>':'')+'</span>';
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
-  const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
+  const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(marked?' ★':'')+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
   const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?(special?.active?'+2 Supply':'Pay if carried'):'Pay expired'):
     run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
@@ -407,6 +409,16 @@ function huSupplyKit(run){
     (kit.crate==='carbine'?item({id:'carbine',rank:0},'Die II · 1 crate face'):kit.crate?'<p><b>Field crate</b> · '+huEsc(supplyName(kit.crate))+'</p>':'')+
     (kit.boon?'<div class="huSupplyBoon"><strong>◆ '+huEsc(supplyName(kit.boon))+'</strong><span>'+huEsc(supplyBoonRule(kit.boon))+'</span></div>':'')+'</section>';
 }
+let huWorkDie='n1',huWorkSide=5;
+function huWorkbench(run){
+  const dice=bagWorkshop(run),die=dice.find(d=>d.key===huWorkDie)||dice[0];
+  const key=die.key+'-'+huWorkSide,trained=!!run.supplyRun.bag.marks?.[key];
+  const open=run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&!run.rollsUsed);
+  const options=dice.map(d=>'<option value="'+d.key+'"'+(d===die?' selected':'')+'>'+huEsc(d.name)+'</option>').join('');
+  const sides=die.faces.map((id,i)=>'<option value="'+(i+1)+'"'+(i===huWorkSide?' selected':'')+'>'+ (die.key.startsWith('n')?'':'Side '+(i+1)+' · ')+huEsc(handFaces[id].name)+(run.supplyRun.bag.marks?.[die.key+'-'+i]?' ★':'')+'</option>').join('');
+  return '<div class="huFaceBench"><label>Die <select data-work="die">'+options+'</select></label><label>Face <select data-work="side">'+sides+'</select></label><p>Roll this face with a soldier for +10 attack before multiplication. '+(die.key.startsWith('n')?'Its number still scores normally.':'This side keeps the pictured symbol. A weapon still needs a carrier.')+'</p>'+
+    huBtn('huTrainFace',trained?'Already trained':'Train face · 4 Supply','triQuiet','data-id="'+key+'"'+(!open||trained||handSupply(run)<4?' disabled':''))+'</div>';
+}
 function huSupplyShop(run){
   const items=supplyOffers(run),wallet=handSupply(run);
   const offers=items.map(item=>{
@@ -417,7 +429,7 @@ function huSupplyShop(run){
     return '<article class="hsItem">'+huSupplyStamp(symbol)+'<div class="hsText"><h4>'+huEsc(item.name)+'</h4><p>'+huEsc(item.detail)+'</p>'+action+'</div></article>';
   }).join('');
   return '<section class="hsDepot huSupplyShop"><header><h3>Field shop</h3><b>'+wallet+' Supply</b></header>'+
-    (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+'<div class="hsGrid">'+offers+'</div></section>';
+    (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+(run.supplyRun.bag?'<details class="huBench"><summary>Train one die face</summary>'+huWorkbench(run)+'</details>':'')+'<div class="hsGrid">'+offers+'</div></section>';
 }
 function huSupplyDraft(run,draft){
   if(draft.kind==='bag'){
@@ -771,6 +783,10 @@ async function huClick(event){
   if(act==='huMenu'){huMenu();return;}
   if(act==='huHQ'){huOpenHQ();return;}
   if(act==='huShop'&&run?.skirmish&&!huFinished(run)){huOpenShop();return;}
+  if(act==='huTrainFace'&&huSaveChange(supplyTrainFace,el.dataset.id)){
+    huRender();huOpenShop();huBody.querySelector('.huBench').open=true;
+    huBody.querySelector('[data-work="side"]').focus({preventScroll:true});huTell('Face trained · +10 attack when active.');return;
+  }
   if(act==='huSupplyReview'&&run?.supplyRun){
     const offer=supplyOffers(run).find(item=>item.id===el.dataset.id&&item.enabled);
     if(!offer)return;
@@ -903,6 +919,12 @@ async function huClick(event){
 huDialog.className='triDialog huDialog';
 document.addEventListener('click',huClick);
 huDialog.addEventListener('change',event=>{
+  const work=event.target.closest('select[data-work]');
+  if(work&&huRun?.supplyRun?.bag){
+    if(work.dataset.work==='die')huWorkDie=work.value;else huWorkSide=Number(work.value)-1;
+    huBody.querySelector('.huFaceBench').outerHTML=huWorkbench(huRun);
+    huBody.querySelector('[data-work="'+work.dataset.work+'"]').focus({preventScroll:true});return;
+  }
   const field=event.target.closest('select[data-starter]');
   if(!field)return;
   const index=Number(field.dataset.starter);

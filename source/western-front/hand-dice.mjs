@@ -86,7 +86,9 @@ export function handRoll(run,group){
   for(const i of handRollGroups[group]){
     const die=run.dice[i];
     if(!die||die.held)continue;
-    die.face=handSidesFor(run,i)[Math.floor(handRandom(run)*6)];
+    const side=Math.floor(handRandom(run)*6);
+    die.face=handSidesFor(run,i)[side];
+    if(i<3&&run.supplyRun?.bag)die.side=side;
   }
   run.rollsUsed++;
   return true;
@@ -103,6 +105,7 @@ export function handDiceValid(r){
   if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
     !Array.isArray(r.dice)||!(r.skirmish?mixed&&r.dice.length===8:r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
       (d.face===null?!d.held:handSidesFor(rolled,i).includes(d.face))))return false;
+  if(rolled?.supplyRun?.bag&&r.dice.slice(0,3).some((d,i)=>d.side!==undefined&&(!Number.isInteger(d.side)||d.side<0||d.side>5||handSidesFor(rolled,i)[d.side]!==d.face)))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
   return (action===0||action===3)&&(numbers===0||numbers===r.dice.length-3)&&

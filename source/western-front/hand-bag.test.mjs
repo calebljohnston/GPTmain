@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bagStarters,bagRoles,bagHand} from './hand-bag.mjs';
+import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark} from './hand-bag.mjs';
 import {handNewSupply,handPreview,handAttack,handAdvance,handCampaignValid} from './hand-combat.mjs';
 import {handRoll,handHold,handFaces} from './hand-dice.mjs';
-import {supplyDraft,supplyChoose,supplyBuy} from './hand-supply.mjs';
+import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace} from './hand-supply.mjs';
 import {handSupply} from './hand-shop.mjs';
 
 test('a held face and its physical die survive rerolls and save/restore',()=>{
@@ -74,4 +74,48 @@ test('changing just the starter weapon trades Supply for movement or Chance dama
   assert.deepEqual(compare('carbine',chance),[20,2,0]);
   assert.deepEqual(compare('automatic',chance),[30,1,0]);
   assert.deepEqual(compare('automatic',[1,2,3,4,5]),[10,1,0]);
+});
+
+test('every side of each owned die can be trained individually and only once',()=>{
+  const picks=['scout','pistol','smoke'];
+  for(const die of bagWorkshop(handNewSupply(5,picks)))for(let side=0;side<6;side++){
+    const r=handNewSupply(5,picks),key=die.key+'-'+side;
+    assert.ok(supplyTrainFace(r,key));
+    assert.equal(handSupply(r),0);
+    assert.equal(r.supplyRun.bag.marks[key],die.faces[side]);
+    r.shop.supply=4;assert.equal(supplyTrainFace(r,key),false);
+    assert.ok(handCampaignValid(JSON.parse(JSON.stringify(r))));
+  }
+});
+
+test('a trained six retains its score and multiplies its attack only on the selected die',()=>{
+  for(let seed=1;seed<=500;seed++){
+    const r=handNewSupply(seed,['scout','carbine','smoke']);
+    supplyTrainFace(r,'n2-5');handRoll(r,'both');
+    if(r.dice[4].face!=='pip6'||handPreview(r).dud)continue;
+    const plain=structuredClone(r);delete plain.supplyRun.bag.marks;
+    const a=handAttack(r),b=handAttack(plain);
+    assert.deepEqual(a.scorecard,b.scorecard);assert.deepEqual(a.pattern,b.pattern);
+    assert.equal(a.base-b.base,1);
+    assert.equal(a.baseTerms.filter(t=>t.name.includes('★')).length,1);
+    assert.equal(a.baseTerms.find(t=>t.name.includes('★')).slot,4);
+    assert.ok(handCampaignValid(r));return;
+  }
+  assert.fail('no seeded six');
+});
+
+test('holding one trained physical side preserves it across rerolls and save/load',()=>{
+  for(let seed=1;seed<100;seed++){
+    const r=handNewSupply(seed,['scout','pistol','smoke']),die=bagHand(r)[0];
+    const twin=structuredClone(r);handRoll(twin,'both');
+    const side=twin.dice[0].side;
+    assert.ok(supplyTrainFace(r,die.key+'-'+side));handRoll(r,'both');
+    assert.ok(bagRolledMark(r,0));handHold(r,0);handRoll(r,'both');
+    const saved=JSON.parse(JSON.stringify(r));assert.ok(handCampaignValid(saved));
+    assert.equal(saved.dice[0].side,side);assert.ok(bagRolledMark(saved,0));
+    const different=die.faces.findIndex((f,i)=>i!==side&&f===die.faces[side]);
+    if(different<0)continue;
+    saved.dice[0].side=different;assert.equal(bagRolledMark(saved,0),false);return;
+  }
+  assert.fail('no duplicate face');
 });

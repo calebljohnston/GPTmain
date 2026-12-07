@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-8"><head>
+<html lang="en" data-foothold-build="western-front-supply-9"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2171,6 +2171,11 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
  .huStarterGrid .huStarterRow p{grid-column:1/-1}
  .huDialog[data-sheet=starter] .huDeploy{margin:0}
 }
+.huBench{margin:6px 0;padding:8px;border:1px solid #788971;border-radius:5px}
+.huBench summary{cursor:pointer;color:#f5dfac}
+.huFaceBench{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}
+.huFaceBench select{display:block;width:100%;min-height:36px;font:inherit;background:#1d3028;color:#fff1cf}
+.huFaceBench p,.huFaceBench button{grid-column:1/-1}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -2759,7 +2764,7 @@ function bagNew(picks){
 function bagValid(bag){
   return !!bag&&Number.isInteger(bag.claimed)&&bag.claimed>=0&&bag.claimed<=3&&Array.isArray(bag.items)&&
     bag.items.every(item=>item&&bagRole(item.id)&&typeof item.trained==='boolean')&&
-    new Set(bag.items.map(x=>x.id)).size===bag.items.length&&bagRoles.every(role=>{
+    bagMarksValid(bag)&&new Set(bag.items.map(x=>x.id)).size===bag.items.length&&bagRoles.every(role=>{
       const count=bag.items.filter(x=>bagRole(x.id)===role).length;
       return count>=1&&count<=2;
     });
@@ -2775,7 +2780,7 @@ function bagShuffle(array,random){
   }
   return array;
 }
-function bagHand(run){
+function bagDraw(run){
   const items=run.supplyRun.bag.items;
   const random=bagRandom(run.seed^Math.imul(run.turn,0x85ebca6b)^Math.imul(run.step+1,0xc2b2ae35));
   const dice=[null,...items].map(item=>{
@@ -2790,9 +2795,34 @@ function bagHand(run){
       const extra=bagRole(item.id)==='person'?w:p;
       faces=[p,w,t,item.trained?item.id:extra,item.id,item.id];
     }
-    return {name:item?bagEntry(item.id)[0]:'Company',faces};
+    const key=item?.id||'company';
+    faces=faces.map((face,side)=>run.supplyRun.bag.marks?.[key+'-'+side]||face);
+    return {key,name:item?bagEntry(item.id)[0]:'Company',faces};
   });
-  return bagShuffle(dice,random).slice(0,3);
+  return bagShuffle(dice,random);
+}
+const bagHand=run=>bagDraw(run).slice(0,3);
+function bagWorkshop(run){
+  const numbers=Array.from({length:5},(_,i)=>({key:'n'+(i+1),name:'Number die '+(i+1),faces:Array.from({length:6},(_,j)=>'pip'+(j+1))}));
+  return numbers.concat(bagDraw(run));
+}
+function bagMarksValid(bag){
+  if(bag.marks===undefined)return true;
+  if(!bag.marks||typeof bag.marks!=='object'||Array.isArray(bag.marks))return false;
+  const items=bag.items.map(x=>x.id);
+  return Object.entries(bag.marks).every(([key,face])=>{
+    const match=/^([a-z0-9]+)-([0-5])$/.exec(key);
+    if(!match)return false;
+    return /^n[1-5]$/.test(match[1])?face==='pip'+(Number(match[2])+1):
+      (match[1]==='company'||items.includes(match[1]))&&items.includes(face);
+  });
+}
+function bagRolledMark(run,slot){
+  const marks=run.supplyRun?.bag?.marks,die=run.dice[slot];
+  if(!marks||!die?.face)return false;
+  const key=slot<3?bagHand(run)[slot].key:'n'+(slot-2);
+  const side=slot<3?die.side:Number(die.face.slice(3))-1;
+  return marks[key+'-'+side]===die.face;
 }
 const bagAttack=id=>id==='mortar'?20:10;
 function bagDraft(run){
@@ -2951,6 +2981,9 @@ function supplyChoose(run,id){
       wallet.supply+=2;
     }else{
       const [add,remove]=id.split('~');
+      if(remove&&kit.bag.marks){
+        for(const [key,face] of Object.entries(kit.bag.marks))if(key.startsWith(remove+'-')||face===remove)delete kit.bag.marks[key];
+      }
       kit.bag.items=kit.bag.items.filter(x=>x.id!==remove).concat({id:add,trained:false});
     }
     kit.bag.claimed=run.step+2;
@@ -2974,6 +3007,17 @@ function supplySwap(run){
   [k.weapon,k.reserve]=[k.reserve,k.weapon];
   return true;
 }
+function supplyTrainFace(run,key){
+  if(!run?.supplyRun?.bag||!supplyAtShop(run)||handSupply(run)<4)return false;
+  const bag=run.supplyRun.bag;
+  const die=bagWorkshop(run).find(d=>d.faces.some((_,i)=>key===d.key+'-'+i));
+  if(!die||bag.marks?.[key])return false;
+  const side=Number(key.split('-')[1]);
+  const wallet=run.shop??={supply:handSupply(run),items:{}};
+  wallet.supply-=4;
+  (bag.marks??={})[key]=die.faces[side];
+  return true;
+}
 function supplyOffers(run){
   const k=run?.supplyRun;
   if(!k)return [];
@@ -2983,7 +3027,7 @@ function supplyOffers(run){
     offers.push({id,name,detail,cost,enabled:open&&eligible&&wallet>=cost});
   }
   if(k.bag){
-    for(const item of k.bag.items.filter(x=>!x.trained)){
+    for(const item of k.bag.items.filter(x=>!x.trained&&!k.bag.marks?.[x.id+'-3'])){
       offer('focus-'+item.id,'Train '+bagEntry(item.id)[0],'Roll '+bagEntry(item.id)[0]+' more often on its die (4 of 6 sides, up from 3).',4);
     }
   }
@@ -3103,7 +3147,9 @@ function handRoll(run,group){
   for(const i of handRollGroups[group]){
     const die=run.dice[i];
     if(!die||die.held)continue;
-    die.face=handSidesFor(run,i)[Math.floor(handRandom(run)*6)];
+    const side=Math.floor(handRandom(run)*6);
+    die.face=handSidesFor(run,i)[side];
+    if(i<3&&run.supplyRun?.bag)die.side=side;
   }
   run.rollsUsed++;
   return true;
@@ -3120,6 +3166,7 @@ function handDiceValid(r){
   if(!r||!Number.isInteger(r.rng)||r.rng<=0||r.rng>0xffffffff||!Number.isInteger(r.rollsUsed)||r.rollsUsed<0||r.rollsUsed>handRollLimit(r)||
     !Array.isArray(r.dice)||!(r.skirmish?mixed&&r.dice.length===8:r.dice.length===9||!mixed&&r.dice.length===8)||!r.dice.every((d,i)=>d&&d.kind===kinds[i]&&typeof d.held==='boolean'&&
       (d.face===null?!d.held:handSidesFor(rolled,i).includes(d.face))))return false;
+  if(rolled?.supplyRun?.bag&&r.dice.slice(0,3).some((d,i)=>d.side!==undefined&&(!Number.isInteger(d.side)||d.side<0||d.side>5||handSidesFor(rolled,i)[d.side]!==d.face)))return false;
   const revealed=slots=>slots.reduce((n,i)=>n+Number(r.dice[i].face!==null),0);
   const action=revealed(handActionSlots),numbers=revealed(handNumberSlots.slice(0,r.dice.length-3));
   return (action===0||action===3)&&(numbers===0||numbers===r.dice.length-3)&&
@@ -3717,6 +3764,14 @@ function handPreview(run){
     if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:run.supplyRun?.bag?bagAttack(special.face)/10:1,slot:special.slot});
     if(special.link?.active&&special.link.type==='base')baseTerms.push({name:handFaces[special.face].name+' + '+special.link.label,value:1,slot:special.slot});
   }
+  if(!plan.dud&&run.supplyRun?.bag?.marks){
+    run.dice.forEach((die,slot)=>{
+      if(bagRolledMark(run,slot)&&(slot>=3||plan.specials[slot].active)){
+        const name=slot<3?handFaces[die.face].short:'Die '+(slot-2)+' · '+handFaces[die.face].short;
+        baseTerms.push({name:name+' ★',value:1,slot});
+      }
+    });
+  }
   if(run.supplyRun){
     const drill=supplyTraining(run,plan);
     if(drill)baseTerms.push({name:handFaces[plan.specials[drill.slot].face].name+' training',value:handToUnits(drill.points),slot:drill.slot});
@@ -3924,7 +3979,7 @@ function handReportValid(r){
     }
   }
   if(old&&(p.canFocus?(!handInt(p.targetId,0,count-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>20||
+  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>(p.supplyKit?.bag?.marks?28:20)||
     !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||((r.supplyRun&&['Pistol training','Launcher training','Field mortar training'].includes(t.name)||['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name))&&handInt(t.value*2,1,3))))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
@@ -3932,7 +3987,7 @@ function handReportValid(r){
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
-    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?3:2)||
+    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?5:2)||
     !handInt(p.beforeTroops,1,r.maxTroops-p.heal)||(old&&!handLegacyStrikesValid(p))||!handSpecialtyReceiptValid(r,p))return false;
   const pressure=p.pressure;
   if(!Array.isArray(p.enemyDice)||p.enemyDice.length!==alive.length||p.remainingEnemies!==alive.length||
@@ -5381,10 +5436,12 @@ function huDie(run,index,model,rolling){
   const special=model.specials.find(s=>s.slot===index),mixed=kind==='special';
   const matching=!!pattern&&pattern.slots.includes(index),spare=kind==='number'&&!!pattern&&!pattern.numberSlots.includes(index);
   const joined=!!special?.link?.active||(matching&&huConnections(model).active.length>0);
+  const marked=bagRolledMark(run,index);
   const label=face?(face.short||face.name):kind==='number'?'Die '+(index-2):huFamilies[kind];
   const valueCue=face?.kind==='number'?huSixCues[model.fieldSixMode]:handFaceRule[id]?.cue;
   let support=!face||kind==='number'?'':valueCue||'';
   if(mixed&&special&&face)support=huSpecialCue(special,model,run);
+  if(marked&&kind==='number')support=model.dud?'+10 with soldier':'+10 attack';
   const canHold=!!face&&run.phase==='battle'&&run.rollsUsed<handRollLimit(run);
   const dieName=huFamilies[kind]+' die '+(index<3?index+1:index-2);
   const cue=canHold?(die.held?'Held. Tap to release':'Tap to hold'):face?(die.held?'Held. ':'')+'Final throw. Holds locked':'Roll to reveal';
@@ -5403,7 +5460,7 @@ function huDie(run,index,model,rolling){
   const dock='<span class="tdDock" aria-hidden="true"><span class="tdShadow"></span><span class="tdThrow"><span class="tdPose"><span class="tdCore" style="--td-up:'+tdUpright[up]+'">'+panels+'</span></span></span>'+
     (badge?'<span class="huDieMark">'+badge+'</span>':'')+'</span>';
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
-  const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
+  const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(marked?' ★':'')+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
   const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?(special?.active?'+2 Supply':'Pay if carried'):'Pay expired'):
     run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
@@ -5556,6 +5613,16 @@ function huSupplyKit(run){
     (kit.crate==='carbine'?item({id:'carbine',rank:0},'Die II · 1 crate face'):kit.crate?'<p><b>Field crate</b> · '+huEsc(supplyName(kit.crate))+'</p>':'')+
     (kit.boon?'<div class="huSupplyBoon"><strong>◆ '+huEsc(supplyName(kit.boon))+'</strong><span>'+huEsc(supplyBoonRule(kit.boon))+'</span></div>':'')+'</section>';
 }
+let huWorkDie='n1',huWorkSide=5;
+function huWorkbench(run){
+  const dice=bagWorkshop(run),die=dice.find(d=>d.key===huWorkDie)||dice[0];
+  const key=die.key+'-'+huWorkSide,trained=!!run.supplyRun.bag.marks?.[key];
+  const open=run.phase==='reward'||(run.phase==='battle'&&run.turn===1&&!run.rollsUsed);
+  const options=dice.map(d=>'<option value="'+d.key+'"'+(d===die?' selected':'')+'>'+huEsc(d.name)+'</option>').join('');
+  const sides=die.faces.map((id,i)=>'<option value="'+(i+1)+'"'+(i===huWorkSide?' selected':'')+'>'+ (die.key.startsWith('n')?'':'Side '+(i+1)+' · ')+huEsc(handFaces[id].name)+(run.supplyRun.bag.marks?.[die.key+'-'+i]?' ★':'')+'</option>').join('');
+  return '<div class="huFaceBench"><label>Die <select data-work="die">'+options+'</select></label><label>Face <select data-work="side">'+sides+'</select></label><p>Roll this face with a soldier for +10 attack before multiplication. '+(die.key.startsWith('n')?'Its number still scores normally.':'This side keeps the pictured symbol. A weapon still needs a carrier.')+'</p>'+
+    huBtn('huTrainFace',trained?'Already trained':'Train face · 4 Supply','triQuiet','data-id="'+key+'"'+(!open||trained||handSupply(run)<4?' disabled':''))+'</div>';
+}
 function huSupplyShop(run){
   const items=supplyOffers(run),wallet=handSupply(run);
   const offers=items.map(item=>{
@@ -5566,7 +5633,7 @@ function huSupplyShop(run){
     return '<article class="hsItem">'+huSupplyStamp(symbol)+'<div class="hsText"><h4>'+huEsc(item.name)+'</h4><p>'+huEsc(item.detail)+'</p>'+action+'</div></article>';
   }).join('');
   return '<section class="hsDepot huSupplyShop"><header><h3>Field shop</h3><b>'+wallet+' Supply</b></header>'+
-    (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+'<div class="hsGrid">'+offers+'</div></section>';
+    (run.phase==='battle'&&(run.turn!==1||run.rollsUsed)?'<p>Trading resumes when you secure this position.</p>':'')+(run.supplyRun.bag?'<details class="huBench"><summary>Train one die face</summary>'+huWorkbench(run)+'</details>':'')+'<div class="hsGrid">'+offers+'</div></section>';
 }
 function huSupplyDraft(run,draft){
   if(draft.kind==='bag'){
@@ -5920,6 +5987,10 @@ async function huClick(event){
   if(act==='huMenu'){huMenu();return;}
   if(act==='huHQ'){huOpenHQ();return;}
   if(act==='huShop'&&run?.skirmish&&!huFinished(run)){huOpenShop();return;}
+  if(act==='huTrainFace'&&huSaveChange(supplyTrainFace,el.dataset.id)){
+    huRender();huOpenShop();huBody.querySelector('.huBench').open=true;
+    huBody.querySelector('[data-work="side"]').focus({preventScroll:true});huTell('Face trained · +10 attack when active.');return;
+  }
   if(act==='huSupplyReview'&&run?.supplyRun){
     const offer=supplyOffers(run).find(item=>item.id===el.dataset.id&&item.enabled);
     if(!offer)return;
@@ -6052,6 +6123,12 @@ async function huClick(event){
 huDialog.className='triDialog huDialog';
 document.addEventListener('click',huClick);
 huDialog.addEventListener('change',event=>{
+  const work=event.target.closest('select[data-work]');
+  if(work&&huRun?.supplyRun?.bag){
+    if(work.dataset.work==='die')huWorkDie=work.value;else huWorkSide=Number(work.value)-1;
+    huBody.querySelector('.huFaceBench').outerHTML=huWorkbench(huRun);
+    huBody.querySelector('[data-work="'+work.dataset.work+'"]').focus({preventScroll:true});return;
+  }
   const field=event.target.closest('select[data-starter]');
   if(!field)return;
   const index=Number(field.dataset.starter);

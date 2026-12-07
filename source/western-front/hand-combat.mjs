@@ -1,4 +1,4 @@
-import {bagNew,bagAttack} from './hand-bag.mjs';
+import {bagNew,bagAttack,bagRolledMark} from './hand-bag.mjs';
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
 import {supplyKitNew,supplyKitValid,supplyProgressValid,supplyDraft,supplyTraining,supplyBoon,supplyRiverArmorPoints,supplyRiverHealth,supplyRiverHitAt} from './hand-supply.mjs';
@@ -214,6 +214,14 @@ export function handPreview(run){
     if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:run.supplyRun?.bag?bagAttack(special.face)/10:1,slot:special.slot});
     if(special.link?.active&&special.link.type==='base')baseTerms.push({name:handFaces[special.face].name+' + '+special.link.label,value:1,slot:special.slot});
   }
+  if(!plan.dud&&run.supplyRun?.bag?.marks){
+    run.dice.forEach((die,slot)=>{
+      if(bagRolledMark(run,slot)&&(slot>=3||plan.specials[slot].active)){
+        const name=slot<3?handFaces[die.face].short:'Die '+(slot-2)+' · '+handFaces[die.face].short;
+        baseTerms.push({name:name+' ★',value:1,slot});
+      }
+    });
+  }
   if(run.supplyRun){
     const drill=supplyTraining(run,plan);
     if(drill)baseTerms.push({name:handFaces[plan.specials[drill.slot].face].name+' training',value:handToUnits(drill.points),slot:drill.slot});
@@ -421,7 +429,7 @@ function handReportValid(r){
     }
   }
   if(old&&(p.canFocus?(!handInt(p.targetId,0,count-1)||p.beforeEnemies[p.targetId].hp===0):p.targetId!==null))return false;
-  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>20||
+  if(!Array.isArray(p.baseTerms)||(!p.baseTerms.length&&!(mixed&&p.dud))||p.baseTerms.length>(p.supplyKit?.bag?.marks?28:20)||
     !p.baseTerms.every(t=>t&&typeof t.name==='string'&&t.name.length<=40&&(handInt(t.value,1,8)||((r.supplyRun&&['Pistol training','Launcher training','Field mortar training'].includes(t.name)||['Sapper training','Burst rifle training','Carbine training','Crossfire training','Six face training'].includes(t.name))&&handInt(t.value*2,1,3))))||
     p.base!==p.baseTerms.reduce((sum,t)=>sum+t.value,0)||!handInt(p.numberBonus,0,3)||p.multiplier!==p.pattern.multiplier||
     !handDamageValid(p.rolledDamage,mixed&&p.dud?0:1,200)||typeof p.formula!=='string'||p.formula.length>220)return false;
@@ -429,7 +437,7 @@ function handReportValid(r){
   if(!handDamageValid(p.beforeArmor,p.endArmor,r.maxArmor)||handToPoints(p.armorSpent)!==handToPoints(p.beforeArmor)-handToPoints(p.endArmor)||
     !handInt(p.beforeGround,0,6)||!handInt(p.groundGain,0,6)||p.attackGround!==p.beforeGround+p.groundGain||p.attackGround>6||
     !handInt(p.retreat,0,2)||p.endGround!==p.attackGround-p.retreat||p.goodGround!==(p.attackGround>=r.position.range)||
-    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?3:2)||
+    p.surge!==(p.turn%r.position.surgeEvery===0)||!handInt(p.cover,0,r.upgrades.scout+8)||!handInt(p.heal,0,mixed?5:2)||
     !handInt(p.beforeTroops,1,r.maxTroops-p.heal)||(old&&!handLegacyStrikesValid(p))||!handSpecialtyReceiptValid(r,p))return false;
   const pressure=p.pressure;
   if(!Array.isArray(p.enemyDice)||p.enemyDice.length!==alive.length||p.remainingEnemies!==alive.length||
