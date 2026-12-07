@@ -72,7 +72,7 @@ export function handFieldShot(world,{from,to,tone,weapon,label,speed=1,origin,im
   if(!impact)return 0;
   const profile=origin?hxShots.through:(hxShots[weapon]||hxShots.standard);
   const support=weapon==='support';
-  const spec=packet&&!support?{...profile,rounds:1,brace:35,travel:Math.min(profile.travel,175)}:profile;
+  const spec=packet&&!support?{...profile,rounds:profile.kind==='burst'?3:1,interval:30,brace:35,travel:Math.min(profile.travel,profile.arc?235:175)}:profile;
   const heavy=support||spec.kind==='shell'||spec.kind==='rocket';
   const miss=tone==='miss'&&to&&!impactPoint;
   if(miss){

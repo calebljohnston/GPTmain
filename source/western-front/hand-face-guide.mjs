@@ -1,3 +1,4 @@
+import {bagEntry} from './hand-bag.mjs';
 import {handClassicRecipes,handRecipes,handFaces,handIsMixed,handSidesFor} from './hand-dice.mjs';
 import {handFaceLinks,skirmishLinks} from './hand-links.mjs';
 import {handFaceRule,handPipDivisor} from './hand-combat.mjs';
@@ -51,7 +52,7 @@ export function handGuideFace(run,slot,id,p){
   const detail=[];
   if(handIsMixed(run)&&face.kind==='person')detail.push('Adds 10 attack. Can carry one rolled weapon.');
   if(handIsMixed(run)&&face.kind==='weapon'){
-    const rating=kit?supplyWeaponRating(id,supplyDieWeaponRank(kit,slot,id)):'Adds 10 attack when carried by a soldier.';
+    const rating=kit?.bag?bagEntry(id)[1]:kit?supplyWeaponRating(id,supplyDieWeaponRank(kit,slot,id)):'Adds 10 attack when carried by a soldier.';
     detail.push(rating+' Each weapon needs its own soldier. Its attack is added before the number multiplier.');
   }
   if(handIsMixed(run)&&face.kind==='tactic')detail.push(['advance','flank','rally','smoke'].includes(id)?'Supports the company even without a soldier.':'Requires a soldier to act.');
@@ -71,7 +72,7 @@ export function handGuideFace(run,slot,id,p){
   let level=null;
   const boonFace={sidearm:'pistol',trail:'scout',carbineDrill:'carbine',barricade:'rally'}[kit?.boon];
   if(kit){
-    if(slot===0&&id===kit.weapon.id)level={rank:kit.weapon.rank,rule:'Each rank adds 5 attack before multiplication when this die’s weapon is carried.'};
+    if(!kit.bag&&slot===0&&id===kit.weapon.id)level={rank:kit.weapon.rank,rule:'Each rank adds 5 attack before multiplication when this die’s weapon is carried.'};
     if(kit.boon&&(boonFace===id||number))detail.push(supplyName(kit.boon)+' · '+supplyBoonRule(kit.boon));
   }else if(Object.hasOwn(fgTrainable,id)&&run.skirmish){
     level={rank:handShopRank(run,id),rule:fgTrainable[id]};

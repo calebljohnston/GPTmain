@@ -1,3 +1,4 @@
+import {bagNew,bagAttack} from './hand-bag.mjs';
 // A company and its opposing line persist between volleys. Only the numeric
 // dice hand and its three action dice reset after each exchange.
 import {supplyKitNew,supplyKitValid,supplyProgressValid,supplyDraft,supplyTraining,supplyBoon,supplyRiverArmorPoints,supplyRiverHealth,supplyRiverHitAt} from './hand-supply.mjs';
@@ -85,9 +86,9 @@ function handEnter(run,step){
   run.armor=p.armor;run.maxArmor=p.armor;run.ground=Math.min(6,run.upgrades.scout);
   run.report=null;handReset(run);
 }
-export function handNewSupply(seed){
+export function handNewSupply(seed,picks){
   const run=handNew(seed,true);
-  run.supplyRun=supplyKitNew();handEnter(run,0);return run;
+  run.supplyRun=supplyKitNew();if(picks)run.supplyRun.bag=bagNew(picks);handEnter(run,0);return run;
 }
 export function handNew(seed,skirmish=false){
   const number=Number(seed)>>>0;
@@ -156,6 +157,7 @@ export function handCoverTerms(plan,goodGround,scouts){
   if(faces.includes('smoke'))terms.push({name:'Smoke screen',value:2});
   if(faces.includes('rally'))terms.push({name:'Rally',value:1});
   if(plan.boonCover)terms.push({name:plan.boonName,value:plan.boonCover});
+  if(plan.mortarCover)terms.push({name:'Previous mortar barrage',value:1});
   if(plan.sandbagCover)terms.push({name:'Sandbag rolls',value:1});
   if(plan.dugInCover)terms.push({name:'Prepared positions',value:1});
   if(scouts)terms.push({name:'Forward scouts',value:scouts});
@@ -182,6 +184,7 @@ export function handPreview(run){
   const pattern=handPattern(run),ready=run.phase==='battle'&&handReady(run);
   const plan=handEffectiveActions(run,pattern);
   if(run.supplyRun){
+    if(run.supplyRun.bag&&run.turn>1&&run.report?.step===run.step&&run.report?.turn===run.turn-1&&run.report.activeFaces.includes('mortar'))plan.mortarCover=true;
     const boon=ready?supplyBoon(run,plan,pattern):null;
     plan.boonName=boon?.name||null;plan.boonPoints=boon?.damagePoints||0;plan.boonCover=boon?.cover||0;
   }
@@ -208,7 +211,7 @@ export function handPreview(run){
     baseTerms.push(source?{name,value:1,slot:source.slot}:{name,value:1});
   }
   for(const special of plan.specials||[]){
-    if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:1,slot:special.slot});
+    if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:run.supplyRun?.bag?bagAttack(special.face)/10:1,slot:special.slot});
     if(special.link?.active&&special.link.type==='base')baseTerms.push({name:handFaces[special.face].name+' + '+special.link.label,value:1,slot:special.slot});
   }
   if(run.supplyRun){
@@ -383,7 +386,7 @@ function handReportValid(r){
     alive=Array.from({length:handReplyDice(r.enemyHP,r.skirmish)},(_,id)=>id);
   }
   if(r.supplyRun?!p.supplyKit||!supplyKitValid({...r,supplyRun:p.supplyKit}):p.supplyKit!==undefined||p.boonPoints!==undefined||p.boonCover!==undefined||p.boonName!==undefined)return false;
-  const rolled=p.supplyKit?{...r,supplyRun:p.supplyKit}:r;
+  const rolled=p.supplyKit?{...r,turn:p.turn,supplyRun:p.supplyKit}:r;
   const mixed=p.specials!==undefined;
   if(!handPatternValid(p.pattern,r.upgrades.fieldSix&&(mixed||p.tactic===null),p.pipDivisor))return false;
   if(mixed){

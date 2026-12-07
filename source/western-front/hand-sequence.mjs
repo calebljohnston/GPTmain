@@ -96,8 +96,8 @@ function sequenceSetup(report,add){
   }
   if(cover<report.cover){
     const remaining=report.cover-cover;
-    const scouts=remaining-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover)-(report.boonCover||0);
-    const source=[report.boonCover?report.boonName+' +'+report.boonCover:'',report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
+    const scouts=remaining-Number(!!report.mortarCover)-Number(report.goodGround)-Number(!!report.sandbagCover)-Number(!!report.dugInCover)-(report.boonCover||0);
+    const source=[report.mortarCover?'Previous mortar barrage +1':'',report.boonCover?report.boonName+' +'+report.boonCover:'',report.goodGround?'Good ground +1':'',scouts>0?'Forward scouts +'+scouts:'',
       report.sandbagCover?'Sandbag rolls +1':'',report.dugInCover?'Prepared positions +1':''].filter(Boolean).join(' · ');
     add('cover',report.cover+' cover',source,[],'cover',425,{cover:report.cover});
   }

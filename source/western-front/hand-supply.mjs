@@ -1,3 +1,4 @@
+import {bagValid,bagHand,bagDraft,bagEntry} from './hand-bag.mjs';
 import {handSupply} from './hand-shop.mjs';
 import {handToPoints} from './hand-points.mjs';
 
@@ -16,7 +17,7 @@ const supplyArmory=['mortar','bazooka'];
 export const supplyRiverArmorPoints=100;
 // Runs issued before the scorecard volley keep the River encounter they started with.
 export const supplyRiverHealth=kit=>kit.version===2?300:200;
-export const supplyRiverHitAt=kit=>kit.version===2?4:3;
+export const supplyRiverHitAt=kit=>kit.version===2&&!kit.bag?4:3;
 const supplyWeaponRules={
   pistol:'',
   carbine:'Gain 1 ground when carried.',
@@ -41,6 +42,7 @@ function supplyWeaponValid(item){
 export function supplyKitValid(run){
   if(!Object.hasOwn(run,'supplyRun'))return true;
   const k=run.supplyRun;
+  if(k?.bag)return k.version===2&&bagValid(k.bag)&&Number.isInteger(k.reinforcedAt??0)&&(k.reinforcedAt??0)>=0&&(k.reinforcedAt??0)<=2;
   if(!k||(k.version!==undefined&&k.version!==2)||!supplyWeaponValid(k.weapon)||typeof k.armory!=='boolean')return false;
   if(k.crate!==null&&!Object.hasOwn(supplyKitBoons,k.crate))return false;
   if(k.boon!==null&&(!k.crate||!['sidearm',supplyKitBoons[k.crate]].includes(k.boon)))return false;
@@ -54,6 +56,7 @@ export function supplyProgressValid(run){
   if(!supplyKitValid(run))return false;
   const k=run.supplyRun;
   if(!k)return true;
+  if(k.bag)return k.bag.claimed<=3&&(run.step===0||k.bag.claimed>=run.step+1);
   const boundary=run.step+Number(run.phase==='reward');
   if((k.reinforcedAt??0)>boundary)return false;
   if(run.step===0)return !k.armory&&(!k.boon||run.phase==='reward')&&(!k.crate||run.enemyHP<=run.maxEnemyHP/2);
@@ -63,6 +66,7 @@ export function supplyProgressValid(run){
 }
 export function supplySides(run,slot){
   if(!run.supplyRun||slot<0||slot>2)return null;
+  if(run.supplyRun.bag)return bagHand(run)[slot].faces;
   const kit=run.supplyRun,weapon=slot===0?kit.weapon.id:'pistol';
   return ['recruit',slot===1&&kit.crate==='scout'?'scout':'recruit',weapon,
     slot===1&&kit.crate==='carbine'?'carbine':weapon,'advance','rally'];
@@ -94,6 +98,7 @@ function supplyExchangeText(kit,id){
 export function supplyDraft(run){
   const k=run?.supplyRun;
   if(!k||!['battle','reward'].includes(run.phase))return null;
+  if(k.bag)return bagDraft(run);
   if(run.step===0&&!k.crate&&run.enemyHP<=run.maxEnemyHP/2){
     return {kind:'crate',title:'Field crate',detail:'Choose one free find. Equipment changes take effect on your next hand.',options:[
       {id:'scout',name:'Scout',detail:'Die II · replace one Recruit face with a Scout. Gain 1 ground when rolled.'},
@@ -122,7 +127,16 @@ export function supplyChoose(run,id){
   const draft=supplyDraft(run);
   if(!draft?.options.some(o=>o.id===id))return false;
   const kit=run.supplyRun;
-  if(draft.kind==='crate')kit.crate=id;
+  if(draft.kind==='bag'){
+    if(id==='pass'){
+      const wallet=run.shop??={supply:handSupply(run),items:{}};
+      wallet.supply+=2;
+    }else{
+      const [add,remove]=id.split('~');
+      kit.bag.items=kit.bag.items.filter(x=>x.id!==remove).concat({id:add,trained:false});
+    }
+    kit.bag.claimed++;
+  }else if(draft.kind==='crate')kit.crate=id;
   else if(draft.kind==='boon')kit.boon=id;
   else{
     kit.armory=true;
@@ -150,8 +164,13 @@ export function supplyOffers(run){
   function offer(id,name,detail,cost,eligible=true){
     offers.push({id,name,detail,cost,enabled:open&&eligible&&wallet>=cost});
   }
+  if(k.bag){
+    for(const item of k.bag.items.filter(x=>!x.trained)){
+      offer('focus-'+item.id,'Specialize '+bagEntry(item.id)[0],'Its signature face goes from 3 to 4 sides on its own die. The die still has all three roles.',4);
+    }
+  }
   const rank=k.weapon.rank;
-  if(rank<supplyTrainingPrices.length)offer('train','Train '+supplyName(k.weapon.id),
+  if(!k.bag&&rank<supplyTrainingPrices.length)offer('train','Train '+supplyName(k.weapon.id),
     supplyWeaponAttack(rank)+' → '+supplyWeaponAttack(rank+1)+' attack when carried, before the multiplier. Die I · rank '+rank+' → '+(rank+1)+'.',supplyTrainingPrices[rank]);
   const day=run.step+Number(run.phase==='reward');
   if(run.troops<run.maxTroops&&k.reinforcedAt!==day)offer('reinforce','Reinforcements',
@@ -169,7 +188,8 @@ export function supplyBuy(run,id){
   const k=run.supplyRun;
   const wallet=run.shop??={supply:handSupply(run),items:{}};
   wallet.supply-=offer.cost;
-  if(id==='train')k.weapon={...k.weapon,rank:k.weapon.rank+1};
+  if(id.startsWith('focus-'))k.bag.items.find(x=>x.id===id.slice(6)).trained=true;
+  else if(id==='train')k.weapon={...k.weapon,rank:k.weapon.rank+1};
   else if(id==='reinforce'){
     k.reinforcedAt=run.step+Number(run.phase==='reward');
     run.troops=Math.min(run.maxTroops,run.troops+3);

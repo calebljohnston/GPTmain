@@ -25,3 +25,5 @@
   .huSupplyStop h2{font-size:clamp(28px,4.4vw,37px)}
   .huRoot .huSupplyChoice{padding:6px}
 }
+.huDialog .huSupplyChoices .huSupplyChoice{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:2px 12px;text-align:left;background:#273c33;border:1px solid #697766;border-radius:6px;padding:8px;color:inherit}
+.huDialog[data-sheet=starter] .triScroll>p{margin:0 0 6px}

@@ -1,3 +1,4 @@
+import {bagRoles,bagStarters,bagEntry,bagAttack,bagHand} from './hand-bag.mjs';
 import {handPoints,handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 import {handSpecialSlots,handNumberSlots,handAllSlots,handRollLimit,handIsMixed,handFaces,handSidesFor,handHold,handRoll,handCanRoll,handPattern,handClassicRecipes,handRecipes} from './hand-dice.mjs';
 import {handNewSupply,handPositionCount,handNew,handPreview,handAttack,handAdvance,handRewards,handRewardPreview,handPositions,handFaceRule,handCoverTerms,handPierceTerms,handReplySize,handPipDivisor,handRegroup,handPromotionCapacity,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
@@ -113,10 +114,21 @@ function huRefreshShop(id,headquarters=false){
     target.focus({preventScroll:true});
   }
 }
+let huPicks=[];
+function huSelectStarter(){
+  const role=bagRoles[huPicks.length];
+  const choices=bagStarters(role).map(id=>huBtn('huStarter',huSupplyStamp(id)+'<b>'+huEsc(bagEntry(id)[0])+'</b><span>'+huEsc(bagEntry(id)[1])+'</span>','huSupplyChoice','data-id="'+id+'"')).join('');
+  const selected=huPicks.map(id=>bagEntry(id)[0]).join(' · ');
+  huSheet('Choose your '+(role==='person'?'soldier':role),'<p>Company kit · '+(huPicks.length+1)+' of 3'+(selected?' · '+huEsc(selected):'')+'</p><div class="huSupplyChoices">'+choices+'</div>'+(huPicks.length?huBtn('huStarterBack','Back','triQuiet'):''),'starter','Cancel');
+}
 function huNew(){
+  if(handSupplyMode){huPicks=[];huSelectStarter();return;}
+  huDeploy();
+}
+function huDeploy(){
   const firstDeployment=!huRun;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-  huRun=handBeginRecord(handSupplyMode?handNewSupply(seed):handNew(seed,true),huRun);huReward='';huSelected=0;huScreen='run';
+  huRun=handBeginRecord(handSupplyMode?handNewSupply(seed,huPicks):handNew(seed,true),huRun);huReward='';huSelected=0;huScreen='run';
   huClose();const saved=huPersist();huRender();
   if(firstDeployment&&saved&&!huWalkSeen())huWalk(0);
 }
@@ -126,7 +138,7 @@ function huHome(){
     huBtn('huContinue','Return to headquarters','triPrimary'):huBtn('huStart','Start campaign','triPrimary');
   return '<section class="triTitle"><header><b>Foothold</b>'+huBtn('huMenu','Menu','triQuiet')+'</header><div class="triTitleContent"><div>'+
     '<span class="triOverline">'+(handSupplyMode?'Western Front':'Western Front · Older version')+'</span><h1>FOOTHOLD</h1>'+
-    (handSupplyMode?'<p>Take three positions with recruits and pistols. Complete a scorecard to call in support.</p>':'')+'</div><div class="triTitleActions">'+
+    (handSupplyMode?'<p>Take three positions with a company you equip. Complete a scorecard to call in support.</p>':'')+'</div><div class="triTitleActions">'+
     (active?'<small>'+huEsc(huRun.position.name)+' · '+huName(huRun.troops,'troop','troops')+'</small>':'')+primary+
     (active?huBtn('huHQ','Headquarters','triQuiet','aria-haspopup="dialog"'):'')+handRecordTitle(huRun)+huBtn('huWalk','Walkthrough','triQuiet')+'</div></div></section>';
 }
@@ -199,7 +211,7 @@ function huSpecialCue(special,model,run){
   if(run.supplyRun&&special.kind==='weapon'){
     if(special.active)return '+'+handPoints(huBaseForDie(model,special.slot))+' attack';
     const rank=supplyDieWeaponRank(run.supplyRun,special.slot,special.face);
-    return supplyWeaponAttack(rank)+' atk if carried';
+    return (run.supplyRun.bag?bagAttack(special.face):supplyWeaponAttack(rank))+' atk if carried';
   }
   if(!special.active)return special.kind==='weapon'?'0 · '+special.rule:special.rule;
   if(special.kind==='number')return huSixCues[model.fieldSixMode];
@@ -239,7 +251,8 @@ function huDie(run,index,model,rolling){
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
   const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
-  const perk=run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
+  const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?'Quick pay +1':'Pay expired'):
+    run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
   const infoFace=run.supplyRun?'<span class="huInfoIcon" aria-hidden="true">i</span>'+(perk?' '+huEsc(perk):''):'Info';
   const info=huBtn('huInspect',infoFace,'huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
   return '<div class="huDieCell">'+primary+info+'</div>';
@@ -311,7 +324,7 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.quickDraw&&'1 for a quick Pistol attack',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
     (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':'')+'</span>';
 }
@@ -371,14 +384,18 @@ function huRewardChoice(run,reward){
     '<span class="huTroopAfter">Troops '+run.troops+' → '+next.troops+' / '+next.maxTroops+' (+'+next.gain+')</span>','triChoice','data-id="'+reward.id+'" aria-pressed="'+(huReward===reward.id)+'"');
 }
 function huSupplyStamp(id){
-  const art={sidearm:'pistol',carbineDrill:'carbine',trail:'scout',barricade:'sandbags',reinforce:'recruit',keep:huRun.supplyRun.weapon.id};
-  const symbol=art[id]||id.replace(/^buy-/,'');
+  const art={sidearm:'pistol',carbineDrill:'carbine',trail:'scout',barricade:'sandbags',reinforce:'recruit',keep:huRun?.supplyRun?.weapon.id};
+  const symbol=art[id]||id.split('~')[0].replace(/^(buy|focus)-/,'');
   const face=handFaces[symbol];
   const icon=face?tdStamp(symbol,face.kind,false):'<i class="hsBags"><i></i><i></i><i></i></i>';
   return '<i class="hsStamp huSupplyStamp" aria-hidden="true">'+icon+'</i>';
 }
 function huSupplyKit(run){
   const kit=run.supplyRun;
+  if(kit.bag){
+    const roster=kit.bag.items.map(item=>'<div class="huSupplyItem">'+huSupplyStamp(item.id)+'<div><strong>'+huEsc(bagEntry(item.id)[0])+'</strong><span>'+huEsc(bagEntry(item.id)[1])+'</span><small>'+ (item.trained?'4':'3')+' signature faces / 6</small></div></div>').join('');
+    return '<section class="huSupplyKit"><h3>Company bag · '+(kit.bag.items.length+1)+' dice</h3><p>Each hand draws three dice. Holds and rerolls use those same three. This hand · '+bagHand(run).map(d=>huEsc(d.name)).join(' / ')+'</p>'+roster+'</section>';
+  }
   const item=(weapon,location)=>'<div class="huSupplyItem">'+huSupplyStamp(weapon.id)+'<div><small>'+location+' · Rank '+weapon.rank+'</small><strong>'+huEsc(supplyName(weapon.id))+'</strong><span>'+huEsc(supplyWeaponRating(weapon.id,weapon.rank))+'</span></div></div>';
   return '<section class="huSupplyKit">'+item(kit.weapon,'Die I · 2 faces')+(kit.reserve?item(kit.reserve,'Reserve slot · packed'):'<p class="huPackEmpty">Reserve slot empty</p>')+
     (kit.reserve&&supplyCanSwap(run)?huBtn('huSupplySwap','Equip '+huEsc(supplyName(kit.reserve.id))+' · pack '+huEsc(supplyName(kit.weapon.id)),'triQuiet'):'')+
@@ -505,7 +522,7 @@ function huLinks(){
       (link?'<span>'+huEsc(link)+'</span>':'')+'</li>';
   }).join('');
   const sides=huGroupsForHelp(run);
-  huSheet('Special dice and links','<p>Each soldier contributes 10 damage. Each soldier can carry one weapon for 10 more. Actions can support the whole squad. Without a soldier you can still gain ground, cover or recovery.</p>'+
+  huSheet('Special dice and links','<p>Each soldier contributes 10 damage. Each soldier can carry one weapon. Its face shows the attack it adds. Actions can support the whole squad. Without a soldier you can still gain ground, cover or recovery.</p>'+
     (rows?'<ul class="huLinksList">'+rows+'</ul>':'')+
     '<p>A ◆ marks a face and the numbers that activate its bonus. The bonus requires the exact combination you score. Damage bonuses join the attack before the multiplier.</p>'+sides,'links');
 }
@@ -514,7 +531,7 @@ function huFaceStamp(id){
 }
 function huFaceSide(run,slot,side,viewing){
   const f=handFaces[side.id],name=slot===2&&side.id==='pip6'?'Field six':f.short;
-  const caption=run.supplyRun&&f.kind==='weapon'?supplyWeaponAttack(supplyDieWeaponRank(run.supplyRun,slot,side.id))+' atk carried':!side.equipped?'Alternative':run.dice[slot].face===side.id?'Rolled':'';
+  const caption=run.supplyRun&&f.kind==='weapon'?(run.supplyRun.bag?bagAttack(side.id):supplyWeaponAttack(supplyDieWeaponRank(run.supplyRun,slot,side.id)))+' atk carried':!side.equipped?'Alternative':run.dice[slot].face===side.id?'Rolled':'';
   return huBtn('huInspectSide',huFaceStamp(side.id)+'<span>'+huEsc(name)+'</span>'+(caption?'<small>'+caption+'</small>':''),
     'huGuideSide','data-n="'+slot+'" data-id="'+side.id+'" aria-label="'+huEsc(name+(caption?', '+caption:''))+'" aria-pressed="'+(viewing===side.id)+'"');
 }
@@ -596,10 +613,10 @@ function huHelp(){
   const legacy=huRun&&!huFinished(huRun)&&!handIsMixed(huRun);
   const start=legacy?'This saved hand has five throws and dedicated soldier, weapon and action dice. After this hand, you get three throws and three mixed special dice.':
     'You have three throws per hand. Roll either set on its own, or roll both. Each special die mixes soldiers, weapons and actions.';
-  const supplyRules=handSupplyMode?'<p><b>Build your kit.</b> Start with Recruits and Pistols. Halfway through the first enemy’s health, a crate lets you choose a new face or Sandbags. Clear the position to pick a boon for one face and number combination. The next position opens the armory. Training stays with a packed weapon. Open Company kit between positions or before the first throw to switch it back in.</p>':'';
+  const supplyRules=handSupplyMode&&(!huRun||huRun.supplyRun?.bag)?'<p><b>Company bag.</b> Choose a soldier, weapon and tactic. Each hand draws three different dice from your bag. Rerolls keep the same dice. Pick up whole dice in requisitions, or take Supply. Specializing an item increases its signature face from three sides to four.</p>':handSupplyMode?'<p><b>Build your kit.</b> Start with Recruits and Pistols. Halfway through the first enemy’s health, a crate lets you choose a new face or Sandbags. Clear the position to pick a boon for one face and number combination. The next position opens the armory. Training stays with a packed weapon. Open Company kit between positions or before the first throw to switch it back in.</p>':'';
   const cardRules=handSupplyMode?'Tap an open box on the scorecard to choose where your next attack scores. A full house can earn 25 in its own box or count toward an upper box. After all 13 are filled, your company calls in a support volley worth half that card’s score, rounded down. An upper score of 63 earns 35 bonus points, which count toward the volley. If enemies remain, your next hand starts a fresh card.':'Tap an open scorecard box to choose your score for this attack. A full house can score 25 in its own box or go toward an upper box.';
   huSheet('How to play','<p><b>Roll your two hands.</b> '+start+' All five dice score in new battles. A pair or two pairs score as Chance.</p>'+supplyRules+
-    '<p><b>Build a squad.</b> A soldier attacks for 10 damage. One weapon can join each soldier for 10 more. Actions support the squad. A hand without a soldier can still use ground, cover and recovery.</p>'+
+    '<p><b>Build a squad.</b> A soldier attacks for 10 damage. One weapon can join each soldier and add its displayed attack. Actions support the squad. A hand without a soldier can still use ground, cover and recovery.</p>'+
     '<p><b>Look for ◆ links.</b> A face can trigger an extra effect when its exact number combination scores. Tap Info below a special die to inspect its link. The diamond appears on both ends of an active link.</p>'+
     '<p><b>Hold the faces you want.</b> After a throw, tap a die or its name to hold it. A checkmark and Held label mark dice that stay on the table. Tap the same die to release it. Info below each die shows its six faces and combinations, even before the first throw and after the last. Roll both spends one throw and rerolls every loose die across the two rows. Roll specials or Roll numbers to reroll loose dice in just that row.</p>'+
     '<p><b>File a score.</b> '+cardRules+' Every 15 card points earns 1 Supply. '+(huRun?.supplyRun?'When you file box 13, every 2 points on that card add 1 support damage to the attack. A new round begins if positions remain. ':'')+'Spend Supply at the Field shop before the first throw at a position or after a win. Finish an operation to earn merits for permanent orders at Headquarters.</p>'+
@@ -726,6 +743,13 @@ async function huClick(event){
     return;
   }
   const act=el.dataset.do,n=Number(el.dataset.n),run=huRun;
+  if(act==='huStarter'&&huDialog.open&&huDialog.dataset.sheet==='starter'){
+    if(!bagStarters(bagRoles[huPicks.length]).includes(el.dataset.id))return;
+    huPicks.push(el.dataset.id);
+    if(huPicks.length===3)huDeploy();else huSelectStarter();
+    return;
+  }
+  if(act==='huStarterBack'){huPicks.pop();huSelectStarter();return;}
   if(act==='huClose'){huClose();return;}
   if(act==='huWalk'){huWalk(0);return;}
   if(act==='huWalkNext'&&huWalkStep<huWalkSteps.length-1){huWalk(huWalkStep+1);return;}

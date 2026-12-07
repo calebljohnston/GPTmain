@@ -51,9 +51,10 @@ export function handShopCredit(run,report,scoreSupply=0){
   const half=report.maxEnemyHP/2;
   const milestone=report.beforeEnemyHP>half&&report.afterEnemyHP<=half?1:0;
   const capture=report.win?3:0;
-  const total=scoreSupply+milestone+capture;
+  const quickDraw=Number(!!run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol'));
+  const total=scoreSupply+milestone+capture+quickDraw;
   handWallet(run).supply+=total;
-  return {scorecard:scoreSupply,milestone,capture,total};
+  return {scorecard:scoreSupply,milestone,capture,total,...(quickDraw?{quickDraw}:{})};
 }
 export function handShopValid(run){
   const shop=run?.shop;
