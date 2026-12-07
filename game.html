@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-18"><head>
+<html lang="en" data-foothold-build="western-front-supply-19"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -4587,21 +4587,31 @@ function handVolleySequence(report){
   const support=report.cardStrike?.damagePoints||0;
   const total=compact?hunter+armorLoss+healthLoss:handToPoints(report.rolledDamage)+hunter-support;
   const aim=steps.find(s=>s.kind==='hunter')?.slots||[];
+  const pierceSlots=[...new Set(sequenceSpecials(report).flatMap(s=>{
+    if(!s.active)return [];
+    if(s.link?.active&&s.link.type==='pierce')return [s.slot,...report.pattern.slots];
+    if(['engineer','sapper','bazooka'].includes(s.face)||s.face==='flank'&&report.goodGround)return [s.slot];
+    if(report.canFocus&&(['spotter','marksman','precision'].includes(s.face)||s.face==='pip6'&&report.fieldSixMode==='aim'))return [s.slot];
+    return [];
+  }))];
   let armor=handToPoints(report.beforeArmor),hp=report.beforeEnemyHP;
   const shots=[];
   for(let spent=0;spent<total;spent+=10){
     const points=Math.min(10,total-spent);
     const direct=Math.min(hunter,points);
-    const absorbed=Math.min(armorLoss,points-direct);
-    const damage=Math.min(healthLoss,points-direct-absorbed);
-    const pierce=Math.min(penetration,damage);
-    const excess=points-direct-absorbed-damage;
-    hunter-=direct;armorLoss-=absorbed;healthLoss-=damage;penetration-=pierce;
+    // Show armor bypass when it happens: piercing packets reach health while
+    // armor is still standing, then the rest of the volley strips armor.
+    const pierce=Math.min(penetration,points-direct);
+    const absorbed=Math.min(armorLoss,points-direct-pierce);
+    const damage=Math.min(healthLoss-pierce,points-direct-pierce-absorbed);
+    const excess=points-direct-pierce-absorbed-damage;
+    hunter-=direct;armorLoss-=absorbed;healthLoss-=pierce+damage;penetration-=pierce;
     armor-=absorbed;hp-=direct+damage;
-    const parts=[direct&&direct+' Hunter',absorbed&&absorbed+' armor',damage&&damage+' health',excess&&excess+' excess'].filter(Boolean);
+    hp-=pierce;
+    const parts=[direct&&direct+' Hunter',pierce&&pierce+' health through armor',absorbed&&absorbed+' armor',damage&&damage+' health',excess&&excess+' excess'].filter(Boolean);
     shots.push({kind:'shot',title:'Shot '+(shots.length+1)+' of '+Math.ceil(total/10),detail:parts.join(' · '),
-      slots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
-      points,shotIndex:shots.length,absorbed,hpLoss:direct+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
+      slots:pierce?pierceSlots:direct?aim:[],target:absorbed?'armor':'enemy-hp',ms:spent+points===total?520:385,
+      points,shotIndex:shots.length,absorbed,hpLoss:direct+pierce+damage,pierce:pierce+direct,armor:armor/10,enemyHP:hp});
   }
   if(report.cardStrike){
     shots.push(steps.find(s=>s.kind==='card-volley'));

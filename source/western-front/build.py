@@ -34,7 +34,7 @@ redirect = "<script>if (['#position','#combo','#barrage'].includes(location.hash
 hands = bundle(
     ['triad-rules', 'triad-save', 'triad-dice', 'hand-shop', 'hand-bag', 'hand-supply', 'hand-dice', 'hand-points', 'hand-links', 'hand-scorecard', 'hand-combat', 'hand-sequence', 'hand-hint', 'hand-hq', 'hand-record', 'hand-save', 'hand-effects', 'hand-field', 'hand-face-guide', 'hand-ui'],
     ['front', 'roll-field', 'arcade-field', 'depth-stage', 'triad-field', 'triad-dice', 'triad-ui', 'hand-field', 'hand-ui', 'hand-table', 'hand-stage', 'hand-effects', 'hand-shop', 'hand-scorecard', 'hand-hq', 'hand-face-guide', 'hand-company', 'hand-supply-ui', 'hand-clarity'],
-    'western-front-supply-18',
+    'western-front-supply-19',
 )
 breakthrough = bundle(
     ['triad-rules', 'triad-dice', 'hand-scorecard', 'wave-model', 'wave-field', 'wave-ui'],

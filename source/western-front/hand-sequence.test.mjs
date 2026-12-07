@@ -130,6 +130,24 @@ test('a find reward beat credits the exact dice that triggered it',()=>{
   assert.match(step.detail,/· \d+ \+ 45 = \d+ attack$/);
 });
 
+test('piercing fire reaches health before armor packets and names the bypass',()=>{
+  const run=handNewCompany(49,['scout','pistol','smoke']);
+  run.supplyRun.bag.items.push({id:'marksman',trained:false});
+  run.armor=run.maxArmor=10;
+  handRoll(run,'both');
+  ['scout','marksman','smoke','pip1','pip2','pip4','pip5','pip6'].forEach((face,i)=>{run.dice[i].face=face;});
+  const report=handAttack(run),shots=handVolleySequence(report).filter(s=>s.kind==='shot');
+  assert.equal(report.pierced,1);
+  assert(report.armorSpent>0);
+  assert.equal(shots[0].pierce,10);
+  assert.equal(shots[0].absorbed,0);
+  assert.equal(shots[0].armor,report.beforeArmor);
+  assert.equal(shots[0].enemyHP,report.beforeEnemyHP-10);
+  assert.deepEqual(shots[0].slots,[1]);
+  assert.match(shots[0].detail,/10 health through armor/);
+  assert(shots.findIndex(s=>s.absorbed)>0);
+});
+
 test('unstaffed weapons resolve at zero and an all-tactic hand can still move and shield',()=>{
   const dud=rolled(334,['mortar','bazooka','marksman']);
   const s=handSequence(handAttack(dud));
