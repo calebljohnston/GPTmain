@@ -1,6 +1,7 @@
 // Presentation reads a committed receipt. Replaying or skipping it must never roll dice.
 import {handFaces} from './hand-dice.mjs';
 import {handToPoints} from './hand-points.mjs';
+import {bagFindTrigger} from './hand-bag.mjs';
 
 const sequenceGround={scout:1,carbine:1,advance:2,flank:1};
 const sequenceRecovery={medic:1,rally:1};
@@ -122,7 +123,10 @@ export function handSequence(report){
   const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0)-support;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===rolled?' = ':' → ')+rolled+' attack',
     p.slots,'multiplier',1000,{attackPoints:rolled,basePoints:base+dots});
-  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+(attack-support)+' attack',p.slots,'multiplier',510,{attackPoints:attack-support});
+  if(report.boonPoints){
+    const trigger=bagFindTrigger(report.supplyKit?.bag,report.activeFaces||[],p.values);
+    add('boon',report.boonName,[trigger,rolled+' + '+report.boonPoints+' = '+(attack-support)+' attack'].filter(Boolean).join(' · '),p.slots,'multiplier',510,{attackPoints:attack-support});
+  }
   if(report.cardStrike)add('card-volley','Scorecard complete · Support volley',
     report.cardStrike.score+' card points ÷ 2 → '+support+' support damage',[],'multiplier',900,{attackPoints:attack});
   const bonus=handToPoints(report.directBonus||0);

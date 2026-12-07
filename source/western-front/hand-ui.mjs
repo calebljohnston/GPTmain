@@ -1,4 +1,4 @@
-import {bagRoles,bagStarters,bagEntry,bagAttack,bagRolledMark,bagWorkshop,bagHand} from './hand-bag.mjs';
+import {bagRoles,bagStarters,bagEntry,bagAttack,bagRolledMark,bagWorkshop,bagHand,bagFindTrigger} from './hand-bag.mjs';
 import {handPoints,handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 import {handSpecialSlots,handNumberSlots,handAllSlots,handRollLimit,handIsMixed,handFaces,handSidesFor,handHold,handRoll,handOpeningRoll,handCanRoll,handPattern,handClassicRecipes,handRecipes} from './hand-dice.mjs';
 import {handNewCompany,handBridgeAttack,handPositionCount,handNew,handPreview,handAttack,handAdvance,handRewards,handRewardPreview,handPositions,handFaceRule,handCoverTerms,handPierceTerms,handReplySize,handPipDivisor,handRegroup,handPromotionCapacity,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
@@ -597,7 +597,8 @@ function huAttackMath(p){
   const bypassSources=bypass.map(t=>huEsc(t.name)+' '+handPoints(t.value)).join(' + ');
   const penetration=p.pierced?' '+handPoints(p.pierced)+' bypassed armor ('+bypassSources+
     (bypassCap>handToPoints(p.pierced)?' capacity, limited by the shot or remaining health':'')+'). ':'';
-  const boon=p.boonName?'<li><b>◆ '+huEsc(p.boonName)+'</b><span>'+huEsc(supplyBoonRule(p.supplyKit?.boon||huRun.supplyRun?.boon||p.boonName,p.supplyKit?.bag||huRun.supplyRun?.bag))+'</span></li>':'';
+  const trigger=p.boonName?bagFindTrigger(p.supplyKit?.bag,p.activeFaces||[],p.pattern.values):'';
+  const boon=p.boonName?'<li><b>◆ '+huEsc(p.boonName)+'</b><span>'+huEsc((trigger?trigger+'. ':'')+supplyBoonRule(p.supplyKit?.boon||huRun.supplyRun?.boon||p.boonName,p.supplyKit?.bag||huRun.supplyRun?.bag))+'</span></li>':'';
   const volley=p.cardStrike?'<li><b>Complete the scorecard · +'+support+' attack</b><span>'+p.cardStrike.score+
     ' points on this card. Each 2 points add 1 support damage. After the squad attacks, the volley deals '+p.cardArmorPoints+' to armor and '+p.cardHealthPoints+' to health.</span></li>':'';
   const wasted=handToUnits(handToPoints(p.rolledDamage)+handToPoints(p.directBonus||0)-handToPoints(p.armorSpent)-handToPoints(p.damage));

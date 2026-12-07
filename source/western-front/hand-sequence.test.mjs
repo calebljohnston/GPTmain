@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handNew,handNewCompany,handAttack,handPreview} from './hand-combat.mjs';
+import {handNew,handNewCompany,handNewSupply,handAttack,handPreview} from './hand-combat.mjs';
 import {handOpeningRoll,handRoll} from './hand-dice.mjs';
 import {handSequence,handVolleySequence} from './hand-sequence.mjs';
 import {handFieldReceipt} from './hand-field.mjs';
@@ -116,6 +116,18 @@ test('a grounded range bonus appears after the move and base links precede multi
   assert.deepEqual(steps[link].slots,[1,...r2.pattern.slots]);
   assert.equal(steps[link].basePoints,r2.base*10);
   assert.equal(steps.find(b=>b.kind==='multiply').attackPoints,Math.round(r2.rolledDamage*10));
+});
+
+test('a find reward beat credits the exact dice that triggered it',()=>{
+  const run=handNewSupply(49,['scout','pistol','smoke']);
+  run.supplyRun.bag.items.push({id:'marksman',trained:false},{id:'rifleman',trained:false});
+  handRoll(run,'both');
+  ['rifleman','marksman','smoke','pip1','pip1','pip2','pip3','pip6'].forEach((face,i)=>{run.dice[i].face=face;});
+  const report=handAttack(run),step=handSequence(report).find(s=>s.kind==='boon');
+  assert.equal(report.boonPoints,45);
+  assert.equal(step.title,'Scoped rifle + Rifleman');
+  assert.match(step.detail,/Pair of 1s \+15 · 1–3 run \+30/);
+  assert.match(step.detail,/· \d+ \+ 45 = \d+ attack$/);
 });
 
 test('unstaffed weapons resolve at zero and an all-tactic hand can still move and shield',()=>{

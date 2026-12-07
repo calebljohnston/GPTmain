@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-15"><head>
+<html lang="en" data-foothold-build="western-front-supply-16"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2921,6 +2921,27 @@ function bagFindBoon(bag,active,values){
   if(runBonus)names.push(bagFinds.rifleman);
   return {name:names.join(' + '),damagePoints:matchBonus+runBonus,cover:0};
 }
+function bagFindTrigger(bag,active,values){
+  if(!bagHasFinds(bag)||!Array.isArray(values))return '';
+  const counts=[0,0,0,0,0,0];
+  for(const value of values)if(Number.isInteger(value)&&value>=1&&value<=6)counts[value-1]++;
+  const parts=[];
+  if(active.includes('marksman')){
+    const size=Math.max(...counts),value=counts.indexOf(size)+1,bonus=15*(size-1);
+    if(bonus)parts.push((size===2?'Pair of '+value+'s':size+' matching '+value+'s')+' +'+bonus);
+  }
+  if(active.includes('rifleman')){
+    let start=0,bestStart=0,length=0,best=0;
+    for(let i=0;i<counts.length;i++){
+      if(counts[i]){if(!length)start=i+1;length++;}
+      else length=0;
+      if(length>best){best=length;bestStart=start;}
+    }
+    const bonus=bagRunStep(bag)*Math.max(0,best-2);
+    if(bonus)parts.push(bestStart+'–'+(bestStart+best-1)+' run +'+bonus);
+  }
+  return parts.join(' · ');
+}
 function bagFindRule(name,bag){
   if(typeof name!=='string')return '';
   const names=name.split(' + '),rules=[];
@@ -4329,6 +4350,7 @@ function handMigrateHealth(run){
 
 
 
+
 const sequenceGround={scout:1,carbine:1,advance:2,flank:1};
 const sequenceRecovery={medic:1,rally:1};
 const sequenceCover={rally:1,smoke:2};
@@ -4449,7 +4471,10 @@ function handSequence(report){
   const product=(base+dots)*report.multiplier,rolled=attack-(report.boonPoints||0)-support;
   add('multiply',p.name+' ×'+report.multiplier,(base+dots)+' × '+report.multiplier+(product===rolled?' = ':' → ')+rolled+' attack',
     p.slots,'multiplier',1000,{attackPoints:rolled,basePoints:base+dots});
-  if(report.boonPoints)add('boon',report.boonName,rolled+' + '+report.boonPoints+' = '+(attack-support)+' attack',p.slots,'multiplier',510,{attackPoints:attack-support});
+  if(report.boonPoints){
+    const trigger=bagFindTrigger(report.supplyKit?.bag,report.activeFaces||[],p.values);
+    add('boon',report.boonName,[trigger,rolled+' + '+report.boonPoints+' = '+(attack-support)+' attack'].filter(Boolean).join(' · '),p.slots,'multiplier',510,{attackPoints:attack-support});
+  }
   if(report.cardStrike)add('card-volley','Scorecard complete · Support volley',
     report.cardStrike.score+' card points ÷ 2 → '+support+' support damage',[],'multiplier',900,{attackPoints:attack});
   const bonus=handToPoints(report.directBonus||0);
@@ -6165,7 +6190,8 @@ function huAttackMath(p){
   const bypassSources=bypass.map(t=>huEsc(t.name)+' '+handPoints(t.value)).join(' + ');
   const penetration=p.pierced?' '+handPoints(p.pierced)+' bypassed armor ('+bypassSources+
     (bypassCap>handToPoints(p.pierced)?' capacity, limited by the shot or remaining health':'')+'). ':'';
-  const boon=p.boonName?'<li><b>◆ '+huEsc(p.boonName)+'</b><span>'+huEsc(supplyBoonRule(p.supplyKit?.boon||huRun.supplyRun?.boon||p.boonName,p.supplyKit?.bag||huRun.supplyRun?.bag))+'</span></li>':'';
+  const trigger=p.boonName?bagFindTrigger(p.supplyKit?.bag,p.activeFaces||[],p.pattern.values):'';
+  const boon=p.boonName?'<li><b>◆ '+huEsc(p.boonName)+'</b><span>'+huEsc((trigger?trigger+'. ':'')+supplyBoonRule(p.supplyKit?.boon||huRun.supplyRun?.boon||p.boonName,p.supplyKit?.bag||huRun.supplyRun?.bag))+'</span></li>':'';
   const volley=p.cardStrike?'<li><b>Complete the scorecard · +'+support+' attack</b><span>'+p.cardStrike.score+
     ' points on this card. Each 2 points add 1 support damage. After the squad attacks, the volley deals '+p.cardArmorPoints+' to armor and '+p.cardHealthPoints+' to health.</span></li>':'';
   const wasted=handToUnits(handToPoints(p.rolledDamage)+handToPoints(p.directBonus||0)-handToPoints(p.armorSpent)-handToPoints(p.damage));

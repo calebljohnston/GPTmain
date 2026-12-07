@@ -67,6 +67,27 @@ export function bagFindBoon(bag,active,values){
   if(runBonus)names.push(bagFinds.rifleman);
   return {name:names.join(' + '),damagePoints:matchBonus+runBonus,cover:0};
 }
+export function bagFindTrigger(bag,active,values){
+  if(!bagHasFinds(bag)||!Array.isArray(values))return '';
+  const counts=[0,0,0,0,0,0];
+  for(const value of values)if(Number.isInteger(value)&&value>=1&&value<=6)counts[value-1]++;
+  const parts=[];
+  if(active.includes('marksman')){
+    const size=Math.max(...counts),value=counts.indexOf(size)+1,bonus=15*(size-1);
+    if(bonus)parts.push((size===2?'Pair of '+value+'s':size+' matching '+value+'s')+' +'+bonus);
+  }
+  if(active.includes('rifleman')){
+    let start=0,bestStart=0,length=0,best=0;
+    for(let i=0;i<counts.length;i++){
+      if(counts[i]){if(!length)start=i+1;length++;}
+      else length=0;
+      if(length>best){best=length;bestStart=start;}
+    }
+    const bonus=bagRunStep(bag)*Math.max(0,best-2);
+    if(bonus)parts.push(bestStart+'–'+(bestStart+best-1)+' run +'+bonus);
+  }
+  return parts.join(' · ');
+}
 export function bagFindRule(name,bag){
   if(typeof name!=='string')return '';
   const names=name.split(' + '),rules=[];

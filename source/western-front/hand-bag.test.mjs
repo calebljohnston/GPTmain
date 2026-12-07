@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark,bagEntry} from './hand-bag.mjs';
+import {bagStarters,bagRoles,bagHand,bagWorkshop,bagRolledMark,bagEntry,bagFindTrigger} from './hand-bag.mjs';
 import {handNewSupply,handPreview,handAttack,handAdvance,handCampaignValid} from './hand-combat.mjs';
 import {handRoll,handHold,handFaces} from './hand-dice.mjs';
 import {supplyDraft,supplyChoose,supplyBuy,supplyTrainFace,supplyBoonRule} from './hand-supply.mjs';
@@ -222,6 +222,15 @@ test('matches and runs reward the active find, stack with each other, and preser
   assert.equal(inspect(['rifleman','pistol','smoke'],[5,4,4,3,2]).boonPoints,60);
   assert.equal(inspect(['rifleman','pistol','smoke'],[5,4,3,2,1]).boonPoints,90);
   assert.equal(inspect(['rifleman','marksman','smoke'],hand,1).boonPoints,0);
+});
+
+test('find triggers name the exact matching group and run without changing their reward',()=>{
+  const bag={edition:3};
+  assert.equal(bagFindTrigger(bag,['marksman'],[1,1,2,3,6]),'Pair of 1s +15');
+  assert.equal(bagFindTrigger(bag,['rifleman'],[1,1,2,3,6]),'1–3 run +30');
+  assert.equal(bagFindTrigger(bag,['marksman','rifleman'],[5,4,4,3,2]),'Pair of 4s +15 · 2–5 run +60');
+  assert.equal(bagFindTrigger(bag,['marksman'],[4,4,4,4,6]),'4 matching 4s +45');
+  assert.equal(bagFindTrigger(bag,['scout'],[1,1,2,3,6]),'');
 });
 
 test('the first throw after taking a find fields it on its own die, then ordinary rerolls resume',()=>{
