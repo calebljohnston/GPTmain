@@ -1,9 +1,9 @@
 import {legacyCompany} from '../tests/legacy-hand.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handCanRoll,handNearPattern,handRoll,handHold} from './hand-dice.mjs';
-import {handNew,handPreview} from './hand-combat.mjs';
-import {handTacticalHint} from './hand-hint.mjs';
+import {handCanRoll,handNearPattern,handOpeningRoll,handRoll,handHold} from './hand-dice.mjs';
+import {handNew,handNewCompany,handPreview} from './hand-combat.mjs';
+import {handOpeningChase,handTacticalHint} from './hand-hint.mjs';
 
 test('incomplete hands can show a pattern hint, with no implied damage before action dice are rolled',()=>{
   const r=handNew(1);assert.equal(handTacticalHint(r),null);
@@ -39,6 +39,24 @@ test('a possible capture removes the last enemy reply and gets its own short cue
   const p=handPreview(r),h=handTacticalHint(r,p);
   assert.equal(p.win,false);assert(h.capture);assert.equal(h.replyDiceRemoved,1);assert.match(h.compact,/Capture/);
   const copy=structuredClone(r);copy.dice[h.slot].face='pip'+h.faces[0];assert(handPreview(copy).win);
+});
+
+test('the issued opening can chase one straight die without changing squad dice or persistent holds',()=>{
+  const run=handNewCompany(28,['scout','pistol','smoke']);
+  assert(handOpeningRoll(run,true));
+  const before=handPreview(run),hint=handTacticalHint(run,before),original=structuredClone(run);
+  assert.deepEqual(hint.categoryFaces,[1,6]);
+  assert.equal(hint.name,'Large straight');
+  const result=handOpeningChase(run);
+  assert.equal(result.slot,hint.slot);
+  assert.equal(run.rollsUsed,2);
+  assert.deepEqual(run.dice.slice(0,3),original.dice.slice(0,3));
+  assert.equal(run.dice.filter(die=>die.held).length,0);
+  assert(run.dice.slice(3).filter((die,i)=>die.face!==original.dice[i+3].face).length<=1);
+  assert.equal(handPreview(run).quickCover,before.quickCover-1);
+  const saved=structuredClone(run);
+  assert.equal(handOpeningChase(run),null);
+  assert.deepEqual(run,saved);
 });
 
 test('every advertised one-die outcome preserves locked dice, enemy health and RNG and gives its exact battle delta',()=>{

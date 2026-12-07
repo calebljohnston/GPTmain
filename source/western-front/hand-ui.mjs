@@ -2,7 +2,7 @@ import {bagRoles,bagStarters,bagEntry,bagAttack,bagRolledMark,bagWorkshop,bagHan
 import {handPoints,handToPoints,handToUnits,handPointFormula} from './hand-points.mjs';
 import {handSpecialSlots,handNumberSlots,handAllSlots,handRollLimit,handIsMixed,handFaces,handSidesFor,handHold,handRoll,handOpeningRoll,handCanRoll,handPattern,handClassicRecipes,handRecipes} from './hand-dice.mjs';
 import {handNewCompany,handBridgeAttack,handPositionCount,handNew,handPreview,handAttack,handAdvance,handRewards,handRewardPreview,handPositions,handFaceRule,handCoverTerms,handPierceTerms,handReplySize,handPipDivisor,handRegroup,handPromotionCapacity,handSpecialties,handCanSpecialize,handSpecialize} from './hand-combat.mjs';
-import {handTacticalHint} from './hand-hint.mjs';
+import {handTacticalHint,handOpeningChase} from './hand-hint.mjs';
 import {handField,handAttackField,handFieldReceipt,handReceiptOutcome,handViewControl,handViewNames} from './hand-field.mjs';
 import {handGuideSides,handGuideFace} from './hand-face-guide.mjs';
 import {tdNormals,tdUpright,tdStamp} from './triad-dice.mjs';
@@ -325,14 +325,17 @@ function huSupplyTable(run,p,model,rolling){
   const keptNumbers=run.dice.slice(3).filter(d=>d.held).map(d=>d.face);
   const chasing=keptNumbers.length===4&&new Set(keptNumbers).size===4;
   const guidance=issued&&chasing?'Reroll numbers. A 1 or 6 makes a large straight.':
-    issued&&!held?'Issued roll. Tap 2, 3, 4, 5 to hold for a large straight.':
+    issued&&!held?'Attack now for cover, or risk it for a stronger hand.':
     !run.rollsUsed?'Roll to see your squad and attack.':!p.ready?'Roll the missing row to attack.':
     !left?'Final throw. Your hand is ready.':allHeld?'All dice held. Tap one to release it.':
     !held?'Tap dice to hold them before a reroll.':huName(held,'die held','dice held')+' · tap again to release.';
   const reroll=run.rollsUsed?'Reroll loose dice':'Roll dice';
   const cost=p.quickCover>0&&(p.bridgeInterrupted||p.pressure.dice>=p.cover)?'−1 cover':null;
   const sub=run.rollsUsed&&left?(left===1?'1 reroll left':left+' rerolls left')+(cost?' · '+cost:''):'';
-  const rollButton=handCanRoll(run,'both')?huBtn('huRollBoth','<b>'+reroll+'</b>'+(sub?'<small>'+sub+'</small>':''),'huRollBoth'):'';
+  const openingChase=issued&&!held?handTacticalHint(run,p):null;
+  const chaseFaces=openingChase?.categoryFaces||[];
+  const rollButton=openingChase&&chaseFaces.length?huBtn('huOpeningChase','<b>Try '+chaseFaces.join(' or ')+'</b><small>×'+openingChase.multiplier+' attack'+(cost?' · '+cost:'')+'</small>','huRollBoth','data-n="'+openingChase.slot+'" aria-label="Try '+chaseFaces.join(' or ')+' for '+huEsc(openingChase.name)+', times '+openingChase.multiplier+' attack'+(cost?', '+cost:'')+'"'):
+    handCanRoll(run,'both')?huBtn('huRollBoth','<b>'+reroll+'</b>'+(sub?'<small>'+sub+'</small>':''),'huRollBoth'):'';
   const links=huBtn('huDiceGuide','Inspect dice','huDeskLink','aria-haspopup="dialog"')+huBtn('huScoreCard','Scorecard','huDeskLink','aria-haspopup="dialog"');
   return '<section class="huTable">'+huHand(run,'action',model,rolling)+huHand(run,'numbers',model,rolling)+
     '<div class="huDeskTools"><span>'+guidance+'</span><div>'+links+'</div></div>'+
@@ -998,6 +1001,14 @@ async function huClick(event){
   if(act==='huExample'){huAdvanceExample(el.dataset.id==='advance');return;}
   if(act==='huHelp'){huHelp();return;}
   if(act==='huLast'){huReceiptDetail(run?.report);return;}
+  if(act==='huOpeningChase'){
+    const hint=handTacticalHint(run);
+    if(!hint||hint.slot!==Number(el.dataset.n))return;
+    if(huSaveChange(draft=>!!handOpeningChase(draft))){
+      huSelected=hint.slot;huRender([hint.slot]);huTell('Rerolled die '+(hint.slot-2)+'.');
+    }
+    return;
+  }
   if(act==='huChase'&&run?.quickFire&&huDialog.open){
     const hint=handTacticalHint(run);
     if(!hint||hint.slot!==Number(el.dataset.n))return;

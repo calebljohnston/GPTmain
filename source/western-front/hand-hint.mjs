@@ -1,6 +1,6 @@
 // A better pattern only merits a battle hint if it changes the actual enemy line.
 // Suggested faces are possibilities on one loose die, never predictions of RNG.
-import {handFaces,handNumberSlots,handIsMixed,handCanRoll,handNearPattern,handPattern} from './hand-dice.mjs';
+import {handFaces,handNumberSlots,handIsMixed,handCanRoll,handNearPattern,handPattern,handRoll} from './hand-dice.mjs';
 import {handPoints,handToPoints,handToUnits} from './hand-points.mjs';
 import {handPreview} from './hand-combat.mjs';
 import {bagRolledMark} from './hand-bag.mjs';
@@ -94,4 +94,15 @@ export function handTacticalHint(run,preview){
     dice[best.slot]=source;
   }
   return {...best,keep,effect,compact,text,categoryFaces};
+}
+
+export function handOpeningChase(run){
+  if(!run?.quickFire||!run.issuedOpening||run.step!==0||run.turn!==1||run.rollsUsed!==1||run.dice.some(die=>die.held))return null;
+  const hint=handTacticalHint(run);
+  if(!hint)return null;
+  const prior=run.dice.map(die=>die.held);
+  for(const slot of hint.keep)run.dice[slot].held=true;
+  const rolled=handRoll(run,'numbers');
+  run.dice.forEach((die,i)=>{die.held=prior[i];});
+  return rolled?hint:null;
 }
