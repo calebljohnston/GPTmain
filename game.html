@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-20"><head>
+<html lang="en" data-foothold-build="western-front-supply-21"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2294,6 +2294,17 @@ background:linear-gradient(90deg,#14251fe6,#17281e90 62%,#13291d48),linear-gradi
   color:#f3dfaf;font:600 clamp(11px,1.65vmin,13px)/1.15 var(--tri-body);
 }
 .huRoot.huCardBattle .huBoard .huDecision>span:has(+.huBridgeNote):first-child {grid-column:1/-1}
+
+/* Keep the repeated decision controls finger-sized on normal landscape phones.
+   Ultra-short test viewports keep the compressed header so the battlefield,
+   both dice rows and attack forecast remain visible together. */
+@media(orientation:landscape){
+  .huRoot .huDeskLink{min-height:44px;padding-block:7px}
+}
+@media(orientation:landscape) and (min-height:300px){
+  .huRoot.huCardBattle .huHand{grid-template-rows:44px minmax(0,1fr)}
+  .huRoot.huCardBattle .huHand>header :is(.huPattern,.huHandTitle,.huRollOne){height:44px;min-height:44px}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head><body><main id="game" class="titleLaunch"></main>
 <div id="notice" role="status" aria-live="polite"></div>

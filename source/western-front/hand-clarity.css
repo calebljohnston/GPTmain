@@ -114,3 +114,14 @@
   color:#f3dfaf;font:600 clamp(11px,1.65vmin,13px)/1.15 var(--tri-body);
 }
 .huRoot.huCardBattle .huBoard .huDecision>span:has(+.huBridgeNote):first-child {grid-column:1/-1}
+
+/* Keep the repeated decision controls finger-sized on normal landscape phones.
+   Ultra-short test viewports keep the compressed header so the battlefield,
+   both dice rows and attack forecast remain visible together. */
+@media(orientation:landscape){
+  .huRoot .huDeskLink{min-height:44px;padding-block:7px}
+}
+@media(orientation:landscape) and (min-height:300px){
+  .huRoot.huCardBattle .huHand{grid-template-rows:44px minmax(0,1fr)}
+  .huRoot.huCardBattle .huHand>header :is(.huPattern,.huHandTitle,.huRollOne){height:44px;min-height:44px}
+}
