@@ -10,6 +10,8 @@ On turn two at River Crossing, 60 total attack silences the bridge guns for that
 
 The first find changes which numbers to hold. A carried Scoped rifle rewards matching dice. A Rifleman rewards consecutive numbers. The new find appears on the first throw at the next position, then joins the usual draw. The shop can also improve one face on one die. A trained six still counts as a six when scoring.
 
+Later requisitions call out one interaction with the kit you would keep, including the equipment or number pattern it needs. A replacement that removes the named partner does not claim the combination.
+
 The scorecard files each attack automatically. Open **Scorecard** during a hand to choose a different open box. Every 15 points earns one Supply. Finishing the thirteenth box calls in a support volley for half the score, rounded down. Additional campaigns, prior versions and copy/paste saves are accessible from **Menu**.
 
 ## Alternate campaign · Breakthrough

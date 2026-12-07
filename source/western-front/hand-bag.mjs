@@ -36,6 +36,14 @@ export const bagRole=id=>bagRoles.find(role=>Object.hasOwn(bagCatalog[role],id))
 const bagFinds={marksman:'Scoped rifle',rifleman:'Rifleman'};
 const bagHasFinds=bag=>bag?.edition===2||bag?.edition===3;
 const bagRunStep=bag=>bag?.edition===3?30:15;
+const bagLinkHints={
+  scout:['Three of a kind','+1 ground'],medic:['Full house','recover 1 troop'],engineer:['Full house','pierce 20 armor'],
+  veteran:['Four of a kind','+10 attack'],spotter:['Three of a kind','pierce 20 armor'],sapper:['Full house','pierce 20 armor'],
+  carbine:['Small Straight','+1 ground'],automatic:['Three of a kind','+10 attack'],mortar:['Full house','+10 attack'],
+  bazooka:['Three of a kind','pierce 20 armor'],rifle:['Three of a kind','+10 attack'],burstRifle:['Large Straight','+10 attack'],
+  smoke:['Full house','+1 cover'],advance:['Small Straight','+1 ground'],crossfire:['Full house','+10 attack'],
+  flank:['Small Straight','+1 ground'],rally:['Full house','+1 cover'],precision:['Full house','+10 attack']
+};
 export function bagEntry(id,bag){
   const entry=bagCatalog[bagRole(id)]?.[id];
   if(bagHasFinds(bag)&&Object.hasOwn(bagFinds,id))return [entry[0],bagFindRule(bagFinds[id],bag)];
@@ -161,6 +169,30 @@ export function bagRolledMark(run,slot){
   return marks[key+'-'+side]===die.face;
 }
 export const bagAttack=id=>id==='mortar'?20:10;
+function bagDraftHint(id,bag,remove){
+  if(!bagHasFinds(bag)||bag.claimed<2||id==='pass')return '';
+  const kept=bag.items.map(x=>x.id).filter(item=>item!==remove).concat(id);
+  const has=item=>kept.includes(item);
+  if(['marksman','rifleman'].includes(id)&&has('marksman')&&has('rifleman'))return 'Matching and consecutive dice can trigger both find bonuses in one hand.';
+  if(has('rifleman')&&['rifle','automatic'].includes(id)){
+    return 'Your Rifleman adds 10 attack while carrying this '+bagEntry(id)[0]+'.';
+  }
+  if(id==='rifleman'){
+    const weapon=['rifle','automatic'].find(has);
+    if(weapon)return 'This Rifleman adds 10 attack with your '+bagEntry(weapon)[0]+'.';
+  }
+  if(['scout','carbine'].includes(id)&&has('scout')&&has('carbine'))return id==='scout'?'This Scout makes your Carbine add 20 attack.':'Your Scout makes this Carbine add 20 attack.';
+  if(['spotter','mortar'].includes(id)&&has('spotter')&&has('mortar'))return id==='spotter'?'This Spotter gives your Field mortar +10 attack anywhere.':'Your Spotter gives this Field mortar +10 attack anywhere.';
+  if(['counter','smoke'].includes(id)&&has('counter')&&has('smoke'))return id==='counter'?'Your Smoke screen can set up this Counterattack’s +20 attack next hand.':'This Smoke screen can set up your Counterattack’s +20 attack next hand.';
+  const find=has('rifleman')?'rifleman':has('marksman')?'marksman':null;
+  const link=bagLinkHints[id];
+  if(!find||!link)return '';
+  const [pattern,effect]=link;
+  const compatible=find==='rifleman'?['Small Straight','Large Straight'].includes(pattern):
+    ['Three of a kind','Four of a kind','Full house'].includes(pattern);
+  if(!compatible)return '';
+  return pattern+' activates this die’s '+effect+' and your '+bagFinds[find]+' bonus.';
+}
 function bagRandomDrops(run,bag){
   const random=bagRandom(run.seed^Math.imul(bag.claimed+1,0x85ebca6b));
   const first=(run.seed+bag.claimed)%3;
@@ -178,7 +210,7 @@ export function bagDraft(run){
   const drops=bagHasFinds(bag)&&run.step===0?Object.keys(bagFinds):bagRandomDrops(run,bag);
   const options=drops.flatMap(id=>{
     const owned=bag.items.filter(x=>bagRole(x.id)===bagRole(id));
-    const choice=old=>({id:old?id+'~'+old:id,name:bagEntry(id)[0],detail:(old?'Replace '+bagEntry(old)[0]+' and its training. ':'Add its die. ')+bagEntry(id,bag)[1]});
+    const choice=old=>({id:old?id+'~'+old:id,name:bagEntry(id)[0],detail:(old?'Replace '+bagEntry(old)[0]+' and its training. ':'Add its die. ')+bagEntry(id,bag)[1],hint:bagDraftHint(id,bag,old)});
     return owned.length===2?owned.map(x=>choice(x.id)):[choice(null)];
   });
   options.push({id:'pass',name:'Travel light',detail:'Keep the same draw odds and collect 2 Supply.'});

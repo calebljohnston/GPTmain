@@ -529,7 +529,7 @@ function huSupplyDraft(run,draft){
       const buttons=variants.map(o=>{
         const old=o.id.split('~')[1];
         const label=old?'Replace '+bagEntry(old)[0]+(run.supplyRun.bag.items.find(x=>x.id===old)?.trained?' (trained)':''):item?'Take '+item[0]:'Take 2 Supply';
-        return huBtn('huSupplyChoose',huEsc(label),'triQuiet','data-id="'+huEsc(o.id)+'"');
+        return huBtn('huSupplyChoose','<span>'+huEsc(label)+'</span>'+(o.hint?'<small class="huRewardHint">'+huEsc(o.hint)+'</small>':''),'triQuiet huRewardAction','data-id="'+huEsc(o.id)+'"');
       }).join('');
       return '<article class="huRewardPick">'+huSupplyStamp(id)+'<div><b>'+huEsc(item?item[0]:'Keep your dice')+'</b><p>'+huEsc(item?item[1]:'Gain 2 Supply to spend in the shop.')+(run.step===0&&run.supplyRun.bag.edition>=2&&item?' Starts in your next hand.':'')+'</p>'+buttons+'</div></article>';
     }).join('');

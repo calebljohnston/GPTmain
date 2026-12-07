@@ -40,6 +40,9 @@
 .huDeploy{width:100%;margin-top:8px}
 .huRewardPick .huSupplyStamp{grid-row:auto}
 .huRewardPick button{margin:3px 5px 0 0}
+.huRoot .huRewardAction{display:grid;justify-items:start;text-align:left;gap:2px;line-height:1.15}
+.huRewardAction>span{font-weight:750}
+.huRewardAction .huRewardHint{font-size:11px;line-height:1.2;color:#f3dc9d;font-weight:600;white-space:normal}
 @media (orientation:landscape) and (max-height:500px){
  .huDialog[data-sheet=starter]{width:min(96vw,860px)}
  .huStarterGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}

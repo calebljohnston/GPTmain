@@ -160,6 +160,46 @@ test('new first finds offer matches or runs while saved company bags keep their 
   assert.equal(supplyDraft(run),null);
 });
 
+test('second rewards name one surviving-kit interaction and remove hints that lose their partner',()=>{
+  const draftFor=(first,seed=1)=>{
+    const run=handNewSupply(seed,['scout','pistol','smoke']);
+    run.step=1;run.phase='reward';run.supplyRun.bag.claimed=2;
+    run.supplyRun.bag.items.push({id:first,trained:false});
+    return [run,supplyDraft(run)];
+  };
+  let checkedReplacement=false;
+  for(let seed=0;seed<200;seed++){
+    const [,draft]=draftFor('marksman',seed);
+    const kept=draft.options.find(o=>/^(rifle|automatic)~pistol$/.test(o.id));
+    if(!kept)continue;
+    const id=kept.id.split('~')[0];
+    const removed=draft.options.find(o=>o.id===id+'~marksman');
+    assert.match(kept.hint,/Scoped rifle bonus/);
+    assert.equal(removed.hint,'');
+    checkedReplacement=true;break;
+  }
+  assert.ok(checkedReplacement);
+  let checkedPair=false;
+  for(let seed=0;seed<200;seed++){
+    const [paired]=draftFor('marksman',seed);
+    const rifleman=supplyDraft(paired).options.find(o=>o.id==='rifleman');
+    if(!rifleman)continue;
+    assert.match(rifleman.hint,/both find bonuses/);
+    checkedPair=true;break;
+  }
+  assert.ok(checkedPair);
+  let checkedNumberLink=false;
+  for(let seed=0;seed<200;seed++){
+    const [linked]=draftFor('rifleman',seed);
+    const hinted=supplyDraft(linked).options.find(o=>/(Small|Large) Straight/.test(o.hint));
+    if(!hinted)continue;
+    assert.match(hinted.hint,/Rifleman bonus/);
+    assert.equal(supplyDraft(linked).options.find(o=>o.id==='pass').hint,undefined);
+    checkedNumberLink=true;break;
+  }
+  assert.ok(checkedNumberLink);
+});
+
 test('matches and runs reward the active find, stack with each other, and preserve old receipts',()=>{
   const inspect=(faces,values,edition=3)=>{
     const run=handNewSupply(49,['scout','pistol','smoke']);
