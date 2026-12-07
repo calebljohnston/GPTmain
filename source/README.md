@@ -1,6 +1,12 @@
 # Foothold
 
-## Western Front campaign
+## Western Front dice-bag campaign
+
+The main launcher opens the dice-bag expedition. Pick a route across the map, inspect the enemy's dice, hold any dice you want to keep, and decide whether to spend another order. A weapon or piece of gear issued to a soldier stays equipped across encounters. At camp, spend supply on a recruit, a die, a link between dice or one face of a particular die. The map advances into another sector after each fort.
+
+The current source lives in `western-front/field/`. From the repository root, build the playable release with `python source/western-front/build.py /path/to/output`. The previous edition remains available at `scorecard.html` for its original campaign saves.
+
+## Previous Western Front scorecard campaign
 
 **Start campaign** deploys a Scout, Pistol and Smoke screen directly into Normandy Beach. The first standard deployment starts with 2, 2, 3, 4 and 5. It already scores a small straight. Keep 2, 3, 4 and 5 and reroll only the spare 2 to chase a large straight. Only a 1 or 6 completes it. **Choose squad** lets you pick a different loadout and visit the shop before rolling. **Continue** resumes your exact hand.
 

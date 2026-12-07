@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-foothold-build="field-bag-1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#162926">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Foothold">
+<title>Foothold · Western Front</title>
+<link rel="stylesheet" href="field.css">
+</head>
+<body>
+<div id="game" class="shell titleLaunch" data-phase="title">
+  <header class="bar">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><b>FOOTHOLD</b></div>
+    <div class="bar-place" id="location"></div>
+    <div class="bar-spacer"></div>
+    <div id="resources"></div>
+    <nav aria-label="Campaign tools">
+      <button data-act="bag" id="bagButton" class="bar-btn">Bag</button>
+      <button data-act="squad" id="squadButton" class="bar-btn">Squad</button>
+      <button data-act="guide" id="guideButton" class="bar-btn">Guide</button>
+      <button data-act="menu" class="bar-btn menu-btn" aria-label="Open menu"><span class="menu-lines" aria-hidden="true"></span></button>
+    </nav>
+  </header>
+  <main class="field">
+    <div class="map-wrap">
+      <canvas id="terrain" aria-label="Campaign terrain and route" role="img"></canvas>
+      <button data-act="overview" class="map-toggle" id="mapToggle" hidden>Sector map</button>
+      <div id="mapNote" class="map-note"></div>
+    </div>
+    <section id="tray" class="tray" aria-label="Player dice"></section>
+    <aside id="orders" class="orders" aria-label="Campaign actions"></aside>
+    <section id="start" class="start" aria-label="Campaign menu"></section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet-frame">
+<header class="sheet-head"><div><div class="eyebrow" id="sheetTag"></div><h2 id="sheetTitle"></h2></div><button class="close-btn" data-act="close" aria-label="Close panel">×</button></header>
+<div id="sheetBody" class="sheet-body"></div>
+</div></dialog>
+<script src="field-catalog.js"></script>
+<script src="field-objectives.js"></script>
+<script src="field-bag.js"></script>
+<script src="field-engine.js"></script>
+<script src="field-map.js"></script>
+<script src="field-ui.js"></script>
+</body>
+</html>

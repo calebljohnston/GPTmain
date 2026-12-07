@@ -52,9 +52,24 @@ for terrain in ('beach','pasture','crossing','depot','ridge','battery','defense'
     copyfile(src/asset, out/'art'/asset)
 for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-pistols.webp', 'wave-valley.webp'):
     copyfile(src/asset, out/'art'/asset)
-(out/'game.html').write_text(hands.replace('</head>', legacy + '</head>'))
+(out/'scorecard.html').write_text(hands.replace('</head>', legacy + '</head>'))
+
+# Keep the current campaign self-contained for commit-addressed iPhone bookmarks.
+field_src = src / 'field'
+field = (field_src / 'field.html').read_text()
+field = field.replace('<link rel="stylesheet" href="field.css">',
+                      '<style>' + (field_src / 'field.css').read_text() + '</style>')
+def field_script(match):
+    return '<script>' + (field_src / match[1]).read_text() + '</script>'
+field = re.sub(r'<script src="(field-[a-z]+\.js)"></script>', field_script, field)
+(out/'game.html').write_text(field.replace('</head>', legacy + '</head>'))
 (out/'breakthrough.html').write_text(breakthrough)
 (out/'frontline.html').write_text(frontline)
+for asset in ('field-company.webp', 'miniatures.webp', 'pasture.webp', 'kit.webp', 'field-roster.webp'):
+    original = src.parents[1] / 'art' / asset
+    target = out / 'art' / asset
+    if original.resolve() != target.resolve():
+        copyfile(original, target)
 loadouts = src.parents[1] / 'art' / 'field-loadouts.webp'
 if loadouts.resolve() != (out/'art'/'field-loadouts.webp').resolve():
     copyfile(loadouts, out/'art'/'field-loadouts.webp')

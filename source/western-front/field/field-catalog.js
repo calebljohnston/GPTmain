@@ -1,0 +1,435 @@
+// Field effects read the committed tray. Printed pips survive every pattern substitution.
+(function (root, factory) {
+  const catalog = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = catalog;
+  root.FieldCatalog = catalog;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  'use strict';
+
+  const roster = [];
+  const rules = new Map();
+  const shapes = new Map();
+  const byId = Object.create(null);
+
+  function entry(kind, id, name, family, milestone, pip, text, rule, shape) {
+    const unlock = [0, 1, 2, 3, 6, 9, 12][milestone];
+    const tier = milestone >= 6 ? 3 : milestone >= 3 ? 2 : milestone >= 1 ? 1 : 0;
+    const item = Object.freeze({
+      id, name, kind, family, tag: family, role: family, unlock, tier, pip,
+      text, description: text
+    });
+    roster.push(item);
+    byId[id] = item;
+    if (rule) rules.set(id, rule);
+    if (shape) shapes.set(id, shape);
+  }
+  const ch = (...args) => entry('character', ...args);
+  const gun = (...args) => entry('weapon', ...args);
+  const tac = (...args) => entry('tactic', ...args);
+  const kit = (...args) => entry('gear', ...args);
+
+  function counts(values) {
+    const histogram = Array(7).fill(0);
+    for (const value of values) histogram[value]++;
+    return histogram;
+  }
+  function overlap(left, right) {
+    const a = counts(left);
+    const b = counts(right);
+    return a.reduce((total, frequency, pip) => total + Math.min(frequency, b[pip]), 0);
+  }
+  function longestSequence(histogram) {
+    let run = 0;
+    let longest = 0;
+    for (let pip = 1; pip <= 6; pip++) {
+      run = histogram[pip] ? run + 1 : 0;
+      longest = Math.max(longest, run);
+    }
+    return longest;
+  }
+  function matchedRanks(histogram, n) {
+    return [1, 2, 3, 4, 5, 6].filter(pip => histogram[pip] >= n);
+  }
+  function matchCrosses(left, right) {
+    return overlap(left.map(d => d.value), right.map(d => d.value));
+  }
+  function replaceHeld(ctx, pips, from, to) {
+    return pips.map((pip, i) => ctx.rolls[i].held && pip === from ? to : pip);
+  }
+  function changeFirst(pips, index, value) {
+    return pips.map((pip, i) => i === index ? value : pip);
+  }
+
+  ch('char-lane', 'Mara Lane', 'Point scout', 0, 4,
+    'Keep an order for 2 guard. Spend your last order for 3 attack.',
+    c => c.actionsLeft ? {guard:2} : {attack:3});
+  ch('char-ortiz', 'Inés Ortiz', 'Field medic', 0, 1,
+    'Each printed 1 heals 1. A pair of 1s also banks 3 guard for next exchange.',
+    c => ({heal:c.raw[1], carryGuard:c.raw[1] >= 2 ? 3 : 0}));
+  ch('char-reed', 'Eli Reed', 'Interpreter', 0, 3,
+    'Match every enemy die, one for one, to gain 4 guard and an extra order next exchange.',
+    c => c.enemy.length && c.enemyMatches === c.enemy.length && {guard:4,nextActions:1});
+  ch('char-pike', 'Orla Pike', 'Lookout', 0, 5,
+    'Commit without rerolling to bank 4 guard for next exchange. Reroll twice for 3 attack instead.',
+    c => c.rerolls === 0 ? {carryGuard:4} : c.rerolls >= 2 && {attack:3});
+  ch('char-keys', 'Eddie Keys', 'Code clerk', 1, 6,
+    'Held 6s count as 1s for patterns. Each held printed 6 still grants 2 guard.',
+    c => ({guard:2*c.held.filter(d => d.value === 6).length}),
+    (c,p) => replaceHeld(c,p,6,1));
+  ch('char-wynn', 'Ada Wynn', 'Soloist', 1, 4,
+    'Hold exactly one die. It adds its pip to attack if odd or twice its pip to guard if even.',
+    c => {
+      if (c.held.length !== 1) return;
+      const pip = c.held[0].value;
+      return pip % 2 ? {attack:pip} : {guard:2*pip};
+    });
+  ch('char-noor', 'Emil Noor', 'Archivist', 1, 3,
+    'Repeat three printed pips from your previous exchange to heal 2. Repeat four for 5 attack as well.',
+    c => c.repeated >= 3 && {heal:2, attack:c.repeated >= 4 ? 5 : 0});
+  ch('char-ash', 'Hazel Ash', 'Watchkeeper', 1, 2,
+    'On odd exchanges each even pip adds 2 guard. On even exchanges each odd pip adds 2 attack.',
+    c => c.turn % 2 ? {guard:2*c.evens} : {attack:2*c.odds});
+  ch('char-park', 'Oona Park', 'Surveyor', 2, 5,
+    'Draw every available die type. Four or more different printed pips with no duplicates give 2 orders next exchange.',
+    c => c.rolls.length >= 4 && c.rawRanks.length === c.rolls.length && {nextActions:2});
+  ch('char-ford', 'Pearl Ford', 'Paymaster', 2, 2,
+    'Every 4 supply saved grants 2 guard, up to 6. At zero supply, gain 2 supply.',
+    c => c.credits === 0 ? {credits:2} : {guard:Math.min(6,2*Math.floor(c.credits/4))});
+  ch('char-rook', 'Sid Rook', 'Decoder', 2, 1,
+    'A printed 1 and 6 cancel incoming damage equal to the highest enemy pip.',
+    c => c.raw[1] && c.raw[6] && {incoming:-c.enemyHigh});
+  ch('char-moss', 'Claude Moss', 'Pathfinder', 3, 5,
+    'In woods or marsh, your lowest die copies your highest pip for patterns.',
+    null, (c,p) => {
+      if (!['woods','marsh'].includes(c.terrain) || !p.length) return p;
+      return changeFirst(p,p.indexOf(Math.min(...p)), Math.max(...p));
+    });
+  ch('char-north', 'Vera North', 'Fitter', 3, 3,
+    'Equipping this exchange gives 3 guard and refunds one order next exchange.',
+    c => c.equips > 0 && {guard:3,nextActions:1});
+  ch('char-finch', 'June Finch', 'Signal reader', 3, 4,
+    'Bring three die types. An odd total heals 2. An even total earns 2 supply.',
+    c => c.types.size >= 3 && (c.sum % 2 ? {heal:2} : {credits:2}));
+  ch('char-graves', 'Frank Graves', 'Standard bearer', 3, 6,
+    'At half health or lower, trade all base guard for twice that much attack.',
+    c => c.hp*2 <= c.maxHp && {guard:-c.baseGuard,attack:2*c.baseGuard});
+  ch('char-bell', 'Jules Bell', 'Squad leader', 4, 2,
+    'Each living squadmate after the first banks 2 guard. With three soldiers, matching any enemy pip also heals 2.',
+    c => ({carryGuard:2*Math.max(0,c.squadSize-1),heal:c.squadSize >= 3 && c.enemyMatches ? 2 : 0}));
+  ch('char-draper', 'Nico Draper', 'Relief runner', 4, 2,
+    'After exactly one reroll, each unheld die absorbs 2 incoming damage, up to 6.',
+    c => c.rerolls === 1 && {incoming:-Math.min(6,2*c.free.length)});
+  ch('char-chen', 'Milo Chen', 'Courier', 4, 5,
+    'An unrerolled opener earns 3 supply. Later, hold two dice showing 1–3 to earn 1 supply.',
+    c => c.turn === 1 ? c.rerolls === 0 && {credits:3}
+      : c.held.filter(d => d.value <= 3).length >= 2 && {credits:1});
+  ch('char-long', 'Effie Long', 'Armorer', 5, 4,
+    'Roll powered faces on two die types. Add all powered levels to attack and bank that much guard.',
+    c => c.powerTypes.size >= 2 && {attack:c.power,carryGuard:c.power});
+  ch('char-basri', 'Sal Basri', 'Cartographer', 6, 3,
+    'On bridges and ridges, held dice score one pip higher for patterns. Six wraps to one.',
+    null, (c,p) => ['bridge','ridge'].includes(c.terrain)
+      ? p.map((v,i) => c.rolls[i].held ? v % 6 + 1 : v) : p);
+  ch('char-march', 'Ida March', 'Last reserve', 6, 1,
+    'If raw incoming would down you, gain 1 guard per different printed pip and heal 2.',
+    c => c.targeted !== false && c.incoming >= c.hp && {guard:c.rawRanks.length,heal:2});
+
+  gun('w-garand', 'M1 Garand', 'Signature match', 0, 4,
+    'Pair a powered Garand face with its printed pip for 6 attack. An unmatched powered Garand face banks 2 guard.',
+    c => {
+      const faces = c.powered.filter(d => d.source === 'w-garand');
+      if (!faces.length) return;
+      return faces.some(d => c.raw[d.value] >= 2) ? {attack:6} : {carryGuard:2};
+    });
+  gun('w-carbine', 'M1 Carbine', 'Singles', 0, 3,
+    'Your highest unpaired printed pip adds its value to attack. With no singles, gain 4 guard.',
+    c => {
+      const singles = c.rawRanks.filter(v => c.raw[v] === 1);
+      return singles.length ? {attack:Math.max(...singles)} : {guard:4};
+    });
+  gun('w-sten', 'Sten', 'Split twos', 0, 2,
+    'Held 2s score as 3s for patterns. An unheld printed 2 instead grants 2 attack.',
+    c => ({attack:2*c.free.filter(d => d.value === 2).length}),
+    (c,p) => replaceHeld(c,p,2,3));
+  gun('w-webley', 'Webley Mk IV', 'Quick draw', 0, 6,
+    'Equip and commit on the same exchange for 6 attack. Otherwise a held 6 grants 3 guard.',
+    c => c.equips ? {attack:6} : c.held.some(d => d.value === 6) && {guard:3});
+  gun('w-enfield', 'Lee–Enfield', 'Split pairs', 1, 5,
+    'Two different pattern pairs add both pair values to attack. If exactly one repeats, bank its value as guard.',
+    c => c.pairs.length >= 2 ? {attack:c.pairs.at(-1)+c.pairs[0]} : c.pairs.length === 1 && {carryGuard:c.pairs[0]});
+  gun('w-bren', 'Bren', 'Hold line', 1, 4,
+    'Hold a majority, leaving at least one die free. Each held die adds 2 attack.',
+    c => c.held.length > c.free.length && c.free.length > 0 && {attack:2*c.held.length});
+  gun('w-bar', 'Browning BAR', 'Cadence', 1, 3,
+    'Read dice from left to right. Each change from odd to even or even to odd adds 2 attack.',
+    c => ({attack:2*c.values.slice(1).filter((v,i) => v % 2 !== c.values[i] % 2).length}));
+  gun('w-thompson', 'Thompson', 'Overflow', 1, 3,
+    'Three or more equal pattern pips add 2 attack per outsider. Four or more equal pips add 4 more.',
+    c => c.top >= 3 && {attack:2*(c.rolls.length-c.top)+(c.top >= 4 ? 4 : 0)});
+  gun('w-m3', 'M3 Grease Gun', 'Low draw', 2, 1,
+    'When every printed pip is 4 or lower, add 7 attack. Every printed 1 also adds 1 guard.',
+    c => ({attack:c.values.length && c.high <= 4 ? 7 : 0,guard:c.raw[1]}));
+  gun('w-mas', 'MAS-36', 'Exact sum', 2, 5,
+    'Total 16, 17 or 18 for 6 attack. Exactly 17 also earns an order next exchange.',
+    c => c.sum >= 16 && c.sum <= 18 && {attack:6,nextActions:c.sum === 17 ? 1 : 0});
+  gun('w-mosin', 'Mosin–Nagant', 'Enemy mirror', 2, 6,
+    'Match the highest enemy pip. A held match adds its value to guard. A free match adds its value to attack.',
+    c => {
+      const pip = c.enemyHigh;
+      return {guard:c.held.some(d => d.value === pip) ? pip : 0,attack:c.free.some(d => d.value === pip) ? pip : 0};
+    });
+  gun('w-welrod', 'Welrod', 'Lone one', 3, 1,
+    'Exactly one printed 1 cuts incoming damage in half, rounding in your favor. A second 1 breaks the effect.',
+    c => c.raw[1] === 1 && {incoming:-Math.ceil(c.incoming/2)});
+  gun('w-lewis', 'Lewis Gun', 'Repeat fire', 3, 4,
+    'Each die matching the previous exchange’s highest printed pip adds 3 attack.',
+    c => c.previous.length && {attack:3*c.raw[Math.max(...c.previous)]});
+  gun('w-johnson', 'Johnson M1941', 'Overdrive', 3, 5,
+    'Each reroll adds 4 attack and 2 incoming damage, up to two rerolls.',
+    c => ({attack:4*Math.min(2,c.rerolls),incoming:2*Math.min(2,c.rerolls)}));
+  gun('w-vickers', 'Vickers', 'Supply feed', 3, 2,
+    'Draw a supply die if available. Each powered supply level adds 3 attack. Plain supply faces each bank 1 guard.',
+    c => {
+      const supply = c.rolls.filter(d => d.type === 'supply');
+      return {attack:3*supply.reduce((sum,d) => sum+d.level,0), carryGuard:supply.filter(d => d.level === 0).length};
+    });
+  gun('w-springfield', 'Springfield M1903', 'High mark', 4, 6,
+    'Hold the unique highest printed die while every other die stays free to deal twice its pip in attack.',
+    c => c.held.length === 1 && c.held[0].value === c.high && c.raw[c.high] === 1 && {attack:2*c.high});
+  gun('w-beretta', 'Beretta M38', 'Low ladder', 4, 2,
+    'A pattern sequence beginning at 1 grants 2 attack per step, starting at three steps.',
+    c => {
+      let n = 0;
+      while (n < 6 && c.scored[n+1]) n++;
+      return n >= 3 && {attack:2*n};
+    });
+  gun('w-ppsh', 'PPSh-41', 'One color', 4, 3,
+    'Four or more printed dice of one parity deal 6 attack. A full hand of that parity earns 2 supply too.',
+    c => Math.max(c.odds,c.evens) >= 4 && {attack:6,credits:!c.odds || !c.evens ? 2 : 0});
+  gun('w-chatellerault', 'Châtellerault FM', 'Brace', 5, 4,
+    'On ridges and bridges, add your base guard to attack. Elsewhere a supply die grants 2 guard.',
+    c => ['ridge','bridge'].includes(c.terrain) ? {attack:c.baseGuard} : c.types.has('supply') && {guard:2});
+  gun('w-fg42', 'FG 42', 'Second chance', 6, 5,
+    'With zero orders left, your first unheld die copies the highest held pip for patterns.',
+    null, (c,p) => {
+      if (c.actionsLeft || !c.held.length || !c.free.length) return p;
+      return changeFirst(p,c.rolls.findIndex(d => !d.held), Math.max(...p.filter((_,i) => c.rolls[i].held)));
+    });
+  gun('w-scotti', 'Scotti M42', 'Empty chamber', 6, 6,
+    'When no powered face lands, gain 5 attack. Three or more powered faces instead add 8 guard.',
+    c => !c.powered.length ? {attack:5} : c.powered.length >= 3 && {guard:8});
+
+  tac('t-field-notes', 'Field Notes', 'Opening pay', 0, 3,
+    'Open a fight without rerolling to earn 1 supply and bank 2 guard for the next exchange.',
+    c => c.turn === 1 && !c.rerolls && {credits:1,carryGuard:2});
+  tac('t-close-ranks', 'Close Ranks', 'Divided pairs', 0, 2,
+    'With two different pattern pairs, the larger pair adds attack equal to its pip. The smaller banks its pip as guard.',
+    c => c.pairs.length >= 2 && {attack:c.pairs.at(-1),carryGuard:c.pairs[0]});
+  tac('t-rest', 'Rest Rotation', 'Spare order', 0, 1,
+    'Commit with exactly one order remaining to heal 2 and gain 2 guard.',
+    c => c.actionsLeft === 1 && {heal:2,guard:2});
+  tac('t-supply-line', 'Supply Line', 'Mixed bag', 0, 4,
+    'Keep a supply die through a reroll to gain 2 guard per die type. A kept powered supply face also pays 1 supply.',
+    c => c.held.some(d => d.type === 'supply') && {
+      guard:2*c.types.size, credits:c.held.some(d => d.type === 'supply' && d.level) ? 1 : 0
+    });
+  tac('t-false-papers', 'False Papers', 'Borrowed pip', 1, 6,
+    'Your first held field die copies the highest enemy pip for patterns.',
+    null, (c,p) => c.enemy.length ? changeFirst(p,c.rolls.findIndex(d => d.held && d.type === 'field'),c.enemyHigh) : p);
+  tac('t-defer', 'Deferred Orders', 'Bank orders', 1, 5,
+    'Commit with at least two orders to carry two extra orders into your next exchange.',
+    c => c.actionsLeft >= 2 && {nextActions:2});
+  tac('t-cold-start', 'Cold Start', 'Cheap opener', 1, 2,
+    'On your first exchange, a printed total of 15 or less cancels up to 6 incoming damage and pays 1 supply.',
+    c => c.turn === 1 && c.sum <= 15 && {incoming:-Math.min(6,c.incoming),credits:1});
+  tac('t-leapfrog', 'Leapfrog', 'Shared pair', 1, 4,
+    'Match a held die with a free die of the same printed pip for 3 guard and an extra order next exchange.',
+    c => matchCrosses(c.held,c.free) && {guard:3,nextActions:1});
+  tac('t-night-shift', 'Night Shift', 'Fresh faces', 2, 5,
+    'Keep only pips absent last exchange. At least one kept die pays 4 attack and an order next exchange.',
+    c => c.previous.length && c.held.length && c.held.every(d => !c.previous.includes(d.value)) && {attack:4,nextActions:1});
+  tac('t-requisition', 'Requisition', 'Swap rebate', 2, 3,
+    'Blank faces cost 1 less supply to engrave. Equipping pays 1 supply once per exchange.',
+    c => c.equips && {credits:1});
+  tac('t-mirror', 'Mirror Orders', 'Reversed pips', 2, 1,
+    'For patterns, held pips flip to their opposites (1↔6, 2↔5, 3↔4).',
+    null, (c,p) => p.map((v,i) => c.rolls[i].held ? 7-v : v));
+  tac('t-double-entry', 'Double Entry', 'Cross-type pairs', 3, 2,
+    'Bring exactly two die types. Each distinct printed pip appearing on both types earns 1 supply and 2 attack.',
+    c => {
+      if (c.types.size !== 2) return;
+      const n = c.rawRanks.filter(pip => new Set(c.rolls.filter(d => d.value === pip).map(d => d.type)).size === 2).length;
+      return {credits:n,attack:2*n};
+    });
+  tac('t-salvage', 'Salvage Rights', 'Finisher', 3, 5,
+    'If base attack alone would finish the enemy, take 3 supply. Otherwise a printed 1 adds 2 attack.',
+    c => c.enemyHp > 0 && c.baseAttack >= c.enemyHp ? {credits:3} : c.raw[1] && {attack:2});
+  tac('t-harbor', 'Harbor Lights', 'Odd or even set', 3, 3,
+    'Print 1, 3 and 5 to halve incoming damage, rounding in your favor. Print 2, 4 and 6 to bank 6 guard.',
+    c => ({incoming:c.raw[1] && c.raw[3] && c.raw[5] ? -Math.ceil(c.incoming/2) : 0,
+      carryGuard:c.raw[2] && c.raw[4] && c.raw[6] ? 6 : 0}));
+  tac('t-reserve', 'Uncut Reserve', 'Plain faces', 3, 1,
+    'Keep a powered face through a reroll. Each unpowered free die then adds 2 attack.',
+    c => c.held.some(d => d.level > 0) && {attack:2*c.free.filter(d => d.level === 0).length});
+  tac('t-roll-call', 'Roll Call', 'Full squad', 4, 4,
+    'Bring a different die type for each living soldier. With two soldiers, heal 2. With three, also gain 5 guard.',
+    c => c.squadSize >= 2 && c.types.size >= c.squadSize && {heal:2,guard:c.squadSize >= 3 ? 5 : 0});
+  tac('t-switchback', 'Switchback', 'Road doubles', 4, 6,
+    'On roads and bridges, every printed pip shared with the enemy banks 2 guard per matched die.',
+    c => ['road','bridge'].includes(c.terrain) && {carryGuard:2*c.enemyMatches});
+  tac('t-recall', 'Carbon Copy', 'Previous high', 4, 4,
+    'Your first powered die copies last exchange’s highest printed pip for patterns.',
+    null, (c,p) => c.previous.length ? changeFirst(p,c.rolls.findIndex(d => d.level > 0),Math.max(...c.previous)) : p);
+  tac('t-last-post', 'Last Post', 'Final order', 5, 6,
+    'At half health or lower, spending your last order grants 8 attack and adds 2 incoming damage.',
+    c => c.hp*2 <= c.maxHp && !c.actionsLeft && {attack:8,incoming:2});
+  tac('t-crossing', 'Crossing Window', 'Four-step run', 6, 2,
+    'A sequence of four pattern pips converts your base attack into guard and gives 2 orders next exchange.',
+    c => c.straight >= 4 && {attack:-c.baseAttack,guard:c.baseAttack,nextActions:2});
+  tac('t-counterweight', 'Counterweight', 'Edge match', 6, 5,
+    'When the first and last printed pips match, repeat their pip as attack and bank that much guard.',
+    c => c.values.length >= 2 && c.values[0] === c.values.at(-1) && {attack:c.values[0],carryGuard:c.values[0]});
+
+  kit('g-dressing', 'Field Dressing', 'Medical kit', 0, 1,
+    'Two odd printed dice heal 1. A powered supply face increases that healing to 3.',
+    c => c.odds >= 2 && {heal:c.powered.some(d => d.type === 'supply') ? 3 : 1});
+  kit('g-radio', 'Pocket Radio', 'Equipment', 0, 3,
+    'Keep exactly two dice of different types through a reroll to gain one extra order next exchange.',
+    c => c.held.length === 2 && c.held[0].type !== c.held[1].type && {nextActions:1});
+  kit('g-cycle', 'Dispatch Motorcycle', 'Vehicle', 1, 5,
+    'On roads or bridges an unrerolled hand earns 2 supply. On other ground, keeping your first die grants 3 guard.',
+    c => ['road','bridge'].includes(c.terrain) ? !c.rerolls && {credits:2} : c.rolls[0]?.held && {guard:3});
+  kit('g-hauler', 'Supply Truck', 'Vehicle', 2, 2,
+    'Two supply dice give 2 supply. Each additional supply die banks 2 guard.',
+    c => {
+      const n = c.rolls.filter(d => d.type === 'supply').length;
+      return n >= 2 && {credits:2,carryGuard:2*(n-2)};
+    });
+  kit('g-platoon', 'Support Section', 'Support troops', 2, 4,
+    'Your lowest two printed pips add to guard when different or to attack when equal.',
+    c => {
+      if (c.values.length < 2) return;
+      const [a,b] = [...c.values].sort((x,y) => x-y);
+      return a === b ? {attack:a+b} : {guard:a+b};
+    });
+  kit('g-halftrack', 'M3 Half-track', 'Vehicle', 3, 6,
+    'Your highest held supply pip absorbs that much damage, plus 2 per living squadmate after the first.',
+    c => {
+      const supply = c.held.filter(d => d.type === 'supply');
+      return supply.length && {incoming:-Math.max(...supply.map(d => d.value))-2*Math.max(0,c.squadSize-1)};
+    });
+  kit('g-workbench', 'Traveling Workshop', 'Equipment', 3, 3,
+    'Powered faces cost 2 less supply to upgrade. Keep every powered face in the tray for an extra order next exchange.',
+    c => c.powered.length && c.powered.every(d => d.held) && {nextActions:1});
+  kit('g-car', 'Scout Car', 'Vehicle', 4, 4,
+    'On a ridge or in woods, a sequence of three pattern pips earns 2 supply and banks 3 guard.',
+    c => ['ridge','woods'].includes(c.terrain) && c.straight >= 3 && {credits:2,carryGuard:3});
+  kit('g-crew', 'Signal Crew', 'Support troops', 5, 2,
+    'Match the same printed pip on a tactic and a supply die to heal 2 and bank 4 guard.',
+    c => matchCrosses(c.rolls.filter(d => d.type === 'tactic'),c.rolls.filter(d => d.type === 'supply')) &&
+      {heal:2,carryGuard:4});
+
+  function asIds(value) {
+    return (Array.isArray(value) ? value : [value]).map(item => typeof item === 'string' ? item : item?.id).filter(Boolean);
+  }
+  function selected(ctx) {
+    // Shape order is visible and deterministic. Identical squad tactics share a single effect.
+    return [...new Set([...asIds(ctx.character), ...asIds(ctx.weapon), ...asIds(ctx.gear), ...asIds(ctx.tactics)])];
+  }
+  function board(ctx) {
+    const rolls = ctx.rolls || [];
+    const values = rolls.map(d => d.value);
+    const enemy = ctx.enemy || [];
+    return {
+      rerolls:0,actionsLeft:0,hp:1,maxHp:1,squadSize:1,terrain:'road',turn:1,
+      previous:[],credits:0,enemyHp:0,enemyMaxHp:0,baseAttack:0,baseGuard:0,incoming:0,equips:0,
+      ...ctx, rolls, values, enemy, enemyHigh:enemy.length ? Math.max(...enemy) : 0,
+      held:rolls.filter(d => d.held), free:rolls.filter(d => !d.held)
+    };
+  }
+  function prepare(ctx, explain) {
+    const c = board(ctx);
+    const ids = selected(ctx);
+    let pips = c.values;
+    const shifts = {};
+    for (const id of ids) {
+      const transform = shapes.get(id);
+      if (!transform) continue;
+      const updated = transform(c,pips);
+      if (explain) {
+        const changes = [];
+        updated.forEach((v,i) => { if (v !== pips[i]) changes.push('die '+(i+1)+' '+pips[i]+'→'+v); });
+        if (changes.length) shifts[id] = changes.join(', ')+' for patterns';
+      }
+      pips = updated;
+    }
+    return {c,ids,pips,shifts};
+  }
+  function shape(ctx) { return prepare(ctx,false).pips.slice(); }
+
+  const labels = {attack:'attack',guard:'guard',heal:'healing',credits:'supply',nextActions:'next orders',
+    carryGuard:'next guard',incoming:'incoming'};
+  function resolve(ctx) {
+    const {c,ids,pips,shifts} = prepare(ctx,true);
+    const raw = counts(c.values);
+    const scored = counts(pips);
+    const powered = c.rolls.filter(d => d.level > 0);
+    const odds = c.values.filter(v => v % 2 === 1).length;
+    Object.assign(c,{
+      raw,scored,powered,rawRanks:matchedRanks(raw,1),pairs:matchedRanks(scored,2),top:Math.max(...scored),
+      high:c.values.length ? Math.max(...c.values) : 0,straight:longestSequence(scored),odds,evens:c.rolls.length-odds,
+      types:new Set(c.rolls.map(d => d.type)),powerTypes:new Set(powered.map(d => d.type)),
+      power:powered.reduce((sum,d) => sum+d.level,0),sum:c.values.reduce((sum,v) => sum+v,0),
+      repeated:overlap(c.values,c.previous),enemyMatches:overlap(c.values,c.enemy)
+    });
+    const total = {attack:0,guard:0,heal:0,credits:0,nextActions:0,carryGuard:0,incoming:0,effects:[]};
+    for (const id of ids) {
+      const item = byId[id];
+      if (!item) continue;
+      const changes = rules.get(id)?.(c) || {};
+      const details = shifts[id] ? [shifts[id]] : [];
+      for (const [key,value] of Object.entries(changes)) {
+        if (!value) continue;
+        total[key] += value;
+        details.push((value > 0 ? '+' : '')+value+' '+labels[key]);
+      }
+      if (details.length) total.effects.push({id,name:item.name,text:details.join(' · ')});
+    }
+    return total;
+  }
+  function arrange(drawPile,ctx) {
+    const ids = selected(ctx);
+    const requested = ids.includes('char-park') ? ['weapon','field','supply','tactic']
+      : ids.includes('w-vickers') ? ['supply'] : [];
+    const pile = drawPile.slice();
+    const n = Math.min(5,pile.length);
+    const tray = pile.slice(0,n);
+    for (const type of requested) {
+      if (tray.some(d => d.type === type)) continue;
+      const donor = pile.findIndex((d,i) => i >= n && d.type === type);
+      if (donor < 0) continue;
+      // Keep the earliest naturally drawn dice. Replace the last duplicate or unrequested type.
+      let slot = n-1;
+      while (slot >= 0 && requested.includes(tray[slot].type) &&
+             tray.filter(d => d.type === tray[slot].type).length === 1) slot--;
+      if (slot < 0) continue;
+      [pile[slot],pile[donor]] = [pile[donor],pile[slot]];
+      tray[slot] = pile[slot];
+    }
+    return pile;
+  }
+  function forgeCost(base,die,face,ctx) {
+    if (!Number.isFinite(base)) return base;
+    const level = die.levels[face-1];
+    const ids = selected(ctx);
+    if (level === 0 && ids.includes('t-requisition')) return Math.max(1,base-1);
+    if (level > 0 && ids.includes('g-workbench')) return Math.max(1,base-2);
+    return base;
+  }
+  const group = kind => Object.freeze(roster.filter(card => card.kind === kind));
+  const gear = group('gear');
+  return Object.freeze({
+    characters:group('character'),weapons:group('weapon'),tactics:group('tactic'),gear,supplies:gear,
+    byId:Object.freeze(byId),all:Object.freeze(roster),shape,resolve,arrange,forgeCost
+  });
+});
