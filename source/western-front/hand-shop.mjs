@@ -51,7 +51,7 @@ export function handShopCredit(run,report,scoreSupply=0){
   const half=report.maxEnemyHP/2;
   const milestone=report.beforeEnemyHP>half&&report.afterEnemyHP<=half?1:0;
   const capture=report.win?3:0;
-  const quickDraw=Number(!!run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol'));
+  const quickDraw=run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol')?2:0;
   const crate=run.supplyRun?.bag&&run.step===0&&report.afterEnemyHP<=half&&!run.supplyRun.bag.claimed?2:0;
   if(crate)run.supplyRun.bag.claimed=1;
   const total=scoreSupply+milestone+capture+quickDraw+crate;

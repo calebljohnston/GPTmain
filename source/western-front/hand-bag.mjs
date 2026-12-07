@@ -8,9 +8,9 @@ export const bagCatalog={
     spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
   },
   weapon:{
-    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 1 extra Supply.'],
-    carbine:['Carbine','20 attack, or 30 with a Scout. Move forward 1.'],
-    automatic:['Support gun','10 attack, or 20 when your rolled combination is Chance.'],
+    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 2 extra Supply.'],
+    carbine:['Carbine','Move forward 1. Add 10 attack, or 30 when carried by a Scout.'],
+    automatic:['Support gun','10 attack, or 30 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
     bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
   },
@@ -68,7 +68,7 @@ export function bagHand(run){
   });
   return bagShuffle(dice,random).slice(0,3);
 }
-export const bagAttack=id=>['carbine','mortar'].includes(id)?20:10;
+export const bagAttack=id=>id==='mortar'?20:10;
 export function bagDraft(run){
   const bag=run.supplyRun.bag;
   if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;

@@ -22,7 +22,7 @@ test('a carried pistol pays once for an early attack, zero for waiting',()=>{
     for(let i=0;i<throws;i++)handRoll(r,'both');
     ['medic','pistol','pistol'].forEach((f,i)=>r.dice[i].face=f);
     const before=handSupply(r),report=handAttack(r);
-    assert.equal(report.supplyBreakdown.quickDraw||0,Number(throws<3));assert.equal(handSupply(r)-before,report.supplyEarned);
+    assert.equal(report.supplyBreakdown.quickDraw||0,(throws<3?2:0));assert.equal(handSupply(r)-before,report.supplyEarned);
     assert.equal(handAttack(r),null);
   }
 });
@@ -58,4 +58,20 @@ test('the first crate pays once without stopping combat, then one reward unlocks
   assert.equal(supplyDraft(run),null);
   assert.ok(handAdvance(run,'recruit',true));
   assert.ok(handCampaignValid(run));
+});
+
+test('changing just the starter weapon trades Supply for movement or Chance damage',()=>{
+  const compare=(id,pips)=>{
+    const run=handNewSupply(42,['scout',id,'smoke']);
+    handRoll(run,'both');
+    ['scout',id,'smoke',...pips.map(n=>'pip'+n)].forEach((face,i)=>run.dice[i].face=face);
+    const r=handAttack(run);
+    const weaponAttack=r.baseTerms.filter(t=>t.slot===1).reduce((sum,t)=>sum+10*t.value,0);
+    return [weaponAttack,r.groundGain,r.supplyBreakdown.quickDraw||0];
+  };
+  const chance=[1,1,3,5,6];
+  assert.deepEqual(compare('pistol',chance),[10,1,2]);
+  assert.deepEqual(compare('carbine',chance),[20,2,0]);
+  assert.deepEqual(compare('automatic',chance),[30,1,0]);
+  assert.deepEqual(compare('automatic',[1,2,3,4,5]),[10,1,0]);
 });

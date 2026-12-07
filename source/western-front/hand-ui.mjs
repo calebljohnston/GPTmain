@@ -256,7 +256,7 @@ function huDie(run,index,model,rolling){
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
   const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
-  const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?'Quick pay +1':'Pay expired'):
+  const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?(special?.active?'+2 Supply':'Pay if carried'):'Pay expired'):
     run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
   const infoFace=run.supplyRun?'<span class="huInfoIcon" aria-hidden="true">i</span>'+(perk?' '+huEsc(perk):''):'Info';
   const info=huBtn('huInspect',infoFace,'huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
@@ -329,9 +329,9 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&'1 for a quick Pistol attack',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
-    (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':'')+'</span>';
+    (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':award?.quickDraw?' ('+award.quickDraw+' from Pistol)':'')+'</span>';
 }
 function huCardMilestone(run){
   const milestone=run.report?.scorecard?.milestone;

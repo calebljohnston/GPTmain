@@ -206,9 +206,9 @@ export function handPreview(run){
   const heal=Math.min(run.maxTroops-run.troops,run.report?.losses||0,healing);
   const cover=handSumTerms(handCoverTerms(plan,goodGround,run.turn<=3?run.upgrades.scout:0));
   const baseTerms=plan.specials?[]:[{name:'Command',value:1}];
-  function addBase(name,face){
+  function addBase(name,face,value=1){
     const source=plan.specials?.find(s=>s.face===face&&s.active);
-    baseTerms.push(source?{name,value:1,slot:source.slot}:{name,value:1});
+    baseTerms.push(source?{name,value,slot:source.slot}:{name,value});
   }
   for(const special of plan.specials||[]){
     if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:run.supplyRun?.bag?bagAttack(special.face)/10:1,slot:special.slot});
@@ -224,7 +224,7 @@ export function handPreview(run){
   if(has('veteran')&&run.enemyHP<run.maxEnemyHP)addBase('Wounded line','veteran');
   if(has('rifle')&&goodGround)addBase('Rifle range','rifle');
   if(has('mortar')&&(goodGround||paired('spotter','mortar')))addBase('Mortar range','mortar');
-  if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))addBase('Steady fire','automatic');
+  if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))addBase('Steady fire','automatic',run.supplyRun?.bag?2:1);
   if(has('crossfire')&&replyDice>=2)addBase('Crossfire','crossfire');
   if(has('burstRifle')&&pattern?.key==='triple')addBase('Three-round burst','burstRifle');
   if(run.skirmish&&!plan.dud){

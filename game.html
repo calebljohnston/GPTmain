@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="western-front-supply-7"><head>
+<html lang="en" data-foothold-build="western-front-supply-8"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152926"><meta name="apple-mobile-web-app-title" content="Foothold">
 <title>Foothold · Western Front</title>
@@ -2684,7 +2684,7 @@ function handShopCredit(run,report,scoreSupply=0){
   const half=report.maxEnemyHP/2;
   const milestone=report.beforeEnemyHP>half&&report.afterEnemyHP<=half?1:0;
   const capture=report.win?3:0;
-  const quickDraw=Number(!!run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol'));
+  const quickDraw=run.supplyRun?.bag&&run.rollsUsed<3&&report.activeFaces?.includes('pistol')?2:0;
   const crate=run.supplyRun?.bag&&run.step===0&&report.afterEnemyHP<=half&&!run.supplyRun.bag.claimed?2:0;
   if(crate)run.supplyRun.bag.claimed=1;
   const total=scoreSupply+milestone+capture+quickDraw+crate;
@@ -2734,9 +2734,9 @@ const bagCatalog={
     spotter:['Spotter','Up to 10 attack gets past armor. Carry a Mortar for its +10 range bonus anywhere.']
   },
   weapon:{
-    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 1 extra Supply.'],
-    carbine:['Carbine','20 attack, or 30 with a Scout. Move forward 1.'],
-    automatic:['Support gun','10 attack, or 20 when your rolled combination is Chance.'],
+    pistol:['Pistol','10 attack. Attack on throw 1 or 2 to earn 2 extra Supply.'],
+    carbine:['Carbine','Move forward 1. Add 10 attack, or 30 when carried by a Scout.'],
+    automatic:['Support gun','10 attack, or 30 when your rolled combination is Chance.'],
     mortar:['Field mortar','20 attack. Add 10 on good ground or with a Spotter. Its barrage blocks 1 hit next hand here.'],
     bazooka:['Launcher','10 attack. Up to 40 of your squad’s attack hits enemy health through armor.']
   },
@@ -2794,7 +2794,7 @@ function bagHand(run){
   });
   return bagShuffle(dice,random).slice(0,3);
 }
-const bagAttack=id=>['carbine','mortar'].includes(id)?20:10;
+const bagAttack=id=>id==='mortar'?20:10;
 function bagDraft(run){
   const bag=run.supplyRun.bag;
   if(run.phase!=='reward'||bag.claimed>=run.step+2)return null;
@@ -3709,9 +3709,9 @@ function handPreview(run){
   const heal=Math.min(run.maxTroops-run.troops,run.report?.losses||0,healing);
   const cover=handSumTerms(handCoverTerms(plan,goodGround,run.turn<=3?run.upgrades.scout:0));
   const baseTerms=plan.specials?[]:[{name:'Command',value:1}];
-  function addBase(name,face){
+  function addBase(name,face,value=1){
     const source=plan.specials?.find(s=>s.face===face&&s.active);
-    baseTerms.push(source?{name,value:1,slot:source.slot}:{name,value:1});
+    baseTerms.push(source?{name,value,slot:source.slot}:{name,value});
   }
   for(const special of plan.specials||[]){
     if(special.active&&['person','weapon'].includes(special.kind))baseTerms.push({name:handFaces[special.face].name,value:run.supplyRun?.bag?bagAttack(special.face)/10:1,slot:special.slot});
@@ -3727,7 +3727,7 @@ function handPreview(run){
   if(has('veteran')&&run.enemyHP<run.maxEnemyHP)addBase('Wounded line','veteran');
   if(has('rifle')&&goodGround)addBase('Rifle range','rifle');
   if(has('mortar')&&(goodGround||paired('spotter','mortar')))addBase('Mortar range','mortar');
-  if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))addBase('Steady fire','automatic');
+  if(has('automatic')&&pattern&&['chance','pair'].includes(pattern.key))addBase('Steady fire','automatic',run.supplyRun?.bag?2:1);
   if(has('crossfire')&&replyDice>=2)addBase('Crossfire','crossfire');
   if(has('burstRifle')&&pattern?.key==='triple')addBase('Three-round burst','burstRifle');
   if(run.skirmish&&!plan.dud){
@@ -5405,7 +5405,7 @@ function huDie(run,index,model,rolling){
   const heldTag=die.held?' <span class="huHeldTag" aria-hidden="true">✓ Held</span>':'';
   const caption='<span class="tdLabel"><span class="tdCaption">'+huEsc(label)+(spare?' · spare':'')+heldTag+'</span>'+(support?'<span class="tdCue">'+huEsc(support)+'</span>':'')+'</span>';
   const primary=huBtn('huHold',dock+caption,classes,attrs);
-  const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?'Quick pay +1':'Pay expired'):
+  const perk=run.supplyRun?.bag&&id==='pistol'?(run.rollsUsed<3?(special?.active?'+2 Supply':'Pay if carried'):'Pay expired'):
     run.supplyRun&&face?.kind==='weapon'&&id!=='pistol'?handFaceRule[id].cue:'';
   const infoFace=run.supplyRun?'<span class="huInfoIcon" aria-hidden="true">i</span>'+(perk?' '+huEsc(perk):''):'Info';
   const info=huBtn('huInspect',infoFace,'huDieInfoTab','data-n="'+index+'" aria-label="'+huEsc('Info for '+dieName+(face?', '+face.name:'')+(perk?', '+perk:''))+'" aria-haspopup="dialog"');
@@ -5478,9 +5478,9 @@ function huScoreReceipt(report,detail=false){
   const filed=report.scorecard;
   if(!filed)return '';
   const award=report.supplyBreakdown;
-  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&'1 for a quick Pistol attack',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
+  const extra=detail&&award?[award.scorecard&&award.scorecard+' from the card',award.crate&&'2 from the field crate',award.quickDraw&&award.quickDraw+' from the Pistol',award.milestone&&award.milestone+' for half enemy health',award.capture&&award.capture+' for the capture'].filter(Boolean).join(' · '):'';
   return '<span class="huScoreReceipt">'+huEsc(filed.label)+' filed · '+filed.points+' pts'+(filed.bonus?' + 35 upper bonus':'')+
-    (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':'')+'</span>';
+    (report.supplyEarned?' · +'+report.supplyEarned+' Supply':'')+(extra?' ('+extra+')':award?.quickDraw?' ('+award.quickDraw+' from Pistol)':'')+'</span>';
 }
 function huCardMilestone(run){
   const milestone=run.report?.scorecard?.milestone;
