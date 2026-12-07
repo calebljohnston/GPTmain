@@ -36,6 +36,21 @@ export const positions=[
   {id:'yard',name:'Switchyard',description:'Two attacking turns before the line takes cover.',hp:36,beats:[snipe,push,brace]},
   {id:'battery',name:'The Bell Tower',description:'Watch for the battery to open its gates.',hp:44,beats:[bossBrace,bossPush,salvo]}
 ];
+const sidePositions={
+  2:{id:'bastion',name:'Lockgate Bastion',description:'A plated gate protects the crossing.',rule:'Guard before Fire to strip 5 armor from this shot.',hp:32,
+    beats:[beat('Gate swing',7,5,'The open gate has lighter armor.'),beat('Iron gate',4,8,'The gate is shut for this exchange.')]},
+  3:{id:'tollhouse',name:'Tollhouse Patrol',description:'Stop the patrol before it can collect its toll.',rule:'Open with Fire to reduce this reply by 4.',hp:36,
+    beats:[beat('Count the till',4,4,'The patrol takes cover.'),beat('Collect the toll',9,1,'A strong reply from an exposed patrol.'),beat('Sweep the road',7,2,'The patrol sweeps the road.')]}
+};
+export function positionFor(run){
+  const side=sidePositions[run.stage];
+  return side&&run.encounter===side.id?side:positions[run.stage];
+}
+export function rewardPosition(run,id){
+  if(run.phase!=='reward'||!run.offers.includes(id))return null;
+  const next=run.stage+1;
+  return run.forks&&id===run.offers[1]&&sidePositions[next]?sidePositions[next]:positions[next];
+}
 const keys=['fire','guard','maneuver'];
 const maxCommand=2,maxCarry=12;
 const sourceNames=Object.fromEntries([...doctrines,...boons].map(s=>[s.id,s.name]));
@@ -53,7 +68,7 @@ function rand(run){
 export function newRun(seed,doctrine=doctrines[0].id,veteran=false){
   if(!doctrineIds.includes(doctrine))throw new Error('Unknown company');
   const n=Number(seed)>>>0;
-  return {version:1,seed:n,rng:(Math.imul(n+1,0x9e3779b1)>>>0)||1,doctrine,veteran:!!veteran,phase:'battle',stage:0,turn:1,route:0,
+  return {version:1,seed:n,rng:(Math.imul(n+1,0x9e3779b1)>>>0)||1,doctrine,veteran:!!veteran,phase:'battle',stage:0,turn:1,route:0,forks:true,
     hp:24,maxHp:24,enemyHp:positions[0].hp,enemyMax:positions[0].hp,carry:0,command:0,
     dice:[],rolls:0,orders:[],locked:0,kit:[],offers:[],last:null};
 }
@@ -73,7 +88,7 @@ export function undo(run){
   run.orders.pop();return true;
 }
 function intentFor(run,turn){
-  const cycle=positions[run.stage].beats,base=cycle[(turn-1+run.route)%cycle.length];
+  const position=positionFor(run),cycle=position.beats,base=cycle[(turn-1+run.route)%cycle.length];
   const pressure=Math.floor((turn-1)/3);
   const learned=run.stage>=2&&turn>1;
   const first=turn===run.turn?run.last?.steps[0]?.key:run.orders[0]?.key;
@@ -86,13 +101,14 @@ function intentFor(run,turn){
     :cycle[(turn-2+run.route)%cycle.length]===bossBrace&&run.orders.some((o,i)=>
       i>0&&Math.abs(run.dice[o.index]-run.dice[run.orders[i-1].index])===1)));
   const interruption=interrupted?' Bell interrupted: incoming attack reduced by 6.':'';
-  return {...base,description:base.description+interruption+warning+markText,
+  return {...base,positionId:position.id,destination:position.name,rule:position.rule||'',description:base.description+interruption+warning+markText,
     attack:base.attack+pressure+run.stage-(interrupted?6:0),pressure,watched,marked,interrupted};
 }
 export function rewardIntent(run,id){
-  if(run.phase!=='reward'||!run.offers.includes(id))return null;
+  const next=rewardPosition(run,id);
+  if(!next)return null;
   const route=Number(id===run.offers[1]);
-  return intentFor({...run,stage:run.stage+1,turn:1,route},1);
+  return intentFor({...run,stage:run.stage+1,turn:1,route,encounter:next.id},1);
 }
 export function preview(run){
   const intent=intentFor(run,run.turn),nextIntent=intentFor(run,run.turn+1);
@@ -125,6 +141,14 @@ export function preview(run){
       if(aim)procs.push(proc('sight','+4 opening attack'));
       if(drill)procs.push(proc('brass','+'+drill+' attack from Guard'));
       attack=power+run.carry+charge+aim+drill;fired=true;
+      if(intent.positionId==='bastion'&&guarded){
+        const stripped=Math.min(5,intent.armor);
+        intent.armor-=stripped;procs.push({id:'gate',name:'Gate opened',effect:'−'+stripped+' armor'});
+      }
+      if(intent.positionId==='tollhouse'&&i===0){
+        const reduced=Math.min(4,intent.attack);
+        intent.attack-=reduced;procs.push({id:'toll',name:'Patrol scattered',effect:'−'+reduced+' reply'});
+      }
       ignoreArmor=link==='step'&&has('thread');
       detail=attack+' attack';
       if(run.carry)extras.push(run.carry+' banked spent');
@@ -169,7 +193,7 @@ export function preview(run){
     fullBlock:guarded&&reply>0&&block>=reply&&run.enemyHp>damage});
   procs.push(...signature.procs);
   const absorbed=ignoreArmor?0:Math.min(attack,intent.armor);
-  return {procs,absorbed,directDamage:Math.min(run.enemyHp,direct),bellInterrupted,enemy:positions[run.stage].name,stage:run.stage,turn:run.turn,intent,nextIntent,attack,block,bypass:bypass+signatureShot.pierce,reply,counter:reply?counter:0,heal,
+  return {procs,absorbed,directDamage:Math.min(run.enemyHp,direct),bellInterrupted,enemy:intent.destination,stage:run.stage,turn:run.turn,intent,nextIntent,attack,block,bypass:bypass+signatureShot.pierce,reply,counter:reply?counter:0,heal,
     damage,loss,hpAfter:Math.min(run.maxHp,run.hp-loss+heal),enemyAfter:run.enemyHp-damage,steps,
     nextCarry:carryAfter+signature.carry,nextCommand:commandAfter+signature.command,commandCost};
 }
@@ -188,23 +212,29 @@ export function commit(run){
   run.carry=result.nextCarry;run.command=result.nextCommand;run.last=result;clearHand(run);
   if(!run.enemyHp){
     run.phase=run.stage===positions.length-1?'victory':'reward';
-    if(run.phase==='reward')run.offers=draft(run);
+    if(run.phase==='reward'){
+      // A newly generated draft can show forks, including for a resumed campaign.
+      run.forks=true;run.offers=draft(run);
+    }
   }else if(!run.hp)run.phase='defeat';
   else run.turn++;
   return true;
 }
 export function choose(run,id){
-  if(run.phase!=='reward'||!run.offers.includes(id))return false;
+  const next=rewardPosition(run,id);
+  if(!next)return false;
   if(id==='rest')run.hp=Math.min(run.maxHp,run.hp+9);else run.kit.push(id);
   run.route=Number(id===run.offers[1]);
   run.stage++;run.turn=1;run.phase='battle';run.offers=[];run.carry=0;
-  run.enemyHp=run.enemyMax=positions[run.stage].hp;clearHand(run);
+  run.encounter=next.id;run.forks=true;run.enemyHp=run.enemyMax=next.hp;clearHand(run);
   return true;
 }
 export function valid(r){
   if(!r||r.version!==1||!int(r.seed,0,0xffffffff)||!int(r.rng,1,0xffffffff)||!doctrineIds.includes(r.doctrine)||(r.veteran!==undefined&&typeof r.veteran!=='boolean')||
     !int(r.stage,0,positions.length-1)||!int(r.route,0,1)||!int(r.turn,1,1000)||!int(r.rolls,0,2)||!int(r.carry,0,maxCarry)||!int(r.command,0,maxCommand)||
-    r.maxHp!==24||!int(r.hp,0,r.maxHp)||r.enemyMax!==positions[r.stage].hp||!int(r.enemyHp,0,r.enemyMax))return false;
+    (r.forks!==undefined&&r.forks!==true)||(r.encounter!==undefined&&r.encounter!==positions[r.stage].id&&
+      !(r.forks&&r.route===1&&r.encounter===sidePositions[r.stage]?.id))||
+    r.maxHp!==24||!int(r.hp,0,r.maxHp)||r.enemyMax!==positionFor(r).hp||!int(r.enemyHp,0,r.enemyMax))return false;
   if(!Array.isArray(r.kit)||r.kit.length>r.stage||new Set(r.kit).size!==r.kit.length||r.kit.some(id=>!gearIds.includes(id)&&!(r.stage===positions.length-1&&signatureIds.includes(id)&&earnedSignature(r.kit.filter(x=>gearIds.includes(x)))===id)))return false;
   if(!Array.isArray(r.dice)||r.dice.length!==(r.rolls?5:0)||!r.dice.every(v=>int(v,1,6))||!Array.isArray(r.orders)||
     r.orders.length>Math.min(r.dice.length,2+Number(r.command>0))||!int(r.locked,0,r.rolls===2?r.orders.length:0))return false;

@@ -1,5 +1,5 @@
 import {signaturePath} from './frontline-signatures.mjs';
-import {doctrines,boons,positions,rewardIntent,newRun,roll,order,undo,preview,commit,choose,valid} from './frontline-model.mjs';
+import {doctrines,boons,positions,positionFor,rewardPosition,rewardIntent,newRun,roll,order,undo,preview,commit,choose,valid} from './frontline-model.mjs';
 
 const ftRoot=document.getElementById('frontline');
 const ftDialog=document.getElementById('ftDialog');
@@ -46,7 +46,7 @@ function ftHome(){
   const active=ftRun&&['battle','reward'].includes(ftRun.phase);
   return ftHeader()+'<section class="ft-landing"><div class="ft-cover-art"></div><div class="ft-landing-body"><h1>Frontline<br><em>Dice</em></h1><p>Read the enemy’s next move. Choose which orders to give with five dice.</p><div class="ft-landing-buttons">'+
     (active?ftButton('resume','Resume operation','ft-primary'):'')+ftButton('start',active?'New operation':'Start operation',active?'':'ft-primary')+'</div>'+
-    (active?'<small>'+ftEscape(positions[ftRun.stage].name)+' · '+ftRun.hp+' squad health</small>':'')+'</div></section>';
+    (active?'<small>'+ftEscape(positionFor(ftRun).name)+' · '+ftRun.hp+' squad health</small>':'')+'</div></section>';
 }
 function ftSetup(){
   return ftHeader()+'<section class="ft-choice-page"><h1>Choose a doctrine</h1>'+ (ftUnlocked?'<div class="ft-row ft-mode">'+ftButton('standard','Standard','','aria-pressed="'+!ftVeteran+'"')+ftButton('veteran','Veteran · marked dice','','aria-pressed="'+ftVeteran+'"')+'</div>':'')+'<div class="ft-picker">'+doctrines.map((d,i)=>ftButton('doctrine','<i class="ft-medal" aria-hidden="true">'+['✹','⬟','»','✦'][i%4]+'</i><span><b>'+ftEscape(d.name)+'</b><small>'+ftEscape(d.description)+'</small></span>','ft-choice','data-id="'+d.id+'" aria-pressed="'+(ftPick===d.id)+'"')).join('')+'</div><div class="ft-row">'+ftButton('home','Back')+ftButton('deploy',ftRun&&['battle','reward'].includes(ftRun.phase)?'Replace run & deploy':'Deploy squad','ft-primary')+'</div></section>';
@@ -60,8 +60,9 @@ function ftTroops(hp,max,foe){
 }
 function ftField(p){
   const r=ftRun;
-  const art=r.stage===positions.length-1?'battery':ftArt[r.stage%ftArt.length];
-  return '<div class="ft-field" style="--terrain:url(art/sidefront-'+art+'.webp)"><div class="ft-battle-sky"></div><div class="ft-field-title"><span>Position '+(r.stage+1)+' / '+positions.length+'</span><h2>'+ftEscape(positions[r.stage].name)+'</h2></div><div class="ft-cover"></div>'+ftTroops(r.hp,r.maxHp,false)+ftTroops(r.enemyHp,r.enemyMax,true)+'<div class="ft-fx" aria-hidden="true"></div><div class="ft-callout" hidden></div></div>'+
+  const site=positionFor(r);
+  const art=site.art||({bastion:'battery',tollhouse:'depot'})[site.id]||ftArt[r.stage%ftArt.length];
+  return '<div class="ft-field" style="--terrain:url(art/sidefront-'+art+'.webp)"><div class="ft-battle-sky"></div><div class="ft-field-title"><span>Position '+(r.stage+1)+' / '+positions.length+'</span><h2>'+ftEscape(site.name)+'</h2>'+(site.rule?'<small class="ft-field-rule">'+ftEscape(site.rule)+'</small>':'')+'</div><div class="ft-cover"></div>'+ftTroops(r.hp,r.maxHp,false)+ftTroops(r.enemyHp,r.enemyMax,true)+'<div class="ft-fx" aria-hidden="true"></div><div class="ft-callout" hidden></div></div>'+
     '<div class="ft-vitals">'+ftHealth('Your squad',r.hp,r.maxHp,false)+ftHealth('Enemy force',r.enemyHp,r.enemyMax,true)+'</div>';
 }
 function ftDice(p){
@@ -113,22 +114,22 @@ function ftBattle(){
   return ftHeader(ftButton('kit',ftEscape(ftDoctrine(r.doctrine).name)+' · '+r.kit.length,'ft-kit')+'<span class="ft-round">Turn '+r.turn+'</span>')+'<div class="ft-battle"><section class="ft-theatre">'+ftField(p)+
     '<div class="ft-intent"><div><small>Incoming · '+ftEscape(intent.name)+'</small><b>'+intent.attack+' attack <em>·</em> '+intent.armor+' armor</b></div><div class="ft-upnext"><small>Next · '+ftEscape(p.nextIntent.name)+'</small><b>'+p.nextIntent.attack+' attack · '+p.nextIntent.armor+' armor</b></div></div>'+
     (flags.length?'<div class="ft-watch">'+ftEscape(flags.join(' · '))+'</div>':'')+ftQueue(p)+'</section><section class="ft-command-desk"><div class="ft-tray"><div class="ft-tray-head"><b>Order dice</b><span class="ft-tray-reserve">Bank '+r.carry+' → '+p.nextCarry+'</span>'+ftButton('rules','?','ft-help','aria-label="How orders and links work"')+'</div>'+ftDice(p)+
-    '<div class="ft-status">'+(!started?'Roll to plan this turn.':ftPlaying?'Resolving orders…':r.orders.length&&p.enemyAfter===0?'Position clears · execute now.':r.orders.length===limit?'Orders ready · '+(p.commandCost?'spend 1 Command':p.nextCommand>r.command?'gain 1 Command':'execute to finish')+'.':ftDie>=0?(selectedLink?selectedLink:'Die '+r.dice[ftDie])+' · tap an order.':'Tap a die, then an order.')+'</div></div>'+
+    '<div class="ft-status">'+(!started?'Roll to plan this turn.':ftPlaying?'Resolving orders…':r.orders.length&&p.enemyAfter===0?'Position clears · execute now.':r.orders.length===limit?'Orders ready · '+(p.commandCost?'spend 1 Command':p.nextCommand>r.command?'gain 1 Command':'execute to finish')+'.':ftDie>=0?(selectedLink?selectedLink:'Die '+r.dice[ftDie])+' · tap an order.':r.orders.length&&p.nextCommand>r.command?'Execute for +1 Command, or tap a die.':'Tap a die, then an order.')+'</div></div>'+
     ftOrders(p)+triggered+'<div class="ft-forecast"><div><small>Enemy health</small><b>'+r.enemyHp+' <i>→</i> <strong>'+p.enemyAfter+'</strong></b></div><div><small>Squad health</small><b>'+r.hp+' <i>→</i> <strong>'+p.hpAfter+'</strong></b></div></div>'+
-    '<div class="ft-actions">'+(ftPlaying?ftButton('skip','Finish sequence','ft-primary'):!started?ftButton('roll','Roll five dice','ft-primary'):ftButton('roll',r.rolls===2?'Reroll used':(r.command<2?'Reroll · no Command':'Reroll loose'),'',canReroll?'':'disabled')+ftButton('commit','Execute '+r.orders.length+' / '+limit,'ft-primary',r.orders.length?'':'disabled'))+'</div></section></div>';
+    '<div class="ft-actions">'+(ftPlaying?ftButton('skip','Finish sequence','ft-primary'):!started?ftButton('roll','Roll five dice','ft-primary'):ftButton('roll',r.rolls===2?'Reroll used':'Reroll loose dice','','title="Keep assigned orders. This turn earns no Command." '+(canReroll?'':'disabled'))+ftButton('commit',(r.orders.length===1?'Execute 1 order':r.orders.length?'Execute '+r.orders.length+' orders':'Execute orders'),'ft-primary',r.orders.length?'':'disabled'))+'</div></section></div>';
 }
 function ftReward(){
   const r=ftRun;
-  return ftHeader()+'<section class="ft-choice-page"><small class="ft-kicker">'+ftEscape(positions[r.stage].name)+' secured</small><h1>Field supplies</h1><p>Choose one for the next position.</p><div class="ft-picker">'+r.offers.map((id,i)=>{
-    const b=ftBoon(id),opening=rewardIntent(r,id);
+  return ftHeader()+'<section class="ft-choice-page"><small class="ft-kicker">'+ftEscape(positionFor(r).name)+' secured</small><h1>Field supplies</h1><p>Choose your reward and next position together.</p><div class="ft-picker">'+r.offers.filter(id=>id!=='rest'||r.hp<r.maxHp).map((id,i)=>{
+    const b=ftBoon(id),opening=rewardIntent(r,id),site=rewardPosition(r,id);
     const path=r.stage<positions.length-2?signaturePath(r.kit,id):null;
     const sources=b?.signature?r.kit.filter(g=>b.prerequisites.includes(g)).map(g=>ftBoon(g)?.name).join(' + '):'';
-    return ftButton('choose','<i class="ft-medal" aria-hidden="true">'+(id==='rest'?'✚':['✹','⬟','»'][i%3])+'</i><span><b>'+ftEscape(b?.name||id)+'</b>'+(sources?'<small class="ft-signature">Signature · '+ftEscape(sources)+'</small>':'')+'<small>'+ftEscape(id==='rest'?'Squad health '+r.hp+' → '+Math.min(r.maxHp,r.hp+9):b?.description||'')+'</small>'+(path?'<small class="ft-path">'+ftEscape(path.name)+' path · '+path.count+'/'+path.needed+'</small>':'')+'<small class="ft-opening">Opens with '+ftEscape(opening.name)+' · '+opening.attack+' attack / '+opening.armor+' armor</small></span>','ft-choice','data-id="'+id+'"');
+    return ftButton('choose','<i class="ft-medal" aria-hidden="true">'+(id==='rest'?'✚':['✹','⬟','»'][i%3])+'</i><span><b>'+ftEscape(b?.name||id)+'</b>'+(sources?'<small class="ft-signature">Signature · '+ftEscape(sources)+'</small>':'')+'<small>'+ftEscape(id==='rest'?'Squad health '+r.hp+' → '+Math.min(r.maxHp,r.hp+9):b?.description||'')+'</small>'+(path?'<small class="ft-path">'+ftEscape(path.name)+' path · '+path.count+'/'+path.needed+'</small>':'')+'<span class="ft-destination"><b>↗ '+ftEscape(site.name)+'</b>'+(site.rule?'<small>'+ftEscape(site.rule)+'</small>':'')+'<small>'+ftEscape(opening.name)+' · '+opening.attack+' attack / '+opening.armor+' armor</small></span></span>','ft-choice','data-id="'+id+'"');
   }).join('')+'</div></section>';
 }
 function ftEnd(){
   const r=ftRun,won=r.phase==='victory';
-  return ftHeader()+'<section class="ft-landing"><div class="ft-cover-art"></div><div class="ft-landing-body"><small>Operation complete</small><h1>'+ (won?'Frontline<br><em>secured</em>':'Squad<br><em>withdrawn</em>')+'</h1><p>'+ (won?'All '+positions.length+' positions secured.':ftEscape(positions[r.stage].name)+' held on turn '+r.turn+'.')+' '+ftEscape(ftDoctrine(r.doctrine)?.name||'')+' · '+r.kit.length+' upgrades.</p><div class="ft-landing-buttons">'+ftButton('start','New operation','ft-primary')+'<a href="game.html">Main game</a></div></div></section>';
+  return ftHeader()+'<section class="ft-landing"><div class="ft-cover-art"></div><div class="ft-landing-body"><small>Operation complete</small><h1>'+ (won?'Frontline<br><em>secured</em>':'Squad<br><em>withdrawn</em>')+'</h1><p>'+ (won?'All '+positions.length+' positions secured.':ftEscape(positionFor(r).name)+' held on turn '+r.turn+'.')+' '+ftEscape(ftDoctrine(r.doctrine)?.name||'')+' · '+r.kit.length+' upgrades.</p><div class="ft-landing-buttons">'+ftButton('start','New operation','ft-primary')+'<a href="game.html">Main game</a></div></div></section>';
 }
 function ftRender(){
   ftRoot.innerHTML=ftPage==='home'?ftHome():ftPage==='setup'?ftSetup():ftRun.phase==='battle'?ftBattle():ftRun.phase==='reward'?ftReward():ftEnd();
@@ -154,7 +155,7 @@ function ftProcText(procs){
 function ftReceipt(){
   const p=ftRun?.last;
   if(!p)return;
-  ftPanel('Previous turn','<ol class="ft-rules">'+p.steps.map(s=>'<li><b>'+ftEscape(ftNames[s.key])+' '+s.die+'</b> · '+ftEscape(s.detail)+(s.procs?.length?'<small class="ft-trigger">'+ftEscape(ftProcText(s.procs))+'</small>':'')+'</li>').join('')+'</ol><p>'+p.attack+' attack · '+(p.absorbed??Math.min(p.attack,p.intent.armor))+' absorbed'+(p.bypass?' · '+p.bypass+' piercing':'')+' · '+p.damage+' damage dealt.</p><p>'+p.block+' block against '+p.reply+' reply · '+p.loss+' health lost'+(p.procs?.length?' · '+ftEscape(ftProcText(p.procs)):'')+(p.counter?' · counter dealt '+p.counter:'')+(p.heal?' · recovered '+p.heal:'')+'.</p><p>Next hand · '+p.nextCarry+' attack banked, '+p.nextCommand+' Command.</p>');
+  ftPanel('Previous turn','<h3>'+ftEscape(p.enemy)+' · Turn '+p.turn+'</h3><ol class="ft-rules">'+p.steps.map(s=>'<li><b>'+ftEscape(ftNames[s.key])+' '+s.die+'</b> · '+ftEscape(s.detail)+(s.procs?.length?'<small class="ft-trigger">'+ftEscape(ftProcText(s.procs))+'</small>':'')+'</li>').join('')+'</ol><p>'+p.attack+' attack · '+(p.absorbed??Math.min(p.attack,p.intent.armor))+' absorbed'+(p.bypass?' · '+p.bypass+' piercing':'')+' · '+p.damage+' damage dealt.</p><p>'+p.block+' block against '+p.reply+' reply · '+p.loss+' health lost'+(p.procs?.length?' · '+ftEscape(ftProcText(p.procs)):'')+(p.counter?' · counter dealt '+p.counter:'')+(p.heal?' · recovered '+p.heal:'')+'.</p><p>Next hand · '+p.nextCarry+' attack banked, '+p.nextCommand+' Command.</p>');
 }
 async function ftExecute(){
   const old=ftRun,p=preview(old),snapshot=JSON.parse(JSON.stringify(old));
@@ -174,12 +175,18 @@ async function ftExecute(){
     const pieces=field.querySelector(foe?'.ft-enemies':'.ft-company');
     pieces.outerHTML=ftTroops(value,max,foe);
   }
-  async function beat(kind,title,detail,effect){
+  async function beat(kind,title,detail,effect,hit=null){
     if(ftSkip||!ftSpeed)return;
     field.dataset.beat=kind;caption.hidden=false;caption.innerHTML='<b>'+ftEscape(title)+'</b><span>'+ftEscape(detail)+'</span>';
     fx.innerHTML='<i class="ft-effect ft-fx-'+kind+'"></i>';
+    if(hit){
+      const number=document.createElement('b');
+      number.className='ft-hit-number '+(hit.foe?'ft-outgoing':'ft-incoming');
+      number.textContent='−'+hit.amount;
+      fx.append(number);
+    }
     ftNote(title+' '+detail);
-    const now=performance.now(),duration=(reduced?420:760)/ftSpeed;
+    const now=performance.now(),duration=(hit?.followup?430:reduced?460:760)/ftSpeed;
     let applied=false;
     while(!ftSkip&&performance.now()-now<duration){
       if(!applied&&performance.now()-now>duration*.35){effect?.();applied=true;}
@@ -188,14 +195,31 @@ async function ftExecute(){
     if(!applied)effect?.();
     field.removeAttribute('data-beat');
   }
+  async function damageBeats(kind,title,detail,before,after,foe){
+    if(before<=after){await beat(kind,title,detail);return;}
+    let hp=before;
+    while(hp>after&&!ftSkip&&ftSpeed){
+      const amount=Math.min(10,hp-after);
+      const followup=hp!==before;
+      hp-=amount;
+      await beat(kind,title,detail,()=>stageHealth(hp,foe),{amount,foe,followup});
+    }
+  }
   try{
+    let enemyHp=snapshot.enemyHp;
+    const queued=ftRoot.querySelectorAll('.ft-queued');
     for(const [i,step] of p.steps.entries()){
+      queued[i]?.classList.add('ft-resolving');
       const resolved=preview({...snapshot,orders:snapshot.orders.slice(0,i+1)});
       const names=(step.procs||[]).map(t=>t.name).join(' + ');
-      await beat(step.key,ftNames[step.key]+' '+step.die+(names?' · '+names:''),step.detail,()=>stageHealth(snapshot.enemyHp-resolved.directDamage,true));
+      const title=ftNames[step.key]+' '+step.die+(names?' · '+names:'');
+      const nextHp=snapshot.enemyHp-resolved.directDamage;
+      await damageBeats(step.key,title,step.detail,enemyHp,nextHp,true);
+      enemyHp=nextHp;
+      queued[i]?.classList.remove('ft-resolving');
     }
-    if(p.reply>0)await beat('reply',p.intent.name,p.loss?p.loss+' squad health lost':'Squad held',()=>stageHealth(snapshot.hp-p.loss,false));
-    if(p.counter)await beat('fire','Shield Company · Counter',p.counter+' damage through armor',()=>stageHealth(p.enemyAfter,true));
+    if(p.reply>0)await damageBeats('reply',p.intent.name,Math.min(p.block,p.reply)+' of '+p.reply+' blocked',snapshot.hp,snapshot.hp-p.loss,false);
+    if(p.counter)await damageBeats('fire','Shield Company · Counter','Through armor',enemyHp,p.enemyAfter,true);
     if(p.heal)await beat('guard','Field Dressing','Recover '+p.heal+' health',()=>stageHealth(p.hpAfter,false));
     if(p.enemyAfter===0)await beat('clear','Position secured',p.enemy);
   }finally{

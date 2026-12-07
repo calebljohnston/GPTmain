@@ -16,3 +16,9 @@
 button.ft-trigger{text-align:left;border:0;border-left:3px solid #886a26;min-height:27px}
 @media(max-aspect-ratio:1/1) and (max-height:730px){.ft-battle:has(.ft-trigger) .ft-field{height:104px}.ft-battle:has(.ft-watch) .ft-field{height:96px}.ft-battle:has(.ft-watch) .ft-intent{padding-block:3px}}
 .ft-path,.ft-choice .ft-path{display:block;margin-top:2px;color:#d3ceac;font-size:11px}
+.ft-field-rule{display:block;font-size:11px;line-height:1.2;margin-top:3px;color:#f4e3b5}
+.ft-choice .ft-destination{border-top:1px solid #727e65;padding-top:5px;margin-top:6px;display:block}
+.ft-choice .ft-destination>b{color:#efca82;font-size:14px}
+.ft-choice .ft-destination>small{font-size:12px;line-height:1.15}
+.ft-choice-page:has(.ft-destination){overflow:auto}
+@media(orientation:landscape) and (max-height:400px){.ft-choice-page:has(.ft-destination){justify-content:safe center}.ft-choice-page:has(.ft-destination) .ft-medal{display:none}}

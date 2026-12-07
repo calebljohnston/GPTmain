@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {doctrines,positions,newRun,roll,order,undo,preview,commit,choose,valid,rewardIntent} from './frontline-model.mjs';
+import {doctrines,positions,positionFor,rewardPosition,newRun,roll,order,undo,preview,commit,choose,valid,rewardIntent} from './frontline-model.mjs';
 
 function hand(dice,doctrine='echo'){
   const r=newRun(9,doctrine);
@@ -123,4 +123,51 @@ test('an earned signature replaces a regular offer before the boss and survives 
   const p=preview(restored);assert.equal(p.nextCarry,5);
   assert.ok(p.procs.some(item=>item.id==='reprisal'));commit(restored);assert.equal(restored.carry,5);
   assert.ok(valid(restored));
+});
+
+function clearBeforeFork(stage){
+  const r=hand([6,5,4,3,2]);r.stage=stage;r.enemyMax=positions[stage].hp;r.enemyHp=1;
+  order(r,'fire',0);commit(r);return r;
+}
+test('fork previews, receipts and reloads agree on both middle destinations and the boss',()=>{
+  for(const [stage,left,right] of [[1,'bridge','bastion'],[2,'yard','tollhouse'],[3,'battery','battery']]){
+    const draft=clearBeforeFork(stage);
+    for(const [i,id] of draft.offers.entries()){
+      const run=structuredClone(draft),room=rewardPosition(run,id);
+      assert.equal(room.id,i===1?right:left);
+      const predicted=rewardIntent(run,id);assert.equal(predicted.destination,room.name);
+      assert.equal(predicted.rule,room.rule||'');assert.ok(choose(run,id));
+      const restored=JSON.parse(JSON.stringify(run));assert.ok(valid(restored));
+      assert.deepEqual(preview(restored).intent,predicted);
+      assert.equal(positionFor(restored).id,room.id);assert.equal(preview(restored).enemy,room.name);
+    }
+  }
+});
+test('Bastion blocks Fire-first but Guard before Fire removes armor for that hand only',()=>{
+  const r=clearBeforeFork(1);choose(r,r.offers[1]);roll(r);r.dice=[6,6,2,3,4];
+  const armor=preview(r).intent.armor;assert.equal(armor,8);
+  order(r,'fire',0);order(r,'guard',1);
+  assert.equal(preview(r).intent.armor,armor);assert.equal(preview(r).damage,0);
+  undo(r);undo(r);order(r,'guard',1);order(r,'fire',0);
+  const plan=preview(r);assert.equal(plan.intent.armor,3);assert.equal(plan.damage,9);
+  assert.ok(plan.steps[1].procs.some(p=>p.id==='gate'));
+  commit(r);assert.equal(r.last.intent.armor,3);assert.equal(preview(r).intent.armor,5);
+});
+test('Tollhouse reduces its reply once for Fire-first, independent of a watched opener',()=>{
+  const r=clearBeforeFork(2);choose(r,r.offers[1]);roll(r);r.dice=[3,5,2,4,1];
+  const attack=preview(r).intent.attack;order(r,'guard',0);order(r,'fire',1);
+  assert.equal(preview(r).intent.attack,attack);
+  undo(r);undo(r);order(r,'fire',1);order(r,'guard',0);
+  const plan=preview(r);assert.equal(plan.intent.attack,attack-4);assert.ok(plan.steps[0].procs.some(p=>p.id==='toll'));
+  commit(r);assert.equal(r.last.intent.attack,attack-4);roll(r);
+  const next=preview(r).intent.attack;order(r,'fire',0);assert.equal(preview(r).intent.attack,next+5-4);
+});
+test('old right-side saves keep their active encounter and an already offered route',()=>{
+  const old=clearBeforeFork(1);delete old.forks;
+  const reward=old.offers[1];assert.equal(rewardPosition(old,reward).id,'bridge');
+  assert.ok(choose(old,reward));assert.equal(positionFor(old).id,'bridge');
+  delete old.encounter;delete old.forks;assert.ok(valid(old));assert.equal(positionFor(old).id,'bridge');
+  old.enemyHp=1;roll(old);old.dice=[6,6,2,3,4];order(old,'maneuver',2);order(old,'fire',0);commit(old);
+  assert.equal(old.phase,'reward');
+  assert.equal(rewardPosition(old,old.offers[1]).id,'tollhouse');
 });

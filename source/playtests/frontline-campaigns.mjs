@@ -3,7 +3,7 @@
 // in both directions so cosmetic differences and ties are never called reversals.
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
-import {boons,choose,commit,doctrines,newRun,order,positions,preview,roll,undo,valid} from '../western-front/frontline-model.mjs';
+import {boons,choose,commit,doctrines,newRun,order,positionFor,positions,preview,roll,undo,valid} from '../western-front/frontline-model.mjs';
 
 const seeds=Number(process.argv[2]??20);
 assert(Number.isSafeInteger(seeds)&&seeds>=1&&seeds<=10000);
@@ -177,13 +177,55 @@ function compareReward(run){
   // Reward choices may eventually consume their own randomness. Holding the
   // roll constant isolates the effect of the chosen build in that case.
   variants[1].dice=[...variants[0].dice];
-  variants[1].route=variants[0].route;
+  variants[1]={...structuredClone(variants[0]),kit:[...variants[1].kit]};
   assert.equal(preview(variants[1]).intent.name,preview(variants[0]).intent.name);
   const fork=compare(...variants);rewardForks.tested++;
   if(fork){
     rewardForks.strictReversals++;
     if(rewardForks.examples.length<2)rewardForks.examples.push({choices:offerIds.slice(0,2),...fork});
   }
+}
+// Take both real offers at a fork. In the second comparison the room changes
+// but the boon does not, in the third the boon changes but the room does not.
+// Evaluate the first hand and the entire ensuing fight under the same policy.
+const branchTrials={};
+function throughRoom(r){
+  let turns=0;
+  while(r.phase==='battle'){
+    assert(turns++<100);
+    takeTurn(r,'greedy');
+    assert(commit(r));
+  }
+  return {cleared:r.phase==='reward'||r.phase==='victory',hp:r.hp,turns};
+}
+function compareBranches(run){
+  if(run.stage!==1&&run.stage!==2)return;
+  const ids=run.offers.filter(id=>id!=='rest').slice(0,2);
+  const [left,right]=ids.map(id=>{const r=structuredClone(run);assert(choose(r,id));return r;});
+  const leftRoom=positionFor(left).name,rightRoom=positionFor(right).name;
+  if(leftRoom===rightRoom)return;
+  const row=branchTrials[rightRoom]??={
+    leftRoom,rightRoom,tested:0,leftAhead:0,rightAhead:0,tied:0,leftOnlyClear:0,rightOnlyClear:0,
+    changedHandWithOnlyRoom:0,changedHandWithOnlyBoon:0,
+    roomAndBoonPreferDifferentSides:0,examples:{}
+  };
+  const rightRoomOnly={...structuredClone(right),kit:[...left.kit]};
+  const rightBoonOnly={...structuredClone(left),kit:[...right.kit]};
+  const entries=[left,right,rightRoomOnly,rightBoonOnly];
+  // All variants start at the same decision with the same upcoming rolls.
+  entries.forEach(r=>{r.rng=left.rng;assert(valid(r));});
+  const opening=entries.map(r=>{const copy=structuredClone(r);assert(roll(copy));return copy;});
+  assert(opening.every(r=>r.dice.join()===opening[0].dice.join()));
+  const rFlip=compare(opening[0],opening[2]),bFlip=compare(opening[0],opening[3]);
+  row.changedHandWithOnlyRoom+=Number(!!rFlip);row.changedHandWithOnlyBoon+=Number(!!bFlip);
+  const [a,b,roomOnly,boonOnly]=entries.map(throughRoom);
+  const worth=x=>(x.cleared?100:0)+x.hp-0.5*x.turns;
+  const delta=worth(b)-worth(a),winner=delta===0?'tied':delta>0?'rightAhead':'leftAhead';
+  row.tested++;row[winner]++;
+  if(a.cleared&&!b.cleared)row.leftOnlyClear++;
+  if(b.cleared&&!a.cleared)row.rightOnlyClear++;
+  if((worth(roomOnly)-worth(a))*(worth(boonOnly)-worth(a))<0)row.roomAndBoonPreferDifferentSides++;
+  if(!row.examples[winner])row.examples[winner]={seed:run.seed,company:run.doctrine,leftItem:ids[0],rightItem:ids[1],hpBefore:run.hp,a,b};
 }
 const lowDice={tested:0,byDoctrine:{},strictlyFavored:0,examples:[]};
 function checkLow(run){
@@ -195,7 +237,7 @@ function checkLow(run){
   if(lowDice.examples.length<3)lowDice.examples.push({dice:run.dice,doctrine:run.doctrine,intent:preview(run).intent.name,kit:run.kit.slice(),chosen:describe(run,any.orders),highOnly:describe(run,high.orders),gain:round(any.q-high.q)});
 }
 const signatures=Object.fromEntries(signatureIds.map(id=>[id,{offered:0,collected:0,hands:0,activated:0}]));
-const rows=[],stats={firstOrders:{},orderSequences:{},links:{},rewards:{},bell:{charging:0,interrupted:0}};
+const rows=[],stats={firstOrders:{},orderSequences:{},links:{},rewards:{},roomEntries:{},roomClears:{},bell:{charging:0,interrupted:0}};
 let saves=0,hands=0;
 for(const doctrine of doctrines){
   for(const policy of policies){
@@ -208,10 +250,11 @@ for(const doctrine of doctrines){
         assert(hand<180,'campaign reached 180 hands');
         if(r.phase==='reward'){
           if(policy==='planner'&&i<6)compareReward(r);
+          if(policy==='planner'&&i<30)compareBranches(r);
           for(const id of r.offers)if(signatures[id])signatures[id].offered++;
           // Same deterministic reward policy across agents, including rest.
           const selected=r.hp<=r.maxHp/2&&r.offers.includes('rest')?'rest':r.offers[i%r.offers.filter(o=>o!=='rest').length];
-          assert(choose(r,selected));stat(stats.rewards,selected);if(signatures[selected])signatures[selected].collected++;
+          assert(choose(r,selected));stat(stats.roomEntries,positionFor(r).name);stat(stats.rewards,selected);if(signatures[selected])signatures[selected].collected++;
         }else{
           assert.equal(r.phase,'battle');
           if(takeTurn(r,policy))rerolls++;
@@ -229,7 +272,9 @@ for(const doctrine of doctrines){
             for(const step of p.steps)if(step.link)stat(stats.links,step.link);
             stat(stats.orderSequences,r.orders.map(o=>o.key).join(' → '));
           }
+          const room=positionFor(r).name;
           assert(commit(r));hand++;hands++;
+          if(r.phase==='reward'||r.phase==='victory')stat(stats.roomClears,room);
         }
         r=JSON.parse(JSON.stringify(r));assert(valid(r),'round-trip save invalid');saves++;
       }
@@ -242,4 +287,4 @@ for(const doctrine of doctrines){
   }
 }
 console.log(JSON.stringify({mode,seeds,positions:positions.length,ordinaryBoons:boons.filter(b=>b.id!=='rest'&&!b.signature).length,signatureCount:signatureIds.length,campaigns:rows.length*seeds,hands,roundTripSaves:saves,
-  outcomeFields:['enemy damage','net health lost','banked attack','command'],results:rows,decisionForks:forkChecks(),rerollChecks:rerollChecks(),lowDice,rewardForks,signatures,...stats,elapsedSeconds:round((performance.now()-clock)/1000)},null,2));
+  outcomeFields:['enemy damage','net health lost','banked attack','command'],results:rows,decisionForks:forkChecks(),rerollChecks:rerollChecks(),lowDice,rewardForks,branchTrials,signatures,...stats,elapsedSeconds:round((performance.now()-clock)/1000)},null,2));

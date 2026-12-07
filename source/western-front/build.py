@@ -42,8 +42,8 @@ breakthrough = bundle(
     'western-front-breakthrough-2', 'wave-screen.html',
 )
 frontline = bundle(
-    ['frontline-signatures', 'frontline-model', 'frontline-ui'], ['frontline'],
-    'western-front-frontline-1', 'frontline-screen.html',
+    ['frontline-signatures', 'frontline-model', 'frontline-ui'], ['frontline', 'frontline-impact'],
+    'western-front-frontline-2', 'frontline-screen.html',
 )
 legacy = redirect.replace('</script>', "else if (location.hash === '#triads') location.replace('triads.html#triads');</script>")
 (out/'art').mkdir(exist_ok=True)

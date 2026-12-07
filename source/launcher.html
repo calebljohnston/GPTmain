@@ -15,7 +15,7 @@ function valid(s){return /^[0-9a-f]{40}$/.test(s);}
 function show(ref){
   pending=ref;tried.add(ref);
   game.src=root+ref+'/game.html';
-  clearTimeout(watchdog);watchdog=setTimeout(()=>{if(pending)failed();},11000);
+  clearTimeout(watchdog);watchdog=setTimeout(()=>{if(pending)failed();},20000);
 }
 function failed(){
   clearTimeout(watchdog);
@@ -37,7 +37,7 @@ game.addEventListener('load',()=>{
 });
 async function check(){
   if(checking||pending)return;checking=true;tried.clear();lastChecked=Date.now();
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
   try{
     const response=await fetch(headUrl+'?at='+Math.floor(Date.now()/1000),{cache:'no-store',credentials:'omit',signal:controller.signal});
     if(!response.ok)throw Error('Ref unavailable');
