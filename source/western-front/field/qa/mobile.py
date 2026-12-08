@@ -180,8 +180,9 @@ def run():
                 else:assert tap('roll-gear')
                 page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
             snap('resolved')
-            assert available('reward').count()==2 and tap('reward') and tap('take-reward')
-            assert tap('leave')
+            assert available('reward').count()==2 and tap('reward')
+            if run_state()['phase']=='camp':assert tap('leave')
+            assert run_state()['phase']=='route'
             snap('next-route')
             assert not errors, errors
             assert not failed, failed

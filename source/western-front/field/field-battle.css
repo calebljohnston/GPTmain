@@ -210,3 +210,8 @@
 @media(max-aspect-ratio:13/10){
   .shell[data-phase=battle][data-exchange] .field {grid-template-rows:minmax(70px,1fr) auto auto}
 }
+
+.gear-choice {min-width:0;display:grid;grid-template-rows:1fr auto;gap:4px}
+.gear-choice .gear-reveal-card {width:100%;min-width:0}
+.gear-quick-reroll {padding:4px 6px;min-height:26px;border:1px solid #718774;border-radius:4px;background:#273e33;color:var(--ink);font:650 12px/1.15 var(--body)}
+.gear-change {margin-top:4px;color:var(--gold);font:650 12px/1.2 var(--body)}

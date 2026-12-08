@@ -66,8 +66,6 @@
   let rollFeedback = '';
   let home = true;
   let selectedRoute = null;
-  let selectedReward = null;
-  let selectedEvent = null;
   let modal = null;
   let guideTab = 'how';
   let inspectedMember = 0;
@@ -107,7 +105,7 @@
     if(!state) home=true;
     meta=E.mergeMeta(meta,state?.meta,storeRead(keys.meta));
     if(state)state.meta=meta;
-    selectedRoute=selectedReward=selectedEvent=null;closePanel();render();
+    selectedRoute=null;closePanel();render();
     tell('Campaign updated from another tab.');
     return true;
   }
@@ -116,11 +114,19 @@
   function statusText() { return `${state.depth} ground secured · ${state.squad.filter(u=>u.hp>0).length} in squad`; }
   function action(data) {
     if (!state || !E.act(state,data)) { tell('That action is unavailable.'); return false; }
-    if (state.phase==='camp' && (data.type==='claim-position' || data.type==='event')) {
+    if(data.type==='enter' && state.phase==='event') {
+      const options=availableStopChoices();
+      if(options.length===1 && !options[0].cost)E.act(state,{type:'event',id:options[0].id});
+    }
+    if (state.phase==='camp' && ['claim-position','event','enter'].includes(data.type)) {
       const grant=introReward(E.rewards(state));
       if(grant)E.act(state,{type:'reward',id:grant.id});
     }
-    if (data.type==='enter' || data.type==='leave') selectedRoute = null;
+    if(state.phase==='camp' && state.rewardClaimed && !E.hasShop(state) && !E.recoveredWeapon(state) &&
+       ['claim-position','event','enter','reward','recover-weapon','salvage-weapon'].includes(data.type)) {
+      E.act(state,{type:'leave'});
+    }
+    if (data.type==='enter' || data.type==='leave' || state.phase==='route') selectedRoute = null;
     if (data.type==='issue' || data.type==='equip') {
       rollFeedback='';
       if (!state.orders) rerollSelection.clear();
@@ -193,13 +199,13 @@
   }
   function render() {
     const phase = home ? 'title' : state.phase;
-    if(lastGamePhase!==phase) {$('#toast').textContent='';rewardMember=selectedReward=selectedEvent=null;}
+    if(lastGamePhase!==phase) {$('#toast').textContent='';rewardMember=null;}
     const releaseTerrain=holdTerrain(lastGamePhase,phase);
     root.dataset.phase=phase;
     root.dataset.battleFlow=phase==='battle'?String(state.battleFlowVersion||0):'';
     root.dataset.battleStep=phase==='battle'?(state.battleStep||'aim'):'';
     $('#location').textContent = home ? 'Western Front' : state.depth===0 ? 'Beachhead' : `${M.regionName(state.sector)} · ${state.step}/6`;
-    $('#resources').innerHTML = home || state.depth<2 ? '' : `<span class="wallet">${esc(state.coins)} supply</span>`;
+    $('#resources').innerHTML = home || !state.depth ? '' : `<span class="wallet">${esc(state.coins)} supply</span>`;
     const firstGrant=phase==='camp' && introReward(E.rewards(state));
     $('#bagButton').hidden = $('#squadButton').hidden = !showFieldTools() || !state.depth || Boolean(firstGrant) || phase==='battle';
     $('#start').hidden = !home;
@@ -251,12 +257,23 @@
     }).join('');
     const shopDistance=state.step<3?3-state.step:6-state.step;
     const quiet=chosen?.objective?.kind==='event';
-    const location=quiet?chosen.objective.choices.map(c=>c.name).join(' or '):chosen?.rival?.text || chosen?.description;
-    $('#orders').innerHTML=`<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
+    const stops=quiet?availableStopChoices(chosen.objective):[];
+    const location=quiet?(stops.length===1?stopEffect(stops[0]):stops.map(c=>c.name).join(' or ')):chosen?.rival?.text || chosen?.description;
+    const received=state.last?.reward;
+    let receipt='';
+    if(received && state.step%3!==0) {
+      const last=state.last,unlocks=(state.newUnlocks||[]).map(known).filter(Boolean);
+      const spare=last.recoveredWeapon?nameOf(last.recoveredWeapon)+' packed':last.salvagedWeapon?nameOf(last.salvagedWeapon)+' traded for 3 supply':'';
+      const caption=received.name+(received.recipient?' · '+nameOf(received.recipient):'');
+      receipt=`<details class="map-reward"><summary>Gained · ${esc(caption)}</summary><div>${esc(received.detail)}</div>
+        ${unlocks.length?`<div>Unlocked · ${esc(unlocks.map(item=>item.name).join(', '))}</div>`:''}</details>
+        <div class="route-pay capture-pay">${spare?esc(spare)+' · ':''}${esc(last.routeName || state.history.at(-1)?.name)} +${esc(last.captureReward || 0)} supply</div>${stopReceipt()}`;
+    }
+    $('#orders').innerHTML=`${receipt}<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
       <h2>${fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
       ${location?`<div class="route-summary">${esc(location)}</div>`:''}<div class="spacer"></div>
       ${state.depth>=2?`<div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>`:''}
-      ${button('enter',chosen?(quiet?'Visit ':'Advance to ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}`;
+      ${button('enter',chosen?(quiet?'Visit ':'Fight at ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}`;
   }
 
   function gearStatsText(stats,bonus=false) {
@@ -331,7 +348,8 @@
   }
   function rollTurnGear(index) {
     if(!action({type:'roll-gear',index}))return false;
-    if(onlyStarterWeapon())return action({type:'roll-attack'});
+    const gear=E.equippedRolls(state);
+    if(onlyStarterWeapon() || !gear.some(d=>E.canIssue(state,d.type)))return action({type:'roll-attack'});
     return true;
   }
   function gearRollControl(next=false) {
@@ -370,9 +388,14 @@
     } else if(gearReady) {
       const gear=E.equippedRolls(state),weapon=gear.find(d=>d.type==='weapon');
       const redraw=gear.some(d=>E.canIssue(state,d.type));
-      bench=`<div class="fight-tray-heading"><h3>${esc(nameOf(unit.id))}’s gear</h3><span>Roll 1 of 2</span></div>
-        <div class="gear-reveal-grid" data-count="${gear.length}">${gear.map(gearRevealCard).join('')}</div>`;
-      if(redraw)bench+=button('loadout','Reroll gear ›','fight-link gear-redraw');
+      const cards=gear.map(die=>{
+        const reroll=E.canIssue(state,die.type)?button('issue','Reroll '+typeNames[die.type].toLowerCase(),'gear-quick-reroll',{id:die.type}):'';
+        return `<div class="gear-choice">${gearRevealCard(die)}${reroll}</div>`;
+      }).join('');
+      const remaining=redraw?state.orders+' reroll'+(state.orders===1?'':'s')+' for gear or attack':'Gear locked in';
+      bench=`<div class="fight-tray-heading"><h3>${esc(nameOf(unit.id))}’s gear</h3><span>${esc(remaining)}</span></div>
+        <div class="gear-reveal-grid" data-count="${gear.length}">${cards}</div>`;
+      if(rollFeedback)bench+=`<small class="gear-change" role="status">${esc(rollFeedback)}</small>`;
       title='Next · Attack dice';
       controls=`<p class="gear-match-instruction">${weapon?esc(gearMatchText(weapon)):'Roll five dice for attack and block.'}</p>`+
         button('roll-attack','Roll attack dice','primary fight-primary');
@@ -383,17 +406,13 @@
       const match=weapon?.value;
       title=picked?'Current roll':'If you fire';
       const instruction=picked?('Keep '+(count-picked)+' · Reroll '+picked):(available?'Tap dice to reroll · '+available+' left':'Final roll');
-      const tileAttack=state.hand.reduce((sum,d)=>{
-        const points=E.diePoints(d);
-        return sum+points.attack+points.bonusAttack+(d.value===match?E.weaponMatchAttack:0);
-      },0);
-      const pattern=forecast.pattern.attack;
-      const gearAttack=staged?gear.reduce((sum,d)=>sum+E.itemRollStats(d).attack,0):0;
-      const other=forecast.attack-tileAttack-pattern-gearAttack;
-      const rules=forecast.effects.filter(effect=>effect.attack);
-      const label=rules.length===1 && rules[0].attack===other?rules[0].name:'Bonuses';
-      const parts=[gearAttack?'Gear '+gearAttack:'','Dice '+tileAttack,pattern?forecast.pattern.name+' +'+pattern:'',
-        other?label+' '+(other>0?'+':'')+other:''].filter(Boolean);
+      const matches=weapon?state.hand.filter(d=>d.value===weapon.value).length:0;
+      const parts=[];
+      if(matches)parts.push('Weapon match +'+matches*E.weaponMatchAttack);
+      if(forecast.pattern.attack)parts.push(forecast.pattern.name+' +'+forecast.pattern.attack);
+      const strongest=forecast.effects.filter(e=>e.attack>0).sort((a,b)=>b.attack-a.attack)[0];
+      if(strongest)parts.push(strongest.name+' +'+strongest.attack);
+      if(!parts.length)parts.push('Block '+Math.min(forecast.guard,forecast.incoming)+' of '+forecast.incoming+' incoming damage');
       const feedback=picked>1?'The enemy can reroll one die too.':picked===1?'Only the marked die will change.':rollFeedback || parts.join(' · ');
       if(staged)$('#mapNote').innerHTML+=fixedEquipment(gear);
       bench=`<div class="fight-tray-heading"><h3>Attack dice</h3><span>${esc(instruction)}</span></div>
@@ -434,7 +453,8 @@
       if(!won && !lost && !firing)bench+=gearRollControl(true);
       if(firing) controls='';
     }
-    const hint=forecast?.fortReply?.detail || (forecast?.objective?.complete?'This roll completes the objective.':'');
+    const hint=forecast?.fortReply?.detail || (forecast?.objective?
+      state.objective.name+' · '+forecast.objective.detail+(forecast.objective.complete?' · Captures position':''):'');
     if(hint)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',`<span class="fight-map-rule">${esc(hint)}</span>`);
     const heading=aim?`<span class="fight-heading-inline"><small>Enemy roll</small>${enemyFaces(enemy.dice)}</span>`:null;
     $('#tray').setAttribute('aria-label',aim?'Attack dice and rerolls':gearReady?'Rolled gear':ready?'Your arriving squad':'Exchange result');
@@ -481,14 +501,13 @@
         ${stopReceipt()}${spare}<div class="spacer"></div>${recovered?'':button('leave','Choose next route','primary focus-primary')}`;
       return;
     }
-    const picked=choices.find(c=>c.id===selectedReward);
     const canChoose=choices.length && ["skill","weapon","health"].includes(choices[0].kind) && state.squad.filter(u=>u.hp>0).length>1;
     const cards=choices.map(card=>{
       const hero=card.kind==='skill'||card.kind==='health', type=hero?nameOf(unit.id):card.kind==='link'?'Squad combo':card.kind==='weapon'?nameOf(unit.id)+' · weapon':card.kind==='attack'?'Attack bag':card.kind==='item'?'Equipment die':'Squad';
       const art=hero?mug(unit.id):card.source && known(card.source)?itemArt(card.source):card.face?`<span class="reward-die">${card.face}</span>`:kit(0,0);
       const stat=card.kind==='weapon'||card.kind==='item'?itemStat(card.source):'';
       return button('reward',`<span class="reward-heading">${art}<span><small>${esc(type)}</small><strong>${esc(card.name)}</strong>${stat}</span></span><span class="card-sub">${esc(card.detail)}</span>`,
-        'reward-card'+(card===picked?' selected':''),{id:card.id,pressed:card===picked});
+        'reward-card',{id:card.id});
     }).join('');
     const unlocked=(state.newUnlocks || []).map(known).filter(Boolean);
     const unlock=unlocked.find(item=>item.kind==='character' || item.kind==='weapon') || unlocked[0];
@@ -502,38 +521,51 @@
     $('#orders').innerHTML=`<div class="eyebrow">${state.route.fort?'Fort taken':'Position secured'} · +${gained} supply</div>
       <h2>${esc(state.route.name)}</h2>
       ${state.last?.casualties?.length?`<p class="camp-loss">${esc(state.last.casualties.map(nameOf).join(', '))} fell · ${esc(nameOf(activeUnit().id))} leads.</p>`:''}
-      ${stopReceipt()}${choices.length?`<div class="reward-prompt-line"><h3 class="reward-prompt">Choose one reward</h3>${canChoose?button('recipient','For '+esc(nameOf(unit.id))+' ›','recipient-btn'):''}</div><div class="reward-grid">${cards}</div>`:
+      ${stopReceipt()}${choices.length?`<div class="reward-prompt-line"><h3 class="reward-prompt">Take one reward</h3>${canChoose?button('recipient','For '+esc(nameOf(unit.id))+' ›','recipient-btn'):''}</div><div class="reward-grid">${cards}</div>`:
         (last?`<div class="reward-receipt"><small>${last.recipient?esc(nameOf(last.recipient))+' upgraded':'Reward taken'}</small><strong>${esc(last.name)} ${last.kind==='weapon'||last.kind==='item'?itemStat(last.source):''}</strong><span>${esc(last.detail)}</span></div>`:'')}
       ${skillNotice || (unlock?button('progress','Unlocked '+esc(unlock.name)+(unlocked.length>1?' · '+(unlocked.length-1)+' more ›':' ›'),'unlock-button'):'')}
-      ${choices.length?button('take-reward',picked?'Take '+esc(picked.name):'Select a reward','primary focus-primary',{id:picked?.id,disabled:!picked}):`<div class="spacer"></div>${shop?button('camp-shop','Visit shop · '+state.coins+' supply','secondary shop-entry'):''}
+      ${choices.length?'':`<div class="spacer"></div>${shop?button('camp-shop','Visit shop · '+state.coins+' supply','secondary shop-entry'):''}
       ${button('leave',state.route.fort?'Advance to '+M.regionName(state.sector+1):'Return to map','primary focus-primary')}`}
       ${!shop?`<small class="shop-distance">Shop in ${shopIn} ${shopIn===1?'position':'positions'}</small>`:choices.length?'<small class="shop-distance">Shop open after your reward</small>':''}`;
   }
-  function availableStopChoices() {
-    return state.objective.choices.filter(c=>(c.cost||0)<=state.coins && (
+  function availableStopChoices(objective=state.objective) {
+    return objective.choices.filter(c=>(c.cost||0)<=state.coins && (
       c.reward || (c.orders && state.openingOrders<3) ||
       (c.heal>0 && state.squad.some(u=>u.hp>0 && u.hp<u.maxHp))));
   }
+  function stopEffect(choice) {
+    const parts=[];
+    if(choice.cost)parts.push('Pay '+choice.cost+' supply');
+    if(choice.reward)parts.push('Gain '+choice.reward+' supply');
+    if(choice.orders){
+      const extra=Math.min(choice.orders,3-state.openingOrders);
+      parts.push('Next fight · +'+extra+(extra===1?' order':' orders'));
+    }
+    if(choice.heal){
+      const living=state.squad.filter(u=>u.hp>0);
+      const hp=living.reduce((total,u)=>total+Math.max(1,Math.min(u.maxHp,u.hp+choice.heal))-u.hp,0);
+      if(hp)parts.push((hp>0?'Heal ':'Lose ')+Math.abs(hp)+' HP'+(living.length>1?' across the squad':''));
+    }
+    return parts.join(' · ');
+  }
   function renderEvent() {
-    const obj=state.objective,picked=obj.choices.find(c=>c.id===selectedEvent);
+    const obj=state.objective;
     const available=availableStopChoices();
     if(available.length===1) {
       const only=available[0];
       $('#orders').innerHTML=`<div class="eyebrow">Quiet stop · ${esc(state.route.name)}</div><h2>${esc(obj.name)}</h2>
-        <p class="body-copy">${esc(only.text)}</p><div class="spacer"></div>
+        <p class="body-copy">${esc(stopEffect(only))}</p><div class="spacer"></div>
         ${button('event',esc(only.name),'primary focus-primary',{id:only.id})}`;
       return;
     }
     const choices=available.map(choice=>{
       const art=choice.heal>0?'g-dressing':choice.orders?'g-radio':'g-hauler';
-      const full=choice.heal>0 && state.squad.every(u=>!u.hp || u.hp===u.maxHp);
-      const detail=full?(choice.reward?'Already at full health. Gain '+choice.reward+' supply.':'Already at full health.'):choice.text;
+      const detail=stopEffect(choice);
       return button('event',`<span class="reward-heading">${itemArt(art)}<strong>${esc(choice.name)}</strong></span><span class="card-sub">${esc(detail)}</span>`,
-        'reward-card'+(picked===choice?' selected':''),{id:choice.id,pressed:picked===choice,disabled:(choice.cost||0)>state.coins || (full && !choice.reward && !choice.orders)});
+        'reward-card',{id:choice.id});
     }).join('');
     $('#orders').innerHTML=`<div class="eyebrow">Quiet stop · ${esc(state.route.name)}</div><h2>${esc(obj.name)}</h2>
-      <div class="reward-grid">${choices}</div><div class="spacer"></div>
-      ${button('confirm-event',picked?esc(picked.name):'Choose what to do','primary focus-primary',{id:picked?.id,disabled:!picked})}`;
+      <div class="reward-grid">${choices}</div>`;
   }
   function renderEnd() {
     const best=state.meta.best, forts=Math.floor(state.depth/E.sectorLength);
@@ -638,8 +670,14 @@
       return button('member',`${mug(member.id)}<span>${esc(nameOf(member.id))}</span><small>${member.hp?member.hp+' HP':'Fallen'}</small>`,'squad-seat'+(i===index?' selected':''),{value:i,pressed:i===index,aria:'Inspect '+nameOf(member.id)});
     }).join(''):'';
     const exposed=memberSlots.filter(([kind,,key])=>unit[key] || kind==='weapon' || E.runFeatureUnlocked(state,kind==='supply'?'equipment':'tactics'));
-    const slots=exposed.map(([kind,label,key])=>button('slot',`${itemArt(unit[key])||'<span class="empty-item" aria-hidden="true">+</span>'}<span><small>${label}</small><strong>${esc(nameOf(unit[key])||'Empty')} ›</strong>${itemStat(unit[key])}</span>`,
-      'gear-slot',{id:kind,value:index,disabled:!unit.hp})).join('');
+    const slots=exposed.map(([kind,label,key])=>{
+      const canChange=state.bag.some(d=>d.type===kind && E.canOutfit(state,index,d.id));
+      const art=itemArt(unit[key]) || '<span class="empty-item" aria-hidden="true">–</span>';
+      const body=art+`<span><small>${label}</small><strong>${esc(nameOf(unit[key])||'Empty')}${canChange?' ›':''}</strong>${itemStat(unit[key])}</span>`;
+      return canChange
+        ? `<button class="gear-slot" data-gear-slot="${kind}" data-act="slot" data-id="${kind}" data-value="${index}">${body}</button>`
+        : `<div class="gear-slot assigned-slot" data-gear-slot="${kind}">${body}</div>`;
+    }).join('');
     const figureRow=(Math.max(0,C.characters.findIndex(c=>c.id===unit.id))%3)*25;
     const canLead=['route','camp'].includes(state.phase) && unit.hp>0;
     panelShell(recruiting?`Squad · ${living} of ${E.squadLimit}`:'Your soldier',nameOf(unit.id),`
@@ -925,7 +963,11 @@
     switch (act) {
       case 'overview': M?.toggleOverview?.(canvas);$('#mapToggle').textContent=M?.isOverview?.(canvas)?'Zoom in':'Sector map';return;
       case 'route': selectedRoute=id;break;
-      case 'enter': if (!action({type:'enter',id})) return;rerollSelection.clear();rollFeedback='';break;
+      case 'enter':
+        if(!action({type:'enter',id}))return;
+        rerollSelection.clear();rollFeedback='';
+        if(state.phase==='battle' && state.battleStep==='ready' && state.squad.filter(u=>u.hp>0).length===1)rollTurnGear();
+        break;
       case 'enter-gear':
         if(!action({type:'enter',id}))return;
         rerollSelection.clear();rollFeedback='';
@@ -959,7 +1001,25 @@
         if(!action({type:'reroll'}))return;
         const after=E.preview(state);
         rerollSelection.clear();
-        rollFeedback=`Damage ${Math.min(state.enemy.hp,before.attack)} → ${Math.min(state.enemy.hp,after.attack)} · ${state.orders} ${state.depth===0?(state.orders===1?'reroll':'rerolls'):(state.orders===1?'order':'orders')} left`;
+        const target=state.squad[after.targetIndex];
+        const remainingHp=out=>Math.max(0,Math.min(target.maxHp,target.hp+(state.actor===out.targetIndex?out.heal:0))-out.hurt);
+        const deltas=[];
+        const compare=(label,first,second)=>{if(first!==second)deltas.push(label+' '+first+' → '+second);};
+        compare('Damage',Math.min(state.enemy.hp,before.attack),Math.min(state.enemy.hp,after.attack));
+        compare(nameOf(target.id)+' HP',remainingHp(before),remainingHp(after));
+        if(state.actor!==after.targetIndex){
+          const lead=activeUnit();
+          compare(nameOf(lead.id)+' HP',Math.min(lead.maxHp,lead.hp+before.heal),Math.min(lead.maxHp,lead.hp+after.heal));
+        }
+        if(before.objective && after.objective)compare('Objective',before.objective.progress,after.objective.progress);
+        const enemyChange=before.enemyRoll.findIndex((pip,i)=>pip!==after.enemyRoll[i]);
+        if(enemyChange>=0)compare('Enemy die',before.enemyRoll[enemyChange],after.enemyRoll[enemyChange]);
+        if(!deltas.length){
+          compare('Supply gained',before.coins,after.coins);
+          compare('Next-turn rerolls gained',before.nextOrders,after.nextOrders);
+          compare('Next-turn block',before.carryGuard,after.carryGuard);
+        }
+        rollFeedback=deltas.join(' · ') || 'Same damage and HP';
         render();
         for(const tile of document.querySelectorAll('.fight-tile')){
           const button=tile.querySelector('.die'),original=chosen.get(button.dataset.id);
@@ -984,18 +1044,23 @@
         return;
       }
       case 'event':
-        if(availableStopChoices().length===1) {
-          if(availableStopChoices()[0].id!==id || !action({type:'event',id}))return;
-        } else selectedEvent=id;
-        break;
-      case 'confirm-event':
-        if(id!==selectedEvent || !action({type:'event',id}))return;
+        if(state.phase!=='event' || !availableStopChoices().some(option=>option.id===id) || !action({type:'event',id}))return;
         break;
       case 'leave': if (!action({type:'leave'}))return;break;
       case 'rest': if (!action({type:'rest'}))return;tell('Squad treated.');break;
       case 'actor': if (!action({type:'actor',index:Number(value)}))return;rollFeedback='';break;
       case 'equip': if (!action({type:'equip',id}))return;closePanel();tell('Loadout updated.');break;
-      case 'issue': if (!action({type:'issue',kind:id}))return;closePanel();if(state.battleStep!=='gear')tell('Item issued to '+nameOf(activeUnit().id)+'.');break;
+      case 'issue': {
+        const first=state.battleStep==='gear'?state.kitRoll.find(d=>d.type===id):null;
+        if(!action({type:'issue',kind:id}))return;
+        closePanel();
+        if(first){
+          const next=state.kitRoll.find(d=>d.type===id);
+          rollFeedback=first.source!==next.source?dName(first)+' '+first.value+' → '+dName(next)+' '+next.value:
+            dName(next)+(first.value===next.value?' · same face '+next.value:' · '+first.value+' → '+next.value);
+        } else tell('Item issued to '+nameOf(activeUnit().id)+'.');
+        break;
+      }
       case 'slot': {
         inspectedMember=Number(value);
         if(E.hasShop(state)){openPanel('outfit',id);return;}
@@ -1026,21 +1091,12 @@
       case 'stow': if (!action({type:act,id}))return;selectedDie=null;tell('Die stored with its upgrades.');break;
       case 'restoreDie': if (!action({type:act,id}))return;tell('Die returned to the bag.');break;
       case 'recipient': openPanel('recipient');return;
-      case 'pick-recipient': rewardMember=Number(value);selectedReward=null;closePanel();break;
-      case 'reward': {
-        const index=rewardMember??state.actor, choices=E.rewards(state,index);
-        if(!choices.some(c=>c.id===id))return;
-        if(introReward(choices)) {
-          if(!action({type:'reward',id,index}))return;
-        } else selectedReward=id;
+      case 'pick-recipient': rewardMember=Number(value);closePanel();break;
+      case 'reward':
+        if(!action({type:'reward',id,index:rewardMember??state.actor}))return;
         break;
-      }
       case 'salvage-weapon':case 'recover-weapon':
         if(!action({type:act,id}))return;
-        break;
-      case 'take-reward':
-        if(id!==selectedReward || !action({type:'reward',id,index:rewardMember??state.actor}))return;
-        selectedReward=null;
         break;
       case 'camp-shop':if(E.hasShop(state))openPanel('shop');return;
       case 'buy':{
@@ -1053,7 +1109,7 @@
     }
     render();
   }
-  const mutations = new Set(['enter-gear','salvage-weapon','roll-gear','roll-attack','claim-position','end-battle','clear-rerolls','reward','recover-weapon','take-reward','confirm-event','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
+  const mutations = new Set(['enter-gear','salvage-weapon','roll-gear','roll-attack','claim-position','end-battle','clear-rerolls','reward','recover-weapon','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
   sheet.addEventListener('change',event=>{
     if(event.target.id!=='bringEarnedGear' || modal?.type!=='setup') return;
     modal.detail.bringEarnedGear=event.target.checked;

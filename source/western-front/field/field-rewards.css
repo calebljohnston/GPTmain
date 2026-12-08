@@ -19,7 +19,9 @@
 .recruit-rifle .item-art{width:45px;height:25px}
 .fort-intent{color:var(--gold);font:600 11px/1.25 var(--body);padding-top:3px}
 
-.reward-card[aria-pressed=true]{background:#394d3b;box-shadow:inset 3px 0 #e6ca85;border-color:#e6ca85}
-.reward-card[aria-pressed=true] .reward-heading::after{content:"✓";margin-left:auto;color:var(--gold);font-weight:800}
 .stop-receipt{display:grid;gap:3px;padding:6px 9px;border-left:3px solid #8ab5a1;background:#263e34;font-size:13px}
 .stop-receipt small{color:var(--sub);line-height:1.25}
+
+.map-reward{padding:5px 8px;background:#263e34;border-left:3px solid #8ab5a1;font:650 12px/1.25 var(--body)}
+.map-reward summary{cursor:pointer;color:#dceacb}
+.map-reward[open]>div{margin-top:5px;font-weight:500}

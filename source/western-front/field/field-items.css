@@ -34,3 +34,10 @@
 }
 .mug-info .item-stat,.item-heading .item-stat,.unlock-group .item-stat{display:block}
 .setup-option strong .item-stat,.first-grant h3 .item-stat{margin-inline-start:3px}
+
+/* Fit the shop grid to the space each illustrated offer actually needs. */
+.shop-grid:has(.shop-card) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.shop-card .mug-info { overflow-wrap: anywhere; }
+.shop-card .item-stat { white-space: normal; }

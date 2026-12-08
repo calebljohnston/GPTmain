@@ -5,7 +5,7 @@
 .squad-seat small{font:600 9px var(--mono);color:var(--sub)}.squad-vacancy{background:#1a2924;color:#51675a;border-style:dashed;font-size:22px}
 .member-detail{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,2fr);gap:10px;align-items:stretch}
 .member-profile{position:relative;isolation:isolate;min-height:120px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:5px;gap:2px;border:1px solid #657666;border-radius:5px;background:radial-gradient(ellipse at 45% 65%,#55664f,#20352b 80%)}
-.member-figure{position:absolute;inset:0 0 22px;z-index:-1;margin:auto auto 0;height:min(calc(100% - 25px),115px);aspect-ratio:1;background-image:url("art/field-company.webp");background-size:800% 900%;background-repeat:no-repeat}
+.member-figure{display:block;flex:none;width:min(100%,100px);aspect-ratio:1;margin:auto;background-image:url("art/field-company.webp");background-size:800% 900%;background-repeat:no-repeat}
 .member-vitals{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;background:#16281fde;color:var(--ink);padding:2px 5px;font:650 10px var(--mono);border-radius:3px}
 .member-profile .pill{color:var(--gold);background:#1f3227e8}
 .member-slots{display:grid;grid-template-columns:1fr 1fr;gap:5px}.member-slots .gear-slot{padding:6px;min-width:0}.member-slots .gear-slot:before{display:none}.member-slots .gear-slot .item-art{width:44px;height:27px}
@@ -17,7 +17,7 @@
 .setup-dice-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.setup-dice-summary>div{display:flex;align-items:center;gap:8px;padding:5px 9px;background:#1e332a;border-radius:4px}
 .setup-dice-summary small,.setup-dice-summary b{display:block}.setup-dice-summary small{font:650 10px var(--mono);color:var(--sub)}.setup-dice-summary b{font-size:13px}
 .squad-overlay{display:flex;align-items:center;gap:5px;text-align:left}.squad-overlay .portrait{width:25px;height:25px;flex:none}.squad-overlay small{display:block;font:600 9px var(--mono);color:var(--gold)}
-@media(max-width:500px){.member-detail{grid-template-columns:93px minmax(0,1fr)}.member-slots{grid-template-columns:1fr}.member-figure{bottom:24px}.squad-seat>span:not(.portrait){font-size:11px}}
+@media(max-width:500px){.member-detail{grid-template-columns:93px minmax(0,1fr)}.member-slots{grid-template-columns:1fr}.squad-seat>span:not(.portrait){font-size:11px}}
 .last-turn.casualty{color:#ffd0b5;border-color:#bb8b72}
 
 .battle-details{color:var(--sub);font:600 12px var(--body)}
@@ -54,3 +54,5 @@
 .starting-equipment input{accent-color:var(--gold)}
 .opening-gear .item-art{width:34px;height:23px}
 .opening-gear .order-art{width:24px;height:24px}
+
+.member-slots .assigned-slot{border-color:#506459;background:#20312a}

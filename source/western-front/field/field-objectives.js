@@ -102,7 +102,7 @@
   function fortRule(sector,guidedLanding=false) {
     if(guidedLanding && sector===1) return {
       id:'landing-bell',name:'Alarm bell',
-      text:'Match the highest enemy die for 6 guard. A miss adds 10 enemy damage.'
+      text:'Match the highest enemy die to block 6. If you miss, the garrison adds 10 damage.'
     };
     return {...forts[(Math.max(1,sector)-1)%forts.length]};
   }
@@ -114,8 +114,8 @@
     let attack=0, guard=0, incoming=0, detail='';
     switch (rule.id) {
       case 'landing-bell':
-        if(pips.includes(high)){guard=6;detail='Matched '+high+' · Bell silent · +6 guard';}
-        else {incoming=10;detail='Match '+high+' to silence the bell · +10 enemy damage';}
+        if(pips.includes(high)){guard=6;detail='Matched '+high+' · Bell silent · 6 extra block';}
+        else {incoming=10;detail='Alarm: +10 incoming. Match '+high+' to silence it.';}
         break;
       case 'bells':
         if (pips.includes(high)) {guard=3; detail='Answered '+high+' · +3 guard';}
