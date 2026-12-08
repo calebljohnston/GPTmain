@@ -1,0 +1,20 @@
+.route-pay,.shop-distance,.reward-heading small,.reward-receipt small{display:block;color:var(--sub);font:600 11px/1.4 var(--body)}
+.route-pay{margin-top:3px}.shop-distance{color:var(--gold)}
+.reward-prompt{font:700 14px var(--body);margin-top:3px}
+.reward-grid{display:grid;gap:6px}
+.reward-card,.reward-receipt{display:block;text-align:left;padding:8px;background:#273d32;color:var(--ink);border:1px solid #72846a;border-radius:5px}
+.reward-card:hover,.reward-card:focus-visible{background:#394d3b;border-color:var(--gold)}
+.reward-heading{display:flex;align-items:center;gap:8px}
+.reward-heading strong,.reward-receipt strong,.reward-receipt span,.shop-grid .mug-info>b{display:block}
+.reward-heading strong{font:750 16px var(--sans)}
+.reward-heading .portrait{width:38px;height:38px;flex-basis:38px}
+.reward-die{display:grid;place-items:center;flex:none;width:33px;height:33px;background:linear-gradient(150deg,#faeecb,#d0bb8c);border-radius:6px;color:#28382b;box-shadow:0 2px 0 #8e815e;font:800 20px var(--mono)}
+.reward-card .card-sub,.reward-receipt span{font:12px/1.35 var(--body);color:var(--sub);margin-top:4px}
+.reward-receipt{border-left:3px solid var(--gold)}.shop-entry{border-color:#ad9f70}
+.shop-price{display:block;color:var(--gold);font-size:12px;margin-top:7px}
+.shop-services{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+@media(max-aspect-ratio:13/10){.reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.reward-heading{align-items:flex-start;gap:5px}.reward-card{padding:6px}.reward-heading strong{font-size:14px}}
+.camp-loss{color:var(--red);font:650 12px var(--body)}
+.recruit-rifle{display:flex;gap:5px;align-items:center;margin:4px 0;font:650 12px var(--body)}
+.recruit-rifle .item-art{width:45px;height:25px}
+.fort-intent{color:var(--gold);font:600 11px/1.25 var(--body);padding-top:3px}

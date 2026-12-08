@@ -102,8 +102,10 @@ def run():
                     if not tap('equip'): assert tap('close')
                     for round_no in range(15):
                         if not tap('commit'): break
-                        page.wait_for_timeout(250)
+                        page.wait_for_function("()=>!document.querySelector('[data-act=commit]')?.textContent.includes('Resolving')")
                     snap('resolved')
+                    if available('reward').count():
+                        assert available('reward').count()==2 and tap('reward')
                     if tap('camp-shop'):
                         snap('shop'); tap('buy'); assert tap('close')
                     if tap('workshop'):

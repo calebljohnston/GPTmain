@@ -4,6 +4,9 @@
 
   const views = new WeakMap();
   const remembered = new Map();
+  const regions=['Beachhead','Hedgerows','River Valley','Highlands'];
+  const regionIndex=sector=>sector<=1?0:1+(sector-2)%3;
+  const regionName=sector=>regions[regionIndex(sector)];
   const TWO_PI = Math.PI * 2;
   const palettes = [
     { north:'#b8ba87', south:'#828949', light:'#d8c68b', field:'#acb16e', moss:'#839355', hill:'#899751', crest:'#bcc17e', river:'#659799', deep:'#467776', bank:'#cfbc87', earth:'#a18e60', crop:'#c3ac65', wood:'#536b43' },
@@ -37,7 +40,7 @@
   function routeMap(s) {
     const sector=s.sector||1,step=s.step||0,history=Array.isArray(s.history)?s.history:[];
     const previous=history.filter(x=>x.sector<sector).slice(-1)[0];
-    const start=seedRoute(0,previous?.lane??1,'road','Entry road');
+    const start=seedRoute(0,previous?.lane??1,'road',sector===1?'Beachhead':regionName(sector));
     const levels=[[start]];
     for(let i=1;i<=6;i++){
       let rows=root.FieldEngine?.routesAt?.(s,sector,i)||[];
@@ -245,7 +248,7 @@
   function loadArt(){
     if(artStarted||typeof Image==='undefined')return;
     artStarted=true;
-    for(const key of ['miniatures','field-company','pasture','view-map']){
+    for(const key of ['miniatures','field-company','pasture','view-map','campaign-regions']){
       const im=new Image();im.onload=()=>{art[key]=im;artVersion++;};im.src='art/'+key+'.webp';
     }
   }
@@ -284,7 +287,8 @@
       }
     }
     // Uncharted fields still belong to the same inhabited valley.
-    for(let c=Math.floor(pr.anchor)-1;c<=Math.ceil(pr.anchor+pr.span);c++){
+    for(let c=Math.floor(pr.anchor)-1;!art['campaign-regions']&&c<=Math.ceil(pr.anchor+pr.span);c++){
+      if(m.sector===1 && c<1)continue;
       const rng=random(seed,c,'hedges');
       for(let j=0;j<4;j++){
         const wx=c+(.10+j*.22)+rng()*.06;
@@ -316,10 +320,19 @@
         const rng=random(seed,r.step,r.lane,'village');
         const type=r.terrain,ss=sc*(.86+P.y*.19)*(m.phase==='battle'&&m.destination?.id===r.id?1.75:1),size=r.step===0?0:1;
         if(!size){
+          if(m.sector===1){
+            add(x-7*ss,y+8*ss,()=>crates(g,x-7*ss,y+8*ss,ss));
+            add(x-8*ss,y-2*ss,()=>flag(g,x-8*ss,y-2*ss,ss,true));
+            continue;
+          }
           add(x-15*ss,y-5*ss,()=>house(g,x-15*ss,y-5*ss,ss*.68,random(seed,67),'barn'));
           add(x-31*ss,y+5*ss,()=>crates(g,x-31*ss,y+5*ss,ss*.85));continue;
         }
         if(r.fort){
+          // A broad earthwork and two raised corners remain visible at sector scale.
+          blob(g,x,y-3*ss,38*ss,16*ss,rng,'#8b8267');
+          blob(g,x,y-5*ss,31*ss,13*ss,rng,'#a89f83');
+          path(g,[[x-28*ss,y],[x-20*ss,y-12*ss],[x+16*ss,y-13*ss],[x+29*ss,y-1*ss]],'#5f6052',3.2*ss);
           add(x-7*ss,y-7*ss,()=>{if(!stamp(g,3,x-7*ss,y-7*ss,44*ss))tower(g,x-7*ss,y-7*ss,ss*1.1);});
           add(x+16*ss,y-7*ss,()=>tower(g,x+16*ss,y-7*ss,.85*ss));
           treeAt(x+24*ss,y+2*ss,.72*ss,rng(),'fir');
@@ -362,6 +375,11 @@
           }
           treeAt(x-21*ss,y+6*ss,.68*ss,rng(),'broad');
         }else if(type==='bridge'){
+          if(art['campaign-regions']){
+            // Water and masonry meet locally even when the regional river is off camera.
+            blob(g,x,y+2*ss,17*ss,6*ss,rng,'#577b79');
+            add(x,y+3*ss,()=>bridge(g,x,y,ss,22*ss,-.09));
+          }
           const xx=x+20*ss,yy=y-4*ss;
           add(xx,yy,()=>house(g,xx,yy,ss*.66,random(r.id),'house'));
           treeAt(x-27*ss,y-7*ss,.74*ss,rng(),'broad');
@@ -418,17 +436,30 @@
     const plate=document.createElement('canvas');plate.width=Math.round(w*ratio);plate.height=Math.round(h*ratio);
     const g=plate.getContext('2d');g.scale(ratio,ratio);
     const r=s.route;if(!r)return null;
-    const terrain=r.fort?'fort':r.terrain,tiles={woods:1,road:1,bridge:2,marsh:2,village:3,depot:3,ridge:4,fort:5};
+    const beach=s.sector===1&&r.step===1;
+    const terrain=r.fort?'fort':r.terrain,tiles={beach:0,woods:1,road:1,bridge:2,marsh:2,village:3,depot:3,ridge:4,fort:5};
     const tile=tiles[terrain]??1,cell=atlas.naturalWidth/3,ratioWH=w/h;
     // Fit a wide painted slice of the actual landmark. Its ground line remains
     // stable at every aspect ratio, including the short landscape battle tray.
     const sw=cell,sh=clamp(cell/ratioWH,cell*.26,cell);
-    const focus={woods:.29,road:.25,bridge:.465,marsh:.69,village:.40,depot:.40,ridge:.46,fort:.44}[terrain]??.46;
+    const focus={beach:.31,woods:.29,road:.25,bridge:.465,marsh:.69,village:.40,depot:.40,ridge:.46,fort:.22}[terrain]??.46;
     const sy=clamp(cell*focus-sh*.5,0,cell-sh);
     g.drawImage(atlas,tile%3*cell,Math.floor(tile/3)*cell+sy,sw,sh,0,0,w,h);
+    if(beach){
+      // The squad starts on the shore. The far side reveals the route's actual terrain.
+      const coast=document.createElement('canvas');coast.width=Math.ceil(w*.49*ratio);coast.height=plate.height;
+      const water=coast.getContext('2d');water.scale(ratio,ratio);
+      water.drawImage(atlas,cell*.07,cell*.19,cell*.52,sh,0,0,w*.49,h);
+      water.globalCompositeOperation='destination-in';
+      const fade=water.createLinearGradient(w*.09,0,w*.48,0);fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
+      water.fillStyle=fade;water.fillRect(0,0,w*.49,h);
+      g.drawImage(coast,0,0,w*.49,h);
+    }
     const rng=random(seed,r.id,'close');const sc=clamp(Math.min(h/145,w/500),.68,1.5);
     const objects=[];
-    const put=(x,y,cell,size)=>objects.push({x,y,cell,size});
+    const put=(x,y,cell,size)=>{
+      if(!beach||x>w*.3)objects.push({x,y,cell,size});
+    };
     if(['woods','road','village','ridge'].includes(terrain)){
       const n=terrain==='woods'?18:terrain==='road'?7:3;
       for(let j=0;j<n;j++){
@@ -443,8 +474,8 @@
       }
     }
     if(terrain==='depot')put(w*.08,h*.32,2,61*sc);
-    if(terrain==='depot'||terrain==='fort'){
-      put(w*.16,h*.67,5,22*sc);put(w*.83,h*.35,terrain==='fort'?3:4,47*sc);
+    if(terrain==='depot'){
+      put(w*.16,h*.67,5,22*sc);put(w*.83,h*.35,4,47*sc);
     }
     for(const o of objects.sort((a,b)=>a.y-b.y)){
       oval(g,o.x+o.size*.09,o.y+1,o.size*.35,o.size*.09,'rgba(34,47,28,.25)');stamp(g,o.cell,o.x,o.y,o.size);
@@ -457,9 +488,17 @@
     if(terrain==='ridge')tower(g,w*.12,h*.29,1.6*sc);
     const fog=g.createLinearGradient(0,0,0,h);fog.addColorStop(0,'rgba(170,159,120,.19)');fog.addColorStop(.42,'rgba(156,145,100,.025)');fog.addColorStop(1,'rgba(45,50,29,.16)');
     g.fillStyle=fog;g.fillRect(0,0,w,h);
+    if(beach){
+      landingCraft(g,w*.09,h*.24,sc*1.13);
+      for(let i=0;i<5;i++){
+        const x=w*(.025+i*.035),y=h*(.52+(i%2)*.13);
+        path(g,[[x-4*sc,y+2*sc],[x+4*sc,y-5*sc]],'#554e42',1.7*sc);
+        path(g,[[x-5*sc,y-4*sc],[x+5*sc,y+2*sc]],'#474940',1.7*sc);
+      }
+    }
     const rx=w*(terrain==='marsh'?.21:.26),ex=w*(terrain==='marsh'?.79:.68);
     // Fix actors to walkable ground in the crop, including the narrow bridge deck.
-    const gy=terrain==='bridge' ? (cell*.474-sy)/sh*h : h*.66;
+    const gy=terrain==='bridge' ? (cell*.474-sy)/sh*h : h*(terrain==='fort'?.81:.66);
     if(terrain==='marsh'){
       for(let i=0;i<8;i++){
         const xx=w*(.31+i*.052),yy=gy+Math.sin(i*.7)*3*sc;
@@ -468,21 +507,67 @@
     }
     return {plate,rx,ex,gy,scale:clamp(Math.min(h*.0135,w*.0046),.83,2.6)};
   }
+  // Top-down hull, low gunwales and an open ramp leading onto the beach.
+  function landingCraft(g,x,y,sc) {
+    g.save();g.translate(x,y);g.scale(sc,sc);g.rotate(-.1);
+    oval(g,1,4,20,5,'#293e3e44');
+    poly(g,[[-20,-6],[12,-6],[18,-2],[17,5],[-18,6],[-23,2]],'#56605a','#3d4b48',1);
+    poly(g,[[-16,-4],[12,-4],[15,-1],[13,3],[-17,4]],'#343f3a');
+    for(let i=0;i<4;i++)path(g,[[-10+i*5,-3],[-9+i*5,3]],'#85877a',1.5);
+    poly(g,[[12,-4],[23,-1],[23,4],[13,3]],'#8f9380','#565e53',.75);
+    poly(g,[[-19,-5],[-13,-6],[-13,-1],[-19,0]],'#858e80');
+    g.restore();
+  }
+  function regionalGround(g,w,h,m,pr,seed,p) {
+    const region=regionIndex(m.sector),atlas=art['campaign-regions'];
+    if(!atlas)drawGround(g,w,h,p,pr,seed);
+    if(atlas){
+      const row=atlas.naturalHeight/4;
+      const left=pr.px(-1.30),right=pr.px(6.85);
+      // Stretch only the far map margins; the useful part retains the regional terrain.
+      g.drawImage(atlas,0,row*region,atlas.naturalWidth,row,left,0,right-left,h);
+      if(right<w)g.drawImage(atlas,atlas.naturalWidth-65,row*region,65,row,right,0,w-right,h);
+      if(left>0)g.drawImage(atlas,0,row*region,48,row,0,0,left,h);
+    } else if(region===0){
+      const shore=y=>pr.px(-.12+.045*Math.sin(y*7/h)+.085*Math.cos(y*3/h));
+      const edge=[];for(let y=-10;y<h+13;y+=6)edge.push([shore(y),y]);
+      poly(g,[[-10,-15],...edge,[-10,h+15]],'#5a9896');
+      path(g,edge,'#d7be8e',14*pr.scale);path(g,edge.map(([x,y])=>[x-6*pr.scale,y]),'#e9e7c4',2*pr.scale);
+    }
+  }
+  function territory(g,w,h,m,pr) {
+    if(m.phase==='battle'||m.phase==='event'||!m.step)return;
+    const ahead=m.step+.34;
+    const pts=[];
+    for(let y=-10;y<h+15;y+=7){
+      const q=y/h;pts.push([pr.px(ahead+.064*Math.sin(q*9+m.step)+.06*Math.cos(q*16)),y]);
+    }
+    poly(g,[[-2,-12],...pts,[-2,h+17]],'rgba(63,119,111,.13)');
+    path(g,pts,'rgba(38,79,72,.48)',2,[5,4]);
+  }
+  function serviceFlag(g,x,y,scale) {
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    path(g,[[0,1],[0,-20]],'#413e31',2);
+    poly(g,[[0,-20],[18,-20],[18,-7],[0,-7]],'#f3d59b','#584b36',1);
+    g.fillStyle='#67553b';g.fillRect(4,-15,10,5);g.fillRect(4,-17,6,2);
+    oval(g,6,-10,1.4,1.4,'#322e24');oval(g,12,-10,1.4,1.4,'#322e24');g.restore();
+  }
   function revisedScene(v,w,h,ratio){
     const s=v.s,m=routeMap(s),seed=hash(s.seed??1,m.sector),p=palettes[(m.sector-1)%palettes.length];
     const pr=projection(w,h,m,v.overview),sc=pr.scale;
     const buffer=document.createElement('canvas');buffer.width=Math.round(w*ratio);buffer.height=Math.round(h*ratio);
     const g=buffer.getContext('2d');g.scale(ratio,ratio);
-    drawGround(g,w,h,p,pr,seed);
+    regionalGround(g,w,h,m,pr,seed,p);
+    territory(g,w,h,m,pr);
     const waterways=[];
-    for(let c=0;c<=6;c++){
+    for(let c=0;!art['campaign-regions']&&c<=6;c++){
       const crossings=m.levels[c]?.filter(r=>r.terrain==='bridge')||[];
       if(crossings.length){
         for(const cr of crossings.slice(0,1)){
           const P=coord(cr,seed),base=P.x-(riverCenter(0,P.y,seed));
           waterways.push(stream(g,base,w,h,p,pr,seed));
         }
-      }else if(c===0||c===4){
+      }else if(!art['campaign-regions']&&c===4){
         waterways.push(stream(g,c+.47,w,h,p,pr,seed));
       }
     }
@@ -503,15 +588,21 @@
         edges.push({r,b,available,secured,pts,a,z});
       }
     }
-    if(!v.overview&&m.step===0){
+    if(!v.overview&&m.step===0&&m.sector!==1){
       const x=pr.px(current.x),y=pr.py(current.y);path(g,[[-5,y+12*sc],[x*.5,y+8*sc],[x,y]],'#857655',8*sc);path(g,[[-5,y+12*sc],[x*.5,y+8*sc],[x,y]],'#cabb91',5.8*sc);
     }
     const roadBridges=[];
     for(const e of edges.sort((a,b)=>(a.available||a.secured)-(b.available||b.secured))){
-      const weight=e.secured||e.available?1.13:.84;
-      path(g,e.pts,'rgba(91,77,54,.49)',8*sc*weight);
-      path(g,e.pts,e.secured?'#d9b778':e.available?'#ead3a0':'#c5b68d',6.2*sc*weight);
-      path(g,e.pts,e.secured?'#a97d40':'rgba(139,119,83,.55)',.9*sc*weight);
+      const selected=e.available&&e.b.id===v.selected;
+      if(e.secured||e.available){
+        const width=selected||e.secured?7.4:4.5;
+        path(g,e.pts,'rgba(39,44,32,.75)',(width+2)*sc);
+        path(g,e.pts,e.secured?'#9cdfb0':selected?'#ffde8e':'#ded4ae',width*sc);
+        if(selected)path(g,e.pts,'#a17b47',1*sc,[2*sc,6*sc]);
+      }else{
+        path(g,e.pts,'rgba(49,49,37,.53)',3*sc);
+        path(g,e.pts,'rgba(235,225,188,.75)',1.7*sc,[4*sc,3*sc]);
+      }
       for(const water of waterways){
         let d=e.a.x-riverCenter(water.base,e.a.y,seed);
         for(let i=1;i<e.pts.length;i++){
@@ -528,15 +619,24 @@
         }
       }
     }
+    if(m.sector===1){
+      const x=pr.px(-.38),y=pr.py(.48);
+      if(x>-75&&x<w+75){
+        if(s.phase!=='route'||m.step!==0||v.overview)landingCraft(g,x,y,sc*1.16);
+        landingCraft(g,pr.px(-.52),pr.py(.76),sc*.83);
+      }
+    }
     const objects=terrainFeatures(g,m,pr,seed,p,w,h,waterways);
     roadBridges.forEach(b=>bridge(g,b.x,b.y,sc,b.width,b.angle));
     for(const o of objects)if(o.x>-65&&o.x<w+65&&o.y>-30&&o.y<h+40)o.paint();
     for(const level of m.levels)for(const r of level){
       const a=coord(r,seed),x=pr.px(a.x),y=pr.py(a.y),held=m.captured.some(t=>t.step===r.step&&t.lane===r.lane),active=activeIds.has(r.id);
       const service=r.objective?.kind==='event';
-      if(r.step===0||(!held&&!active&&r.step!==6&&!(v.overview&&service)))continue;
+      const shop=root.FieldEngine?.shopStep?.(r.step)??(r.step===3||r.step===6);
+      if(r.step===0||(!held&&!active&&!shop&&r.step!==6&&!(v.overview&&service)))continue;
       if(x<-12||x>w+12)continue;
-      flag(g,x+9*sc,y+3*sc,sc*(v.overview?.8:1),held,!service&&(active||r.step===6));
+      if(shop&&!r.fort&&!held)serviceFlag(g,x+9*sc,y+3*sc,Math.max(.73,sc));
+      else flag(g,x+9*sc,y+3*sc,sc*(v.overview?.8:1),held,!service&&(active||r.step===6));
     }
     const vignette=g.createRadialGradient(w*.49,h*.47,w*.12,w*.51,h*.49,Math.max(w*.68,h*.75));
     vignette.addColorStop(0,'rgba(35,40,28,0)');vignette.addColorStop(1,'rgba(37,41,28,.16)');g.fillStyle=vignette;g.fillRect(0,0,w,h);
@@ -546,12 +646,23 @@
         const a=coord({...r,step:m.step+1},seed),x=pr.px(a.x),y=pr.py(a.y);
         if(x<-4||x>w+4)continue;
         const selected=r.id===v.selected,font=v.overview?9:clamp(h*.044,9,11.7);
-        const label=r.name||r.terrain;
+        const label=(r.fort?'Fort · ':r.step===3?'Shop · ':'')+(r.name||r.terrain);
         const box=pill(g,x,y+sc*17+(v.overview?4:0),label,{font,w,h,bg:selected?'#2a3829':'rgba(246,232,188,.96)',border:selected?'#edbf73':'#7c7958',color:selected?'#ffe3a0':'#363c2c'},v.overview?Math.min(99,w*.24):Math.min(155,w*.43));
         hits.push({id:r.id,x,y,box,range:v.overview?10:clamp(h*.1,15,30)});
       }
     }else if(v.overview&&end){
       const dest=coord(end,seed);pill(g,pr.px(dest.x),pr.py(dest.y)+14,end.name,{font:9,w,h,bg:'#e5d6ac',border:'#837b5c',color:'#38402f'},100);
+    }
+    // Keep the two upcoming milestones legible at sector scale, one label per column.
+    if(v.overview){
+      for(const [step,title] of [[3,'Shop'],[6,'Fort']]){
+        if(step<=m.step||(!end&&step===6))continue;
+        if(step===m.step+1&&s.phase==='route')continue;
+        const node=m.levels[step].find(r=>r.lane===1)||m.levels[step][0];
+        if(!node)continue;
+        const a=coord(node,seed);
+        pill(g,pr.px(a.x),pr.py(a.y)+14,title,{font:10,w,h,bg:step===6?'#56382d':'#384c43',border:'#dfce9a',color:'#fff3cd'},52);
+      }
     }
     compass(g,w,h);
     const close=s.phase==='battle'&&!v.overview?encounterPlate(w,h,ratio,s,seed):null;
@@ -636,8 +747,21 @@
       g.save();g.globalAlpha=blend;g.drawImage(close.plate,0,0,w,h);g.restore();
     }
     let x=pr.px(position.x),y=pr.py(position.y),tx=pr.px(to.x),ty=pr.py(to.y);
+    const landing=s.phase==='route'&&s.sector===1&&!m.step&&!v.overview;
+    const shoreTime=reduced?1:clamp((now-(last?.landTime??-1e6))/1250,0,1);
+    if(landing){
+      const landed=clamp(shoreTime/.55,0,1);
+      const boatX=pr.px(-.64+.26*landed);
+      const by=pr.py(.48);
+      if(landed<1){
+        for(const dir of [-1,1])path(g,[[boatX-17*sc,by+dir*4*sc],[boatX-34*sc,by+dir*8*sc]],'rgba(236,242,218,.88)',1.4*sc);
+      }
+      landingCraft(g,boatX,by,sc*1.16);
+      const disembark=clamp((shoreTime-.53)/.47,0,1);
+      x=lerp(boatX,pr.px(position.x),disembark);y=lerp(by,pr.py(position.y),disembark);
+    }
     const battle=s.phase==='battle',troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0);
-    const count=s.phase==='over'?troopers.length:clamp(troopers.length||1,1,3),unitScale=lerp(v.overview?sc*.91:sc*(battle?1.97:1.1),close?.scale||sc,blend);
+    const count=s.phase==='over'?troopers.length:clamp(troopers.length||1,1,5),unitScale=lerp(v.overview?sc*.91:sc*(battle?1.97:1.1),close?.scale||sc,blend);
     const actionTime=now-(last?.hitTime??-1e6);
     const offset=advancing?(v.overview?3:battle?49:8)*sc*t:0;
     const allyX=lerp(x-offset,close?.rx??x,blend),allyY=lerp(y,close?.gy??y,blend);
@@ -646,22 +770,24 @@
     const closeBattle=battle&&!v.overview;
     const activeIndex=Math.max(0,troopers.indexOf(s.squad?.[s.actor]));
     const targetIndex=Math.max(0,troopers.indexOf(s.squad?.[s.enemy?.target]));
+    const ranks=closeBattle ? [[0,0],[-11,-6],[-15,7],[-28,-2],[-29,11]] : [[0,0],[-7,-4],[-12,5],[-18,-2],[-21,7]];
     const allyPoints=Array.from({length:count},(_,i)=>({
-      x:allyX-i*(closeBattle?13:7.7)*unitScale,
-      y:allyY+[.2,-7,5][i]*unitScale
+      x:clamp(allyX+ranks[i][0]*unitScale,10,w-10),
+      y:clamp(allyY+ranks[i][1]*unitScale,24,h-7)
     }));
     // The last exchange remains in the save while the new turn is open. Animate only
     // the on-screen exchange so loading a save never fires last turn's volley again.
     const result=closeBattle&&!reduced&&s.last?.turn===s.turn&&actionTime>=0&&actionTime<950?s.last:null;
     const reply=result&&result.incoming>0;
-    for(let i=count-1;i>=0;i--){
+    const volleyOrder=[activeIndex,...allyPoints.map((_,i)=>i).filter(i=>i!==activeIndex)];
+    for(const i of [3,1,0,2,4].filter(index=>index<count)){
       const p=allyPoints[i];
       if(closeBattle)allegiance(g,p,unitScale,true,i===activeIndex);
       const jolt=reply&&i===targetIndex&&result.hurt>0?Math.sin(Math.PI*clamp((actionTime-680)/145,0,1))*2.4:0;
-      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,walk&&!result,now,Boolean(result&&i===activeIndex&&actionTime<410));
+      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||landing&&shoreTime>.53&&shoreTime<1)&&!result,now,Boolean(result && result.attack>0 && actionTime>=volleyOrder.indexOf(i)*66 && actionTime<volleyOrder.indexOf(i)*66+180));
     }
     if(!v.overview&&s.phase==='route'){
-      pill(g,x,y+17*sc,'Your squad',{font:clamp(h*.037,9,10.7),w,h,bg:'#324a3d',border:'#a4ae84',color:'#f4e9bf'},82);
+      pill(g,x,y+17*sc,m.sector===1&&!m.step?'Beachhead':'Your squad',{font:clamp(h*.037,9,10.7),w,h,bg:'#324a3d',border:'#a4ae84',color:'#f4e9bf'},82);
     }
     if(battle){
       const capacity=s.route.fort?4:3;
@@ -689,12 +815,15 @@
         g.restore();
       }
       if(result){
-        const shooter=allyPoints[activeIndex],target=allyPoints[targetIndex];
-        const muzzle={x:shooter.x+12*unitScale,y:shooter.y-15*unitScale};
+        const target=allyPoints[targetIndex];
         const impact={x:foe.x,y:foe.y-12*unitScale};
         if(damage>0){
-          const shots=Math.min(3,Math.ceil(damage/10));
-          for(let i=0;i<shots;i++)tracer(g,muzzle,impact,(actionTime-100*i)/228,false,Math.max(.85,sc));
+          const shots=Math.max(count,Math.min(3,Math.ceil(damage/10)));
+          for(let i=0;i<shots;i++){
+            const shooter=allyPoints[volleyOrder[i%count]];
+            const muzzle={x:shooter.x+12*unitScale,y:shooter.y-15*unitScale};
+            tracer(g,muzzle,impact,(actionTime-66*i)/210,false,Math.max(.85,sc));
+          }
           impactLabel(g,{x:impact.x,y:foe.y-26*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-155)/665,w,h);
         }
         if(reply){
@@ -706,7 +835,7 @@
       }
     }
     g.setTransform(1,0,0,1,0,0);
-    v.needsAnimation=Boolean(walk||(close&&!reduced&&elapsed<1480)||(battle&&!reduced&&now-(last?.hitTime??-1e6)<1350));
+    v.needsAnimation=Boolean((landing&&shoreTime<1)||walk||(close&&!reduced&&elapsed<1480)||(battle&&!reduced&&now-(last?.hitTime??-1e6)<1350));
   }
   function schedule(v){
     if(v.raf||!v.s)return;
@@ -714,7 +843,7 @@
       v.raf=0;
       if(!v.canvas.isConnected)return;
       draw(v,now);
-      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['view-map'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
+      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['view-map']||!art['campaign-regions'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
     };
     v.raf=requestAnimationFrame(frame);
   }
@@ -742,6 +871,7 @@
     const id=s.seed,descriptor=[s.sector,s.phase,s.route?.id].join('/'),last=remembered.get(id)||{};
     if(last.descriptor!==descriptor){
       const arrived=['battle','event'].includes(s.phase);
+      if(s.phase==='route'&&s.sector===1&&!s.step)last.landTime=now;
       last.moveTime=arrived&&last.descriptor?now:-1e6;last.hitTime=-1e6;last.hit=null;last.descriptor=descriptor;
     }
     if(s.last){
@@ -759,5 +889,5 @@
     const v=views.get(canvas);if(!v)return false;
     v.overview=!v.overview;draw(v,performance.now());schedule(v);return v.overview;
   }
-  root.FieldMap={render,dispose,toggleOverview,isOverview:canvas=>!!views.get(canvas)?.overview};
+  root.FieldMap={regionName,render,dispose,toggleOverview,isOverview:canvas=>!!views.get(canvas)?.overview};
 })(globalThis);

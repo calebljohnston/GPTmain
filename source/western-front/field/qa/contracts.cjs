@@ -19,6 +19,23 @@ function sampleCamp() {
   }
   throw Error('No reachable first camp');
 }
+function sampleShop() {
+  for(let seed=1;seed<=100;seed++) {
+    const s=E.newRun(seed);
+    for(let n=0;n<40 && s.phase!=='over';n++) {
+      if(s.phase==='route') tapped(s,'enter',{id:s.routes[0].id});
+      else if(s.phase==='battle') tapped(s,'commit');
+      else if(s.phase==='event') tapped(s,'event',{id:s.objective.choices.find(c=>(c.cost || 0)<=s.coins).id});
+      else if(s.phase==='camp'){
+        const reward=E.rewards(s)[0];
+        if(reward)tapped(s,'reward',{id:reward.id});
+        if(E.hasShop(s))return s;
+        tapped(s,'leave');
+      }
+    }
+  }
+  throw Error('No reachable shop');
+}
 const cases=[];
 function test(name,fn) {fn();cases.push(name);console.log('PASS',name);}
 test('same seed reproduces full initial state and combat roll',()=>assert.deepEqual(sampleBattle(14),sampleBattle(14)));
@@ -67,7 +84,7 @@ test('holding all makes reroll a cost-free invalid action',()=>{
   assert.equal(move(s,'reroll'),false);assert.deepEqual(s,before);
 });
 test('one face upgrade changes only that face on that physical die',()=>{
-  const s=sampleCamp();s.coins=100;const id=s.bag[0].id, face=3;
+  const s=sampleShop();s.coins=100;const id=s.bag[0].id, face=3;
   const bag=clone(s.bag); let last=s.bag[0].levels[face-1];
   const count=3-last;
   for(let i=0;i<count;i++) { const amount=E.upgradeCost(s,id,face), old=s.coins;tapped(s,'upgrade',{id,face});assert.equal(s.coins,old-amount);assert.equal(s.bag[0].levels[face-1],++last); }
@@ -75,7 +92,7 @@ test('one face upgrade changes only that face on that physical die',()=>{
   bag[0].levels[face-1]=3; assert.deepEqual(s.bag,bag);
 });
 test('camp cannot spend credits twice on a single purchased offer',()=>{
-  const s=sampleCamp();s.coins=1000;const offer=s.offers.find(o=>move(s,'buy',{id:o.id}));assert.ok(offer);
+  const s=sampleShop();s.coins=1000;const offer=s.offers.find(o=>move(s,'buy',{id:o.id}));assert.ok(offer);
   const before=clone(s);assert.equal(move(s,'buy',{id:offer.id}),false);assert.deepEqual(s,before);
 });
 test('face ownership and unique hand membership over seeded battles',()=>{
@@ -105,7 +122,7 @@ test('a forecast and the resolved numbers agree across 180 distinct openings',()
   }
 });
 test('recruit equips their own persistent gear and a casualty does not erase their teammate',()=>{
-  const s=sampleCamp();s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
+  const s=sampleShop();s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
   tapped(s,'buy',{id:offer.id});tapped(s,'leave');const routes=s.routes;
   const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'actor',{index:1});
   const kit=s.kitRoll.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);

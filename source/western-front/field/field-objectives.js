@@ -15,7 +15,7 @@
     ridge: {
       id: 'relay', name: 'Reconnect the relay', goal: 3, unit: 'signals',
       text: 'Each different powered number sends a signal. Send three to secure the ridge.',
-      gain: turn => new Set(turn.rolls.filter(die => die.level > 0).map(die => die.value)).size
+      gain: turn => new Set((turn.allFaces || turn.rolls).filter(die => die.level > 0).map(die => die.value)).size
     },
     village: {
       id: 'evacuation', name: 'Bring the village home', goal: 3, unit: 'groups',
@@ -32,7 +32,7 @@
       text: 'Each matching number shared by two die types recovers one crate. Recover three.',
       gain(turn) {
         const types = new Map();
-        for (const die of turn.rolls) {
+        for (const die of turn.allFaces || turn.rolls) {
           if (!types.has(die.value)) types.set(die.value, new Set());
           types.get(die.value).add(die.type);
         }

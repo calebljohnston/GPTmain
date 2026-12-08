@@ -9,7 +9,7 @@ function percentile(values, p) {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor((sorted.length - 1) * p)] ?? 0;
 }
-function metrics() { return { commits: 0, rerolls: 0, encounters: 0, buys: 0, upgraded: 0, recruits: 0, rests: 0, issues: 0, equips: 0, nearChoices: 0, rewardedRerolls: 0, weakRerolls: 0, adverseRerolls: 0, distinct: new Set(), formations: new Set(), purchases: new Set() }; }
+function metrics() { return { claims: 0, visits: 0, commits: 0, rerolls: 0, encounters: 0, buys: 0, upgraded: 0, recruits: 0, rests: 0, issues: 0, equips: 0, nearChoices: 0, rewardedRerolls: 0, weakRerolls: 0, adverseRerolls: 0, distinct: new Set(), formations: new Set(), purchases: new Set() }; }
 function act(s, type, data = {}) { return engine.act(s, {type, ...data}); }
 function strength(s,p) {
   const target = s.squad[p.targetIndex];
@@ -99,6 +99,14 @@ function battle(s, policy, m) {
   assert.notEqual(s.phase, 'battle', 'encounter did not terminate');
 }
 function camp(s,m) {
+  const rewards=engine.rewards(s);
+  if(rewards.length) {
+    const wounded=s.squad.some(member=>member.hp>0 && member.hp/member.maxHp<.5);
+    const choice=(wounded && rewards.find(card=>card.kind==='heal')) || rewards[m.claims%rewards.length];
+    assert.ok(act(s,'reward',{id:choice.id}));
+    m.claims++;
+  }
+  if(engine.hasShop(s)) m.visits++;
   if (s.squad.some(c=>c.hp>0 && c.hp/c.maxHp < .6) && act(s,'rest')) m.rests++;
   const priority = o => {
     const label = `${o.type} ${o.kind} ${o.id} ${o.name}`.toLowerCase();
@@ -135,14 +143,14 @@ function simulate(seed, policy, cap, charId, meta) {
     else if(s.phase==='event') { const pick=s.objective.choices.find(c=>act(s,'event',{id:c.id})); assert.ok(pick,'event has a valid choice'); }
     else throw Error('Unknown phase '+s.phase);
     assert.ok(engine.validate(s),'state survives validation after each phase');
-    assert.ok(s.coins>=0 && s.squad.length<=3 && s.depth>=last,'run invariants'); last=s.depth;
+    assert.ok(s.coins>=0 && s.squad.length<=5 && s.depth>=last,'run invariants'); last=s.depth;
   }
   assert.ok(s.phase==='over'||s.depth>=cap,'run terminated');
   return {...m, depth:s.depth, dice:s.bag.length, size:s.squad.length, capped:s.depth>=cap};
 }
 function summarize(rows) {
   const total=k=>rows.reduce((a,r)=>a+r[k],0), overall=k=>[...new Set(rows.flatMap(r=>[...r[k]]))];
-  return {runs:rows.length,min:Math.min(...rows.map(r=>r.depth)),p10:percentile(rows.map(r=>r.depth),.1),p50:median(rows.map(r=>r.depth)),p90:percentile(rows.map(r=>r.depth),.9),max:Math.max(...rows.map(r=>r.depth)),milestone6:total('capped')===rows.length && rows[0].depth<6 ? null:rows.filter(r=>r.depth>=6).length,openingLosses:rows.filter(r=>r.depth===0).length,capReached:rows.filter(r=>r.capped).length,meanBag:+(total('dice')/rows.length).toFixed(2),maxSquad:Math.max(...rows.map(r=>r.size)),commits:total('commits'),rerolls:total('rerolls'),equips:total('equips'),better:total('rewardedRerolls'),worse:total('adverseRerolls'),tied:total('weakRerolls'),fights:total('encounters'),buys:total('buys'),recruits:total('recruits'),upgrades:total('upgraded'),rests:total('rests'),formationNames:overall('formations'),distinctEffects:overall('distinct').length,purchases:overall('purchases').length};
+  return {runs:rows.length,min:Math.min(...rows.map(r=>r.depth)),p10:percentile(rows.map(r=>r.depth),.1),p50:median(rows.map(r=>r.depth)),p90:percentile(rows.map(r=>r.depth),.9),max:Math.max(...rows.map(r=>r.depth)),milestone6:total('capped')===rows.length && rows[0].depth<6 ? null:rows.filter(r=>r.depth>=6).length,openingLosses:rows.filter(r=>r.depth===0).length,capReached:rows.filter(r=>r.capped).length,meanBag:+(total('dice')/rows.length).toFixed(2),maxSquad:Math.max(...rows.map(r=>r.size)),commits:total('commits'),rerolls:total('rerolls'),equips:total('equips'),better:total('rewardedRerolls'),worse:total('adverseRerolls'),tied:total('weakRerolls'),fights:total('encounters'),rewards:total('claims'),shops:total('visits'),buys:total('buys'),recruits:total('recruits'),upgrades:total('upgraded'),rests:total('rests'),formationNames:overall('formations'),distinctEffects:overall('distinct').length,purchases:overall('purchases').length};
 }
 if(require.main===module) {
   const n=Number(process.argv[2]||120), cap=Number(process.argv[3]||18);

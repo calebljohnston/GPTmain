@@ -18,7 +18,8 @@ for(let seed=1;seed<=500;seed++){
     if(s.phase==='over') break;
     if(s.phase==='route') E.act(s,{type:'enter',id:s.routes[(s.depth+seed)%s.routes.length].id});
     else if(s.phase==='event') E.act(s,{type:'event',id:s.objective.choices.find(c=>(c.cost||0)<=s.coins).id});
-    else E.act(s,{type:s.phase==='battle'?'commit':'leave'});
+    else if(s.phase==='camp' && E.rewards(s).length) assert.ok(E.act(s,{type:'reward',id:E.rewards(s)[0].id}));
+    else assert.ok(E.act(s,{type:s.phase==='battle'?'commit':'leave'}));
   }
 }
 function invalid(key,edit) {

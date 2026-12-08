@@ -33,8 +33,8 @@ test('all fresh-start combinations bring their selected weapon and its physical 
   }
 });
 test('starter options expand at each milestone and can be selected independently',()=>{
-  for(const best of [0,1,2,3,6,9,12]) {
-    const meta={best};
+  for(const best of [0,1,2,3,6,9,12,36]) {
+    const meta={best,legacyBest:0};
     const people=E.availableCharacters(meta),weapons=E.availableWeapons(meta);
     assert.deepEqual(people,C.characters.filter(item=>item.unlock<=best));
     assert.deepEqual(weapons,C.weapons.filter(item=>item.unlock<=best));
@@ -48,4 +48,16 @@ test('legacy calls still start with the Garand; a locked or unknown slot preserv
   assert.deepEqual(E.newRun(44,meta,chars[2].id),E.newRun(44,meta,chars[2].id,weapons[0].id));
   for(const invalid of [undefined,'missing',lockedWeapon]) verifyKit(E.newRun(44,meta,chars[1].id,invalid),chars[1],weapons[0]);
   for(const invalid of [undefined,'missing',lockedPerson]) verifyKit(E.newRun(44,meta,invalid,weapons[2].id),chars[0],weapons[2]);
+});
+
+test('old profile milestone unlocks remain selectable after the new schedule',()=>{
+  const oldMeta={best:6};
+  const eligible=E.availableCharacters(oldMeta);
+  assert.ok(eligible.some(c=>c.legacyUnlock<=6 && c.unlock>6));
+  for(const c of C.characters.filter(c=>c.legacyUnlock<=6)) {
+    assert.ok(eligible.includes(c));
+    const s=E.newRun(7,oldMeta,c.id);
+    assert.equal(s.squad[0].id,c.id);
+    assert.equal(s.meta.legacyBest,6);
+  }
 });

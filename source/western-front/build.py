@@ -57,7 +57,7 @@ for asset in ('view-map.webp', 'view-pieces.webp', 'combat-cels.webp', 'supply-p
 # Keep the current campaign self-contained for commit-addressed iPhone bookmarks.
 field_src = src / 'field'
 field = (field_src / 'field.html').read_text()
-for stylesheet in ('field.css', 'field-setup.css', 'field-items.css'):
+for stylesheet in ('field.css', 'field-setup.css', 'field-items.css', 'field-squad.css', 'field-rewards.css', 'field-campaign.css'):
     tag = f'<link rel="stylesheet" href="{stylesheet}">'
     field = field.replace(tag, '<style>' + (field_src / stylesheet).read_text() + '</style>')
 def field_script(match):
@@ -66,7 +66,7 @@ field = re.sub(r'<script src="(field-[a-z]+\.js)"></script>', field_script, fiel
 (out/'game.html').write_text(field.replace('</head>', legacy + '</head>'))
 (out/'breakthrough.html').write_text(breakthrough)
 (out/'frontline.html').write_text(frontline)
-for asset in ('field-company.webp', 'field-items.webp', 'miniatures.webp', 'pasture.webp', 'kit.webp', 'field-roster.webp'):
+for asset in ('field-company.webp', 'field-items.webp', 'field-landing.webp', 'campaign-regions.webp', 'miniatures.webp', 'pasture.webp', 'kit.webp', 'field-roster.webp'):
     original = src.parents[1] / 'art' / asset
     target = out / 'art' / asset
     if original.resolve() != target.resolve():
