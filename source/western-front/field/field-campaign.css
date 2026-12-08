@@ -26,3 +26,17 @@
 .recipient-seat small,.recipient-seat b{display:block}.recipient-seat small{color:var(--sub);font-size:11px}
 
 .end-roster small{display:block;color:var(--sub);font-weight:500}
+
+.first-grant{display:grid;grid-template-columns:auto 1fr;align-content:start;column-gap:10px;row-gap:2px;border-block:1px solid var(--border);padding:13px 0;margin-top:5px}
+.first-grant .grant-art{grid-column:1;grid-row:1/4;display:grid;place-items:center;background:#354a39;border-radius:5px;align-self:center}
+.first-grant .item-art{width:clamp(47px,6.8vw,76px);height:clamp(43px,6.2vw,66px)}
+.first-grant small{color:var(--gold);font:650 11px var(--body)}
+.first-grant h3{font:750 18px var(--sans)}
+.first-grant p,.skill-discovery{font:13px/1.4 var(--body);color:var(--sub);margin:0}
+.skill-discovery{padding-left:7px;border-left:2px solid var(--gold)}
+.terrain-handoff{position:fixed;z-index:3;pointer-events:none;transform-origin:top left}
+.departing-tray{display:block;position:fixed;z-index:3;pointer-events:none;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .shell[data-phase=battle] .tray{animation:arrive-tray .28s ease-out both}
+ @keyframes arrive-tray{from{transform:translateY(12px);opacity:.65}to{transform:none;opacity:1}}
+}

@@ -58,3 +58,25 @@ test('fort rules expose their targets, recognize distinct dice and resolve deter
   assert.equal(rules.fortReply(at(5),[{value:6,kept:true}], [3,4,1],1).guard,6);
   assert.equal(at(6).id,at(1).id);
 });
+
+test('the first guided fort names the die that silences its bell and preserves older battles',()=>{
+  const E=require('../field-engine.js');
+  const prior={seed:9,depth:5},current={...prior,landingRouteVersion:1};
+  const original=E.routesAt(prior,1,6)[0],fort=E.routesAt(current,1,6)[0];
+  assert.equal(original.rival.id,'bells');
+  assert.equal(fort.rival.id,'landing-bell');
+  assert.equal(E.defenderHealth(prior,original),37);
+  assert.equal(E.defenderHealth(current,fort),45);
+  const enemy=[2,5,1];
+  const silent=rules.fortReply(fort.rival,dice([5,1,2,4,1]),enemy,1);
+  const sounding=rules.fortReply(fort.rival,dice([1,1,2,4,1]),enemy,1);
+  assert.match(silent.detail,/Matched 5/);
+  assert.match(sounding.detail,/Match 5/);
+  assert.equal(silent.guard,6);
+  assert.equal(silent.incoming,0);
+  assert.equal(sounding.guard,0);
+  assert.equal(sounding.incoming,10);
+  for(let region=2;region<=7;region++){
+    assert.deepEqual(rules.fortRule(region,true),rules.fortRule(region));
+  }
+});

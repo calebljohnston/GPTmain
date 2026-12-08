@@ -54,7 +54,7 @@
       levels[i]=rows;
     }
     const captured=[start,...history.filter(x=>x.sector===sector)];
-    return {sector,step,levels,captured,destination:s.route,loc:captured.find(x=>x.step===step)||start,phase:s.phase||'route'};
+    return {sector,step,levels,captured,loc:captured.find(x=>x.step===step)||start};
   }
   function coord(r,seed){
     const rng=random(seed,r.step,r.lane,'ground');
@@ -66,11 +66,10 @@
     return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,ease)+sharedBend*(b.x-a.x)};
   }
   function projection(w,h,model,overview) {
-    const battle=model.phase==='battle'||model.phase==='event';const stage=clamp(model.step,0,6);
-    const span=overview?7.05:(battle?1.44:clamp(w/Math.max(225,h*.98),2.05,3.12));
-    const anchor=overview?-.47:(battle?stage+.26:stage-.34*span);
-    const battleFocus=battle&&!overview&&model.destination?([.22,.48,.76][model.destination.lane]??.48):null;
-    return {span,anchor,px:x=>(x-anchor)/span*w,py:y=>battleFocus===null?h*(.045+y*.93):h*(.57+(y-battleFocus)*1.34),
+    const stage=clamp(model.step,0,6);
+    const span=overview?7.05:clamp(w/Math.max(225,h*.98),2.12,3.12);
+    const anchor=overview?-.47:stage-.32*span;
+    return {span,anchor,px:x=>(x-anchor)/span*w,py:y=>h*(.045+y*.93),
       scale:overview?clamp(w/1200,.33,.70):clamp(Math.min(h/245,w/535),.60,1.32)};
   }
 
@@ -248,7 +247,7 @@
   function loadArt(){
     if(artStarted||typeof Image==='undefined')return;
     artStarted=true;
-    for(const key of ['miniatures','field-company','pasture','view-map','campaign-regions']){
+    for(const key of ['miniatures','field-company','pasture','campaign-regions']){
       const im=new Image();im.onload=()=>{art[key]=im;artVersion++;};im.src='art/'+key+'.webp';
     }
   }
@@ -318,7 +317,7 @@
         const P=coord(r,seed),x=pr.px(P.x),y=pr.py(P.y);
         if(x < -120*sc||x>w+125*sc)continue;
         const rng=random(seed,r.step,r.lane,'village');
-        const type=r.terrain,ss=sc*(.86+P.y*.19)*(m.phase==='battle'&&m.destination?.id===r.id?1.75:1),size=r.step===0?0:1;
+        const type=r.terrain,ss=sc*(.86+P.y*.19),size=r.step===0?0:1;
         if(!size){
           if(m.sector===1){
             add(x-7*ss,y+8*ss,()=>crates(g,x-7*ss,y+8*ss,ss));
@@ -392,10 +391,10 @@
     return objects.sort((a,b)=>a.y-b.y);
   }
   function flag(g,x,y,sc,held,danger=true) {
-    const col=held?'#f3c572':danger?'#b6604c':'#e6e2b8';
+    const col=held?'#a1e3b7':danger?'#b6604c':'#e6e2b8';
     path(g,[[x,y],[x,y-18*sc]],'#595746',1.6*sc);
     poly(g,[[x+.4*sc,y-18*sc],[x+10*sc,y-17*sc],[x+7*sc,y-14*sc],[x+11*sc,y-12*sc],[x+.4*sc,y-13*sc]],col);
-    if(held)path(g,[[x+3*sc,y-16.3*sc],[x+6*sc,y-15.9*sc]],'#7e6945',sc);
+    if(held)path(g,[[x+3*sc,y-16.3*sc],[x+6*sc,y-15.9*sc]],'#41624e',sc);
   }
   function soldier(g,x,y,size,side,index,walk,tick,acting=false){
     const image=art['field-company'];
@@ -431,82 +430,6 @@
     poly(g,[[x-2.8,y+2.5],[x,y-6.5],[x+2.8,y+2.5],[x,y+.8]],'#344635');
     g.font='700 7px system-ui,sans-serif';g.fillStyle='#344635';g.textAlign='center';g.fillText('N',x,y-9);g.restore();
   }
-  function encounterPlate(w,h,ratio,s,seed){
-    const atlas=art['view-map'];if(!atlas)return null;
-    const plate=document.createElement('canvas');plate.width=Math.round(w*ratio);plate.height=Math.round(h*ratio);
-    const g=plate.getContext('2d');g.scale(ratio,ratio);
-    const r=s.route;if(!r)return null;
-    const beach=s.sector===1&&r.step===1;
-    const terrain=r.fort?'fort':r.terrain,tiles={beach:0,woods:1,road:1,bridge:2,marsh:2,village:3,depot:3,ridge:4,fort:5};
-    const tile=tiles[terrain]??1,cell=atlas.naturalWidth/3,ratioWH=w/h;
-    // Fit a wide painted slice of the actual landmark. Its ground line remains
-    // stable at every aspect ratio, including the short landscape battle tray.
-    const sw=cell,sh=clamp(cell/ratioWH,cell*.26,cell);
-    const focus={beach:.31,woods:.29,road:.25,bridge:.465,marsh:.69,village:.40,depot:.40,ridge:.46,fort:.22}[terrain]??.46;
-    const sy=clamp(cell*focus-sh*.5,0,cell-sh);
-    g.drawImage(atlas,tile%3*cell,Math.floor(tile/3)*cell+sy,sw,sh,0,0,w,h);
-    if(beach){
-      // The squad starts on the shore. The far side reveals the route's actual terrain.
-      const coast=document.createElement('canvas');coast.width=Math.ceil(w*.49*ratio);coast.height=plate.height;
-      const water=coast.getContext('2d');water.scale(ratio,ratio);
-      water.drawImage(atlas,cell*.07,cell*.19,cell*.52,sh,0,0,w*.49,h);
-      water.globalCompositeOperation='destination-in';
-      const fade=water.createLinearGradient(w*.09,0,w*.48,0);fade.addColorStop(0,'#000');fade.addColorStop(1,'transparent');
-      water.fillStyle=fade;water.fillRect(0,0,w*.49,h);
-      g.drawImage(coast,0,0,w*.49,h);
-    }
-    const rng=random(seed,r.id,'close');const sc=clamp(Math.min(h/145,w/500),.68,1.5);
-    const objects=[];
-    const put=(x,y,cell,size)=>{
-      if(!beach||x>w*.3)objects.push({x,y,cell,size});
-    };
-    if(['woods','road','village','ridge'].includes(terrain)){
-      const n=terrain==='woods'?18:terrain==='road'?7:3;
-      for(let j=0;j<n;j++){
-        const x=j%2===0?rng()*.33:1-rng()*.33;
-        put(x*w,(.10+rng()*.26)*h,1,(27+rng()*32)*sc);
-      }
-      if(terrain==='village'){
-        put(w*.12,h*.48,0,72*sc);put(w*.89,h*.25,0,59*sc);
-      }
-      if(terrain==='woods'){
-        for(let j=0;j<8;j++)put((j%2===0?.045:.955)*w+(rng()-.5)*32*sc,(.71+rng()*.29)*h,1,(46+rng()*23)*sc);
-      }
-    }
-    if(terrain==='depot')put(w*.08,h*.32,2,61*sc);
-    if(terrain==='depot'){
-      put(w*.16,h*.67,5,22*sc);put(w*.83,h*.35,4,47*sc);
-    }
-    for(const o of objects.sort((a,b)=>a.y-b.y)){
-      oval(g,o.x+o.size*.09,o.y+1,o.size*.35,o.size*.09,'rgba(34,47,28,.25)');stamp(g,o.cell,o.x,o.y,o.size);
-    }
-    if(terrain==='woods'){
-      const shade=g.createLinearGradient(0,0,w,0);
-      shade.addColorStop(0,'rgba(34,56,39,.30)');shade.addColorStop(.42,'rgba(48,65,38,.08)');shade.addColorStop(1,'rgba(34,56,39,.24)');
-      g.fillStyle=shade;g.fillRect(0,0,w,h);
-    }
-    if(terrain==='ridge')tower(g,w*.12,h*.29,1.6*sc);
-    const fog=g.createLinearGradient(0,0,0,h);fog.addColorStop(0,'rgba(170,159,120,.19)');fog.addColorStop(.42,'rgba(156,145,100,.025)');fog.addColorStop(1,'rgba(45,50,29,.16)');
-    g.fillStyle=fog;g.fillRect(0,0,w,h);
-    if(beach){
-      landingCraft(g,w*.09,h*.24,sc*1.13);
-      for(let i=0;i<5;i++){
-        const x=w*(.025+i*.035),y=h*(.52+(i%2)*.13);
-        path(g,[[x-4*sc,y+2*sc],[x+4*sc,y-5*sc]],'#554e42',1.7*sc);
-        path(g,[[x-5*sc,y-4*sc],[x+5*sc,y+2*sc]],'#474940',1.7*sc);
-      }
-    }
-    const rx=w*(terrain==='marsh'?.21:.26),ex=w*(terrain==='marsh'?.79:.68);
-    // Fix actors to walkable ground in the crop, including the narrow bridge deck.
-    const gy=terrain==='bridge' ? (cell*.474-sy)/sh*h : h*(terrain==='fort'?.81:.66);
-    if(terrain==='marsh'){
-      for(let i=0;i<8;i++){
-        const xx=w*(.31+i*.052),yy=gy+Math.sin(i*.7)*3*sc;
-        oval(g,xx,yy+sc,5.2*sc,2.3*sc,'#5a695a');oval(g,xx-1*sc,yy,4.6*sc,1.7*sc,'#aca796');
-      }
-    }
-    return {plate,rx,ex,gy,scale:clamp(Math.min(h*.0135,w*.0046),.83,2.6)};
-  }
   // Top-down hull, low gunwales and an open ramp leading onto the beach.
   function landingCraft(g,x,y,sc) {
     g.save();g.translate(x,y);g.scale(sc,sc);g.rotate(-.1);
@@ -536,7 +459,7 @@
     }
   }
   function territory(g,w,h,m,pr) {
-    if(m.phase==='battle'||m.phase==='event'||!m.step)return;
+    if(!m.step)return;
     const ahead=m.step+.34;
     const pts=[];
     for(let y=-10;y<h+15;y+=7){
@@ -593,12 +516,11 @@
     }
     const roadBridges=[];
     for(const e of edges.sort((a,b)=>(a.available||a.secured)-(b.available||b.secured))){
-      const selected=e.available&&e.b.id===v.selected;
+      const selected=e.available&&e.b.id===(v.selected||s.route?.id);
       if(e.secured||e.available){
-        const width=selected||e.secured?7.4:4.5;
-        path(g,e.pts,'rgba(39,44,32,.75)',(width+2)*sc);
-        path(g,e.pts,e.secured?'#9cdfb0':selected?'#ffde8e':'#ded4ae',width*sc);
-        if(selected)path(g,e.pts,'#a17b47',1*sc,[2*sc,6*sc]);
+        const width=e.secured?3.7:selected?3.4:2.5;
+        path(g,e.pts,'rgba(39,44,32,.78)',(width+1.6)*sc);
+        path(g,e.pts,e.secured?'#98d7ae':selected?'#eacb85':'#d9cba7',width*sc);
       }else{
         path(g,e.pts,'rgba(49,49,37,.53)',3*sc);
         path(g,e.pts,'rgba(235,225,188,.75)',1.7*sc,[4*sc,3*sc]);
@@ -664,9 +586,7 @@
         pill(g,pr.px(a.x),pr.py(a.y)+14,title,{font:10,w,h,bg:step===6?'#56382d':'#384c43',border:'#dfce9a',color:'#fff3cd'},52);
       }
     }
-    compass(g,w,h);
-    const close=s.phase==='battle'&&!v.overview?encounterPlate(w,h,ratio,s,seed):null;
-    return {buffer,pr,seed,sc,m,hits,w,h,close};
+    return {buffer,pr,seed,sc,m,hits,w,h};
   }
   function objectiveMarks(g,s,x,y,sc){
     const o=s.objective;if(o?.kind!=='objective')return;
@@ -732,21 +652,44 @@
     const ratio=Math.min(2,root.devicePixelRatio||1),ww=Math.round(w*ratio),hh=Math.round(h*ratio);
     if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;v.scene=null;}
     const key=[s.seed,s.sector,s.step,s.phase,s.route?.id,s.routes?.map(r=>r.id).join(','),s.history?.length,v.overview,v.selected,artVersion,w,h].join('|');
-    if(!v.scene||v.key!==key){v.scene=revisedScene(v,w,h,ratio);v.key=key;}
+    const mapRatio=Math.min(3,ratio*(v.overview?1:1.6));
+    if(!v.scene||v.key!==key){v.scene=revisedScene(v,w,h,mapRatio);v.key=key;}
     const {pr,sc,seed,m}=v.scene,g=canvas.getContext('2d');
-    g.setTransform(1,0,0,1,0,0);g.drawImage(v.scene.buffer,0,0);
-    g.setTransform(ratio,0,0,ratio,0,0);
-    const current=coord(m.loc,seed),advancing=['battle','event'].includes(s.phase)&&s.route;
-    const to=advancing?coord({...s.route,step:m.step+1},seed):current;
     const last=remembered.get(s.seed),reduced=v.motion?.matches;
-    const elapsed=now-(last?.moveTime??-1e6);
-    const walk=advancing&&!reduced&&elapsed>=0&&elapsed<1350;
-    const t=walk?clamp(elapsed/1350,0,1):1,position=walk?roadPoint(current,to,t):to;
-    const close=v.scene.close,blend=close?(reduced||s.last?1:clamp((elapsed-1050)/400,0,1)):0;
-    if(close&&blend){
-      g.save();g.globalAlpha=blend;g.drawImage(close.plate,0,0,w,h);g.restore();
+    const elapsed=now-(last?.moveTime??-1e6), captureTime=now-(last?.captureTime??-1e6);
+    const battle=s.phase==='battle',defeat=s.phase==='over',advancing=(battle||defeat||s.phase==='event')&&s.route;
+    const returning=s.phase==='camp'&&last?.fromBattle;
+    const current=coord(m.loc,seed),to=advancing?coord({...s.route,step:m.step+1},seed):current;
+    const ease=t=>t*t*(3-2*t);
+    const t=advancing&&!reduced?clamp(elapsed/920,0,1):1;
+    const walk=advancing&&t<1;
+    const position=walk?roadPoint(current,to,ease(t)):to;
+    // The close view is a crop of this same map. The arrival and return use
+    // the same landmark, road and orientation as every exchange at this site.
+    const arrival=reduced||defeat?1:ease(clamp((elapsed-330)/800,0,1));
+    const pullback=returning&&!reduced?1-ease(clamp((captureTime-80)/670,0,1)):0;
+    const focus=v.overview?0:(battle||defeat?arrival:pullback);
+    const closeZoom=2.42,zoom=lerp(1,closeZoom,focus);
+    const siteX=pr.px(to.x),siteY=pr.py(to.y);
+    let zoomX=zoom,zoomY=zoom;
+    let tx=siteX*zoom-clamp(siteX*closeZoom-w*.5,0,w*(closeZoom-1))*focus;
+    let ty=siteY*zoom-clamp(siteY*closeZoom-h*.57,0,h*(closeZoom-1))*focus;
+    const handoff=pullback>0&&v.encounterPose?.id===s.route?.id&&v.encounterPose.seed===s.seed?v.encounterPose:null;
+    if(handoff){
+      // Camping advances the route index and can expand the canvas as the dice
+      // tray closes. Reproject the last visible battlefield into the new frame.
+      const widthRatio=w/handoff.width,startX=handoff.x*widthRatio,startY=clamp(handoff.y*widthRatio,0,h);
+      tx=lerp(siteX,startX,pullback);ty=lerp(siteY,startY,pullback);
+      // Fill all newly visible ground while pinning the captured landmark.
+      const scaleToFill=(site,start,extent)=>Math.max(start/Math.max(1,site),(extent-start)/Math.max(1,extent-site));
+      zoomX=lerp(1,Math.max(handoff.pixelsPerStep*widthRatio*pr.span/w,scaleToFill(siteX,startX,w)),pullback);
+      zoomY=lerp(1,Math.max(handoff.mapHeight*widthRatio/h,scaleToFill(siteY,startY,h)),pullback);
     }
-    let x=pr.px(position.x),y=pr.py(position.y),tx=pr.px(to.x),ty=pr.py(to.y);
+    const screenX=x=>(x-siteX)*zoomX+tx,screenY=y=>(y-siteY)*zoomY+ty;
+    g.setTransform(ratio,0,0,ratio,0,0);
+    g.drawImage(v.scene.buffer,0,0,v.scene.buffer.width,v.scene.buffer.height,
+      screenX(0),screenY(0),w*zoomX,h*zoomY);
+    let x=screenX(pr.px(position.x)),y=screenY(pr.py(position.y));
     const landing=s.phase==='route'&&s.sector===1&&!m.step&&!v.overview;
     const shoreTime=reduced?1:clamp((now-(last?.landTime??-1e6))/1250,0,1);
     if(landing){
@@ -760,39 +703,64 @@
       const disembark=clamp((shoreTime-.53)/.47,0,1);
       x=lerp(boatX,pr.px(position.x),disembark);y=lerp(by,pr.py(position.y),disembark);
     }
-    const battle=s.phase==='battle',troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0);
-    const count=s.phase==='over'?troopers.length:clamp(troopers.length||1,1,5),unitScale=lerp(v.overview?sc*.91:sc*(battle?1.97:1.1),close?.scale||sc,blend);
+    const troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0);
+    const count=defeat?troopers.length:clamp(troopers.length||1,1,5);
+    const marchScale=v.overview?Math.max(.64,sc):clamp(Math.min(w/265,h/165),1.28,1.85);
+    const battleScale=clamp(Math.min(h*.012,w*.0044),.9,2.5);
+    const unitScale=lerp(marchScale,handoff?handoff.unitScale*w/handoff.width:battleScale,focus);
     const actionTime=now-(last?.hitTime??-1e6);
-    const offset=advancing?(v.overview?3:battle?49:8)*sc*t:0;
-    const allyX=lerp(x-offset,close?.rx??x,blend),allyY=lerp(y,close?.gy??y,blend);
-    const enemyX=lerp(tx+(v.overview?5:47)*sc,close?.ex??tx,blend),enemyY=lerp(ty,close?.gy??ty,blend);
-    if(!v.overview&&s.objective&&advancing)objectiveMarks(g,s,lerp(tx,w*.5,blend),lerp(ty,h*.69,blend),lerp(sc,sc*1.4,blend));
+    const allyX=x+(handoff?handoff.dx*w/handoff.width:-w*.195)*focus;
+    const allyY=y+(handoff?handoff.dy*w/handoff.width:h*.105)*focus;
+    if(battle&&!v.overview){
+      v.encounterPose={id:s.route.id,seed:s.seed,width:w,x:tx,y:ty,pixelsPerStep:w*zoomX/pr.span,
+        mapHeight:h*zoomY,dx:allyX-tx,dy:allyY-ty,unitScale};
+    }
+    const enemyX=tx+w*.19*focus+(v.overview?7:14)*(1-focus)*sc,enemyY=ty+h*.085*focus;
+    if(!v.overview&&s.objective&&advancing)objectiveMarks(g,s,tx,ty+h*.19*focus,sc*(1+.36*focus));
     const closeBattle=battle&&!v.overview;
     const activeIndex=Math.max(0,troopers.indexOf(s.squad?.[s.actor]));
     const targetIndex=Math.max(0,troopers.indexOf(s.squad?.[s.enemy?.target]));
-    const ranks=closeBattle ? [[0,0],[-11,-6],[-15,7],[-28,-2],[-29,11]] : [[0,0],[-7,-4],[-12,5],[-18,-2],[-21,7]];
+    const ranks=closeBattle||pullback>.05 ? [[0,0],[-12,-9],[-17,11],[-29,-16],[-37,5]] : [[0,0],[-7,-4],[-12,5],[-18,-2],[-21,7]];
     const allyPoints=Array.from({length:count},(_,i)=>({
       x:clamp(allyX+ranks[i][0]*unitScale,10,w-10),
       y:clamp(allyY+ranks[i][1]*unitScale,24,h-7)
     }));
     // The last exchange remains in the save while the new turn is open. Animate only
     // the on-screen exchange so loading a save never fires last turn's volley again.
-    const result=closeBattle&&!reduced&&s.last?.turn===s.turn&&actionTime>=0&&actionTime<950?s.last:null;
+    const exchange=closeBattle&&!reduced&&s.last?.turn===s.turn?s.last:null;
+    const result=exchange&&actionTime>=0&&actionTime<950?exchange:null;
     const reply=result&&result.incoming>0;
     const volleyOrder=[activeIndex,...allyPoints.map((_,i)=>i).filter(i=>i!==activeIndex)];
     for(const i of [3,1,0,2,4].filter(index=>index<count)){
       const p=allyPoints[i];
-      if(closeBattle)allegiance(g,p,unitScale,true,i===activeIndex);
+      allegiance(g,p,unitScale,true,i===activeIndex);
+      g.save();
+      if(i===activeIndex&&!v.overview){g.shadowColor='#243427';g.shadowBlur=unitScale*1.7;}
       const jolt=reply&&i===targetIndex&&result.hurt>0?Math.sin(Math.PI*clamp((actionTime-680)/145,0,1))*2.4:0;
-      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||landing&&shoreTime>.53&&shoreTime<1)&&!result,now,Boolean(result && result.attack>0 && actionTime>=volleyOrder.indexOf(i)*66 && actionTime<volleyOrder.indexOf(i)*66+180));
+      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||pullback>.01&&captureTime>80||landing&&shoreTime>.53&&shoreTime<1)&&!result,now,Boolean(result && result.attack>0 && actionTime>=volleyOrder.indexOf(i)*66 && actionTime<volleyOrder.indexOf(i)*66+180));
+      g.restore();
     }
     if(!v.overview&&s.phase==='route'){
       pill(g,x,y+17*sc,m.sector===1&&!m.step?'Beachhead':'Your squad',{font:clamp(h*.037,9,10.7),w,h,bg:'#324a3d',border:'#a4ae84',color:'#f4e9bf'},82);
     }
-    if(battle){
+    if(s.phase==='camp'&&!v.overview){
+      const flagScale=Math.max(.9,sc)*(1+.5*focus);
+      const flagX=tx+9*sc*zoomX,flagY=ty+3*sc*zoomY;
+      if(pullback<.8){
+        g.save();g.globalAlpha=Math.min(1,(.8-pullback)*2);
+        pill(g,tx,ty+Math.max(15,sc*18),'Captured',{font:10,w,h,bg:'#314b3d',border:'#a1e3b7',color:'#e4f5d6'},82);
+        g.restore();
+      }
+      if(!reduced&&captureTime<780){
+        const pulse=clamp(captureTime/780,0,1);
+        g.save();g.strokeStyle='#e8ffbd';g.globalAlpha=(1-pulse)*.85;g.lineWidth=2.5;
+        g.beginPath();g.ellipse(flagX,flagY,(9+29*pulse)*flagScale,(3+10*pulse)*flagScale,0,0,TWO_PI);g.stroke();g.restore();
+      }
+    }
+    if(battle||defeat){
       const capacity=s.route.fort?4:3;
-      const hp=result?result.enemyBefore:s.enemy.hp;
-      const foes=clamp(Math.ceil(capacity*hp/s.enemy.maxHp),1,capacity);
+      const hp=result?result.enemyBefore:exchange?exchange.enemyAfter:s.enemy.hp;
+      const foes=clamp(Math.ceil(capacity*hp/s.enemy.maxHp),0,capacity);
       const laneDepth=s.route.terrain==='bridge'?.32:.76;
       const spread=s.route.terrain==='marsh'?.62:1;
       const positions=Array.from({length:foes},(_,i)=>{
@@ -834,8 +802,10 @@
         }
       }
     }
+    compass(g,w,h);
     g.setTransform(1,0,0,1,0,0);
-    v.needsAnimation=Boolean((landing&&shoreTime<1)||walk||(close&&!reduced&&elapsed<1480)||(battle&&!reduced&&now-(last?.hitTime??-1e6)<1350));
+    v.needsAnimation=Boolean(!reduced&&((landing&&shoreTime<1)||walk||(battle&&elapsed<1140)||
+      (s.phase==='camp'&&captureTime<790)||(battle&&actionTime<1020)));
   }
   function schedule(v){
     if(v.raf||!v.s)return;
@@ -843,7 +813,7 @@
       v.raf=0;
       if(!v.canvas.isConnected)return;
       draw(v,now);
-      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['view-map']||!art['campaign-regions'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
+      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['campaign-regions'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
     };
     v.raf=requestAnimationFrame(frame);
   }
@@ -871,6 +841,11 @@
     const id=s.seed,descriptor=[s.sector,s.phase,s.route?.id].join('/'),last=remembered.get(id)||{};
     if(last.descriptor!==descriptor){
       const arrived=['battle','event'].includes(s.phase);
+      const wasEncounter=last.phase==='battle'||last.phase==='event';
+      last.captureTime=s.phase==='camp'&&wasEncounter?now:-1e6;
+      last.fromBattle=s.phase==='camp'&&last.phase==='battle';
+      if(arrived&&last.phase==='route'&&typeof options.overview!=='boolean')v.overview=false;
+      last.phase=s.phase;
       if(s.phase==='route'&&s.sector===1&&!s.step)last.landTime=now;
       last.moveTime=arrived&&last.descriptor?now:-1e6;last.hitTime=-1e6;last.hit=null;last.descriptor=descriptor;
     }

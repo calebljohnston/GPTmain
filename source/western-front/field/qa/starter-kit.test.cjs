@@ -8,9 +8,13 @@ function verifyKit(s,person,weapon) {
   assert.equal(s.squad.length,1);
   assert.equal(s.squad[0].id,person.id);
   assert.equal(s.squad[0].weapon,weapon.id);
-  assert.equal(s.squad[0].gear,null);
-  assert.equal(s.squad[0].tactic,null);
-  assert.equal(s.bag.length,8);
+  assert.equal(s.bag.filter(d=>d.type==='field').length,5);
+  for(const [feature,type,slot] of [['equipment','supply','gear'],['tactics','tactic','tactic']]) {
+    const dice=s.bag.filter(d=>d.type===type);
+    assert.equal(dice.length,Number(E.featureUnlocked(s.meta,feature)));
+    const expected=s.meta.legacyOpening?null:dice[0]?.source ?? null;
+    assert.equal(s.squad[0][slot],expected);
+  }
   const weapons=s.bag.filter(d=>d.type==='weapon');
   assert.equal(weapons.length,1);
   const die=weapons[0];
@@ -19,9 +23,9 @@ function verifyKit(s,person,weapon) {
 }
 test('all fresh-start combinations bring their selected weapon and its physical die into combat',()=>{
   const characters=E.availableCharacters(),weapons=E.availableWeapons();
-  assert.ok(characters.length>=4 && weapons.length>=4);
+  assert.equal(characters.length,2);assert.equal(weapons.length,2);
   for(const person of characters) for(const weapon of weapons) {
-    const s=E.newRun(78,{},person.id,weapon.id);
+    const s=E.newRun(78,E.mergeMeta(),person.id,weapon.id);
     verifyKit(s,person,weapon);
     assert.ok(E.act(s,{type:'enter',id:s.routes[0].id}));
     const kit=s.kitRoll.find(d=>d.type==='weapon');
@@ -29,12 +33,12 @@ test('all fresh-start combinations bring their selected weapon and its physical 
     assert.equal(kit.level,Number(kit.value===weapon.pip));
     assert.ok(E.validate(JSON.parse(JSON.stringify(s))));
     E.act(s,{type:'commit'});
-    verifyKit(s,person,weapon);
+    assert.equal(s.squad[0].weapon,weapon.id);
   }
 });
 test('starter options expand at each milestone and can be selected independently',()=>{
   for(const best of [0,1,2,3,6,9,12,36]) {
-    const meta={best,legacyBest:0};
+    const meta={...E.mergeMeta(),best};
     const people=E.availableCharacters(meta),weapons=E.availableWeapons(meta);
     assert.deepEqual(people,C.characters.filter(item=>item.unlock<=best));
     assert.deepEqual(weapons,C.weapons.filter(item=>item.unlock<=best));
@@ -42,12 +46,12 @@ test('starter options expand at each milestone and can be selected independently
   }
 });
 test('legacy calls still start with the Garand; a locked or unknown slot preserves its legal partner',()=>{
-  const meta={best:0}, chars=E.availableCharacters(meta), weapons=E.availableWeapons(meta);
+  const meta=E.mergeMeta(), chars=E.availableCharacters(meta), weapons=E.availableWeapons(meta);
   const lockedPerson=C.characters.find(x=>x.unlock>0).id, lockedWeapon=C.weapons.find(x=>x.unlock>0).id;
   assert.equal(weapons[0].id,'w-garand');
-  assert.deepEqual(E.newRun(44,meta,chars[2].id),E.newRun(44,meta,chars[2].id,weapons[0].id));
+  assert.deepEqual(E.newRun(44,meta,chars[1].id),E.newRun(44,meta,chars[1].id,weapons[0].id));
   for(const invalid of [undefined,'missing',lockedWeapon]) verifyKit(E.newRun(44,meta,chars[1].id,invalid),chars[1],weapons[0]);
-  for(const invalid of [undefined,'missing',lockedPerson]) verifyKit(E.newRun(44,meta,invalid,weapons[2].id),chars[0],weapons[2]);
+  for(const invalid of [undefined,'missing',lockedPerson]) verifyKit(E.newRun(44,meta,invalid,weapons[1].id),chars[0],weapons[1]);
 });
 
 test('old profile milestone unlocks remain selectable after the new schedule',()=>{

@@ -26,12 +26,19 @@
     ['char-basri'], ['w-fg42'], ['t-crossing'], ['char-march','w-scotti','t-counterweight']
   ];
   const positions=new Map(discoveries.flatMap((ids,depth)=>ids.map(id=>[id,depth])));
+  // One new die category at each of the first two positions. Later unlocks widen the roster.
+  const openingChanges={
+    'g-dressing':1, 't-field-notes':2, 'char-wynn':4, 'w-enfield':5,
+    'w-sten':7, 'w-webley':8, 'char-reed':9, 't-close-ranks':11,
+    'char-pike':13, 'g-radio':14, 't-rest':15, 't-supply-line':17
+  };
   function entry(kind, id, name, family, milestone, pip, text, rule, shape) {
     const legacyUnlock = [0,1,2,3,6,9,12][milestone];
-    const unlock = milestone===0 ? 0 : positions.get(id);
+    const v5Unlock = milestone===0 ? 0 : positions.get(id);
+    const unlock = openingChanges[id] ?? v5Unlock;
     const tier = milestone >= 6 ? 3 : milestone >= 3 ? 2 : milestone >= 1 ? 1 : 0;
     const item = Object.freeze({
-      id, name, kind, family, tag: family, role: family, unlock, legacyUnlock, tier, pip,
+      id, name, kind, family, tag: family, role: family, unlock, v5Unlock, legacyUnlock, tier, pip,
       text, description: text
     });
     roster.push(item);

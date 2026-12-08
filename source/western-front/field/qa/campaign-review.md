@@ -1,5 +1,22 @@
 # Foothold campaign playtest
 
+## Revised beachhead opening · December 7, 2026
+
+Automated touch playthroughs on 844 × 390, 667 × 375 and 390 × 844 screens covered the fresh opening, a previously saved Sten fight, and campaign setup for a returning player. A Field medic carrying the Carbine reached the Hedgerows. At the ferry, taking the cargo paid for both a recruit and a skill upgrade at the first shop.
+
+| Decision | Previous opening | Revised opening |
+|---|---|---|
+| Choose a class and weapon | Four of each on screen | Two of each, with an optional list of earned choices |
+| Land and advance | Three routes | Beach Road, then a choice between a quiet stop and a fight |
+| Choose what to roll | Eight dice across four types | One weapon die and five attack dice |
+| Collect the first two rewards | Two options per position | Equip the Field Dressing, then the first tactic |
+
+Returning players can replay those two grants with their unlocked class and weapon. Choosing to bring earned gear equips both available items and enables earned skills. Continuing a previous-edition save preserved its original route, dice, equipment faces and opponent. A double tap during the normal-motion exchange resolved one attack. Reduced motion went directly to the result.
+
+Across 150 matched seeds, both simulated policies survived every opening. Firing the dealt hand throughout cleared the first fort on 113 seeds. The aggressive reroll policy cleared it on 86. These results measure the two automated policies. Human impressions of clarity and enjoyment remain untested.
+
+## Earlier edition
+
 The earlier published build and the revised build were played through browser controls. A revised run took a Field medic and M1 Carbine from the beach through the first fort and into the Hedgerows. A second, narrower landscape playthrough checked changes prompted by the first. Engine simulations separately checked balance across different seeds. These were automated sessions and independent design reviews. First-time human players have yet to test this edition.
 
 | Pass | What caused friction | Change and check |

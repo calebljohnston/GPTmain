@@ -99,7 +99,11 @@
     {id:'tide',name:'The tide gauge',text:'Keep exactly one die through a reroll to block its pip. Keeping three or more through a reroll adds 3 incoming.'}
   ];
 
-  function fortRule(sector) {
+  function fortRule(sector,guidedLanding=false) {
+    if(guidedLanding && sector===1) return {
+      id:'landing-bell',name:'Alarm bell',
+      text:'Match the highest enemy die for 6 guard. A miss adds 10 enemy damage.'
+    };
     return {...forts[(Math.max(1,sector)-1)%forts.length]};
   }
 
@@ -109,6 +113,10 @@
     const low=Math.min(...enemy), high=Math.max(...enemy);
     let attack=0, guard=0, incoming=0, detail='';
     switch (rule.id) {
+      case 'landing-bell':
+        if(pips.includes(high)){guard=6;detail='Matched '+high+' · Bell silent · +6 guard';}
+        else {incoming=10;detail='Match '+high+' to silence the bell · +10 enemy damage';}
+        break;
       case 'bells':
         if (pips.includes(high)) {guard=3; detail='Answered '+high+' · +3 guard';}
         else {incoming=2; detail='Match '+high+' · +2 incoming until answered';}

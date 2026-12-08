@@ -16,11 +16,20 @@ RUN_KEY = 'foothold.field-bag.run.v1'
 META_KEY = 'foothold.field-bag.meta.v1'
 
 
+def wait_for_scene(page):
+    page.wait_for_function("""() => {
+        const game=document.querySelector('#game');
+        return game && !game.matches('[aria-busy="true"]') &&
+          !document.querySelector('button[data-act="commit"]')?.textContent.includes('Resolving');
+    }""")
+
+
 def buttons(page, action):
     return page.locator(f'button[data-act="{action}"]:visible:not(:disabled)')
 
 
 def press(page, action, value=None):
+    wait_for_scene(page)
     selector = f'button[data-act="{action}"]' + (f'[data-id="{value}"]' if value else '')
     scope=page.locator('dialog[open]') if page.locator('dialog[open]').count() else page
     scope.locator(selector + ':visible:not(:disabled)').first.tap(timeout=5000)
@@ -63,18 +72,28 @@ def progress_to_fort(page):
         if phase=='route':
             # Prefer accessible quiet stops and smaller enemy groups.
             route=min(s['routes'],key=lambda r:(r['objective'] is None or r['objective']['kind']!='event',r['risk']))
-            press(page,'route',route['id'])
+            if buttons(page,'route').count():
+                press(page,'route',route['id'])
             if route['fort']:
                 found_boss=True;screenshot(page,'fort-approach')
             press(page,'enter')
-        elif phase=='event':press(page,'event')
+        elif phase=='event':
+            free=[c for c in s['objective']['choices'] if not c.get('cost')]
+            supplies=max(free,key=lambda c:c.get('reward',0))
+            press(page,'event',supplies['id'])
         elif phase=='battle':
             if s['route']['fort'] and s['turn']==1:screenshot(page,'fort')
             press(page,'commit')
         elif phase=='camp':
             choices=ids(page,'reward')
-            assert len(choices)==2
+            assert len(choices)==(1 if s['depth']==2 else 2), (s['depth'],choices)
             press(page,'reward',choices[0])
+            if s['depth']==2:
+                issued=json.loads(raw_run(page))
+                assert issued['squad'][0]['tactic']=='t-field-notes'
+                assert len([d for d in issued['bag'] if d['type']=='tactic'])==1
+                assert issued['phase']=='route'
+                continue
             should_shop=s['step'] in (3,6)
             assert bool(buttons(page,'camp-shop').count())==should_shop
             if should_shop:
@@ -100,10 +119,8 @@ def progress_to_fort(page):
                         trained=json.loads(raw_run(page))
                         assert trained['squad'][1]['skill']['levels'][face-1]==1
                         assert trained['squad'][0]['skill']==first['squad'][0]['skill']
-                        press(page,'squad-back');press(page,'slot','tactic')
-                        press(page,'outfit')
-                        fitted=json.loads(raw_run(page))
-                        assert fitted['squad'][1]['tactic'] and fitted['squad'][0]['tactic']==first['squad'][0]['tactic']
+                        press(page,'squad-back')
+                        assert set(ids(page,'slot'))=={'weapon','supply','tactic'}
                         press(page,'close')
                     before=raw_run(page);page.reload(wait_until='networkidle');press(page,'continue')
                     assert before==raw_run(page)
@@ -113,6 +130,30 @@ def progress_to_fort(page):
     else:raise AssertionError("Campaign never reached the next sector")
     assert found_boss and recruited and seen_shops==[3,6], (found_boss,recruited,seen_shops)
     screenshot(page,'next-sector')
+
+
+def verify_returning_landing(page):
+    for depth,slot,source in [(1,'gear','g-dressing'),(2,'tactic','t-field-notes')]:
+        before=json.loads(raw_run(page))
+        if depth==2:
+            quiet=next(r for r in before['routes'] if r['objective'] and r['objective']['kind']=='event')
+            press(page,'route',quiet['id'])
+        press(page,'enter')
+        at=json.loads(raw_run(page))
+        if at['phase']=='event':
+            free=next(c for c in at['objective']['choices'] if not c.get('cost'))
+            press(page,'event',free['id'])
+        else:
+            assert at['skillRolls']==[0]
+            for _ in range(15):
+                if not buttons(page,'commit').count():break
+                press(page,'commit')
+        earned=ids(page,'reward')
+        assert len(earned)==1, (depth,earned)
+        press(page,'reward',earned[0])
+        run=json.loads(raw_run(page))
+        assert run['phase']=='route' and run['depth']==depth
+        assert run['squad'][0][slot]==source and len(run['bag'])==6+depth
 
 
 def play(context, width, height, url):
@@ -127,15 +168,16 @@ def play(context, width, height, url):
     page.goto(url,wait_until='networkidle')
     press(page,'new')
     opening=ids(page,'choose-soldier')
-    assert len(opening)>=2, ('No genuine soldier decision on fresh start',opening)
+    assert len(opening)==2, ('No genuine soldier decision on fresh start',opening)
     assert raw_run(page) is None
     original,chosen=opening[0],opening[1]
     press(page,'choose-soldier',original)
     weapons=ids(page,'choose-weapon')
-    assert len(weapons)>=2,('No genuine weapon decision',weapons)
+    assert len(weapons)==2,('No genuine weapon decision',weapons)
     press(page,'choose-weapon',weapons[0])
     assert in_view(page,'deploy'), 'Deployment button starts outside the phone viewport'
     assert raw_run(page) is None
+    assert not page.locator('#bringEarnedGear').count()
     press(page,'setup-back');press(page,'setup-back');press(page,'choose-soldier',chosen)
     revised_weapons=ids(page,'choose-weapon');chosen_weapon=next(w for w in revised_weapons if w!='w-garand')
     press(page,'choose-weapon',chosen_weapon)
@@ -146,12 +188,15 @@ def play(context, width, height, url):
     assert page.locator('#game').get_attribute('data-phase')=='title'
     press(page,'new');press(page,'choose-soldier',chosen);press(page,'choose-weapon',chosen_weapon);press(page,'deploy')
     run=json.loads(raw_run(page))
-    assert run['phase']=='route' and len(run['squad'])==1 and len(run['bag'])==8
+    assert run['phase']=='route' and len(run['squad'])==1 and len(run['bag'])==6
     assert (run['squad'][0]['id'],run['squad'][0]['weapon'])==(chosen,chosen_weapon)
     weapon_dice=[d for d in run['bag'] if d['type']=='weapon']
     assert len(weapon_dice)==1 and weapon_dice[0]['source']==chosen_weapon
     signature=page.evaluate('id=>FieldCatalog.byId[id].pip',chosen_weapon)
     assert weapon_dice[0]['levels'][signature-1]==1 and sum(weapon_dice[0]['levels'])==1
+    assert len(run['routes'])==1 and run['routes'][0]['name']=='Beach Road'
+    assert set(d['type'] for d in run['bag'])=={'weapon','field'}
+    assert not buttons(page,'bag').count() and not buttons(page,'squad').count()
     initial=raw_run(page)
     for stage in ('soldier','weapon','review'):
         press(page,'menu');press(page,'new');
@@ -163,21 +208,15 @@ def play(context, width, height, url):
     assert in_view(page,'enter')
     screenshot(page,'landing')
     press(page,'enter')
+    assert not page.locator('.terrain-handoff').count(), 'Reduced motion should move directly to the encounter'
     pre=json.loads(raw_run(page));assert pre['phase']=='battle' and len(pre['hand'])==5
     assert not any(d['source']=='w-garand' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()
     page.wait_for_timeout(1500)
     screenshot(page,'opening')
-    if width==844:
-        press(page,'squad')
-        assert page.locator('.member-figure:visible').count()==1 and page.locator('dialog[open] [data-act=slot]').count()>=3
-        page.locator('dialog[open] button[data-act=slot][data-id=supply]').tap()
-        number_roll=pre['hand']
-        press(page,'equip',next(d['id'] for d in pre['kitRoll'] if d['type']=='supply'))
-        pre=json.loads(raw_run(page))
-        assert pre['squad'][0]['gear'] and pre['hand']==number_roll
-        page.wait_for_timeout(1400)
-        screenshot(page,'equipped')
+    assert not buttons(page,'loadout').count() and not buttons(page,'squad').count()
+    assert not any(d['type'] in ('supply','tactic') for d in pre['kitRoll'])
+    assert pre['skillRolls']==[0]
     forecast=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     tray=page.locator('#orders').inner_text()
     assert str(forecast['attack']) in buttons(page,'commit').first.inner_text(), ('Attack missing from action',forecast,tray)
@@ -209,6 +248,8 @@ def play(context, width, height, url):
     shown=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     assert in_view(page,'commit')
     press(page,'commit');after=json.loads(raw_run(page))
+    assert page.locator('#game').get_attribute('data-phase')==after['phase']
+    assert page.locator('#game').get_attribute('aria-busy')!='true'
     for k in ('attack','hurt','incoming','targetName'):
         assert after['last'][k]==shown[k], ('Forecast and result differ',k)
     # Start a different kit from a live run; only the final button may replace it.
@@ -221,34 +262,39 @@ def play(context, width, height, url):
     assert arrived['phase']=='camp' and arrived['depth']==1, 'Opening battle should lead to secured ground'
     screenshot(page,'camp')
     choices=ids(page,'reward')
-    assert len(choices)==2 and not buttons(page,'camp-shop').count()
-    skill_before=arrived['squad'][0]['skill']['levels']
+    assert len(choices)==1 and not buttons(page,'camp-shop').count()
     before=raw_run(page)
     page.reload(wait_until='networkidle');press(page,'continue')
     assert raw_run(page)==before and ids(page,'reward')==choices
-    assert 'skill' in choices, 'Opening should offer the chosen class a meaningful upgrade'
-    press(page,'reward','skill');assert not ids(page,'reward')
-    skill_after=json.loads(raw_run(page))['squad'][0]['skill']['levels']
-    assert sum(skill_after)==sum(skill_before)+1 and sum(a!=b for a,b in zip(skill_before,skill_after))==1
-    assert in_view(page,'leave')
-    press(page,'leave')
-    assert json.loads(raw_run(page))['phase']=='route'
+    press(page,'reward',choices[0]);assert not ids(page,'reward')
+    issued=json.loads(raw_run(page))
+    assert issued['squad'][0]['gear']=='g-dressing' and issued['squad'][0]['tactic'] is None
+    assert len(issued['bag'])==7 and issued['squad'][0]['worn']['supply']==issued['bag'][-1]['id']
+    assert issued['phase']=='route'
+    second=json.loads(raw_run(page))
+    assert len(second['routes'])==2
     if width==844:
         progress_to_fort(page)
     live=raw_run(page)
     press(page,'menu');press(page,'new');press(page,'choose-soldier',original);press(page,'choose-weapon',weapons[0])
     assert raw_run(page)==live
+    assert page.locator('details.starting-equipment').count()==1
+    assert not page.locator('#bringEarnedGear').is_checked()
     press(page,'deploy');replacement=json.loads(raw_run(page))
     assert replacement['phase']=='route' and replacement['depth']==0
     assert replacement['squad'][0]['id']==original and replacement['squad'][0]['weapon']==weapons[0]
     assert [d['source'] for d in replacement['bag'] if d['type']=='weapon']==[weapons[0]]
     assert replacement['meta']['best']>=after['meta']['best']
+    assert len(replacement['bag'])==6 and replacement['squad'][0]['gear'] is None
     if width==844:
+        verify_returning_landing(page)
         # Model an existing player's earned milestones, then exercise every page in the live UI.
         page.evaluate('''([runKey,metaKey])=>{const r=JSON.parse(localStorage.getItem(runKey));r.meta.best=12;localStorage.setItem(runKey,JSON.stringify(r));localStorage.setItem(metaKey,JSON.stringify(r.meta));}''',[RUN_KEY,META_KEY])
         page.reload(wait_until='networkidle');press(page,'new')
         for action,catalog_group in [('choose-soldier','characters'),('choose-weapon','weapons')]:
             catalog_ids=page.evaluate('''([group,key])=>{const meta=JSON.parse(localStorage.getItem(key));return (group==='characters'?FieldEngine.availableCharacters(meta):FieldEngine.availableWeapons(meta)).map(x=>x.id)}''',[catalog_group,META_KEY])
+            assert len(ids(page,action))==2
+            press(page,'setup-expand')
             seen=[];n=0
             while True:
                 seen.extend(ids(page,action));n+=1
@@ -257,7 +303,19 @@ def play(context, width, height, url):
                 more.tap()
             assert len(seen)==len(set(seen)) and set(seen)==set(catalog_ids), ('Unavailable items in setup',action,n,seen)
             press(page,action,seen[-1])
+        page.locator('details.starting-equipment summary').tap()
+        page.locator('#bringEarnedGear').check()
+        press(page,'setup-back')
+        # Backtracking to another weapon leaves the equipment preference intact.
+        press(page,'choose-weapon',ids(page,'choose-weapon')[0])
+        assert page.locator('#bringEarnedGear').is_checked()
         press(page,'deploy')
+        carried=json.loads(raw_run(page))
+        assert len(carried['bag'])==8
+        assert carried['squad'][0]['gear']=='g-dressing' and carried['squad'][0]['tactic']=='t-field-notes'
+        press(page,'enter')
+        at=json.loads(raw_run(page))
+        assert at['skillRolls'][0]>0
     assert not errors,errors
     print(json.dumps({'phone':[width,height],'selected':names,'signature':signature,'openingSoldiers':len(opening),'openingWeapons':len(weapons),'deployedDice':len(run['bag']),'cancelFrom':3,'restoredPhase':pre['phase'],'rerolledPip':selected['value'],'afterCommit':after['phase'],'errors':errors}),flush=True)
 

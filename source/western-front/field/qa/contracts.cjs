@@ -6,8 +6,8 @@ const C = require('../field-catalog.js');
 const clone = x=>JSON.parse(JSON.stringify(x));
 const move = (s,type,args={})=>E.act(s,{type,...args});
 function tapped(s,type,args={}) { assert.ok(move(s,type,args), `expected ${type} ${JSON.stringify(args)} to succeed`); }
-function sampleBattle(seed=1) {
-  const s=E.newRun(seed);
+function sampleBattle(seed=1,meta) {
+  const s=E.newRun(seed,meta);
   for(const route of s.routes) {const copy=clone(s); if(move(copy,'enter',{id:route.id}) && copy.phase==='battle') return copy;}
   throw Error('No entry battle for '+seed);
 }
@@ -19,9 +19,9 @@ function sampleCamp() {
   }
   throw Error('No reachable first camp');
 }
-function sampleShop() {
+function sampleShop(meta) {
   for(let seed=1;seed<=100;seed++) {
-    const s=E.newRun(seed);
+    const s=E.newRun(seed,meta);
     for(let n=0;n<40 && s.phase!=='over';n++) {
       if(s.phase==='route') tapped(s,'enter',{id:s.routes[0].id});
       else if(s.phase==='battle') tapped(s,'commit');
@@ -122,7 +122,7 @@ test('a forecast and the resolved numbers agree across 180 distinct openings',()
   }
 });
 test('recruit equips their own persistent gear and a casualty does not erase their teammate',()=>{
-  const s=sampleShop();s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
+  const s=sampleShop({best:0,legacyBest:0});s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
   tapped(s,'buy',{id:offer.id});tapped(s,'leave');const routes=s.routes;
   const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'actor',{index:1});
   const kit=s.kitRoll.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);
@@ -132,14 +132,17 @@ test('recruit equips their own persistent gear and a casualty does not erase the
   assert.equal(move(s,'actor',{index:1}),false);
 });
 test('typed requisition spends one order and a second issue refreshes its face while preserving the number roll',()=>{
-  const s=sampleBattle();const orders=s.orders;tapped(s,'issue',{kind:'supply'});assert.equal(s.orders,orders-1);assert.equal(s.squad[0].gear,'g-dressing');
+  const s=sampleBattle(1,{best:0,legacyBest:0});const orders=s.orders;tapped(s,'issue',{kind:'supply'});assert.equal(s.orders,orders-1);assert.equal(s.squad[0].gear,'g-dressing');
   const before=clone(s);tapped(s,'issue',{kind:'supply'});assert.deepEqual(s.hand,before.hand);assert.equal(s.orders,before.orders-1);
 });
 test('milestones disclose newly unlocked entries once and make a starter selectable',()=>{
   const s=sampleCamp();const names=s.newUnlocks.map(id=>C.byId[id]);assert.ok(names.length&&names.every(e=>e.unlock===1));
-  const soldier=names.find(e=>e.kind==='character');assert.ok(soldier);
-  assert.equal(E.newRun(41,s.meta,soldier.id).squad[0].id,soldier.id);
-  assert.notEqual(E.newRun(41,{best:0},soldier.id).squad[0].id,soldier.id);
+  assert.equal(names[0].id,'g-dressing');
+  // The first class milestone is deliberately separate from the first equipment award.
+  const soldier=C.characters.filter(e=>e.unlock>0).sort((a,b)=>a.unlock-b.unlock)[0];
+  const earned={...s.meta,best:soldier.unlock};
+  assert.equal(E.newRun(41,earned,soldier.id).squad[0].id,soldier.id);
+  assert.notEqual(E.newRun(41,s.meta,soldier.id).squad[0].id,soldier.id);
 });
 
 console.log(`Passed ${cases.length} independent contracts.`);

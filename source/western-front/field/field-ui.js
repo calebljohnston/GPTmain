@@ -71,7 +71,6 @@
   let selectedFace = 1;
   let bagFilter = 'all';
   let toastTimer;
-  let demo = E.newRun(199408,meta);
   let lastGamePhase = '';
   function save() {
     state.meta=E.mergeMeta(meta,state.meta,storeRead(keys.meta));
@@ -140,32 +139,79 @@
       <div class="start-buttons">${ongoing?button('continue','Continue campaign','primary'):''}${button('new','New campaign',ongoing?'secondary':'primary')}</div>
       ${state ? `<div class="start-foot">${esc((ongoing?'Saved run':'Last run')+' · '+statusText())}</div>`:''}</div>`;
   }
+  function introReward(choices) {
+    return choices.length===1 && choices[0].autoEquip ? choices[0] : null;
+  }
+  function showFieldTools() {
+    return usable() && E.runFeatureUnlocked(state,'equipment');
+  }
+  // Hold the previous view for the short time it takes the dice tray to slide
+  // in or out. The live canvas can immediately render at its final resolution.
+  function holdTerrain(previous,phase) {
+    if(previous===phase || !previous || previous==='title' || phase==='title' ||
+       window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if(previous==='battle' && phase==='camp') {
+      const tray=$('#tray'),rect=tray.getBoundingClientRect(),outgoing=tray.cloneNode(true);
+      outgoing.removeAttribute('id');outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;
+      outgoing.querySelectorAll('[data-act]').forEach(el=>el.removeAttribute('data-act'));
+      outgoing.classList.add('departing-tray');
+      Object.assign(outgoing.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+      document.body.append(outgoing);
+      return () => {
+        if(!outgoing.animate) {outgoing.remove();return;}
+        const animation=outgoing.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px)'}],
+          {duration:180,easing:'ease-out'});
+        animation.onfinish=animation.oncancel=()=>outgoing.remove();
+      };
+    }
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width || !rect.height) return null;
+    const image=document.createElement('canvas');
+    image.width=canvas.width;image.height=canvas.height;
+    image.getContext('2d').drawImage(canvas,0,0);
+    image.className='terrain-handoff';image.setAttribute('aria-hidden','true');
+    Object.assign(image.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+    document.body.append(image);
+    return () => {
+      const next=canvas.getBoundingClientRect();
+      if(!image.animate || !next.height || Math.abs(next.height-rect.height)<2) {image.remove();return;}
+      const cropped=Math.max(0,(rect.height-next.height)/2);
+      const shift=next.top-rect.top+(next.height-rect.height)/2;
+      const animation=image.animate([{opacity:1,transform:'none',clipPath:'inset(0)'},
+        {opacity:0,transform:'translateY('+shift+'px)',clipPath:'inset('+cropped+'px 0)'}],
+        {duration:290,easing:'ease-out'});
+      animation.onfinish=animation.oncancel=()=>image.remove();
+    };
+  }
   function render() {
     const phase = home ? 'title' : state.phase;
     if(lastGamePhase!==phase) {$('#toast').textContent='';rewardMember=null;}
+    const releaseTerrain=holdTerrain(lastGamePhase,phase);
     root.dataset.phase = phase;
-    $('#location').textContent = home ? 'Western Front' : `Front ${state.sector} · ${M.regionName(state.sector)} · ${state.step}/6`;
-    $('#resources').innerHTML = home ? '' : `<span class="wallet">${esc(state.coins)} supply</span>`;
-    $('#bagButton').hidden = $('#squadButton').hidden = home;
-    $('#guideButton').hidden = home;
+    $('#location').textContent = home ? 'Western Front' : state.depth===0 ? 'Beachhead' : `${M.regionName(state.sector)} · ${state.step}/6`;
+    $('#resources').innerHTML = home || state.depth<2 ? '' : `<span class="wallet">${esc(state.coins)} supply</span>`;
+    const firstGrant=phase==='camp' && introReward(E.rewards(state));
+    $('#bagButton').hidden = $('#squadButton').hidden = !showFieldTools() || !state.depth || Boolean(firstGrant);
     $('#start').hidden = !home;
-    $('#tray').innerHTML = '';
-    $('#orders').innerHTML = '';
+    if(lastGamePhase!==phase) {
+      $('#tray').innerHTML = '';
+      $('#orders').innerHTML = '';
+    }
     $('#mapNote').innerHTML = '';
-    const mainState = home ? (state?.phase==='route'?state:demo) : state;
     if (home) titlePanel();
     else if (phase==='route') renderRoute();
     else if (phase==='battle') renderBattle();
     else if (phase==='camp') renderCamp();
     else if (phase==='event') renderEvent();
     else if (phase==='over') renderEnd();
-    if (M && !home) M.render(canvas,mainState,{selectedId:(!home && phase==='route')?selected()?.id:null,onSelect:id=>{
+    if (M && !home) M.render(canvas,state,{selectedId:phase==='route'?selected()?.id:null,onSelect:id=>{
       if (!home && state.phase==='route' && state.routes.some(route=>route.id===id)) {
         selectedRoute = id; render();
       }
     }});
     const toggle = $('#mapToggle');
-    toggle.hidden = home || !M?.toggleOverview;
+    toggle.hidden = phase!=='route' || state.depth<2 || !M?.toggleOverview;
+    releaseTerrain?.();
     toggle.textContent = M?.isOverview?.(canvas)?'Zoom in':'Sector map';
     if (lastGamePhase!==phase) $('#orders').scrollTop=0;
     lastGamePhase=phase;
@@ -174,40 +220,64 @@
   function renderRoute() {
     const chosen=selected(); if(!chosen) return;
     const step=state.step+1;
+    const opening=state.landingRouteVersion===1 && state.depth===0;
+    if(opening) {
+      const lead=activeUnit();
+      $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} equipped</small></span></span>`;
+      $('#orders').innerHTML=`<div class="eyebrow">From the beachhead · Position 1 of 6</div>
+        <h2>${esc(chosen.name)}</h2><p class="body-copy">A patrol holds the road inland. Clear it to take your first position.</p>
+        <div class="spacer"></div>${button('enter','Advance to '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
+      return;
+    }
+    const firstFork=state.landingRouteVersion===1 && state.depth===1;
     const options=state.routes.map(route=>{
       const quiet=route.objective?.kind==='event';
-      const threat=quiet?'Quiet stop':E.defenderHealth(state,route)+' HP';
+      const threat=quiet?'Quiet stop':route.fort?'Fort':'Patrol';
+      const payoff=E.rewardType(route,state.meta,state);
       return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(threat,route.fort?'hot':'')}</span>
-        <small class="route-pay">${esc(route.fort?"Boss reward":E.rewardType(route)+" reward")} · +${route.reward} supply</small>`,
+        <small class="route-pay">${quiet?esc(route.objective.name):E.defenderHealth(state,route)+' enemy HP'} · +${route.reward} supply${firstFork?'':' · '+esc(payoff)}</small>`,
         'route-card'+(route.id===chosen.id?' selected':''),{id:route.id,pressed:route.id===chosen.id});
     }).join('');
     const shopDistance=state.step<3?3-state.step:6-state.step;
-    const location=chosen.objective?.kind==='event'?chosen.objective.name:chosen.rival?.text || chosen.description;
-    $('#orders').innerHTML=`<div class="eyebrow">Next position · ${step} of 6</div>
+    const quiet=chosen.objective?.kind==='event';
+    const location=quiet?chosen.objective.choices.map(c=>c.name).join(' or '):chosen.rival?.text || chosen.description;
+    $('#orders').innerHTML=`<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
       <h2>${chosen.fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
       <div class="route-summary">${esc(location)}</div><div class="spacer"></div>
-      <div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>
-      ${button('enter',chosen.objective?.kind==='event'?'Visit '+esc(chosen.name):'Advance & roll dice','primary focus-primary',{id:chosen.id})}`;
-    if(state.depth===0) {
-      const lead=activeUnit();
-      $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} equipped</small></span></span>`;
-    }
+      ${state.depth>=2?`<div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>`:''}
+      ${button('enter',quiet?'Visit '+esc(chosen.name):'Advance to '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
   }
 
   function diceButton(die,weaponDie) {
     const points=E.diePoints(die);
     const attack=points.attack+points.bonusAttack, guard=points.guard+points.bonusGuard;
-    const amounts=[attack && attack+' attack', guard && guard+' guard'].filter(Boolean).join(' + ');
+    const amounts=[attack && attack+' attack', guard && 'Block '+guard].filter(Boolean).join(' + ');
     const match=weaponDie?.value===die.value;
     const picked=rerollSelection.has(die.id);
     const bits=Array.from({length:9},(_,i)=>`<i class="${pipCells[die.value].includes(i)?'on':''}"></i>`).join('');
-    return `<div class="die-wrap${picked?' picked':''}${match?' matched':''}"><button class="die ${die.level?'hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="${esc(die.type)}" data-power="✦${die.level}" aria-pressed="${picked}" ${!state.orders?'disabled':''} aria-label="${esc(dName(die))}, ${die.value}, ${amounts}${match?', weapon match':''}. ${picked?'Remove from':'Select for'} reroll"><span class="pips" aria-hidden="true">${bits}</span><span class="corner-pip" aria-hidden="true">${die.value}</span></button>
+    return `<div class="die-wrap${picked?' picked':''}${match?' matched':''}"><button class="die ${die.level?'hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="${esc(die.type)}" data-power="✦${die.level}" aria-pressed="${picked}" ${!state.orders?'disabled':''} aria-label="${esc(dName(die))}, ${die.value}, ${amounts}${match?', plus '+E.weaponMatchAttack+' weapon damage':''}. ${picked?'Remove from':'Select for'} reroll"><span class="pips" aria-hidden="true">${bits}</span><span class="corner-pip" aria-hidden="true">${die.value}</span></button>
       <span class="die-impact">${amounts}</span><span class="die-mark">${picked?'↻ Reroll':match?'+'+E.weaponMatchAttack+' match':''}</span></div>`;
   }
 
+  function openingGear(unit,forecast) {
+    if(!state.basicLanding || ![1,2].includes(state.depth)) return '';
+    const notes=state.depth===2 && state.turn===1 && unit.tactic==='t-field-notes';
+    const kind=notes?'tactic':'supply', id=notes?'t-field-notes':'g-dressing';
+    if(!notes && unit.gear!==id) return '';
+    const rolled=E.equippedRolls(state,state.actor).find(d=>d.source===id);
+    if(!rolled) return '';
+    const triggered=forecast.effects.some(effect=>effect.id===id);
+    const heal=rolled.level?3:1;
+    let detail;
+    if(notes) detail=triggered?'Fire now · +1 supply, block 2 next turn':'Rerolled · first-roll bonus lost';
+    else if(!triggered) detail='Two odd dice heal '+heal+' HP';
+    else if(unit.hp===unit.maxHp) detail='Two odd dice · already at full HP';
+    else detail='Two odd dice · heals '+Math.min(heal,unit.maxHp-unit.hp)+' HP';
+    return button('slot',itemArt(id)+`<span>${esc(nameOf(id))}<small>${esc(detail)}</small></span>`,'map-chip clickable squad-overlay opening-gear',{id:kind,value:state.actor});
+  }
   function renderBattle() {
     const f=E.preview(state), e=state.enemy, unit=activeUnit(), target=state.squad[e.target];
-    const count=rerollSelection.size;
+    const count=rerollSelection.size, opening=state.depth===0;
     const hpAfter=Math.max(0,Math.min(target.maxHp,target.hp+(target===unit?f.heal:0))-f.hurt);
     const enemyAfter=Math.max(0,e.hp-f.attack);
     const falls=hpAfter===0 && state.squad.filter(u=>u.hp>0).length===1;
@@ -216,34 +286,40 @@
     const weapon=E.equippedRolls(state,state.actor).find(d=>d.type==='weapon');
     const matches=weapon ? state.hand.filter(d=>d.value===weapon.value).length : 0;
     const matchValue=E.weaponMatchAttack;
-    const bonus=matches ? `${matches} ${matches===1?'match':'matches'} · +${matches*matchValue} attack` : `Each ${weapon?.value} adds ${matchValue} attack`;
     const support=state.squad.reduce((sum,member,i)=>i!==state.actor && member.hp>0?sum+E.assist(state,i).attack:sum,0);
-    const budget=state.orders+' '+(state.orders===1?'order':'orders')+' left · 1 per reroll';
-    const risk=count>1 ? 'Enemy can improve its roll.' : count===1 ? 'Enemy dice stay put.' : 'Tap the dice you want to change.';
-    const instruction=state.orders ? risk : 'Use this roll to attack.';
+    const budget=opening ? state.orders+' reroll'+(state.orders===1?'':'s')+' left' : state.orders+' '+(state.orders===1?'order':'orders')+' left · 1 per reroll';
+    const risk=count>1 ? 'The enemy can reroll one die too.' : count===1 ? 'Only your selected die will change.' : 'Tap dice to reroll, or fire this roll.';
+    const instruction=state.orders ? risk : 'Fire to finish this turn.';
     const boss=state.route.fort && state.route.rival;
-    const result=falls?'Your squad will fall.':!hpAfter?'This soldier will fall.':secured?(boss?'Fort falls. Next region opens.':'You take this ground.'):boss?'Reduce fort HP to 0 to advance.':weapon && enemyAfter<=matchValue?'Another '+weapon.value+' could finish them.':'Both sides roll again if they survive.';
+    const result=falls?'Your squad will fall.':!hpAfter?'This soldier will fall.':secured?(boss?'Fort captured.':'This shot takes the position.'):boss?'Reduce fort HP to 0 to advance.':'';
+    const otherKit=state.bag.some(d=>d.type!=='field' && (d.type!=='weapon'||d.source!==unit.weapon)) || E.canIssue(state,'weapon');
+    const gearButton=(!opening || otherKit)?button('loadout','Gear dice ›','gear-link'):'';
+    const breakdown=button('forecast','Damage breakdown ›','rule-button')+(obj?button('objective','Objective ›','rule-button'):'');
+    const detailsOpen=$('.battle-details')?.open && opening;
+    const enemyDice=e.dice.map(d=>`<span class="enemy-die">${d}</span>`).join('');
+    const enemyRoll=`<div class="enemy-strip"><span class="hint">Enemy roll</span><div class="enemy-row">${enemyDice}</div></div>`;
     $('#tray').innerHTML=`<div class="weapon-callout">
-      ${itemArt(unit.weapon)}${weapon?`<b class="weapon-cube" aria-label="Weapon die ${weapon.value}">${weapon.value}${weapon.level?'<sup>✦</sup>':''}</b><div class="weapon-caption"><span>${esc(nameOf(unit.id))} · ${esc(nameOf(unit.weapon))} die</span><strong>${esc(bonus)}</strong></div>`:`<div class="weapon-caption"><span>${esc(nameOf(unit.weapon))} equipped</span><strong>No weapon die this turn</strong></div>`}
-      ${button('loadout','Gear dice ›','gear-link')}</div>
-      <div class="hand-heading"><span>Attack dice</span><b>${f.pattern.attack?esc(f.pattern.name)+' · +'+f.pattern.attack+' attack':''}</b></div>
+      ${itemArt(unit.weapon)}${weapon?`<b class="weapon-cube" aria-label="Weapon die ${weapon.value}">${weapon.value}${weapon.level?'<sup>✦</sup>':''}</b><div class="weapon-caption"><span>${esc(nameOf(unit.weapon))} · weapon die</span><strong>Each matching ${weapon.value} adds ${matchValue} attack</strong></div>`:`<div class="weapon-caption"><span>${esc(nameOf(unit.weapon))} equipped</span><strong>No weapon die this turn</strong></div>`}
+      ${opening?'':gearButton}</div>
+      <div class="hand-heading"><span>Attack dice</span><b>${opening?(matches?matches+' weapon '+(matches===1?'match':'matches'):''):(f.pattern.attack?esc(f.pattern.name)+' · +'+f.pattern.attack+' attack':'')}</b></div>
       <div class="dice-row">${state.hand.map(d=>diceButton(d,weapon)).join('')}</div>
       <div class="tray-tools"><div class="roll-instructions"><b>${esc(instruction)}</b><small aria-live="polite">${esc(rollFeedback||budget)}</small></div>
       ${button('reroll',count?'Reroll '+count+(count===1?' die':' dice'):'Reroll dice','secondary reroll-control',{disabled:!state.orders||!count})}</div>`;
     $('#orders').innerHTML=`<div class="eyebrow">${boss?'Sector boss':esc(state.route.name)} · Turn ${state.turn}</div>
       <h2>${esc(boss?state.route.name:e.name)}</h2>
-      <div class="enemy-strip"><span class="hint">Enemy roll</span><div class="enemy-row">${e.dice.map(d=>`<span class="enemy-die">${d}</span>`).join('')}</div></div>
+      ${opening?'':enemyRoll}
       <section class="fire-preview"><h3>If you fire</h3>
         <div class="health-line"><span>${boss?'Fort HP':'Enemy HP'}</span><strong>${e.hp} → ${enemyAfter}</strong></div>${healthPreview(e.hp,enemyAfter,e.maxHp)}
         <div class="health-line"><span>${esc(nameOf(target.id))} HP</span><strong class="${hpAfter<target.hp?'danger':''}">${target.hp} → ${hpAfter}</strong></div>${healthPreview(target.hp,hpAfter,target.maxHp)}
         ${boss && f.fortReply?`<div class="fort-intent"><strong>${esc(boss.name)}</strong> · ${esc(f.fortReply.detail)}</div>`:''}
-        <div class="shot-result${hpAfter===0?' danger':''}">${result}</div></section>
-      <div class="forecast-tools">${button('forecast','Damage breakdown ›','rule-button')}${obj?button('objective','Objective ›','rule-button'):''}</div>
+        ${result?`<div class="shot-result${hpAfter===0?' danger':''}">${result}</div>`:''}</section>
+      ${opening?`<details class="battle-details"${detailsOpen?' open':''}><summary><span class="enemy-strip"><span>Enemy roll</span><span class="enemy-row">${enemyDice}</span></span><small>Details</small></summary><div class="forecast-tools">${breakdown}${gearButton}</div></details>`:`<div class="forecast-tools">${breakdown}</div>`}
       <div class="spacer"></div>${button('commit','Fire · '+f.attack+' damage','primary focus-primary'+(falls?' final-loss':''))}`;
-    const leadSkill=E.skillInfo(state,state.actor);
-    const skillLine=leadSkill.value ? leadSkill.name+' '+leadSkill.value+(leadSkill.level?' · '+(leadSkill.kind==='heal' && unit.hp===unit.maxHp?'Full HP':leadSkill.trigger):'') : 'Rank '+leadSkill.rank;
-    $('#mapNote').innerHTML=button('squad',`${mug(unit.id)}<span>${esc(nameOf(unit.id))}${support?' · +'+support+' squad attack':''}<small>${esc(skillLine)}</small></span>`,'map-chip clickable squad-overlay');
-    if(state.last && state.turn>1){
+    const skill=E.skillInfo(state,state.actor);
+    const skillLine=!opening && E.runFeatureUnlocked(state,'skills') && skill.value ? skill.name+' '+skill.value+(skill.level?' · '+(skill.kind==='heal' && unit.hp===unit.maxHp?'Full HP':skill.trigger):'') : unit.hp+' HP';
+    const info=mug(unit.id)+`<span>${esc(nameOf(unit.id))}${support?' · +'+support+' squad attack':''}<small>${esc(skillLine)}</small></span>`;
+    $('#mapNote').innerHTML=opening?`<span class="map-chip squad-overlay">${info}</span>`:(openingGear(unit,f) || button('squad',info,'map-chip clickable squad-overlay'));
+    if(state.last && state.turn>1 && !opening){
       const loss=state.last.targetBefore>0 && state.last.targetAfter===0;
       const label=loss?state.last.targetName+' fell · '+nameOf(unit.id)+' leads':'Last turn ›';
       $('#mapNote').innerHTML+=button('last',esc(label),'map-chip clickable last-turn'+(loss?' casualty':''));
@@ -253,6 +329,15 @@
     const index=Number.isInteger(rewardMember) && state.squad[rewardMember]?.hp?rewardMember:state.actor;
     const choices=E.rewards(state,index),shop=E.hasShop(state), gained=state.last?.captureReward || 0;
     const unit=state.squad[index], last=state.last?.reward;
+    const issued=introReward(choices);
+    if(issued) {
+      const category=known(issued.source)?.kind==='tactic'?'tactic':'equipment';
+      $('#orders').innerHTML=`<div class="eyebrow">Position ${state.depth} secured</div><h2>${esc(state.route.name)}</h2>
+        <div class="first-grant"><span class="grant-art">${itemArt(issued.source)}</span><small>Your first ${category} die</small>
+        <h3>${esc(issued.name)}</h3><p>${esc(issued.detail)}</p></div><div class="spacer"></div>
+        ${button('reward','Equip &amp; continue','primary focus-primary',{id:issued.id})}`;
+      return;
+    }
     const canChoose=choices.length && ["skill","weapon","health"].includes(choices[0].kind) && state.squad.filter(u=>u.hp>0).length>1;
     const cards=choices.map(card=>{
       const hero=card.kind==='skill'||card.kind==='health', type=hero?nameOf(unit.id):card.kind==='link'?'Squad combo':card.kind==='weapon'?nameOf(unit.id)+' · weapon':card.kind==='attack'?'Attack bag':card.kind==='item'?'Equipment die':'Squad';
@@ -262,13 +347,19 @@
     }).join('');
     const unlocked=(state.newUnlocks || []).map(known).filter(Boolean);
     const unlock=unlocked.find(item=>item.kind==='character' || item.kind==='weapon') || unlocked[0];
+    const skillsJustUnlocked=state.depth===3 && (state.basicLanding || (!state.meta.legacyOpening && state.startingBest<3));
+    let skillNotice='';
+    if(skillsJustUnlocked) {
+      const skill=E.skillInfo(state,index),face=known(unit.id).pip;
+      skillNotice=`<p class="skill-discovery">Skill die unlocked · ${esc(skill.name)}<br>Roll a ${face} for ${esc(E.skillFaceInfo(state,index,face).current)}.</p>`;
+    }
     const shopIn=3-state.step%3;
     $('#orders').innerHTML=`<div class="eyebrow">${state.route.fort?'Fort taken':'Position secured'} · +${gained} supply</div>
       <h2>${esc(state.route.name)}</h2>
       ${state.last?.casualties?.length?`<p class="camp-loss">${esc(state.last.casualties.map(nameOf).join(', '))} fell · ${esc(nameOf(activeUnit().id))} leads.</p>`:''}
       ${choices.length?`<div class="reward-prompt-line"><h3 class="reward-prompt">Choose one reward</h3>${canChoose?button('recipient','For '+esc(nameOf(unit.id))+' ›','recipient-btn'):''}</div><div class="reward-grid">${cards}</div>`:
         (last?`<div class="reward-receipt"><small>${last.recipient?esc(nameOf(last.recipient))+' upgraded':'Reward taken'}</small><strong>${esc(last.name)}</strong><span>${esc(last.detail)}</span></div>`:'')}
-      ${unlock?button('progress','Unlocked '+esc(unlock.name)+(unlocked.length>1?' · '+(unlocked.length-1)+' more ›':' ›'),'unlock-button'):''}
+      ${skillNotice || (unlock?button('progress','Unlocked '+esc(unlock.name)+(unlocked.length>1?' · '+(unlocked.length-1)+' more ›':' ›'),'unlock-button'):'')}
       ${choices.length?'':`<div class="spacer"></div>${shop?button('camp-shop','Visit shop · '+state.coins+' supply','secondary shop-entry'):''}
       ${button('leave',state.route.fort?'Advance to '+M.regionName(state.sector+1):'Return to map','primary focus-primary')}`}
       ${!shop?`<small class="shop-distance">Shop in ${shopIn} ${shopIn===1?'position':'positions'}</small>`:choices.length?'<small class="shop-distance">Shop open after your reward</small>':''}`;
@@ -280,12 +371,13 @@
   }
   function renderEnd() {
     const best=state.meta.best, forts=Math.floor(state.depth/E.sectorLength);
-    const earned=C.all.filter(item=>Number.isInteger(state.startingBest) && item.unlock>state.startingBest && item.unlock<=state.depth && item.legacyUnlock>state.meta.legacyBest);
+    const startingProfile={...state.meta,best:state.startingBest};
+    const earned=Number.isInteger(state.startingBest)?C.all.filter(item=>item.unlock<=state.depth && !E.isUnlocked(startingProfile,item) && E.isUnlocked(state.meta,item)):[];
     const next=C.all.filter(item=>!E.isUnlocked(state.meta,item)).sort((a,b)=>a.unlock-b.unlock)[0];
     const region=M?.regionName?.(state.sector)||'Front '+state.sector;
     $('#orders').innerHTML=`<div class="eyebrow">${esc(region)} · Campaign ended</div><h2>${esc(state.route?.name||region)}</h2>
       <div class="record-numbers"><div><b>${state.depth}</b><small>positions taken</small></div><div><b>${forts}</b><small>forts cleared</small></div><div><b>${best}</b><small>personal best</small></div></div>
-      <div class="end-roster">${state.squad.map((unit,i)=>`<span>${mug(unit.id)}<b>${esc(nameOf(unit.id))}<small>Rank ${E.skillInfo(state,i).rank}</small></b></span>`).join('')}</div>
+      <div class="end-roster">${state.squad.map((unit,i)=>`<span>${mug(unit.id)}<b>${esc(nameOf(unit.id))}<small>${E.runFeatureUnlocked(state,'skills')?'Rank '+E.skillInfo(state,i).rank:nameOf(unit.weapon)}</small></b></span>`).join('')}</div>
       ${earned.length ? button('progress',`Unlocked for future runs · ${esc(nameOf(earned[0].id))}${earned.length>1?' +'+(earned.length-1):''} ›`,'unlock-button') : button('progress',next?`Next unlock at position ${next.unlock} ›`:'Your campaign unlocks ›','unlock-button')}
       ${state.last?button('last','Final exchange ›','rule-button'):''}<div class="spacer"></div>${button('new','Return to the beachhead','primary')}`;
   }
@@ -297,25 +389,33 @@
     $('#sheetTag').textContent = tag; $('#sheetTitle').textContent = title;
     body.innerHTML = content; body.scrollTop = previous;
   }
-  function rulesGuide() {
+  function rulesGuide(unlocked) {
     const rules=[
-      ['Build a squad','Recruit at shops. Each living soldier rolls a skill die. Choose a lead to use their class ability.'],
-      ['Equip dice','A weapon, equipment and tactic stay with their soldier. They roll automatically.'],
-      ['Roll attack dice','Five attack dice come from a separate bag. Match your weapon number for +3 attack per match. Low numbers block damage.'],
-      ['Fire or reroll','Tap the dice you want to change. Rerolling two or more lets the enemy improve its lowest die.'],
-      ['Advance','Choose a route to the next fort. Take a reward after each position and spend supply at shops.']
+      ['Weapon die','Your equipped weapon rolls its own number each turn. Every attack die that matches it adds 3 attack. A star means that face has extra power.'],
+      ['Attack dice','Your bag supplies five dice. High numbers deal damage. Low numbers block it. Matching groups and runs can add attack.'],
+      ['Fire or reroll','Fire to use the result shown. To try again, tap the dice to change. Reroll two or more and the enemy can improve one die.']
     ];
+    if(unlocked('equipment')) rules.push(['Equipment','Equipped items stay on a soldier and roll separately from attack dice. Inspect their faces in the dice bag.']);
+    if(unlocked('skills')) rules.push(['Build a squad','Recruit at a shop. Each living soldier contributes to the attack and rolls a skill die.']);
     return '<div class="stack">'+rules.map(([name,text])=>`<div class="paper"><h3>${name}</h3><p class="rule-line">${text}</p></div>`).join('')+'</div>';
   }
   function guidePanel(reset) {
-    const tabs = Object.entries(guideTabs).map(([key,name])=>button('guide-tab',esc(name),'tab'+(guideTab===key?' selected':''),{id:key,pressed:key===guideTab})).join('');
-    let cards = '';
-    if (guideTab==='how') cards=rulesGuide();
+    const profile=setupMeta();
+    const unlocked=feature=>usable()?E.runFeatureUnlocked(state,feature):E.featureUnlocked(profile,feature);
+    const collection={links:unlocked('skills')?E.links:E.links.filter(link=>state?.links?.includes(link.id))};
+    for(const kind of ['characters','weapons','tactics','gear']) collection[kind]=C[kind].filter(item=>E.isUnlocked(profile,item));
+    if(!unlocked('equipment')) collection.gear=[];
+    if(!unlocked('tactics')) collection.tactics=[];
+    const tabs=Object.entries(guideTabs).filter(([key])=>key==='how'||collection[key]?.length);
+    if(!tabs.some(([key])=>key===guideTab)) guideTab='how';
+    const navigation=tabs.map(([key,name])=>button('guide-tab',esc(name),'tab'+(guideTab===key?' selected':''),{id:key,pressed:key===guideTab})).join('');
+    let cards='';
+    if(guideTab==='how') cards=rulesGuide(unlocked);
     else {
-      const entries = guideTab==='links' ? E.links : C[guideTab];
-      cards = `<p class="sheet-note">${entries.length} ${esc(guideTabs[guideTab].toLowerCase())}</p><div class="card-grid">${entries.map(entry=>`<article class="catalog-item"><div class="mug-row">${guideTab==='characters'?mug(entry.id):itemArt(entry.id)}<div class="mug-info"><b>${esc(entry.name)}</b>${entry.tag?`<span class="card-sub">${esc(entry.tag)}</span>`:''}</div></div><p class="rule-line">${esc(entry.description || entry.text)}</p></article>`).join('')}</div>`;
+      const entries=collection[guideTab];
+      cards=`<div class="card-grid">${entries.map(entry=>`<article class="catalog-item"><div class="mug-row">${guideTab==='characters'?mug(entry.id):itemArt(entry.id)}<div class="mug-info"><b>${esc(entry.name)}</b>${entry.tag?`<span class="card-sub">${esc(entry.tag)}</span>`:''}</div></div><p class="rule-line">${esc(entry.description || entry.text)}</p></article>`).join('')}</div>`;
     }
-    panelShell('Field guide','Rules & collection',`<div class="tab-row">${tabs}</div>${cards}`,reset);
+    panelShell('Field guide','Rules & collection',`<div class="tab-row">${navigation}</div>${cards}`,reset);
   }
   function bagDetail(die,workshop) {
     const face = selectedFace;
@@ -349,34 +449,38 @@
     const tabs = types.map(key=>button('bag-filter',key==='all'?'All dice':esc(typeNames[key]||key),'tab'+(key===bagFilter?' selected':''),{id:key,pressed:key===bagFilter})).join('');
     const dice = state.bag.filter(d=>bagFilter==='all'||bagFilter===d.type);
     const reserve = (state.reserve || []).filter(d=>d.type===bagFilter);
+    const bagHelp=bagFilter==='field'?'Draw five attack dice each turn.':bagFilter==='weapon'?'Your equipped weapon rolls once per turn. Match it with your attack dice.':'Equipped '+(bagFilter==='supply'?'equipment':'tactics')+' roll separately from your attack dice.';
     const stored = reserve.length?`<div class="group-title"><h3>Stored dice</h3></div><div class="stack">${reserve.map(d=>`<div class="paper spread"><span><b>${esc(dName(d))}</b> · ${esc(d.id)}</span>${E.hasShop(state)?button('restoreDie','Return to bag','small-btn',{id:d.id}):chip('Stored')}</div>`).join('')}</div>`:'';
     const activeLinks = state.links.map(id=>E.links.find(link=>link.id===id)).filter(Boolean);
     const links = activeLinks.length?`<div class="group-title"><h3>Active links</h3></div>${activeLinks.map(l=>`<div class="paper"><b>${esc(l.name)}</b><p class="rule-line">${esc(l.text)}</p></div>`).join('')}`:'';
-    panelShell(workshop?'Camp workshop':'Your inventory',workshop?'Upgrade a die face':'Dice bag',`<p class="sheet-note">Five attack dice per turn. ${workshop?'Choose a die, then one of its six faces.':'Tap a die to inspect its six faces.'}</p><div class="tab-row">${tabs}</div><div class="bag-grid">${dice.map(d=>button('die',`<div class="card-top"><span class="item-heading">${itemArt(d.source)}<b>${esc(dName(d))}</b></span>${chip(typeNames[d.type]||d.type)}</div><div class="face-sequence">${d.levels.map((level,i)=>`<span class="${level?'powered':''}">${i+1}${level?'<sup>✦'+level+'</sup>':''}</span>`).join('')}</div>`,'die-pick',{id:d.id})).join('')}</div>${stored}${links}`,reset);
+    panelShell(workshop?'Camp workshop':'Your inventory',workshop?'Upgrade a die face':'Dice bag',`<div class="tab-row">${tabs}</div><p class="sheet-note">${esc(bagHelp)} ${workshop?'Choose a die face to upgrade.':'Tap a die to see its faces.'}</p><div class="bag-grid">${dice.map(d=>button('die',`<div class="card-top"><span class="item-heading">${itemArt(d.source)}<b>${esc(dName(d))}</b></span>${chip(typeNames[d.type]||d.type)}</div><div class="face-sequence">${d.levels.map((level,i)=>`<span class="${level?'powered':''}">${i+1}${level?'<sup>✦'+level+'</sup>':''}</span>`).join('')}</div>`,'die-pick',{id:d.id})).join('')}</div>${stored}${links}`,reset);
   }
   const memberSlots=[['weapon','Weapon','weapon'],['supply','Equipment','gear'],['tactic','Tactic','tactic']];
   function squadPanel(reset) {
     const living=state.squad.filter(unit=>unit.hp>0).length;
     const unit=state.squad[inspectedMember] || activeUnit();
     const index=state.squad.indexOf(unit), skill=E.skillInfo(state,index), active=state.actor===index;
-    const roster=Array.from({length:E.squadLimit},(_,i)=>{
+    const recruiting=E.runFeatureUnlocked(state,'skills') || state.squad.length>1;
+    const trained=E.runFeatureUnlocked(state,'skills');
+    const roster=recruiting?Array.from({length:E.squadLimit},(_,i)=>{
       const member=state.squad[i];
       if(!member)return '<span class="squad-vacancy" aria-label="Open squad slot">+</span>';
       return button('member',`${mug(member.id)}<span>${esc(nameOf(member.id))}</span><small>${member.hp?member.hp+' HP':'Fallen'}</small>`,'squad-seat'+(i===index?' selected':''),{value:i,pressed:i===index,aria:'Inspect '+nameOf(member.id)});
-    }).join('');
-    const slots=memberSlots.map(([kind,label,key])=>button('slot',`${itemArt(unit[key])||'<span class="empty-item" aria-hidden="true">+</span>'}<span><small>${label}</small><strong>${esc(nameOf(unit[key])||'Empty')} ›</strong></span>`,
+    }).join(''):'';
+    const exposed=memberSlots.filter(([kind,,key])=>unit[key] || kind==='weapon' || E.runFeatureUnlocked(state,kind==='supply'?'equipment':'tactics'));
+    const slots=exposed.map(([kind,label,key])=>button('slot',`${itemArt(unit[key])||'<span class="empty-item" aria-hidden="true">+</span>'}<span><small>${label}</small><strong>${esc(nameOf(unit[key])||'Empty')} ›</strong></span>`,
       'gear-slot',{id:kind,value:index,disabled:!unit.hp})).join('');
     const figureRow=(Math.max(0,C.characters.findIndex(c=>c.id===unit.id))%3)*25;
     const canLead=['route','camp','battle'].includes(state.phase) && unit.hp>0;
-    panelShell(`Squad · ${living} of ${E.squadLimit}`,nameOf(unit.id),`
-      <div class="squad-seats">${roster}</div>
+    panelShell(recruiting?`Squad · ${living} of ${E.squadLimit}`:'Your soldier',nameOf(unit.id),`
+      ${roster?`<div class="squad-seats">${roster}</div>`:''}
       <div class="member-detail"><section class="member-profile"><div class="member-figure" aria-hidden="true" style="background-position:0 ${figureRow}%"></div>
-        <div class="member-vitals"><b>Rank ${skill.rank}</b><strong>${unit.hp}/${unit.maxHp} HP</strong></div>
+        <div class="member-vitals">${trained?`<b>Rank ${skill.rank}</b>`:''}<strong>${unit.hp}/${unit.maxHp} HP</strong></div>
         ${active?chip('Squad lead'):canLead?button('actor','Make squad lead','small-btn',{value:index}):''}</section>
         <div class="member-slots">${slots}
-          ${button('skill',`<span class="skill-cube" aria-hidden="true">${skill.value||'⚄'}</span><span><small>Skill die</small><strong>${esc(skill.name)} ›</strong></span>`,'gear-slot',{value:index,disabled:!unit.hp})}
+          ${trained?button('skill',`<span class="skill-cube" aria-hidden="true">${skill.value||'⚄'}</span><span><small>Skill die</small><strong>${esc(skill.name)} ›</strong></span>`,'gear-slot',{value:index,disabled:!unit.hp}):''}
         </div></div>
-      <p class="member-class-rule"><b>Class ability</b> ${esc(openingRules[unit.id]||descOf(unit.id))}</p>`,reset);
+      <p class="member-class-rule"><b>Class ability</b> ${esc(descOf(unit.id))}</p>`,reset);
   }
   function skillPanel(reset) {
     const index=inspectedMember, unit=state.squad[index], skill=E.skillInfo(state,index);
@@ -474,7 +578,7 @@
        <div class="action-row">${button('import','Check backup','secondary')}</div><p id="saveInfo" class="notice" role="status"></p>`,reset);
   }
   function menuPanel(reset) {
-    panelShell('Western Front','Campaign menu',`<div class="menu-grid">${button('guide','Field guide')}${button('progress','Milestones')}${button('save-panel','Save & restore')}
+    panelShell('Western Front','Campaign menu',`<div class="menu-grid">${showFieldTools()?button('squad','Squad')+button('bag','Dice bag'):''}${button('guide','How to play')}${button('progress','Milestones')}${button('save-panel','Save & restore')}
        ${home?'':button('home','Title screen')}${button('new','New campaign')}</div>
        <a class="legacy-link" href="scorecard.html">Open previous campaign edition ↗</a>`,reset);
   }
@@ -499,12 +603,12 @@
     else if (key==='objective') {const obj=state.objective;panelShell('Alternate way to secure ground',obj.name,`<p class="body-copy">${esc(obj.text)}</p><div class="paper"><b>Current forecast</b><p class="rule-line">${esc(E.preview(state).objective?.detail)}</p></div>`,reset);}
   }
   const openingRules = {
-    'char-lane':'Block 2 damage with an order left. Spend it for +3 attack.',
-    'char-ortiz':'Keep 1s to heal. A pair of 1s also blocks 3 damage next turn.',
+    'char-lane':'Save a reroll to block 2 damage. Spend the last one for +3 attack.',
+    'char-ortiz':'Each 1 heals 1 HP. Two 1s help protect you next turn.',
     'char-reed':'Match the enemy’s dice to block 4 damage and earn an extra order.',
     'char-pike':'Fire immediately to block 4 damage next turn. Reroll twice for +3 attack.',
-    'w-garand':'Roll the Garand’s starred face and a pair of that number for +6 attack.',
-    'w-carbine':'A lone high die hits hard. A single 6 adds 6 attack.',
+    'w-garand':'When its powered face rolls, a matching pair adds 6 attack.',
+    'w-carbine':'Your highest unpaired number adds that much attack.',
     'w-sten':'Keep a 2 through a reroll to count it as a 3 for combos. Other 2s add 2 attack.',
     'w-webley':'Equip something this turn for 6 extra attack. Otherwise a held 6 gives 3 guard.'
   };
@@ -517,47 +621,64 @@
   function setupOption(item,step,current) {
     const soldier=step==='soldier',selected=item.id===current;
     const art=soldier?mug(item.id):itemArt(item.id);
-    const label=soldier?'':`★ Face ${item.pip}`;
+    const label=soldier?'':`★ Powered ${item.pip}`;
     return button(soldier?'choose-soldier':'choose-weapon',
       `${art}<span class="setup-option-body">${label?`<small>${esc(label)}</small>`: ''}<strong>${esc(item.name)}</strong><span>${esc(openingRules[item.id]||item.description)}</span></span>`,
       'setup-option'+(selected?' selected':''),{id:item.id,pressed:selected});
+  }
+  function draftedRun(seed,draft) {
+    return E.newRun(seed,setupMeta(),draft.soldier,draft.weapon,{basicLanding:!draft.bringEarnedGear});
+  }
+  function startingBag(run) {
+    const bag=run.bag;
+    const extra=bag.filter(d=>d.type==='supply'||d.type==='tactic').map(d=>nameOf(d.source));
+    return [bag.filter(d=>d.type==='field').length+' attack dice','1 weapon die',...extra].join(' · ');
   }
   function setupPanel(reset) {
     const draft=modal.detail,step=draft.step;
     const person=known(draft.soldier),weapon=known(draft.weapon);
     if (step==='review') {
-      const preview=E.newRun(0,setupMeta(),person.id,weapon.id);
+      const preview=draftedRun(0,draft);
+      const canBringGear=E.featureUnlocked(setupMeta(),'equipment');
+      const gearOption=canBringGear?`<details class="starting-equipment"${draft.bringEarnedGear?' open':''}><summary>Starting equipment</summary>
+          <label><input type="checkbox" id="bringEarnedGear"${draft.bringEarnedGear?' checked':''}> Bring earned gear</label></details>`:'';
       const unit=preview.squad[0];
-      const skill=E.skillInfo(preview,0);
       const summary=`
         <div class="setup-review-grid">
-          <section class="setup-summary">${mug(unit.id)}<div><small>Rank 1 · ${unit.maxHp} HP</small><strong>${esc(person.name)}</strong><span>${esc(openingRules[person.id]||person.description)}</span></div></section>
-          <section class="setup-summary">${itemArt(weapon.id)}<div><small>Equipped · ★ face ${weapon.pip}</small><strong>${esc(weapon.name)}</strong><span>${esc(openingRules[weapon.id]||weapon.description)}</span></div></section>
+          <section class="setup-summary">${mug(unit.id)}<div><small>Your soldier</small><strong>${esc(person.name)}</strong><span>${unit.maxHp} HP</span></div></section>
+          <section class="setup-summary">${itemArt(weapon.id)}<div><small>Equipped weapon</small><strong>${esc(weapon.name)}</strong><span>★ Powered face ${weapon.pip}</span></div></section>
         </div>
-        <div class="setup-dice-summary"><div><span class="skill-cube">⚄</span><span><small>Skill die</small><b>${esc(skill.name)}</b></span></div><div><span class="attack-mini-dice" aria-hidden="true">⚁ ⚂ ⚃</span><span><small>Attack bag</small><b>5 dice per turn</b></span></div></div>
+        <p class="starting-bag" aria-live="polite"><b>Starting bag</b> <span id="startingBagSummary">${esc(startingBag(preview))}</span></p>
+        ${gearOption}
         ${state && state.phase!=='over'?'<p class="setup-replace">Deploying replaces your current run. Your milestone unlocks carry over.</p>':''}
         <div class="setup-footer">${button('setup-back','‹ Change weapon','small-btn')}${button('deploy','Land at the beachhead','primary')}</div>`;
       panelShell('New campaign · 3 of 3','Ready to land?',summary,reset);
       return;
     }
     const soldier=step==='soldier';
-    const options=setupOptions(step),pageCount=Math.ceil(options.length/4);
+    const available=setupOptions(step), expanded=draft.expanded?.[step];
+    const options=expanded?available:available.slice(0,2),pageCount=Math.ceil(options.length/4);
     const page=Math.min(pageCount-1,Math.max(0,draft.pages[step]));
     const cards=options.slice(page*4,page*4+4).map(item=>setupOption(item,step,draft[step])).join('');
     const pages=pageCount>1?`<div class="setup-pager">
       ${button('setup-page','‹','small-btn',{value:page-1,disabled:page===0,aria:'Previous options'})}
       <span>${page+1} / ${pageCount}</span>
       ${button('setup-page','›','small-btn',{value:page+1,disabled:page===pageCount-1,aria:'More options'})}</div>`:'';
+    const catalog=available.length>2?button('setup-expand',expanded?'Show starting choices':'All '+available.length+' unlocked '+(soldier?'classes':'weapons')+' ›','small-btn'):'';
     const intro=soldier?'':`<p class="setup-instruction">${esc(person.name)}’s starting weapon</p>`;
     const back=soldier?button('close','Cancel','small-btn',{aria:'Cancel campaign setup'}):button('setup-back','‹ Change class','small-btn');
     panelShell(`New campaign · ${soldier?1:2} of 3`,soldier?'Choose your class':'Choose your weapon',
-      `${intro}<div class="setup-options">${cards}</div><div class="setup-footer">${back}${pages}</div>`,reset);
+      `${intro}<div class="setup-options">${cards}</div><div class="setup-footer">${back}${catalog}${pages}</div>`,reset);
   }
   function changeSetup(act,id,value) {
     if(modal?.type!=='setup')return;
     const draft=modal.detail;
     if(act==='setup-back'){
       draft.step=draft.step==='review'?'weapon':'soldier';
+    }else if(act==='setup-expand'){
+      draft.expanded ||= {};
+      draft.expanded[draft.step]=!draft.expanded[draft.step];
+      draft.pages[draft.step]=0;
     }else if(act==='setup-page'){
       const page=Number(value);
       if(!Number.isInteger(page)||page<0||page>=Math.ceil(setupOptions(draft.step).length/4))return;
@@ -578,7 +699,7 @@
     const draft=modal.detail;
     if(!setupOptions('soldier').some(item=>item.id===draft.soldier)||
        !setupOptions('weapon').some(item=>item.id===draft.weapon))return;
-    const fresh=E.newRun(Math.floor(Math.random()*0xffffffff),setupMeta(),draft.soldier,draft.weapon);
+    const fresh=draftedRun(Math.floor(Math.random()*0xffffffff),draft);
     closePanel();state=fresh;home=false;selectedRoute=null;
     save();render();
   }
@@ -598,7 +719,7 @@
   function click(act,id,value) {
     switch (act) {
       case 'new': openPanel('setup',{step:'soldier',soldier:null,weapon:null,pages:{soldier:0,weapon:0}}); return;
-      case 'choose-soldier':case 'choose-weapon':case 'setup-page':case 'setup-back': changeSetup(act,id,value); return;
+      case 'choose-soldier':case 'choose-weapon':case 'setup-page':case 'setup-expand':case 'setup-back': changeSetup(act,id,value); return;
       case 'deploy': deploy(); return;
       case 'continue': if(state){home=false;closePanel();render();}return;
       case 'home': home=true;closePanel();render();return;
@@ -636,7 +757,7 @@
         if(!action({type:'reroll'}))return;
         const after=E.preview(state);
         rerollSelection.clear();
-        rollFeedback=`Damage ${before.attack} → ${after.attack} · ${state.orders} ${state.orders===1?'order':'orders'} left`;
+        rollFeedback=`Damage ${before.attack} → ${after.attack} · ${state.orders} ${state.depth===0?(state.orders===1?'reroll':'rerolls'):(state.orders===1?'order':'orders')} left`;
         render();
         for(const die of document.querySelectorAll('.die'))if(chosen.includes(die.dataset.id))die.classList.add('settle');
         return;
@@ -646,11 +767,11 @@
         if(!action({type:'commit'}))return;
         rerollSelection.clear();rollFeedback='';
         if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)break;
-        playback=true;
+        playback=true;root.setAttribute('aria-busy','true');
         scene.last=state.last;
         M.render(canvas,scene,{overview:false});
-        document.querySelector('[data-act="commit"]').textContent='Resolving attack…';
-        setTimeout(()=>{playback=false;render();},950);
+        document.querySelector('[data-act="commit"]').textContent=state.phase==='camp'?'Taking '+state.route.name+'…':'Exchanging fire…';
+        setTimeout(()=>{playback=false;root.removeAttribute('aria-busy');render();},950);
         return;
       }
       case 'event': if (!action({type:'event',id}))return;break;
@@ -690,7 +811,16 @@
       case 'restoreDie': if (!action({type:act,id}))return;tell('Die returned to the bag.');break;
       case 'recipient': openPanel('recipient');return;
       case 'pick-recipient': rewardMember=Number(value);closePanel();break;
-      case 'reward': if(!action({type:'reward',id,index:rewardMember??state.actor}))return;break;
+      case 'reward': {
+        const index=rewardMember??state.actor, grant=introReward(E.rewards(state,index));
+        if(grant) {
+          if(!E.act(state,{type:'reward',id,index}))return;
+          E.act(state,{type:'leave'});
+          selectedRoute=null;save();render();tell(grant.name+' equipped.');return;
+        }
+        if(!action({type:'reward',id,index}))return;
+        break;
+      }
       case 'camp-shop':if(E.hasShop(state))openPanel('shop');return;
       case 'buy':{
         const offer=state.offers.find(o=>o.id===id);
@@ -703,6 +833,11 @@
     render();
   }
   const mutations = new Set(['reward','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
+  sheet.addEventListener('change',event=>{
+    if(event.target.id!=='bringEarnedGear' || modal?.type!=='setup' || modal.detail.step!=='review') return;
+    modal.detail.bringEarnedGear=event.target.checked;
+    $('#startingBagSummary').textContent=startingBag(draftedRun(0,modal.detail));
+  });
   document.addEventListener('click',event=>{
     const target = event.target.closest?.('[data-act]');
     if (!target || target.disabled || playback) return;

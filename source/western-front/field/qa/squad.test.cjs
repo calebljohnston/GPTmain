@@ -11,15 +11,15 @@ function step(s){
   if(s.phase==='battle')return act(s,'commit');
   return E.rewards(s).length ? act(s,'reward',{id:E.rewards(s)[0].id}) : act(s,'leave');
 }
-function firstShop(){
-  const s=E.newRun(21);
+function firstShop(meta){
+  const s=E.newRun(21,meta);
   while(!E.hasShop(s)){assert.notEqual(s.phase,'over');assert.ok(step(s));}
   return s;
 }
 
 test('the scout and medic engrave different effects on the same face',()=>{
   for(const [id,kind] of [['char-lane','guard'],['char-ortiz','heal']]){
-    const s=E.newRun(30,{},id);
+    const s=E.newRun(30,{...E.mergeMeta(),best:3},id);
     assert.equal(E.skillInfo(s,0).kind,kind);
     assert.equal(E.skillInfo(s,0).rank,1);
     s.phase='camp';s.step=3;s.coins=20;
@@ -40,7 +40,9 @@ test('shop assignment, companion gear and skill rolls belong to the soldier acro
   const hero=s.squad[1],original=s.squad[0].worn.weapon,other=hero.worn.weapon;
   assert.notEqual(other,original);
   assert.equal(E.canOutfit(s,0,other),false);
-  const kit=s.bag.find(d=>d.type==='supply');
+  const originalKit=s.bag.find(d=>d.type==='supply');
+  assert.ok(act(s,'copyDie',{id:originalKit.id}));
+  const kit=s.bag.at(-1);
   assert.ok(act(s,'outfit',{index:1,id:kit.id}));
   assert.equal(hero.worn.supply,kit.id);
   assert.equal(act(s,'stow',{id:other}),false);
@@ -66,7 +68,7 @@ test('shop assignment, companion gear and skill rolls belong to the soldier acro
   assert.ok(!E.preview(s).effects.some(e=>e.id==='skill-1'));
 });
 test('the fifth class can join and a sixth cannot be purchased',()=>{
-  const s=firstShop();s.coins=200;
+  const s=firstShop({...E.mergeMeta(),best:36});s.coins=200;
   for(const c of C.characters.slice(1,6)){
     const offer={id:'recruit-'+c.id,kind:'recruit',source:c.id,name:c.name,cost:12};
     s.offers=[offer];
@@ -78,7 +80,7 @@ test('the fifth class can join and a sixth cannot be purchased',()=>{
   assert.ok(E.validate(s));
 });
 test('legacy class IDs acquire a skill die and an assigned weapon on the next roll',()=>{
-  const s=E.newRun(14);
+  const s=E.newRun(14,{best:0,legacyBest:0});
   delete s.squad[0].worn;delete s.squad[0].skill;
   assert.ok(E.validate(s));
   assert.equal(E.skillInfo(s,0).rank,1);

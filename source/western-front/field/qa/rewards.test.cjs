@@ -14,7 +14,7 @@ function visitNextCamp(s) {
 }
 
 test('free room reward survives saves, can only be taken once, and upgrades its displayed face',()=>{
-  const s=E.newRun(53);
+  const s=E.newRun(53,{best:3});
   visitNextCamp(s);
   const choices=E.rewards(s),copy=JSON.parse(JSON.stringify(s));
   assert.deepEqual(E.rewards(copy),choices);
@@ -37,7 +37,8 @@ test('six rooms give six rewards, two shops and a boss reward before the next fr
   for(let room=1;room<=6;room++){
     visitNextCamp(s);
     const choices=E.rewards(s);
-    assert.equal(choices.length,2);
+    assert.equal(choices.length,room<=2?1:2);
+    if(room<=2) assert.ok(choices[0].autoEquip);
     assert.ok(E.act(s,{type:'reward',id:choices[0].id}));
     if(E.hasShop(s)){
       shops.push(room);
@@ -63,7 +64,7 @@ test('six rooms give six rewards, two shops and a boss reward before the next fr
 });
 
 test('a previous-edition camp can finish its saved visit without claiming another reward',()=>{
-  const s=E.newRun(54);
+  const s=E.newRun(54,{best:0,legacyBest:0});
   visitNextCamp(s);
   delete s.rewardClaimed;
   assert.ok(E.hasShop(s));
@@ -76,7 +77,7 @@ test('a previous-edition camp can finish its saved visit without claiming anothe
 });
 
 test('personal rewards can improve a recruit without switching lead or changing the shared offer',()=>{
-  const s=E.newRun(65);
+  const s=E.newRun(65,{best:3});
   const extra=E.newRun(65,{},'char-ortiz','w-carbine').squad[0];
   s.squad.push(extra);
   visitNextCamp(s);

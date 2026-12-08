@@ -60,41 +60,69 @@
     return result;
   }
   function routesAt(s,sector,step) {
+    const landing=s.landingRouteVersion===1 && sector===1;
+    if(landing && step===1) return [{id:"1.1.1",sector,step,lane:1,terrain:"road",
+      name:"Beach Road",risk:1,reward:3,description:"A patrol holds the road inland.",
+      terrainName:"Road",fort:false,objective:null}];
     const r={rng:hash([s.seed,sector,step,"tiles"])};
     const final=step===sectorLength;
     const lanes=final?[1]:[0,1,2];
     const biome=shuffle(r,terrains);
-    return lanes.map((lane,i)=>{
+    const routes=lanes.map((lane,i)=>{
       const key=final?"ridge":biome[i], t=terrain[key];
       const risk=final?3:1+Math.floor(random(r)*3);
       const reward=final?8:2+risk;
       const route={id:[sector,step,lane].join("."),sector,step,lane,terrain:key,
         name:final?fortNames[(sector-1)%fortNames.length]:pick(r,t[2]),risk,reward,
         description:t[1],terrainName:t[0],fort:final};
-      if(final) route.rival=objectives()?.fortRule?.(sector) || null;
+      if(final) route.rival=objectives()?.fortRule?.(sector,s.landingRouteVersion===1) || null;
       route.objective=objectives()?.forRoute(route,(sector-1)*sectorLength+step,s.seed) || null;
       return route;
     });
+    if(landing && step===2) {
+      const stop=routes.find(route=>route.objective?.kind==="event");
+      const patrol=routes.filter(route=>route!==stop).sort((a,b)=>a.risk-b.risk)[0];
+      if(stop) stop.reward=1;
+      patrol.reward=7+patrol.risk;
+      return routes.filter(route=>route===stop || route===patrol);
+    }
+    return routes;
   }
   function nextRoutes(s) {
     const last=s.history[s.history.length-1];
     return routesAt(s,s.sector,s.step+1).filter(r=>!last || Math.abs(last.lane-r.lane)<=1);
   }
   function bestDepth(meta) { return Number.isSafeInteger(meta?.best)?Math.max(0,meta.best):0; }
+  function priorOpening(meta) {
+    return meta?.legacyOpening===true || (meta?.legacyOpening===undefined && Number.isSafeInteger(meta?.best));
+  }
+  const featureDepth={equipment:1,tactics:2,skills:3};
+  function featureUnlocked(meta,feature) {
+    const threshold=featureDepth[feature];
+    return threshold!==undefined && (priorOpening(meta) || bestDepth(meta)>=threshold);
+  }
+  function runFeatureUnlocked(s,feature) {
+    return s.basicLanding===true ? s.depth>=featureDepth[feature] : featureUnlocked(s.meta,feature);
+  }
   function mergeMeta(...profiles) {
-    let best=0,legacyBest=0;
+    let best=0,legacyBest=0,v5Best=0,legacyOpening=false;
     for(const profile of profiles) {
       const depth=bestDepth(profile);
       best=Math.max(best,depth);
-      // Published profiles only had best. Freeze what they had earned on the old schedule.
+      if(!priorOpening(profile)) continue;
+      legacyOpening=true;
+      const prior=Number.isSafeInteger(profile.v5Best)?profile.v5Best:depth;
+      v5Best=Math.max(v5Best,Math.min(depth,36,prior));
+      // Older editions had separate unlock schedules. Freeze each at the point of migration.
       const retained=Number.isSafeInteger(profile?.legacyBest)?profile.legacyBest:depth;
       legacyBest=Math.max(legacyBest,Math.min(12,depth,retained));
     }
-    return {best,legacyBest};
+    return {best,legacyBest,legacyOpening,v5Best};
   }
   function isUnlocked(meta,entry) {
-    return entry.unlock<=bestDepth(meta) || entry.legacyUnlock<=
-      (Number.isSafeInteger(meta?.legacyBest)?meta.legacyBest:bestDepth(meta));
+    if(entry.unlock<=bestDepth(meta)) return true;
+    if(!priorOpening(meta)) return false;
+    return entry.v5Unlock<=(meta.v5Best??bestDepth(meta)) || entry.legacyUnlock<=(meta.legacyBest??bestDepth(meta));
   }
   function available(meta,entries) {
     return entries.filter(e=>isUnlocked(meta,e));
@@ -113,20 +141,25 @@
     s.bag.push(d);
     return d;
   }
-  function newRun(seed,meta,characterId,weaponId) {
+  function newRun(seed,meta,characterId,weaponId,options) {
     seed=seed??Math.floor(Math.random()*4294967296);
     meta=mergeMeta(meta);
-    const cat=catalog(), best=meta.best;
+    const best=meta.best;
     const selected=starter(availableCharacters(meta),characterId);
     const weapon=starter(availableWeapons(meta),weaponId);
-    const s={version,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
+    const s={version,landingRouteVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
       startingBest:best,history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta,newUnlocks:[],last:null,previous:[],lastAttack:0,
       nextOrders:0,openingOrders:0,carryGuard:0,openingBonus:0};
+    if(options?.basicLanding===true)s.basicLanding=true;
     squad.assign(s.squad[0],addDie(s,"weapon",weapon.id));
     for(let i=0;i<5;i++) addDie(s,"field",null);
-    addDie(s,"supply",cat.gear[0].id); addDie(s,"tactic",cat.tactics[0].id);
+    for(const [feature,type,source] of [["equipment","supply","g-dressing"],["tactics","tactic","t-field-notes"]]) {
+      if(!runFeatureUnlocked(s,feature))continue;
+      const die=addDie(s,type,source);
+      if(!meta.legacyOpening || options?.basicLanding===false) squad.assign(s.squad[0],die);
+    }
     s.routes=nextRoutes(s);
     return s;
   }
@@ -148,6 +181,7 @@
       next:level<3?squad.label(skill.kind,(level+1)*skill.amount):"Maximum level"};
   }
   function engraveSkill(s,index,face) {
+    if(!runFeatureUnlocked(s,"skills")) return false;
     const unit=s.squad[index], info=skillFaceInfo(s,index,face);
     if(!unit?.hp || !info || info.level>=3)return false;
     if(!unit.skill)unit.skill={levels:squad.signature(catalog().byId[unit.id])};
@@ -155,6 +189,7 @@
     return true;
   }
   function skillCost(s,index,face) {
+    if(!runFeatureUnlocked(s,"skills")) return Infinity;
     const f=skillFaceInfo(s,index,face);
     return f && f.level<3 ? [3,5,8][f.level] : Infinity;
   }
@@ -179,7 +214,7 @@
   function rollSquad(s){
     s.skillRolls=[];s.wornRolls=[];
     for(const [index,u] of s.squad.entries()){
-      s.skillRolls.push(u.hp>0?d6(s):0);
+      s.skillRolls.push(u.hp>0 && runFeatureUnlocked(s,"skills")?d6(s):0);
       if(!u.hp)continue;
       for(const [type,slot] of Object.entries(squad.slots)){
         if(!u[slot])continue;
@@ -198,7 +233,8 @@
   }
   function startClash(s) {
     ++s.turn;
-    s.orders=Math.min(5,2+s.nextOrders+(s.turn===1?s.openingBonus+Number(s.route.terrain==="road"):0));
+    const roadBonus=s.route.terrain==="road" && !(s.landingRouteVersion===1 && s.depth===0);
+    s.orders=Math.min(5,2+s.nextOrders+(s.turn===1?s.openingBonus+Number(roadBonus):0));
     s.nextOrders=0; s.rerolls=0; s.equips=0;
     const alive=s.squad.map((actor,i)=>actor.hp>0?i:-1).filter(i=>i!==-1);
     if (s.squad[s.actor].hp<=0) s.actor=alive[0];
@@ -216,7 +252,8 @@
     rollSquad(s);
   }
   function defenderHealth(s,r) {
-    return 15+2*r.risk+Math.floor(s.depth*.9)+(r.fort?12:0);
+    const fortHealth=r.fort ? (r.rival?.id==="landing-bell"?20:12) : 0;
+    return 15+2*r.risk+Math.floor(s.depth*.9)+fortHealth;
   }
   function diePoints(die) {
     const attack = die.value < 3 ? 0 : die.value > 4 ? 2 : 1;
@@ -381,6 +418,7 @@
   }
   function issueOptions(s,kind) {
     if(s.phase!=="battle" || s.orders<=0 || !slots[kind]) return [];
+    if(!runFeatureUnlocked(s,"equipment") || (kind==="tactic" && !runFeatureUnlocked(s,"tactics"))) return [];
     if(s.kitRoll) return s.bag.filter(d=>d.type===kind && squad.available(s,s.actor,d));
     const free=s.hand.some(d=>!d.held);
     return s.bag.filter(d=>{
@@ -423,15 +461,30 @@
     // A campaign saved at the previous edition's camp can finish using that shop.
     return s.phase==="camp" && (shopStep(s.step) || s.rewardClaimed===undefined);
   }
-  function rewardType(route) {
+  function rewardType(route,meta,run) {
     if(route.fort) return "Boss reward";
-    if(route.sector===1 && route.step===1) return "Skill";
+    const unlocked=feature=>run ? runFeatureUnlocked(run,feature) : featureUnlocked(meta,feature);
+    if((meta || run) && route.sector===1) {
+      if(route.step===1 && !unlocked("equipment")) return "Equipment";
+      if(route.step===2 && !unlocked("tactics")) return "Tactic";
+    }
+    const destination=(route.sector-1)*sectorLength+route.step;
+    const personalReward=(meta || run) && destination<3 && !unlocked("skills")?"Weapon":"Skill";
+    if(route.sector===1 && route.step===1) return personalReward;
     if(route.terrain==="depot") return "Equipment";
-    return ["road","ridge","bridge"].includes(route.terrain)?"Weapon":"Skill";
+    return ["road","ridge","bridge"].includes(route.terrain)?"Weapon":personalReward;
   }
   function rewards(s,index=s.actor) {
     if(s.phase!=="camp" || s.rewardClaimed!==false || !Number.isInteger(index) || !s.squad[index]?.hp) return [];
     const member=s.squad[index], cat=catalog(), rng={rng:hash([s.seed,s.depth,"rewards"])};
+    if((s.basicLanding || !priorOpening(s.meta)) && s.depth<=2) {
+      const source=s.depth===1?"g-dressing":"t-field-notes";
+      if(s.basicLanding || s.newUnlocks.includes(source)) {
+        const entry=cat.byId[source];
+        const detail=s.depth===1?"Two odd attack dice heal 1 HP.":"Fire the first roll to gain 1 supply and 2 guard next turn.";
+        return [{id:"equip-"+source,kind:"item",autoEquip:true,source,name:entry.name,detail}];
+      }
+    }
     const personal={rng:hash([s.seed,s.depth,member.id,"face"])};
     const skill=skillInfo(s,index);
     const choiceRank=s.route.fort?2:1;
@@ -441,7 +494,7 @@
     };
     const vitality={id:"vitality",kind:"health",source:member.id,name:"Increase health",detail:"Gain "+(choiceRank*2)+" max HP and heal that much.",amount:choiceRank*2};
     let first=vitality;
-    const type=rewardType(s.route);
+    const type=rewardType(s.route,s.meta,s);
     if(type==="Skill") {
       const face=selectFace(skill.levels,personal);
       if(face) first={id:"skill",kind:"skill",source:member.id,name:skill.name,detail:"Face "+face+" · "+skillFaceInfo(s,index,face).next,face};
@@ -479,12 +532,15 @@
     if(card.kind==="skill" && !engraveSkill(s,index,card.face)) return false;
     if(card.kind==="attack" || card.kind==="weapon") s.bag.find(d=>d.id===card.die).levels[card.face-1]++;
     if(card.kind==="health"){ member.hp+=card.amount; member.maxHp+=card.amount; }
-    if(card.kind==="item") addDie(s,"supply",card.source);
+    if(card.kind==="item") {
+      const die=addDie(s,catalog().byId[card.source].kind==="tactic"?"tactic":"supply",card.source);
+      if(card.autoEquip) squad.assign(member,die);
+    }
     if(card.kind==="link") s.links.push(card.source);
     if(card.kind==="heal") healAll(s,5);
     if(card.kind==="supply") s.coins+=4;
     s.rewardClaimed=true;
-    s.last.reward={recipient:["skill","weapon","health"].includes(card.kind)?member.id:null,name:card.name,detail:card.detail,kind:card.kind,source:card.source || "",face:card.face || 0};
+    s.last.reward={recipient:card.autoEquip || ["skill","weapon","health"].includes(card.kind)?member.id:null,name:card.name,detail:card.detail,kind:card.kind,source:card.source || "",face:card.face || 0};
     return true;
   }
   function makeOffers(s) {
@@ -575,6 +631,7 @@
     const i=s.offers.findIndex(e=>e.id===id), offer=s.offers[i];
     if(!offer || s.coins<offer.cost) return false;
     const cat=catalog(), entry=cat.byId[offer.source];
+    if(offer.kind!=="link" && (!entry || !isUnlocked(s.meta,entry))) return false;
     if(offer.kind==="die") {
       const type=cat.weapons.includes(entry)?"weapon":cat.tactics.includes(entry)?"tactic":"supply";
       addDie(s,type,entry.id);
@@ -690,6 +747,9 @@
       const phases=["route","battle","camp","over","event"];
       if(!s || s.version!==version || !phases.includes(s.phase) || !int(s.rng,0,4294967295) ||
         !int(s.sector,1) || !int(s.step,0,6) || !int(s.depth) || !int(s.coins) ||
+        (s.basicLanding!==undefined && typeof s.basicLanding!=="boolean") ||
+        (s.meta.legacyOpening!==undefined && typeof s.meta.legacyOpening!=="boolean") ||
+        (s.meta.v5Best!==undefined && !int(s.meta.v5Best,0,Math.min(36,s.meta.best))) ||
         !int(s.meta.best,s.depth) || (s.meta.legacyBest!==undefined && !int(s.meta.legacyBest,0,Math.min(12,s.meta.best))) || !Array.isArray(s.history) || !Array.isArray(s.routes) ||
         !Array.isArray(s.offers) || !Array.isArray(s.links) || !Array.isArray(s.hand) ||
         !Array.isArray(s.previous) || !Array.isArray(s.newUnlocks) || !int(s.actor,0,s.squad.length-1) ||
@@ -751,7 +811,7 @@
         }
       }
       if(s.phase==="battle" && s.skillRolls!==undefined && (!Array.isArray(s.skillRolls) ||
-         s.skillRolls.length!==s.squad.length || !s.skillRolls.every((v,i)=>int(v,s.squad[i].hp>0?1:0,6))))return false;
+         s.skillRolls.length!==s.squad.length || !s.skillRolls.every(v=>int(v,0,6))))return false;
       if(s.phase==="battle" && s.wornRolls!==undefined && (!Array.isArray(s.wornRolls) ||
          new Set(s.wornRolls.map(h=>h.id)).size!==s.wornRolls.length || !s.wornRolls.every(h=>slots[h.type] && int(h.value,1,6) &&
          s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
@@ -768,6 +828,6 @@
       return true;
     } catch { return false; }
   }
-  return {supportAttack,mergeMeta,isUnlocked,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });

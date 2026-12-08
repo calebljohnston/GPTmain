@@ -21,7 +21,7 @@ for(let seed=1;seed<=4200 && seen.size<C.all.length;seed++){
   const i=seed-1, hero=C.characters[i%21], weapon=C.weapons[(i*5+Math.floor(i/21))%21],
     tactic=C.tactics[(i*4+Math.floor(i/21))%21], gear=C.gear[(i*5+Math.floor(i/21))%9];
   const s=E.newRun(seed,{best:36,legacyBest:0},hero.id,weapon.id);
-  const routes=s.routes;
+  const routes=E.routesAt(s,2,1);
   // Controlled inventory only. The engine rolls all attack faces, gear, skill and enemy dice.
   s.phase='camp';s.step=3;s.coins=200;
   buy(s,tactic,'die');buy(s,gear,'die');buy(s,C.characters[(i+1)%21],'recruit');
@@ -30,7 +30,7 @@ for(let seed=1;seed<=4200 && seen.size<C.all.length;seed++){
     assert.ok(act(s,'outfit',{index:0,id:d.id}));
   }
   for(const d of s.bag.filter(d=>d.type==='field'))act(s,'upgrade',{id:d.id,face:1+(Number(d.id.slice(1))+i)%6});
-  Object.assign(s,{phase:'route',step:0,routes,offers:[]});
+  Object.assign(s,{phase:'route',sector:2,step:0,depth:6,routes,offers:[]});
   if(seed%3===0)s.squad[0].hp=3;
   const route=routes[(seed+Math.floor(i/21))%routes.length];
   if(!act(s,'enter',{id:route.id}) || s.phase!=='battle')continue;

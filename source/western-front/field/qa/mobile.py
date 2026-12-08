@@ -54,7 +54,8 @@ def run():
             if out: Path(out).mkdir(parents=True,exist_ok=True)
             def snap(stage):
                 data = {'viewport':[w,h], 'stage':stage,'dimensions':dimensions(page),'controls':controls(page),'errors':list(errors),'http':list(failed)}
-                print(json.dumps(data,ensure_ascii=False),flush=True)
+                assert data['dimensions']['scrollW']==w and data['dimensions']['scrollH']==h, data['dimensions']
+                print(json.dumps({'viewport':[w,h],'stage':stage,'visibleControls':len(data['controls']),'errors':len(errors),'httpFailures':len(failed)}),flush=True)
                 if out: page.screenshot(path=str(Path(out)/f'{stage}-{w}.png'))
                 return data
             def available(action):
@@ -66,51 +67,91 @@ def run():
                 page.evaluate("navigator.locks ? navigator.locks.request('foothold.field-bag.run.v1',()=>true) : true")
                 return True
             snap('home')
-            if tap('new'):
-                snap('new'); assert tap('choose-soldier') and tap('choose-weapon') and tap('deploy')
-                assert available('route').count(), (page.locator('main').inner_text(),errors)
-                if tap('route'): snap('route')
-                if tap('enter'):
-                    page.wait_for_timeout(1750)
-                    snap('battle')
-                    for panel in ['bag','squad','forecast']:
-                        assert tap(panel); assert page.locator('dialog[open]').is_visible(); assert tap('close')
-                    assert tap('guide')
-                    for category in ['characters','weapons','tactics']:
-                        page.locator(f'button[data-act="guide-tab"][data-id="{category}"]').tap()
-                        assert page.locator('article.catalog-item').count()>=20
-                    assert tap('close')
-                    if tap('select-reroll') and tap('reroll'): snap('rerolled')
-                    assert tap('menu') and tap('save-panel') and tap('copy')
-                    backup=page.evaluate('navigator.clipboard.readText()')
-                    assert json.loads(backup)['run']['phase']=='battle'
-                    page.locator('#pasteSave').fill('incomplete'); assert tap('import')
-                    assert 'could not' in page.locator('#saveInfo').inner_text()
-                    page.evaluate("localStorage.setItem('foothold.field-bag.meta.v1', JSON.stringify({best:9}))")
-                    page.locator('#pasteSave').fill(backup); assert tap('import') and tap('restore')
-                    assert page.evaluate("JSON.parse(localStorage.getItem('foothold.field-bag.meta.v1')).best")==9
-                    page.reload(wait_until='networkidle'); assert tap('continue')
-                    assert page.locator('#game').get_attribute('data-phase')=='battle'
-                    if w==844:
-                        second=context.new_page();second.goto(url,wait_until='networkidle');second.locator('[data-act="continue"]').tap()
-                        assert tap('select-reroll') and tap('reroll')
-                        expected=page.locator('[data-act=commit]').inner_text()
-                        second.wait_for_function("v=>document.querySelector('[data-act=commit]').innerText===v",arg=expected)
-                        second.close()
-                    if not available('loadout').count(): assert tap('squad')
-                    assert tap('loadout')
-                    if not tap('equip'): assert tap('close')
-                    for round_no in range(15):
-                        if not tap('commit'): break
-                        page.wait_for_function("()=>!document.querySelector('[data-act=commit]')?.textContent.includes('Resolving')")
-                    snap('resolved')
-                    if available('reward').count():
-                        assert available('reward').count()==2 and tap('reward')
-                    if tap('camp-shop'):
-                        snap('shop'); tap('buy'); assert tap('close')
-                    if tap('workshop'):
-                        tap('die'); tap('face',2); tap('upgrade'); assert tap('close')
-                    if tap('leave'): snap('next-route')
+            assert tap('new')
+            snap('new')
+            assert tap('choose-soldier') and tap('choose-weapon') and tap('deploy')
+            assert available('enter').count()==1 and not available('route').count()
+            snap('route')
+            page.evaluate("""() => {
+                window.motionLog=[];
+                new MutationObserver(changes=>{
+                    for(const change of changes){
+                        if(change.type==='childList' && Array.from(change.addedNodes).some(n=>n.classList?.contains('terrain-handoff'))) window.motionLog.push('map');
+                        else if(change.attributeName==='data-phase') window.motionLog.push('phase-'+change.target.dataset.phase);
+                    }
+                }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase']});
+            }""")
+            assert tap('enter')
+            page.locator('#game[data-phase="battle"]').wait_for()
+            page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
+            snap('battle')
+            assert not available('forecast').count()
+            page.locator('.battle-details summary').tap()
+            assert tap('forecast') and tap('close')
+            assert tap('menu') and tap('guide')
+            assert not available('guide-tab').filter(has_text='Tactics').count()
+            for category in ['characters','weapons']:
+                page.locator(f'button[data-act="guide-tab"][data-id="{category}"]').tap()
+                assert page.locator('article.catalog-item').count()==2
+            assert tap('close')
+            assert tap('select-reroll') and tap('reroll')
+            snap('rerolled')
+            assert 'map' in page.evaluate('window.motionLog')
+            assert tap('commit')
+            assert page.locator('#game').get_attribute('aria-busy')=='true'
+            assert page.locator('#game').get_attribute('data-phase')=='battle'
+            committed=page.evaluate("localStorage.getItem('foothold.field-bag.run.v1')")
+            # A double tap during the exchange must not burn a turn or skip the reward.
+            page.locator('[data-act="commit"]').evaluate('(button)=>button.click()')
+            assert page.evaluate("localStorage.getItem('foothold.field-bag.run.v1')")==committed
+            page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
+            assert page.locator('#game').get_attribute('data-phase')==json.loads(committed)['phase']
+            page.wait_for_function("()=>!document.querySelector('.terrain-handoff')")
+
+            # Resume a real previous-release save mid-roll. Its Sten and old three-lane
+            # battlefield are absent from a new player's opening.
+            previous=json.loads((Path(__file__).with_name('previous-opening.json')).read_text())
+            write_stored="""([run,meta])=>{
+                localStorage.setItem('foothold.field-bag.run.v1',JSON.stringify(run));
+                localStorage.setItem('foothold.field-bag.meta.v1',JSON.stringify(meta));
+            }"""
+            page.evaluate(write_stored,[previous,previous['meta']])
+            page.reload(wait_until='networkidle')
+            assert tap('continue')
+            assert page.locator('#game').get_attribute('data-phase')=='battle'
+            assert available('select-reroll').count()==5
+            assert tap('select-reroll') and tap('reroll')
+            migrated=page.evaluate("JSON.parse(localStorage.getItem('foothold.field-bag.run.v1'))")
+            assert migrated['meta']['legacyOpening'] and migrated['squad']==previous['squad']
+            assert migrated['bag']==previous['bag'] and migrated['routes']==previous['routes']
+            assert migrated['kitRoll']==previous['kitRoll'] and migrated['enemy']==previous['enemy']
+            assert migrated['rerolls']==previous['rerolls']+1
+            assert tap('menu') and tap('save-panel') and tap('copy')
+            backup=page.evaluate('navigator.clipboard.readText()')
+            assert json.loads(backup)['run']==migrated
+            page.locator('#pasteSave').fill('incomplete'); assert tap('import')
+            assert 'could not' in page.locator('#saveInfo').inner_text()
+            page.evaluate("localStorage.setItem('foothold.field-bag.meta.v1', JSON.stringify({best:9}))")
+            page.locator('#pasteSave').fill(backup); assert tap('import') and tap('restore')
+            assert page.evaluate("JSON.parse(localStorage.getItem('foothold.field-bag.meta.v1')).best")==9
+            page.reload(wait_until='networkidle'); assert tap('continue')
+            assert page.locator('#game').get_attribute('data-phase')=='battle'
+            if w==844:
+                second=context.new_page();second.goto(url,wait_until='networkidle');second.locator('[data-act="continue"]').tap()
+                assert tap('select-reroll') and tap('reroll')
+                expected=page.locator('[data-act=commit]').inner_text()
+                second.wait_for_function("v=>document.querySelector('[data-act=commit]').innerText===v",arg=expected)
+                second.close()
+            page.locator('.battle-details summary').tap()
+            assert tap('loadout')
+            if not tap('equip'): assert tap('close')
+            for _ in range(15):
+                if not tap('commit'): break
+                page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]') && !document.querySelector('[data-act=commit]')?.textContent.includes('Resolving')")
+            snap('resolved')
+            assert available('reward').count()==2 and tap('reward')
+            assert tap('leave')
+            snap('next-route')
             assert not errors, errors
             assert not failed, failed
             context.close()

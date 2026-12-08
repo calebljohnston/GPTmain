@@ -31,6 +31,8 @@ function means(s,tray){
 const assert=require('node:assert/strict');
 const fixture=E.newRun(55,{best:18});
 fixture.depth=1;
+delete fixture.landingRouteVersion;
+fixture.routes=E.routesAt(fixture,1,1);
 const route=fixture.routes.find(r=>r.terrain==='woods');
 assert.ok(route);
 E.act(fixture,{type:'enter',id:route.id});
