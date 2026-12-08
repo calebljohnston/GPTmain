@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="field-bag-11">
+<html lang="en" data-foothold-build="field-bag-12">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
@@ -714,6 +714,19 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
 .gear-choice .gear-reveal-card {width:100%;min-width:0}
 .gear-quick-reroll {padding:4px 6px;min-height:26px;border:1px solid #718774;border-radius:4px;background:#273e33;color:var(--ink);font:650 12px/1.15 var(--body)}
 .gear-change {margin-top:4px;color:var(--gold);font:650 12px/1.2 var(--body)}
+
+.exchange-fire{display:grid;align-content:center;justify-items:center;gap:1px;padding-block:4px}
+.exchange-fire small{font:650 11px/1.12 var(--body);color:#4c3d28}
+.exchange-fire.lethal{background:#f1bf94;border-color:#dc9367}
+.exchange-fire.lethal small{color:#6b2420}
+.fight-tile.answering:not(.picked)>small{color:#b4e7c1}
+.fight-tile.watched:not(.picked)>small{color:#ffc4af}
+.fight-tile.answering:not(.picked) .die{border-bottom-color:#76a987}
+.fight-tile.watched:not(.picked) .die{border-bottom-color:#d68666}
+.patrol-prize{display:block;margin-top:4px;color:#e5d6ad;font:600 12px/1.25 var(--body)}
+@media(max-height:460px) and (min-aspect-ratio:13/10){
+  .shell[data-phase=route] .field:has(.route-card.selected){grid-template-columns:minmax(0,1.35fr) minmax(244px,1fr)}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head>
 <body>
@@ -1289,6 +1302,53 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     return {progress, complete:progress >= objective.goal, detail:`${before} → ${progress}/${objective.goal} ${objective.unit}`};
   }
 
+  const patrols = {
+    armor:{id:'armor',name:'Armored car',text:'Two attack dice totaling 9 break its armor. Otherwise it blocks 6 damage.'},
+    overwatch:{id:'overwatch',name:'Overwatch',text:'The highest enemy die is watched. Each of your first two matches adds 3 incoming damage.'},
+    rush:{id:'rush',name:'Rush',text:'Stop the rush with two attack dice showing 1 or 2. Otherwise the patrol adds 5 damage.'}
+  };
+  const patrolByTerrain = {
+    road:patrols.armor,ridge:patrols.armor,bridge:patrols.armor,
+    woods:patrols.overwatch,village:patrols.overwatch,
+    marsh:patrols.rush,depot:patrols.rush
+  };
+
+  function patrolRule(route) {
+    if(!route || route.fort || route.objective?.kind==='event' || (route.sector===1 && route.step===1))return null;
+    return patrolByTerrain[route.terrain] || null;
+  }
+
+  function patrolReply(rule,hand,enemy) {
+    if(!rule || !enemy.length)return null;
+    let contributing=[],attack=0,incoming=0,detail;
+    switch(rule.id){
+      case 'armor': {
+        for(let i=0;i<hand.length;i++){
+          const other=hand.slice(i+1).find(d=>d.value+hand[i].value===9);
+          if(other){contributing=[hand[i],other];break;}
+        }
+        if(contributing.length)detail=contributing[0].value+' + '+contributing[1].value+' = 9 · Armor broken';
+        else{attack=-6;detail='Blocks 6 damage · Need two dice totaling 9';}
+        break;
+      }
+      case 'overwatch': {
+        const watched=Math.max(...enemy);
+        contributing=hand.filter(d=>d.value===watched).slice(0,2);
+        incoming=3*contributing.length;
+        detail='Watching '+watched+' · '+(incoming?'+'+incoming+' incoming':'No matches, no extra damage');
+        break;
+      }
+      case 'rush':
+        contributing=hand.filter(d=>d.value<=2).slice(0,2);
+        if(contributing.length===2)detail='Two low dice · Rush stopped';
+        else{incoming=5;detail=contributing.length+'/2 low dice (1 or 2) · +5 incoming';}
+        break;
+      default:return null;
+    }
+    return {id:rule.id,name:rule.name,met:attack===0 && incoming===0,attack,incoming,detail,
+      dice:contributing.map(d=>d.id)};
+  }
+
   const forts = [
     {id:'bells',name:'The alarm bell',text:'Match the highest enemy die to block 3. An unanswered bell adds 2 incoming.'},
     {id:'gears',name:'The clock escapement',text:'Odd turns ask for odd pips, even turns ask for even. Three of the right parity add 5 attack. A miss adds 2 incoming.'},
@@ -1348,7 +1408,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     return {attack,guard,incoming,detail};
   }
 
-  return {forRoute, advance, fortRule, fortReply};
+  return {forRoute, advance, patrolRule, patrolReply, fortRule, fortReply};
 });
 </script>
 <script>/* Camp changes address a physical die so two copies can develop different faces. */
@@ -1600,7 +1660,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     const best=meta.best;
     const selected=starter(availableCharacters(meta),characterId);
     const weapon=starter(availableWeapons(meta),weaponId);
-    const s={version,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
+    const s={version,combatVersion:2,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
       startingBest:best,history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta,newUnlocks:[],last:null,previous:[],lastAttack:0,
@@ -1746,6 +1806,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
   function defenderHealth(s,r) {
     if(beachEncounter(s,r)) return beachGroups[0].hp+beachGroups[1].hp;
     const fortHealth=r.fort ? (r.rival?.id==="landing-bell"?20:12) : 0;
+    if(s.combatVersion===2 && s.depth>0)return 20+3*r.risk+Math.floor(s.depth*1.3)+fortHealth;
     return 15+2*r.risk+Math.floor(s.depth*.9)+fortHealth;
   }
   function beachEncounter(s,route) {
@@ -1759,7 +1820,12 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
   function canAim(s) {
     return s.phase==="battle" && (s.battleFlowVersion!==1 || s.battleStep==="aim");
   }
+  function updateMapCombat(s) {
+    if(s?.phase==="route" && s.landingRouteVersion===1 && s.battleFlowVersion===1 && s.combatVersion===undefined)
+      s.combatVersion=2;
+  }
   function adoptBattleFlow(s) {
+    updateMapCombat(s);
     if(!s || s.battleFlowVersion===1) return s;
     s.battleFlowVersion=1;
     if(s.phase==="battle") {s.battleStep="aim";s.battleOutcome=null;}
@@ -1816,7 +1882,9 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
   }
   function threat(s) {
     const base=2+2*(s.route.risk-1)+Math.floor(s.depth*.7)+(s.route.fort?4:0);
-    return base+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
+    // A patrol's risk and exposed dice both contribute to the visible attack.
+    const pressure=s.combatVersion===2 ? (s.depth===0?3:2+s.route.risk)+s.enemy.dice.length : 0;
+    return base+pressure+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
   }
   function preview(s) {
     if(!canAim(s)) return null;
@@ -1913,15 +1981,19 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     }
     Object.assign(ctx,{pattern:p,baseAttack:attack,baseGuard:guard});
     const delta=cat.resolve(ctx);
-    attack=Math.max(0,Math.round(attack+(delta.attack||0)));
+    const patrol=s.combatVersion===2 ? objectives()?.patrolRule?.(s.route) : null;
+    const patrolReply=patrol ? objectives().patrolReply(patrol,h,enemy.dice) : null;
+    if(patrolReply)add("patrol",patrolReply.name,patrolReply.detail);
+    attack=Math.max(0,Math.round(attack+(delta.attack||0)+(patrolReply?.attack||0)));
     guard=Math.max(0,Math.round(guard+(delta.guard||0)));
-    const incoming=Math.max(0,Math.round(ctx.incoming+(delta.incoming||0))), hurt=Math.max(0,incoming-guard);
+    const incoming=Math.max(0,Math.round(ctx.incoming+(delta.incoming||0)+(patrolReply?.incoming||0))), hurt=Math.max(0,incoming-guard);
     const base={squadAttack,printedAttack,printedGuard};
     if(drawn)Object.assign(base,{gearAttack,gearGuard,gearHeal});
     const out={attack,guard,incoming,hurt,base,heal:Math.max(0,delta.heal||0)+skillBonus.heal+gearHeal,coins:coins+(delta.credits||0)+skillBonus.supply,
       nextOrders:nextOrders+(delta.nextActions||0)+skillBonus.orders,carryGuard:(delta.carryGuard||0)+skillBonus.bank,pattern:p,
       fortReply:rival||null,matched:counters,effects:effects.concat(delta.effects||[]),targetIndex:enemy.target,targetName:cat.byId[target.id].name,
       actorName:cat.byId[actor.id].name,enemyRoll:enemy.dice.slice(),enemyName:enemy.name};
+    if(patrolReply)out.patrolReply=patrolReply;
     if(s.objective?.kind==="objective") out.objective=objectives().advance(s.objective,{
       rolls:h,allFaces,pattern:p,guard,attack,hurt,orders:s.orders,rerolls:s.rerolls,turn:s.turn,
       terrain:key,enemyHp:enemy.hp,enemyMaxHp:enemy.maxHp,actor:s.actor
@@ -1994,8 +2066,15 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     // A campaign saved at the previous edition's camp can finish using that shop.
     return s.phase==="camp" && (shopStep(s.step) || s.rewardClaimed===undefined);
   }
+  function patrolReward(run,route) {
+    if(run?.combatVersion!==2 || !route || route.fort || route.risk!==3 ||
+      route.objective?.kind==="event" || (route.sector===1 && route.step<3)) return null;
+    const unowned=linkRules.filter(link=>link.id!=="mixed-crate" && !run.links.includes(link.id));
+    return unowned.length?unowned[hash([run.seed,route.id,"patrol-loot"])%unowned.length]:null;
+  }
   function rewardType(route,meta,run) {
     if(route.fort) return "Boss reward";
+    if(patrolReward(run,route)) return "Squad combo";
     const unlocked=feature=>run ? runFeatureUnlocked(run,feature) : featureUnlocked(meta,feature);
     if((meta || run) && route.sector===1) {
       if(route.step===1 && !unlocked("equipment")) return "Equipment";
@@ -2028,7 +2107,10 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     const vitality={id:"vitality",kind:"health",source:member.id,name:"Increase health",detail:"Gain "+(choiceRank*2)+" max HP and heal that much.",amount:choiceRank*2};
     let first=vitality;
     const type=rewardType(s.route,s.meta,s);
-    if(type==="Skill") {
+    if(type==="Squad combo"){
+      const link=patrolReward(s,s.route);
+      first={id:"link",kind:"link",source:link.id,name:link.name,detail:link.text};
+    }else if(type==="Skill") {
       const face=selectFace(skill.levels,personal);
       if(face) first={id:"skill",kind:"skill",source:member.id,name:skill.name,detail:"Face "+face+" · "+skillFaceInfo(s,index,face).next,face};
     }else if(type==="Weapon"){
@@ -2069,7 +2151,10 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       const die=addDie(s,catalog().byId[card.source].kind==="tactic"?"tactic":"supply",card.source);
       if(card.autoEquip) squad.assign(member,die);
     }
-    if(card.kind==="link") s.links.push(card.source);
+    if(card.kind==="link"){
+      s.links.push(card.source);
+      s.offers=s.offers.filter(offer=>offer.kind!=="link" || offer.source!==card.source);
+    }
     if(card.kind==="heal") healAll(s,5);
     if(card.kind==="supply") s.coins+=4;
     s.rewardClaimed=true;
@@ -2217,6 +2302,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     delete s.rewardClaimed;
     if(s.step===sectorLength) { s.sector++; s.step=0; }
     s.phase="route"; s.route=null; s.objective=null; s.enemy=null; s.hand=[];
+    updateMapCombat(s);
     s.offers=[]; s.routes=nextRoutes(s);
     return true;
   }
@@ -2335,6 +2421,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       if(!s || s.version!==version || !phases.includes(s.phase) || !int(s.rng,0,4294967295) ||
         !int(s.sector,1) || !int(s.step,0,6) || !int(s.depth) || !int(s.coins) ||
         (s.battleFlowVersion!==undefined && s.battleFlowVersion!==1) ||
+        (s.combatVersion!==undefined && s.combatVersion!==2) ||
         (s.basicLanding!==undefined && typeof s.basicLanding!=="boolean") ||
         (s.meta.legacyOpening!==undefined && typeof s.meta.legacyOpening!=="boolean") ||
         (s.meta.v5Best!==undefined && !int(s.meta.v5Best,0,Math.min(36,s.meta.best))) ||
@@ -2459,7 +2546,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       return true;
     } catch { return false; }
   }
-  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,recoveredWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,gearPool,itemRollStats,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,recoveredWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,gearPool,itemRollStats,assist,shopStep,hasShop,patrolReward,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });
 </script>
@@ -3156,6 +3243,29 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     oval(g,x+2*scale,y+scale,width*.46,2.3*scale,'rgba(54,43,31,.33)');
     g.drawImage(image,2*cw,ch,cw,ch,x-width/2,y-height*.95,width,height);
   }
+  function armoredCar(g,x,y,scale) {
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    const edge='#383b35';
+    oval(g,2,1,24,3,'rgba(47,40,29,.34)');
+    for(const wheel of [-13,11]){
+      oval(g,wheel+5,-4,4,4,'#393b30');
+    }
+    poly(g,[[-22,-9],[-15,-14],[11,-14],[21,-10],[17,-6],[-21,-6]],'#96947b',edge,.8);
+    poly(g,[[-22,-9],[-4,-10],[17,-9],[16,-3],[-19,-4]],'#696d5e',edge,.85);
+    poly(g,[[17,-9],[21,-10],[21,-5],[16,-3]],'#52584d',edge,.65);
+    for(const wheel of [-13,10]){
+      oval(g,wheel,-4,4.4,4.4,'#30332e');oval(g,wheel,-4,2.5,2.5,'#717365');
+      oval(g,wheel-.5,-4.5,1.2,1.2,'#484e43');
+      path(g,[[wheel-5,-7],[wheel-3,-9],[wheel+3,-9],[wheel+5,-7]],'#9b9a80',1.4);
+    }
+    poly(g,[[-7,-14],[-3,-20],[6,-20],[10,-14],[4,-12]],'#606859',edge,.8);
+    poly(g,[[-3,-20],[1,-22],[8,-21],[6,-20]],'#aaa58a',edge,.65);
+    poly(g,[[6,-20],[8,-21],[12,-16],[10,-14]],'#434c43',edge,.6);
+    path(g,[[-5,-17],[-22,-17.5]],edge,2.4);path(g,[[-6,-17.5],[-22,-18]],'#989782',.75);
+    path(g,[[-15,-12],[-10,-12.4]],'#3c463d',1.3);
+    path(g,[[13,-14],[13,-23]],'#505349',.65);
+    g.restore();
+  }
   function fieldPlate(g,x,y,label,color,w,h,scale) {
     const font=clamp(10*scale,10,12);
     pill(g,x,y,label,{font,w,h,bg:'#192e29ee',border:color,color:'#fff3d3'},Math.min(148,w*.42));
@@ -3330,9 +3440,13 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
         }
         g.restore();
       }
+      const patrol=closeBattle && s.combatVersion===2 ? root.FieldObjectives?.patrolRule(s.route)?.id : null;
+      const formation=patrol==='rush'?[[ -14,1],[7,-12],[20,10]]:
+        patrol==='overwatch'?[[0,0],[27,-11],[30,9]]:
+        patrol==='armor'?[[0,0],[17,-13],[29,6]]:[[0,0],[23,-10],[11,12],[34,11]];
       const positions=Array.from({length:foes},(_,i)=>({
-        x:clamp(enemyX+[0,23,11,34][i]*foeScale,15,w-16),
-        y:clamp(enemyY+[0,-10,12,11][i]*foeScale,25,h-13)
+        x:clamp(enemyX+formation[i][0]*foeScale,15,w-16),
+        y:clamp(enemyY+formation[i][1]*foeScale,25,h-13)
       }));
       const struck=Math.max(0,foes-1),response=0;
       const foe=positions[struck],gunner=positions[response];
@@ -3343,14 +3457,17 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
         const retreat=result&&i>=remaining?clamp((actionTime-700)/225,0,1):0;
         g.save();g.globalAlpha=1-retreat;
         if(closeBattle)allegiance(g,p,.87*foeScale,false,false);
-        soldier(g,p.x+(jolt+retreat*13)*foeScale,p.y,foeScale*.91,'enemy',i,retreat>0,now,
-          Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),null,i===1&&!retreat);
+        const movingX=p.x+(jolt+retreat*13)*foeScale;
+        if(patrol==='armor' && i===0)armoredCar(g,movingX,p.y,foeScale);
+        else soldier(g,movingX,p.y,foeScale*.91,'enemy',i,retreat>0||patrol==='rush',
+          patrol==='rush'&&!retreat?180+i*110:now,Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),
+          null,(patrol==='overwatch'||i===1)&&!retreat);
         g.restore();
       }
       if(detail>.01&&closeBattle){
         g.save();g.globalAlpha=detail;
         if(rear)roadblock(g,enemyX-10*foeScale,enemyY+foeScale,foeScale);
-        else fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
+        else if(patrol!=='armor'&&patrol!=='rush')fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
         if(remaining===0 && fullCapture && (!result||actionTime>790) && !lost)
           flag(g,enemyX+5*unitScale,enemyY,unitScale*.99,true);
         if(allyPoints[activeIndex]) {
@@ -3359,6 +3476,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
           fieldPlate(g,p.x,Math.max(p.y+14,allyY+17*unitScale/1.5),down?name+' down':name,down?'#efa68f':'#8ee4bc',w,h,unitScale*.7);
         }
         let targetName=line?.name||s.enemy.name||'Enemy';
+        if(patrol==='armor')targetName='Armored patrol';
         const finished=!remaining && (!result||actionTime>725) && !lost;
         if(finished && fullCapture)targetName='Position secured';
         else if(finished && changingLine)targetName='Sentries cleared';
@@ -3687,6 +3805,9 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     lastGamePhase=phase;
     if (modal) renderModal();
   }
+  function patrolAt(route) {
+    return state.combatVersion===2 && route ? window.FieldObjectives.patrolRule(route) : null;
+  }
   function renderRoute() {
     const chosen=selected();
     const step=state.step+1;
@@ -3703,16 +3824,19 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     const fort=state.routes.length===1 && state.routes[0].fort;
     const options=(fort?[]:state.routes).map(route=>{
       const quiet=route.objective?.kind==='event';
-      const threat=quiet?'Quiet stop':route.fort?'Fort':'Patrol';
-      const payoff=E.rewardType(route,state.meta,state);
-      return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(threat,route.fort?'hot':'')}</span>
+      const threat=quiet?'Quiet stop':route.fort?'Fort':patrolAt(route)?.name || 'Patrol';
+      const highRisk=state.combatVersion===2 && !quiet && !route.fort && route.risk===3;
+      const bounty=E.patrolReward(state,route);
+      const payoff=bounty?bounty.name:E.rewardType(route,state.meta,state);
+      return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(highRisk?'High risk':threat,route.fort || highRisk?'hot':'')}</span>
         <small class="route-pay">${quiet?esc(route.objective.name):E.defenderHealth(state,route)+' enemy HP'} · +${route.reward} supply${firstFork?'':' · '+esc(payoff)}</small>`,
         'route-card'+(route.id===chosen?.id?' selected':''),{id:route.id,pressed:route.id===chosen?.id});
     }).join('');
     const shopDistance=state.step<3?3-state.step:6-state.step;
     const quiet=chosen?.objective?.kind==='event';
     const stops=quiet?availableStopChoices(chosen.objective):[];
-    const location=quiet?(stops.length===1?stopEffect(stops[0]):stops.map(c=>c.name).join(' or ')):chosen?.rival?.text || chosen?.description;
+    const location=quiet?(stops.length===1?stopEffect(stops[0]):stops.map(c=>c.name).join(' or ')):chosen?.rival?.text || patrolAt(chosen)?.text || chosen?.description;
+    const bounty=chosen && E.patrolReward(state,chosen);
     const received=state.last?.reward;
     let receipt='';
     if(received && state.step%3!==0) {
@@ -3723,11 +3847,11 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
         ${unlocks.length?`<div>Unlocked · ${esc(unlocks.map(item=>item.name).join(', '))}</div>`:''}</details>
         <div class="route-pay capture-pay">${spare?esc(spare)+' · ':''}${esc(last.routeName || state.history.at(-1)?.name)} +${esc(last.captureReward || 0)} supply</div>${stopReceipt()}`;
     }
-    $('#orders').innerHTML=`${receipt}<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
+    $('#orders').innerHTML=`${chosen?'':receipt}<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
       <h2>${fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
-      ${location?`<div class="route-summary">${esc(location)}</div>`:''}<div class="spacer"></div>
+      ${location?`<div class="route-summary">${esc(location)}${bounty?`<small class="patrol-prize"><b>${esc(bounty.name)}</b> · ${esc(bounty.text)}</small>`: ''}</div>`:''}<div class="spacer"></div>
       ${state.depth>=2?`<div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>`:''}
-      ${button('enter',chosen?(quiet?'Visit ':'Fight at ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}`;
+      ${button('enter',chosen?(quiet?'Visit ':'Fight at ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}${chosen?receipt:''}`;
   }
 
   function gearStatsText(stats,bonus=false) {
@@ -3774,15 +3898,18 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       ${encounterHealth(nameOf(target.id)+' HP',ready?null:before,last?last.targetAfter:health,target.maxHp,'ally')}
       ${encounterHealth(enemy.name+' HP',ready?null:(last?last.enemyBefore:enemy.hp),last?last.enemyAfter:enemyHealth,enemy.maxHp,'foe')}</div>`;
   }
-  function attackDieControl(die,weapon) {
+  function attackDieControl(die,weapon,patrol) {
     const info=E.diePoints(die),chosen=rerollSelection.has(die.id), match=weapon?.value===die.value;
     const attack=info.attack+info.bonusAttack+(match?E.weaponMatchAttack:0),block=info.guard+info.bonusGuard;
     const parts=[attack && attack+' attack',block && block+' block'].filter(Boolean);
-    const action=rerollSelection.size?(chosen?'Reroll':'Keep'):(match?'Match':'');
+    const involved=patrol?.dice?.includes(die.id);
+    const watched=involved && patrol.id==='overwatch';
+    const tag=watched?'Watched':involved?(patrol.id==='rush'?(patrol.met?'Stops rush':'1 of 2'):'Breaks armor'):'';
+    const action=rerollSelection.size?(chosen?'Reroll':'Keep'):tag || (match?'Match':'');
     const pips=pipCells[die.value];
     const dots=Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('');
-    const label='Attack die showing '+die.value+', '+parts.join(' and ')+(match?', weapon match':'');
-    return `<div class="fight-tile${chosen?' picked':''}${match?' matched':''}">
+    const label='Attack die showing '+die.value+', '+parts.join(' and ')+(match?', weapon match':'')+(tag?', '+tag:'');
+    return `<div class="fight-tile${involved?(watched?' watched':' answering'):''}${chosen?' picked':''}${match?' matched':''}">
       <button class="die${die.level?' hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="field"
         aria-label="${esc(label)}. ${chosen?'Remove from':'Select for'} reroll" aria-pressed="${chosen}"${!state.orders?' disabled':''}>
         <span class="pips" aria-hidden="true">${dots}</span></button>
@@ -3877,12 +4004,17 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
             ${weapon && staged?`<small>${esc(gearStatsText(E.itemRollStats(weapon)))}</small>`:''}
           </div>
           <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Weapon rolled <b>${match}</b> · Each matching die adds <b>${E.weaponMatchAttack} damage</b></div>`:''}
-            <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon)).join('')}</div></div>
+            <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon,forecast.patrolReply)).join('')}</div></div>
         </div>
         <div class="fight-tray-foot"><small aria-live="polite">${esc(feedback)}</small>${battleTools(forecast)}</div>`;
+      const target=state.squad[forecast.targetIndex];
+      const hpAtImpact=Math.min(target.maxHp,target.hp+(target===unit?forecast.heal:0));
+      const hit=Math.min(forecast.hurt,hpAtImpact);
+      const counter=hit>=hpAtImpact?nameOf(target.id)+' falls':hit?'Take '+hit+' in return':forecast.incoming?'Block all return fire':'No return damage';
+      const fireLabel=`<span>Fire · ${Math.min(forecast.attack,enemy.hp)} damage</span><small>${esc(counter)}</small>`;
       controls=picked?
         `<div class="fight-buttons">${button('reroll','Reroll '+picked+(picked===1?' die':' dice'),'primary fight-primary')}${button('clear-rerolls','Cancel','secondary fight-cancel')}</div>`:
-        button('commit','Fire · '+Math.min(forecast.attack,enemy.hp)+' damage','primary fight-primary');
+        button('commit',fireLabel,'primary fight-primary exchange-fire'+(hit>=hpAtImpact?' lethal':''));
     } else {
       const won=state.battleOutcome==='secured', lost=state.battleOutcome==='defeat';
       title=firing?'Exchanging fire':lost?'Squad defeated':'Health after firing';
@@ -3907,9 +4039,12 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       if(!won && !lost && !firing)bench+=gearRollControl(true);
       if(firing) controls='';
     }
-    const hint=forecast?.fortReply?.detail || (forecast?.objective?
-      state.objective.name+' · '+forecast.objective.detail+(forecast.objective.complete?' · Captures position':''):'');
-    if(hint)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',`<span class="fight-map-rule">${esc(hint)}</span>`);
+    const patrol=forecast?.patrolReply || ((beat==='result' || firing)?last?.patrolReply:null);
+    const patrolText=patrol?patrol.name+' · '+patrol.detail:(ready || gearReady)?patrolAt(state.route)?.text:'';
+    const objective=forecast?.objective;
+    const goal=objective?(patrolText?objective.detail:state.objective.name+' · '+objective.detail)+(objective.complete?' · Captures position':''):'';
+    const hints=[forecast?.fortReply?.detail || patrolText,goal].filter(Boolean);
+    if(hints.length)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',hints.map(hint=>`<span class="fight-map-rule">${esc(hint)}</span>`).join(''));
     const heading=aim?`<span class="fight-heading-inline"><small>Enemy roll</small>${enemyFaces(enemy.dice)}</span>`:null;
     $('#tray').setAttribute('aria-label',aim?'Attack dice and rerolls':gearReady?'Rolled gear':ready?'Your arriving squad':'Exchange result');
     $('#tray').innerHTML=bench;

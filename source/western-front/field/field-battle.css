@@ -215,3 +215,16 @@
 .gear-choice .gear-reveal-card {width:100%;min-width:0}
 .gear-quick-reroll {padding:4px 6px;min-height:26px;border:1px solid #718774;border-radius:4px;background:#273e33;color:var(--ink);font:650 12px/1.15 var(--body)}
 .gear-change {margin-top:4px;color:var(--gold);font:650 12px/1.2 var(--body)}
+
+.exchange-fire{display:grid;align-content:center;justify-items:center;gap:1px;padding-block:4px}
+.exchange-fire small{font:650 11px/1.12 var(--body);color:#4c3d28}
+.exchange-fire.lethal{background:#f1bf94;border-color:#dc9367}
+.exchange-fire.lethal small{color:#6b2420}
+.fight-tile.answering:not(.picked)>small{color:#b4e7c1}
+.fight-tile.watched:not(.picked)>small{color:#ffc4af}
+.fight-tile.answering:not(.picked) .die{border-bottom-color:#76a987}
+.fight-tile.watched:not(.picked) .die{border-bottom-color:#d68666}
+.patrol-prize{display:block;margin-top:4px;color:#e5d6ad;font:600 12px/1.25 var(--body)}
+@media(max-height:460px) and (min-aspect-ratio:13/10){
+  .shell[data-phase=route] .field:has(.route-card.selected){grid-template-columns:minmax(0,1.35fr) minmax(244px,1fr)}
+}

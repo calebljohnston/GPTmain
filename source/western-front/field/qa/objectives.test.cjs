@@ -80,3 +80,21 @@ test('the first guided fort names the die that silences its bell and preserves o
     assert.deepEqual(rules.fortRule(region,true),rules.fortRule(region));
   }
 });
+
+test('patrols show the dice behind the counter and leave event, landing and fort rules intact',()=>{
+  const reply=(terrain,values,enemy=[3,5])=>rules.patrolReply(
+    rules.patrolRule({terrain,sector:1,step:2}),values.map((value,id)=>({value,id})),enemy);
+  const armor=reply('road',[5,1,4,1,3]);
+  assert.deepEqual(armor.dice,[0,2]);assert.equal(armor.attack,0);
+  assert.equal(reply('road',[5,5,2,2,6]).attack,-6);
+  const watched=reply('woods',[5,4,5,1,5]);
+  assert.deepEqual(watched.dice,[0,2]);assert.equal(watched.incoming,6);
+  assert.equal(reply('woods',[5,4,5,1,5],[2,6]).incoming,0);
+  assert.equal(reply('depot',[6,4,3,1,5]).incoming,5);
+  assert.deepEqual(reply('depot',[6,1,2,3,5]).dice,[1,2]);
+  assert.equal(reply('depot',[6,1,2,3,5]).met,true);
+  for(const special of [{fort:true},{objective:{kind:'event'}},{sector:1,step:1}]){
+    assert.equal(rules.patrolRule({terrain:'road',...special}),null);
+  }
+  assert.equal(rules.patrolReply(null,[],[]),null);
+});

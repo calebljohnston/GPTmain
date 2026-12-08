@@ -233,6 +233,9 @@
     lastGamePhase=phase;
     if (modal) renderModal();
   }
+  function patrolAt(route) {
+    return state.combatVersion===2 && route ? window.FieldObjectives.patrolRule(route) : null;
+  }
   function renderRoute() {
     const chosen=selected();
     const step=state.step+1;
@@ -249,16 +252,19 @@
     const fort=state.routes.length===1 && state.routes[0].fort;
     const options=(fort?[]:state.routes).map(route=>{
       const quiet=route.objective?.kind==='event';
-      const threat=quiet?'Quiet stop':route.fort?'Fort':'Patrol';
-      const payoff=E.rewardType(route,state.meta,state);
-      return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(threat,route.fort?'hot':'')}</span>
+      const threat=quiet?'Quiet stop':route.fort?'Fort':patrolAt(route)?.name || 'Patrol';
+      const highRisk=state.combatVersion===2 && !quiet && !route.fort && route.risk===3;
+      const bounty=E.patrolReward(state,route);
+      const payoff=bounty?bounty.name:E.rewardType(route,state.meta,state);
+      return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(highRisk?'High risk':threat,route.fort || highRisk?'hot':'')}</span>
         <small class="route-pay">${quiet?esc(route.objective.name):E.defenderHealth(state,route)+' enemy HP'} · +${route.reward} supply${firstFork?'':' · '+esc(payoff)}</small>`,
         'route-card'+(route.id===chosen?.id?' selected':''),{id:route.id,pressed:route.id===chosen?.id});
     }).join('');
     const shopDistance=state.step<3?3-state.step:6-state.step;
     const quiet=chosen?.objective?.kind==='event';
     const stops=quiet?availableStopChoices(chosen.objective):[];
-    const location=quiet?(stops.length===1?stopEffect(stops[0]):stops.map(c=>c.name).join(' or ')):chosen?.rival?.text || chosen?.description;
+    const location=quiet?(stops.length===1?stopEffect(stops[0]):stops.map(c=>c.name).join(' or ')):chosen?.rival?.text || patrolAt(chosen)?.text || chosen?.description;
+    const bounty=chosen && E.patrolReward(state,chosen);
     const received=state.last?.reward;
     let receipt='';
     if(received && state.step%3!==0) {
@@ -269,11 +275,11 @@
         ${unlocks.length?`<div>Unlocked · ${esc(unlocks.map(item=>item.name).join(', '))}</div>`:''}</details>
         <div class="route-pay capture-pay">${spare?esc(spare)+' · ':''}${esc(last.routeName || state.history.at(-1)?.name)} +${esc(last.captureReward || 0)} supply</div>${stopReceipt()}`;
     }
-    $('#orders').innerHTML=`${receipt}<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
+    $('#orders').innerHTML=`${chosen?'':receipt}<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
       <h2>${fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
-      ${location?`<div class="route-summary">${esc(location)}</div>`:''}<div class="spacer"></div>
+      ${location?`<div class="route-summary">${esc(location)}${bounty?`<small class="patrol-prize"><b>${esc(bounty.name)}</b> · ${esc(bounty.text)}</small>`: ''}</div>`:''}<div class="spacer"></div>
       ${state.depth>=2?`<div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>`:''}
-      ${button('enter',chosen?(quiet?'Visit ':'Fight at ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}`;
+      ${button('enter',chosen?(quiet?'Visit ':'Fight at ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}${chosen?receipt:''}`;
   }
 
   function gearStatsText(stats,bonus=false) {
@@ -320,15 +326,18 @@
       ${encounterHealth(nameOf(target.id)+' HP',ready?null:before,last?last.targetAfter:health,target.maxHp,'ally')}
       ${encounterHealth(enemy.name+' HP',ready?null:(last?last.enemyBefore:enemy.hp),last?last.enemyAfter:enemyHealth,enemy.maxHp,'foe')}</div>`;
   }
-  function attackDieControl(die,weapon) {
+  function attackDieControl(die,weapon,patrol) {
     const info=E.diePoints(die),chosen=rerollSelection.has(die.id), match=weapon?.value===die.value;
     const attack=info.attack+info.bonusAttack+(match?E.weaponMatchAttack:0),block=info.guard+info.bonusGuard;
     const parts=[attack && attack+' attack',block && block+' block'].filter(Boolean);
-    const action=rerollSelection.size?(chosen?'Reroll':'Keep'):(match?'Match':'');
+    const involved=patrol?.dice?.includes(die.id);
+    const watched=involved && patrol.id==='overwatch';
+    const tag=watched?'Watched':involved?(patrol.id==='rush'?(patrol.met?'Stops rush':'1 of 2'):'Breaks armor'):'';
+    const action=rerollSelection.size?(chosen?'Reroll':'Keep'):tag || (match?'Match':'');
     const pips=pipCells[die.value];
     const dots=Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('');
-    const label='Attack die showing '+die.value+', '+parts.join(' and ')+(match?', weapon match':'');
-    return `<div class="fight-tile${chosen?' picked':''}${match?' matched':''}">
+    const label='Attack die showing '+die.value+', '+parts.join(' and ')+(match?', weapon match':'')+(tag?', '+tag:'');
+    return `<div class="fight-tile${involved?(watched?' watched':' answering'):''}${chosen?' picked':''}${match?' matched':''}">
       <button class="die${die.level?' hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="field"
         aria-label="${esc(label)}. ${chosen?'Remove from':'Select for'} reroll" aria-pressed="${chosen}"${!state.orders?' disabled':''}>
         <span class="pips" aria-hidden="true">${dots}</span></button>
@@ -423,12 +432,17 @@
             ${weapon && staged?`<small>${esc(gearStatsText(E.itemRollStats(weapon)))}</small>`:''}
           </div>
           <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Weapon rolled <b>${match}</b> · Each matching die adds <b>${E.weaponMatchAttack} damage</b></div>`:''}
-            <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon)).join('')}</div></div>
+            <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon,forecast.patrolReply)).join('')}</div></div>
         </div>
         <div class="fight-tray-foot"><small aria-live="polite">${esc(feedback)}</small>${battleTools(forecast)}</div>`;
+      const target=state.squad[forecast.targetIndex];
+      const hpAtImpact=Math.min(target.maxHp,target.hp+(target===unit?forecast.heal:0));
+      const hit=Math.min(forecast.hurt,hpAtImpact);
+      const counter=hit>=hpAtImpact?nameOf(target.id)+' falls':hit?'Take '+hit+' in return':forecast.incoming?'Block all return fire':'No return damage';
+      const fireLabel=`<span>Fire · ${Math.min(forecast.attack,enemy.hp)} damage</span><small>${esc(counter)}</small>`;
       controls=picked?
         `<div class="fight-buttons">${button('reroll','Reroll '+picked+(picked===1?' die':' dice'),'primary fight-primary')}${button('clear-rerolls','Cancel','secondary fight-cancel')}</div>`:
-        button('commit','Fire · '+Math.min(forecast.attack,enemy.hp)+' damage','primary fight-primary');
+        button('commit',fireLabel,'primary fight-primary exchange-fire'+(hit>=hpAtImpact?' lethal':''));
     } else {
       const won=state.battleOutcome==='secured', lost=state.battleOutcome==='defeat';
       title=firing?'Exchanging fire':lost?'Squad defeated':'Health after firing';
@@ -453,9 +467,12 @@
       if(!won && !lost && !firing)bench+=gearRollControl(true);
       if(firing) controls='';
     }
-    const hint=forecast?.fortReply?.detail || (forecast?.objective?
-      state.objective.name+' · '+forecast.objective.detail+(forecast.objective.complete?' · Captures position':''):'');
-    if(hint)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',`<span class="fight-map-rule">${esc(hint)}</span>`);
+    const patrol=forecast?.patrolReply || ((beat==='result' || firing)?last?.patrolReply:null);
+    const patrolText=patrol?patrol.name+' · '+patrol.detail:(ready || gearReady)?patrolAt(state.route)?.text:'';
+    const objective=forecast?.objective;
+    const goal=objective?(patrolText?objective.detail:state.objective.name+' · '+objective.detail)+(objective.complete?' · Captures position':''):'';
+    const hints=[forecast?.fortReply?.detail || patrolText,goal].filter(Boolean);
+    if(hints.length)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',hints.map(hint=>`<span class="fight-map-rule">${esc(hint)}</span>`).join(''));
     const heading=aim?`<span class="fight-heading-inline"><small>Enemy roll</small>${enemyFaces(enemy.dice)}</span>`:null;
     $('#tray').setAttribute('aria-label',aim?'Attack dice and rerolls':gearReady?'Rolled gear':ready?'Your arriving squad':'Exchange result');
     $('#tray').innerHTML=bench;

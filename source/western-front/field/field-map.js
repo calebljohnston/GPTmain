@@ -691,6 +691,29 @@
     oval(g,x+2*scale,y+scale,width*.46,2.3*scale,'rgba(54,43,31,.33)');
     g.drawImage(image,2*cw,ch,cw,ch,x-width/2,y-height*.95,width,height);
   }
+  function armoredCar(g,x,y,scale) {
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    const edge='#383b35';
+    oval(g,2,1,24,3,'rgba(47,40,29,.34)');
+    for(const wheel of [-13,11]){
+      oval(g,wheel+5,-4,4,4,'#393b30');
+    }
+    poly(g,[[-22,-9],[-15,-14],[11,-14],[21,-10],[17,-6],[-21,-6]],'#96947b',edge,.8);
+    poly(g,[[-22,-9],[-4,-10],[17,-9],[16,-3],[-19,-4]],'#696d5e',edge,.85);
+    poly(g,[[17,-9],[21,-10],[21,-5],[16,-3]],'#52584d',edge,.65);
+    for(const wheel of [-13,10]){
+      oval(g,wheel,-4,4.4,4.4,'#30332e');oval(g,wheel,-4,2.5,2.5,'#717365');
+      oval(g,wheel-.5,-4.5,1.2,1.2,'#484e43');
+      path(g,[[wheel-5,-7],[wheel-3,-9],[wheel+3,-9],[wheel+5,-7]],'#9b9a80',1.4);
+    }
+    poly(g,[[-7,-14],[-3,-20],[6,-20],[10,-14],[4,-12]],'#606859',edge,.8);
+    poly(g,[[-3,-20],[1,-22],[8,-21],[6,-20]],'#aaa58a',edge,.65);
+    poly(g,[[6,-20],[8,-21],[12,-16],[10,-14]],'#434c43',edge,.6);
+    path(g,[[-5,-17],[-22,-17.5]],edge,2.4);path(g,[[-6,-17.5],[-22,-18]],'#989782',.75);
+    path(g,[[-15,-12],[-10,-12.4]],'#3c463d',1.3);
+    path(g,[[13,-14],[13,-23]],'#505349',.65);
+    g.restore();
+  }
   function fieldPlate(g,x,y,label,color,w,h,scale) {
     const font=clamp(10*scale,10,12);
     pill(g,x,y,label,{font,w,h,bg:'#192e29ee',border:color,color:'#fff3d3'},Math.min(148,w*.42));
@@ -865,9 +888,13 @@
         }
         g.restore();
       }
+      const patrol=closeBattle && s.combatVersion===2 ? root.FieldObjectives?.patrolRule(s.route)?.id : null;
+      const formation=patrol==='rush'?[[ -14,1],[7,-12],[20,10]]:
+        patrol==='overwatch'?[[0,0],[27,-11],[30,9]]:
+        patrol==='armor'?[[0,0],[17,-13],[29,6]]:[[0,0],[23,-10],[11,12],[34,11]];
       const positions=Array.from({length:foes},(_,i)=>({
-        x:clamp(enemyX+[0,23,11,34][i]*foeScale,15,w-16),
-        y:clamp(enemyY+[0,-10,12,11][i]*foeScale,25,h-13)
+        x:clamp(enemyX+formation[i][0]*foeScale,15,w-16),
+        y:clamp(enemyY+formation[i][1]*foeScale,25,h-13)
       }));
       const struck=Math.max(0,foes-1),response=0;
       const foe=positions[struck],gunner=positions[response];
@@ -878,14 +905,17 @@
         const retreat=result&&i>=remaining?clamp((actionTime-700)/225,0,1):0;
         g.save();g.globalAlpha=1-retreat;
         if(closeBattle)allegiance(g,p,.87*foeScale,false,false);
-        soldier(g,p.x+(jolt+retreat*13)*foeScale,p.y,foeScale*.91,'enemy',i,retreat>0,now,
-          Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),null,i===1&&!retreat);
+        const movingX=p.x+(jolt+retreat*13)*foeScale;
+        if(patrol==='armor' && i===0)armoredCar(g,movingX,p.y,foeScale);
+        else soldier(g,movingX,p.y,foeScale*.91,'enemy',i,retreat>0||patrol==='rush',
+          patrol==='rush'&&!retreat?180+i*110:now,Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),
+          null,(patrol==='overwatch'||i===1)&&!retreat);
         g.restore();
       }
       if(detail>.01&&closeBattle){
         g.save();g.globalAlpha=detail;
         if(rear)roadblock(g,enemyX-10*foeScale,enemyY+foeScale,foeScale);
-        else fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
+        else if(patrol!=='armor'&&patrol!=='rush')fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
         if(remaining===0 && fullCapture && (!result||actionTime>790) && !lost)
           flag(g,enemyX+5*unitScale,enemyY,unitScale*.99,true);
         if(allyPoints[activeIndex]) {
@@ -894,6 +924,7 @@
           fieldPlate(g,p.x,Math.max(p.y+14,allyY+17*unitScale/1.5),down?name+' down':name,down?'#efa68f':'#8ee4bc',w,h,unitScale*.7);
         }
         let targetName=line?.name||s.enemy.name||'Enemy';
+        if(patrol==='armor')targetName='Armored patrol';
         const finished=!remaining && (!result||actionTime>725) && !lost;
         if(finished && fullCapture)targetName='Position secured';
         else if(finished && changingLine)targetName='Sentries cleared';

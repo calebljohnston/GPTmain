@@ -101,6 +101,34 @@ def resume(page):
     assert raw_run(page)==before
 
 
+def try_defensive_reroll(page, s):
+    if s['battleStep']!='aim':
+        return False
+    forecast=page.evaluate('run=>FieldEngine.preview(run)',s)
+    patrol=forecast.get('patrolReply')
+    if patrol:
+        assert patrol['detail'] in page.locator('#mapNote').inner_text()
+        marked=page.locator('.fight-tile.watched button,.fight-tile.answering button')
+        assert set(marked.evaluate_all('rows=>rows.map(row=>row.dataset.id)'))==set(patrol['dice'])
+    if not s['orders']:
+        return False
+    weapon=next(d['value'] for d in s['kitRoll'] if d['type']=='weapon')
+    bell=max(s['enemy']['dice']) if s['route']['fort'] else None
+    target=s['squad'][forecast['targetIndex']]
+    danger=forecast['hurt']>=target['hp']+(forecast['heal'] if forecast['targetIndex']==s['actor'] else 0)
+    bell_ringing=bell and all(d['value']!=bell for d in s['hand'])
+    if not (danger or forecast['hurt']>=3 or bell_ringing):
+        return False
+    # Keep low blocking faces, weapon matches, and the die silencing the bell.
+    # Changing one weak attack die leaves the exposed enemy dice unchanged.
+    weak=[d for d in s['hand'] if d['value']>2 and d['value'] not in (bell,weapon)]
+    if not weak:
+        return False
+    press(page,'select-reroll',min(weak,key=lambda die:die['value'])['id'])
+    press(page,'reroll')
+    return True
+
+
 def progress_to_fort(page):
     """Reach a shop and boss from the deployed run, using touch controls only."""
     seen_shops=[]
@@ -125,18 +153,10 @@ def progress_to_fort(page):
             supplies=max(free,key=lambda c:c.get('reward',0))
             confirm_event(page,supplies['id'])
         elif phase=='battle':
-            if s['route']['fort'] and s['battleStep']=='aim':
-                if s['turn']==1:screenshot(page,'fort')
-                bell=max(s['enemy']['dice'])
-                if s['orders'] and all(d['value']!=bell for d in s['hand']):
-                    # Answer the visible alarm. Keep dice that already block damage
-                    # or match the weapon and change the remaining attack dice.
-                    weapon=next(d for d in s['kitRoll'] if d['type']=='weapon')
-                    change=[d for d in s['hand'] if d['value']>=3 and d['value']!=weapon['value']]
-                    for die in change or [s['hand'][0]]:
-                        press(page,'select-reroll',die['id'])
-                    press(page,'reroll')
-                    continue
+            if s['route']['fort'] and s['battleStep']=='aim' and s['turn']==1:
+                screenshot(page,'fort')
+            if try_defensive_reroll(page,s):
+                continue
             press(page,battle_action(s))
         elif phase=='camp':
             choices=ids(page,'reward')
@@ -174,6 +194,9 @@ def progress_to_fort(page):
                         assignable=page.evaluate('run=>run.bag.filter(d=>FieldEngine.canOutfit(run,1,d.id)).map(d=>d.type)',trained)
                         assert set(ids(page,'slot'))==set(assignable)
                         press(page,'close')
+                    press(page,'camp-shop')
+                    if buttons(page,'rest').count():press(page,'rest')
+                    press(page,'close')
                     before=raw_run(page);page.reload(wait_until='networkidle');press(page,'continue')
                     assert before==raw_run(page)
             press(page,'leave')
@@ -405,7 +428,7 @@ def play(context, width, height, url):
             page.touchscreen.tap(x,y)
             page.touchscreen.tap(x,y)
             page.evaluate('(key)=>navigator.locks?.request(key,()=>true)',RUN_KEY)
-        else:
+        elif not try_defensive_reroll(page,here):
             press(page,battle_action(here))
     arrived=json.loads(raw_run(page))
     assert arrived['phase']=='camp' and arrived['depth']==1, 'Opening battle should lead to secured ground'

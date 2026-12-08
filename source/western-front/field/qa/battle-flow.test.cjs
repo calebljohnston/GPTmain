@@ -102,3 +102,26 @@ test('continuing a published v7 attack honors its dealt forecast before the next
   checked(s,'roll-attack');
   assert.equal(s.battleStep,'aim');assert.equal(s.turn,2);
 });
+
+test('existing landing campaigns adopt the new combat rules on the map, never mid-exchange',()=>{
+  const run=E.newRun(12,{},'char-lane','w-garand',{basicLanding:true});
+  delete run.combatVersion;
+  const onMap=structuredClone(run);
+  E.adoptBattleFlow(onMap);
+  assert.equal(onMap.combatVersion,2);
+  assert.ok(E.act(run,{type:'enter',id:run.routes[0].id}));
+  assert.ok(E.act(run,{type:'roll-gear'}));
+  assert.ok(E.act(run,{type:'roll-attack'}));
+  const shown=E.preview(run);
+  E.adoptBattleFlow(run);
+  assert.deepEqual(E.preview(run),shown);
+  assert.equal(run.combatVersion,undefined);
+  while(run.phase==='battle'){
+    const action=run.battleStep==='aim'?'commit':run.battleStep==='gear'?'roll-attack':run.battleOutcome==='secured'?'claim-position':'roll-gear';
+    assert.ok(E.act(run,{type:action}));
+  }
+  assert.ok(E.act(run,{type:'reward',id:E.rewards(run)[0].id}));
+  assert.ok(E.act(run,{type:'leave'}));
+  assert.equal(run.combatVersion,2);
+  assert.ok(E.validate(run));
+});

@@ -93,3 +93,23 @@ test('personal rewards can improve a recruit without switching lead or changing 
   assert.equal(E.skillInfo(s,1).levels[face-1],before+1);
   assert.equal(s.last.reward.recipient,extra.id);
 });
+
+test('a high-risk patrol offers the exact advertised combo as a reward choice',()=>{
+  const s=E.newRun(41,{},'char-lane','w-garand',{basicLanding:true});
+  const route={id:'1.4.2',sector:1,step:4,terrain:'woods',risk:3};
+  s.depth=3;
+  const prize=E.patrolReward(s,route);
+  assert.ok(prize && !s.links.includes(prize.id));
+  assert.equal(E.patrolReward(s,{...route,risk:2}),null);
+  assert.equal(E.patrolReward(s,{...route,objective:{kind:'event'}}),null);
+  assert.equal(E.patrolReward({...s,combatVersion:undefined},route),null);
+  assert.equal(E.rewardType(route,s.meta,s),'Squad combo');
+  Object.assign(s,{phase:'camp',route,step:4,depth:4,rewardClaimed:false,last:{}});
+  const [combo,other]=E.rewards(s);
+  assert.equal(combo.source,prize.id);
+  assert.equal(combo.detail,prize.text);
+  assert.notEqual(other.kind,'link');
+  assert.ok(E.act(s,{type:'reward',id:combo.id}));
+  assert.deepEqual(s.links,[prize.id]);
+  assert.notEqual(E.patrolReward(s,route)?.id,prize.id);
+});

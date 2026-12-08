@@ -91,6 +91,53 @@
     return {progress, complete:progress >= objective.goal, detail:`${before} → ${progress}/${objective.goal} ${objective.unit}`};
   }
 
+  const patrols = {
+    armor:{id:'armor',name:'Armored car',text:'Two attack dice totaling 9 break its armor. Otherwise it blocks 6 damage.'},
+    overwatch:{id:'overwatch',name:'Overwatch',text:'The highest enemy die is watched. Each of your first two matches adds 3 incoming damage.'},
+    rush:{id:'rush',name:'Rush',text:'Stop the rush with two attack dice showing 1 or 2. Otherwise the patrol adds 5 damage.'}
+  };
+  const patrolByTerrain = {
+    road:patrols.armor,ridge:patrols.armor,bridge:patrols.armor,
+    woods:patrols.overwatch,village:patrols.overwatch,
+    marsh:patrols.rush,depot:patrols.rush
+  };
+
+  function patrolRule(route) {
+    if(!route || route.fort || route.objective?.kind==='event' || (route.sector===1 && route.step===1))return null;
+    return patrolByTerrain[route.terrain] || null;
+  }
+
+  function patrolReply(rule,hand,enemy) {
+    if(!rule || !enemy.length)return null;
+    let contributing=[],attack=0,incoming=0,detail;
+    switch(rule.id){
+      case 'armor': {
+        for(let i=0;i<hand.length;i++){
+          const other=hand.slice(i+1).find(d=>d.value+hand[i].value===9);
+          if(other){contributing=[hand[i],other];break;}
+        }
+        if(contributing.length)detail=contributing[0].value+' + '+contributing[1].value+' = 9 · Armor broken';
+        else{attack=-6;detail='Blocks 6 damage · Need two dice totaling 9';}
+        break;
+      }
+      case 'overwatch': {
+        const watched=Math.max(...enemy);
+        contributing=hand.filter(d=>d.value===watched).slice(0,2);
+        incoming=3*contributing.length;
+        detail='Watching '+watched+' · '+(incoming?'+'+incoming+' incoming':'No matches, no extra damage');
+        break;
+      }
+      case 'rush':
+        contributing=hand.filter(d=>d.value<=2).slice(0,2);
+        if(contributing.length===2)detail='Two low dice · Rush stopped';
+        else{incoming=5;detail=contributing.length+'/2 low dice (1 or 2) · +5 incoming';}
+        break;
+      default:return null;
+    }
+    return {id:rule.id,name:rule.name,met:attack===0 && incoming===0,attack,incoming,detail,
+      dice:contributing.map(d=>d.id)};
+  }
+
   const forts = [
     {id:'bells',name:'The alarm bell',text:'Match the highest enemy die to block 3. An unanswered bell adds 2 incoming.'},
     {id:'gears',name:'The clock escapement',text:'Odd turns ask for odd pips, even turns ask for even. Three of the right parity add 5 attack. A miss adds 2 incoming.'},
@@ -150,5 +197,5 @@
     return {attack,guard,incoming,detail};
   }
 
-  return {forRoute, advance, fortRule, fortReply};
+  return {forRoute, advance, patrolRule, patrolReply, fortRule, fortReply};
 });

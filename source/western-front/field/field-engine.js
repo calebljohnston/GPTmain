@@ -148,7 +148,7 @@
     const best=meta.best;
     const selected=starter(availableCharacters(meta),characterId);
     const weapon=starter(availableWeapons(meta),weaponId);
-    const s={version,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
+    const s={version,combatVersion:2,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
       startingBest:best,history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta,newUnlocks:[],last:null,previous:[],lastAttack:0,
@@ -294,6 +294,7 @@
   function defenderHealth(s,r) {
     if(beachEncounter(s,r)) return beachGroups[0].hp+beachGroups[1].hp;
     const fortHealth=r.fort ? (r.rival?.id==="landing-bell"?20:12) : 0;
+    if(s.combatVersion===2 && s.depth>0)return 20+3*r.risk+Math.floor(s.depth*1.3)+fortHealth;
     return 15+2*r.risk+Math.floor(s.depth*.9)+fortHealth;
   }
   function beachEncounter(s,route) {
@@ -307,7 +308,12 @@
   function canAim(s) {
     return s.phase==="battle" && (s.battleFlowVersion!==1 || s.battleStep==="aim");
   }
+  function updateMapCombat(s) {
+    if(s?.phase==="route" && s.landingRouteVersion===1 && s.battleFlowVersion===1 && s.combatVersion===undefined)
+      s.combatVersion=2;
+  }
   function adoptBattleFlow(s) {
+    updateMapCombat(s);
     if(!s || s.battleFlowVersion===1) return s;
     s.battleFlowVersion=1;
     if(s.phase==="battle") {s.battleStep="aim";s.battleOutcome=null;}
@@ -364,7 +370,9 @@
   }
   function threat(s) {
     const base=2+2*(s.route.risk-1)+Math.floor(s.depth*.7)+(s.route.fort?4:0);
-    return base+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
+    // A patrol's risk and exposed dice both contribute to the visible attack.
+    const pressure=s.combatVersion===2 ? (s.depth===0?3:2+s.route.risk)+s.enemy.dice.length : 0;
+    return base+pressure+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
   }
   function preview(s) {
     if(!canAim(s)) return null;
@@ -461,15 +469,19 @@
     }
     Object.assign(ctx,{pattern:p,baseAttack:attack,baseGuard:guard});
     const delta=cat.resolve(ctx);
-    attack=Math.max(0,Math.round(attack+(delta.attack||0)));
+    const patrol=s.combatVersion===2 ? objectives()?.patrolRule?.(s.route) : null;
+    const patrolReply=patrol ? objectives().patrolReply(patrol,h,enemy.dice) : null;
+    if(patrolReply)add("patrol",patrolReply.name,patrolReply.detail);
+    attack=Math.max(0,Math.round(attack+(delta.attack||0)+(patrolReply?.attack||0)));
     guard=Math.max(0,Math.round(guard+(delta.guard||0)));
-    const incoming=Math.max(0,Math.round(ctx.incoming+(delta.incoming||0))), hurt=Math.max(0,incoming-guard);
+    const incoming=Math.max(0,Math.round(ctx.incoming+(delta.incoming||0)+(patrolReply?.incoming||0))), hurt=Math.max(0,incoming-guard);
     const base={squadAttack,printedAttack,printedGuard};
     if(drawn)Object.assign(base,{gearAttack,gearGuard,gearHeal});
     const out={attack,guard,incoming,hurt,base,heal:Math.max(0,delta.heal||0)+skillBonus.heal+gearHeal,coins:coins+(delta.credits||0)+skillBonus.supply,
       nextOrders:nextOrders+(delta.nextActions||0)+skillBonus.orders,carryGuard:(delta.carryGuard||0)+skillBonus.bank,pattern:p,
       fortReply:rival||null,matched:counters,effects:effects.concat(delta.effects||[]),targetIndex:enemy.target,targetName:cat.byId[target.id].name,
       actorName:cat.byId[actor.id].name,enemyRoll:enemy.dice.slice(),enemyName:enemy.name};
+    if(patrolReply)out.patrolReply=patrolReply;
     if(s.objective?.kind==="objective") out.objective=objectives().advance(s.objective,{
       rolls:h,allFaces,pattern:p,guard,attack,hurt,orders:s.orders,rerolls:s.rerolls,turn:s.turn,
       terrain:key,enemyHp:enemy.hp,enemyMaxHp:enemy.maxHp,actor:s.actor
@@ -542,8 +554,15 @@
     // A campaign saved at the previous edition's camp can finish using that shop.
     return s.phase==="camp" && (shopStep(s.step) || s.rewardClaimed===undefined);
   }
+  function patrolReward(run,route) {
+    if(run?.combatVersion!==2 || !route || route.fort || route.risk!==3 ||
+      route.objective?.kind==="event" || (route.sector===1 && route.step<3)) return null;
+    const unowned=linkRules.filter(link=>link.id!=="mixed-crate" && !run.links.includes(link.id));
+    return unowned.length?unowned[hash([run.seed,route.id,"patrol-loot"])%unowned.length]:null;
+  }
   function rewardType(route,meta,run) {
     if(route.fort) return "Boss reward";
+    if(patrolReward(run,route)) return "Squad combo";
     const unlocked=feature=>run ? runFeatureUnlocked(run,feature) : featureUnlocked(meta,feature);
     if((meta || run) && route.sector===1) {
       if(route.step===1 && !unlocked("equipment")) return "Equipment";
@@ -576,7 +595,10 @@
     const vitality={id:"vitality",kind:"health",source:member.id,name:"Increase health",detail:"Gain "+(choiceRank*2)+" max HP and heal that much.",amount:choiceRank*2};
     let first=vitality;
     const type=rewardType(s.route,s.meta,s);
-    if(type==="Skill") {
+    if(type==="Squad combo"){
+      const link=patrolReward(s,s.route);
+      first={id:"link",kind:"link",source:link.id,name:link.name,detail:link.text};
+    }else if(type==="Skill") {
       const face=selectFace(skill.levels,personal);
       if(face) first={id:"skill",kind:"skill",source:member.id,name:skill.name,detail:"Face "+face+" · "+skillFaceInfo(s,index,face).next,face};
     }else if(type==="Weapon"){
@@ -617,7 +639,10 @@
       const die=addDie(s,catalog().byId[card.source].kind==="tactic"?"tactic":"supply",card.source);
       if(card.autoEquip) squad.assign(member,die);
     }
-    if(card.kind==="link") s.links.push(card.source);
+    if(card.kind==="link"){
+      s.links.push(card.source);
+      s.offers=s.offers.filter(offer=>offer.kind!=="link" || offer.source!==card.source);
+    }
     if(card.kind==="heal") healAll(s,5);
     if(card.kind==="supply") s.coins+=4;
     s.rewardClaimed=true;
@@ -765,6 +790,7 @@
     delete s.rewardClaimed;
     if(s.step===sectorLength) { s.sector++; s.step=0; }
     s.phase="route"; s.route=null; s.objective=null; s.enemy=null; s.hand=[];
+    updateMapCombat(s);
     s.offers=[]; s.routes=nextRoutes(s);
     return true;
   }
@@ -883,6 +909,7 @@
       if(!s || s.version!==version || !phases.includes(s.phase) || !int(s.rng,0,4294967295) ||
         !int(s.sector,1) || !int(s.step,0,6) || !int(s.depth) || !int(s.coins) ||
         (s.battleFlowVersion!==undefined && s.battleFlowVersion!==1) ||
+        (s.combatVersion!==undefined && s.combatVersion!==2) ||
         (s.basicLanding!==undefined && typeof s.basicLanding!=="boolean") ||
         (s.meta.legacyOpening!==undefined && typeof s.meta.legacyOpening!=="boolean") ||
         (s.meta.v5Best!==undefined && !int(s.meta.v5Best,0,Math.min(36,s.meta.best))) ||
@@ -1007,6 +1034,6 @@
       return true;
     } catch { return false; }
   }
-  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,recoveredWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,gearPool,itemRollStats,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,recoveredWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,gearPool,itemRollStats,assist,shopStep,hasShop,patrolReward,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });
