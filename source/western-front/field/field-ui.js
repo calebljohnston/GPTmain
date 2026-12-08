@@ -116,6 +116,10 @@
   function statusText() { return `${state.depth} ground secured · ${state.squad.filter(u=>u.hp>0).length} in squad`; }
   function action(data) {
     if (!state || !E.act(state,data)) { tell('That action is unavailable.'); return false; }
+    if (state.phase==='camp' && (data.type==='claim-position' || data.type==='event')) {
+      const grant=introReward(E.rewards(state));
+      if(grant)E.act(state,{type:'reward',id:grant.id});
+    }
     if (data.type==='enter' || data.type==='leave') selectedRoute = null;
     if (data.type==='issue' || data.type==='equip') {
       rollFeedback='';
@@ -232,12 +236,12 @@
       $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} · ${esc(C.statLabel(lead.weapon))}</small></span></span>`;
       $('#orders').innerHTML=`<div class="eyebrow">From the beachhead · Position 1 of 6</div>
         <h2>${esc(chosen.name)}</h2><p class="body-copy">Sentries guard the beach exit. A second group holds the roadblock inland.</p>
-        <div class="spacer"></div>${button('enter','Advance to '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
+        <div class="spacer"></div>${button('enter-gear','Roll gear at '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
       return;
     }
     const firstFork=state.landingRouteVersion===1 && state.depth===1;
     const fort=state.routes.length===1 && state.routes[0].fort;
-    const options=state.routes.map(route=>{
+    const options=(fort?[]:state.routes).map(route=>{
       const quiet=route.objective?.kind==='event';
       const threat=quiet?'Quiet stop':route.fort?'Fort':'Patrol';
       const payoff=E.rewardType(route,state.meta,state);
@@ -456,14 +460,16 @@
       const recovered=E.recoveredWeapon(state), packed=state.last.recoveredWeapon;
       let spare='';
       if(recovered) {
-        spare=button('recover-weapon',itemArt(recovered)+`<span><small>Recovered weapon · free</small><strong>${esc(nameOf(recovered))} ${itemStat(recovered)}</strong><b>Add to weapon bag</b></span>`,'spare-weapon',{id:recovered});
+        spare=button('recover-weapon',itemArt(recovered)+`<span><small>Recovered weapon</small><strong>${esc(nameOf(recovered))} ${itemStat(recovered)}</strong><b>Keep · either gun can roll</b></span>`,'spare-weapon',{id:recovered})+button('salvage-weapon','Trade for 3 supply · keep rolling '+esc(nameOf(unit.weapon)),'secondary',{id:recovered});
+      } else if(state.last.salvagedWeapon) {
+        spare='<p class="stop-receipt">Weapon traded · +3 supply</p>';
       } else if(packed) {
         spare=`<div class="spare-weapon packed" role="status">${itemArt(packed)}<span><small>Added to weapon bag</small><strong>${esc(nameOf(packed))} ${itemStat(packed)}</strong><span>Either weapon can roll next turn.</span></span></div>`;
       }
       $('#orders').innerHTML=`<div class="eyebrow">Position held · ${esc(state.route.name)}</div><h2>Equipped</h2>
         <div class="first-grant"><span class="grant-art">${itemArt(last.source)}</span><small>Carried by ${esc(nameOf(last.recipient))}</small>
         <h3>${esc(last.name)} ${itemStat(last.source)}</h3><p>${esc(last.detail)}</p></div>
-        ${spare}<div class="spacer"></div>${button('leave','Choose next route','primary focus-primary')}`;
+        ${stopReceipt()}${spare}<div class="spacer"></div>${recovered?'':button('leave','Choose next route','primary focus-primary')}`;
       return;
     }
     const picked=choices.find(c=>c.id===selectedReward);
@@ -494,14 +500,27 @@
       ${button('leave',state.route.fort?'Advance to '+M.regionName(state.sector+1):'Return to map','primary focus-primary')}`}
       ${!shop?`<small class="shop-distance">Shop in ${shopIn} ${shopIn===1?'position':'positions'}</small>`:choices.length?'<small class="shop-distance">Shop open after your reward</small>':''}`;
   }
+  function availableStopChoices() {
+    return state.objective.choices.filter(c=>(c.cost||0)<=state.coins && (
+      c.reward || (c.orders && state.openingOrders<3) ||
+      (c.heal>0 && state.squad.some(u=>u.hp>0 && u.hp<u.maxHp))));
+  }
   function renderEvent() {
     const obj=state.objective,picked=obj.choices.find(c=>c.id===selectedEvent);
-    const choices=obj.choices.map(choice=>{
+    const available=availableStopChoices();
+    if(available.length===1) {
+      const only=available[0];
+      $('#orders').innerHTML=`<div class="eyebrow">Quiet stop · ${esc(state.route.name)}</div><h2>${esc(obj.name)}</h2>
+        <p class="body-copy">${esc(only.text)}</p><div class="spacer"></div>
+        ${button('event',esc(only.name),'primary focus-primary',{id:only.id})}`;
+      return;
+    }
+    const choices=available.map(choice=>{
       const art=choice.heal>0?'g-dressing':choice.orders?'g-radio':'g-hauler';
       const full=choice.heal>0 && state.squad.every(u=>!u.hp || u.hp===u.maxHp);
       const detail=full?(choice.reward?'Already at full health. Gain '+choice.reward+' supply.':'Already at full health.'):choice.text;
       return button('event',`<span class="reward-heading">${itemArt(art)}<strong>${esc(choice.name)}</strong></span><span class="card-sub">${esc(detail)}</span>`,
-        'reward-card'+(picked===choice?' selected':''),{id:choice.id,pressed:picked===choice,disabled:(choice.cost||0)>state.coins});
+        'reward-card'+(picked===choice?' selected':''),{id:choice.id,pressed:picked===choice,disabled:(choice.cost||0)>state.coins || (full && !choice.reward && !choice.orders)});
     }).join('');
     $('#orders').innerHTML=`<div class="eyebrow">Quiet stop · ${esc(state.route.name)}</div><h2>${esc(obj.name)}</h2>
       <div class="reward-grid">${choices}</div><div class="spacer"></div>
@@ -898,6 +917,11 @@
       case 'overview': M?.toggleOverview?.(canvas);$('#mapToggle').textContent=M?.isOverview?.(canvas)?'Zoom in':'Sector map';return;
       case 'route': selectedRoute=id;break;
       case 'enter': if (!action({type:'enter',id})) return;rerollSelection.clear();rollFeedback='';break;
+      case 'enter-gear':
+        if(!action({type:'enter',id}))return;
+        rerollSelection.clear();rollFeedback='';
+        if(state.battleStep==='ready')action({type:'roll-gear'});
+        break;
       case 'lead-picker':openPanel('lead-picker');return;
       case 'roll-gear':case 'roll-attack':case 'claim-position':case 'end-battle':
         if(!action(act==='roll-gear' && value!=null?{type:act,index:Number(value)}:{type:act}))return;
@@ -950,7 +974,11 @@
         setTimeout(()=>{playback=false;root.removeAttribute('aria-busy');render();},1000);
         return;
       }
-      case 'event': selectedEvent=id;break;
+      case 'event':
+        if(availableStopChoices().length===1) {
+          if(availableStopChoices()[0].id!==id || !action({type:'event',id}))return;
+        } else selectedEvent=id;
+        break;
       case 'confirm-event':
         if(id!==selectedEvent || !action({type:'event',id}))return;
         break;
@@ -998,7 +1026,7 @@
         } else selectedReward=id;
         break;
       }
-      case 'recover-weapon':
+      case 'salvage-weapon':case 'recover-weapon':
         if(!action({type:act,id}))return;
         break;
       case 'take-reward':
@@ -1016,7 +1044,7 @@
     }
     render();
   }
-  const mutations = new Set(['roll-gear','roll-attack','claim-position','end-battle','clear-rerolls','reward','recover-weapon','take-reward','confirm-event','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
+  const mutations = new Set(['enter-gear','salvage-weapon','roll-gear','roll-attack','claim-position','end-battle','clear-rerolls','reward','recover-weapon','take-reward','confirm-event','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
   sheet.addEventListener('change',event=>{
     if(event.target.id!=='bringEarnedGear' || modal?.type!=='setup') return;
     modal.detail.bringEarnedGear=event.target.checked;

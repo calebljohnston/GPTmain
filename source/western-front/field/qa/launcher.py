@@ -35,12 +35,9 @@ with sync_playwright() as pw:
             f.locator(f'[data-act="{action}"]:visible').first.tap()
         f.locator('#game[data-phase="route"]').wait_for()
         assert f.locator('#game').get_attribute('data-phase')=='route'
-        f.locator('[data-act="enter"]').tap()
+        f.locator('[data-act="enter-gear"]').tap()
         f.locator('#game[data-phase="battle"]').wait_for()
         assert f.locator('button[data-act="select-reroll"]').count()==0
-        arrival=f.locator('[data-act="roll-gear"]');arrival.wait_for(state='visible')
-        tab.wait_for_timeout(450)
-        arrival.tap()
         attack=f.locator('[data-act="roll-attack"]');attack.wait_for(state='visible')
         assert f.locator('button[data-act="select-reroll"]').count()==0
         tab.wait_for_timeout(450);attack.tap()

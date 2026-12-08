@@ -15,6 +15,12 @@ test('the beach offers a second weapon without replacing the first or forcing a 
     assert.equal(E.recoveredWeapon(s),null);
     assert.ok(E.act(s,{type:'reward',id:E.rewards(s)[0].id}));
     assert.equal(E.recoveredWeapon(s),spare);
+    const sold=structuredClone(s);
+    assert.ok(E.act(sold,{type:'salvage-weapon',id:spare}));
+    assert.equal(sold.coins,s.coins+3);
+    assert.equal(sold.bag.filter(d=>d.type==='weapon').length,1);
+    assert.equal(E.act(sold,{type:'recover-weapon',id:spare}),false);
+    assert.equal(E.act(sold,{type:'salvage-weapon',id:spare}),false);
     const skipped=structuredClone(s);
     assert.ok(E.act(skipped,{type:'leave'}));
     assert.equal(skipped.bag.filter(d=>d.type==='weapon').length,1);

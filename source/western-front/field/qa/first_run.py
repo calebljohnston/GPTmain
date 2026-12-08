@@ -79,6 +79,7 @@ def confirm_event(page,id):
     assert not buttons(page,'confirm-event').count()
     before=raw_run(page)
     press(page,'event',id)
+    if json.loads(raw_run(page))['phase']=='camp':return
     assert raw_run(page)==before, 'Inspecting an event spent its reward'
     press(page,'confirm-event')
     assert json.loads(raw_run(page))['phase']=='camp'
@@ -145,8 +146,8 @@ def progress_to_fort(page):
             press(page,battle_action(s))
         elif phase=='camp':
             choices=ids(page,'reward')
-            assert len(choices)==(1 if s['depth']==2 else 2), (s['depth'],choices)
-            collect_reward(page,choices)
+            assert len(choices)==(0 if s['depth']==2 else 2), (s['depth'],choices)
+            if choices:collect_reward(page,choices)
             if s['depth']==2:
                 issued=json.loads(raw_run(page))
                 assert issued['squad'][0]['tactic']=='t-field-notes'
@@ -198,10 +199,10 @@ def verify_returning_landing(page):
         if depth==2:
             quiet=next(r for r in before['routes'] if r['objective'] and r['objective']['kind']=='event')
             press(page,'route',quiet['id'])
-        press(page,'enter')
+        press(page,'enter-gear' if depth==1 else 'enter')
         at=json.loads(raw_run(page))
         if at['phase']=='event':
-            free=next(c for c in at['objective']['choices'] if not c.get('cost'))
+            free=next(c for c in at['objective']['choices'] if not c.get('cost') and c['id'] in ids(page,'event'))
             confirm_event(page,free['id'])
         else:
             for _ in range(30):
@@ -210,8 +211,8 @@ def verify_returning_landing(page):
                 if here['battleStep']=='aim':assert here['skillRolls']==[0]
                 press(page,battle_action(here))
         earned=ids(page,'reward')
-        assert len(earned)==1, (depth,earned)
-        collect_reward(page,earned)
+        assert not earned
+        if depth==1:press(page,'salvage-weapon')
         press(page,'leave')
         run=json.loads(raw_run(page))
         assert run['phase']=='route' and run['depth']==depth
@@ -321,16 +322,10 @@ def play(context, width, height, url):
         press(page,'close')
         assert raw_run(page)==initial, f'Cancel from {stage} changed saved run'
     page.reload(wait_until='networkidle');press(page,'continue');assert raw_run(page)==initial
-    assert in_view(page,'enter')
+    assert in_view(page,'enter-gear')
     screenshot(page,'landing')
-    press(page,'enter')
+    press(page,'enter-gear')
     assert not page.locator('.terrain-handoff').count(), 'Reduced motion should move directly to the encounter'
-    ready=json.loads(raw_run(page))
-    assert ready['phase']=='battle' and ready['battleStep']=='ready' and not ready['hand']
-    assert in_view(page,'roll-gear') and not buttons(page,'roll-attack').count()
-    assert not buttons(page,'commit').count()
-    screenshot(page,'ready')
-    resume(page);press(page,'roll-gear')
     gear=json.loads(raw_run(page))
     assert gear['battleStep']=='gear' and not gear['hand'] and not gear['enemy']['dice']
     assert [d['id'] for d in gear['kitRoll']]==[weapon_dice[0]['id']]
@@ -407,11 +402,11 @@ def play(context, width, height, url):
     assert arrived['phase']=='camp' and arrived['depth']==1, 'Opening battle should lead to secured ground'
     screenshot(page,'camp')
     choices=ids(page,'reward')
-    assert len(choices)==1 and not buttons(page,'camp-shop').count()
+    assert not choices and not buttons(page,'camp-shop').count()
     before=raw_run(page)
     page.reload(wait_until='networkidle');press(page,'continue')
     assert raw_run(page)==before and ids(page,'reward')==choices
-    collect_reward(page,choices)
+    press(page,'salvage-weapon')
     issued=json.loads(raw_run(page))
     assert issued['squad'][0]['gear']=='g-dressing' and issued['squad'][0]['tactic'] is None
     assert len(issued['bag'])==7 and issued['squad'][0]['worn']['supply']==issued['bag'][-1]['id']
@@ -464,7 +459,7 @@ def play(context, width, height, url):
         carried=json.loads(raw_run(page))
         assert len(carried['bag'])==8
         assert carried['squad'][0]['gear']=='g-dressing' and carried['squad'][0]['tactic']=='t-field-notes'
-        press(page,'enter');press(page,'roll-gear')
+        press(page,'enter-gear')
         gear=json.loads(raw_run(page)); assert not gear['hand']
         assert {d['type'] for d in gear['kitRoll']}=={'weapon','supply','tactic'}
         press(page,'roll-attack')

@@ -72,14 +72,14 @@ def run():
             assert tap('new')
             snap('new')
             assert tap('choose-soldier') and tap('choose-weapon') and tap('deploy')
-            assert available('enter').count()==1 and not available('route').count()
+            assert available('enter-gear').count()==1 and not available('route').count()
             snap('route')
-            assert tap('enter')
+            assert tap('enter-gear')
             page.locator('#game[data-phase="battle"]').wait_for()
             def run_state():
                 return page.evaluate("JSON.parse(localStorage.getItem('foothold.field-bag.run.v1'))")
             arrival=run_state()
-            assert arrival['battleStep']=='ready' and not arrival['hand']
+            assert arrival['battleStep']=='gear' and not arrival['hand']
             snap('arrival')
             page.wait_for_timeout(1400)
             assert run_state()==arrival, 'Animation rolled for the player'
@@ -89,7 +89,6 @@ def run():
                 page.touchscreen.tap(x,y)
                 page.touchscreen.tap(x,y)
                 page.evaluate("navigator.locks?.request('foothold.field-bag.run.v1',()=>true)")
-            double_tap_here('roll-gear')
             gear=run_state()
             assert gear['battleStep']=='gear' and not gear['hand'] and not gear['enemy']['dice']
             assert [d['source'] for d in gear['kitRoll']]==[arrival['squad'][0]['weapon']]

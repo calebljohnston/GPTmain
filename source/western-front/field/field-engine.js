@@ -626,7 +626,7 @@
   }
   function recoveredWeapon(s) {
     if(s.phase!=="camp" || s.depth!==1 || !s.enemy?.beachGroups || !s.rewardClaimed ||
-       s.last?.reward?.source!=="g-dressing" || s.last.recoveredWeapon) return null;
+       s.last?.reward?.source!=="g-dressing" || s.last.recoveredWeapon || s.last.salvagedWeapon) return null;
     const weapons=s.bag.filter(d=>d.type==="weapon");
     if(weapons.length!==1) return null;
     return weapons[0].source==="w-garand"?"w-carbine":"w-garand";
@@ -819,6 +819,13 @@
       if(a.type==="commit") return commit(s);
     }
     if(s.phase==="camp") {
+      if(a.type==="salvage-weapon") {
+        const source=recoveredWeapon(s);
+        if(!source || a.id!==source)return false;
+        s.last.salvagedWeapon=source;
+        s.coins+=3;
+        return true;
+      }
       if(a.type==="recover-weapon") {
         const source=recoveredWeapon(s);
         if(!source || source!==a.id) return false;
