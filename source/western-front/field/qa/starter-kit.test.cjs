@@ -28,6 +28,8 @@ test('all fresh-start combinations bring their selected weapon and its physical 
     const s=E.newRun(78,E.mergeMeta(),person.id,weapon.id);
     verifyKit(s,person,weapon);
     assert.ok(E.act(s,{type:'enter',id:s.routes[0].id}));
+    assert.equal(s.battleStep,'ready');
+    assert.ok(E.act(s,{type:'roll-attack'}));
     const kit=s.kitRoll.find(d=>d.type==='weapon');
     assert.equal(kit.source,weapon.id);
     assert.equal(kit.level,Number(kit.value===weapon.pip));

@@ -1,5 +1,6 @@
 'use strict';
 const test=require('node:test');
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert=require('node:assert/strict');
 const E=require('../field-engine.js');
 
@@ -19,7 +20,7 @@ for(let seed=1;seed<=500;seed++){
     if(s.phase==='route') E.act(s,{type:'enter',id:s.routes[(s.depth+seed)%s.routes.length].id});
     else if(s.phase==='event') E.act(s,{type:'event',id:s.objective.choices.find(c=>(c.cost||0)<=s.coins).id});
     else if(s.phase==='camp' && E.rewards(s).length) assert.ok(E.act(s,{type:'reward',id:E.rewards(s)[0].id}));
-    else assert.ok(E.act(s,{type:s.phase==='battle'?'commit':'leave'}));
+    else assert.ok(E.act(s,{type:s.phase==='battle'?nextBattleAction(s):'leave'}));
   }
 }
 function invalid(key,edit) {

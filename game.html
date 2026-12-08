@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="field-bag-6">
+<html lang="en" data-foothold-build="field-bag-7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
@@ -229,43 +229,76 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
 .equip-prompt{display:block;margin-top:6px;color:var(--gold);font:700 12px var(--body)}
 </style>
 <style>.campaign-setup{
-  width:min(730px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  width:min(830px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  background:#172922;border-color:#778974;
 }
-.campaign-setup .sheet-body{padding:12px 16px 14px}
-.setup-instruction,.setup-replace{margin:0 0 11px;color:var(--sub);font:13px/1.4 var(--body)}
-.setup-options,.setup-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.setup-option,.setup-summary{
-  display:flex;gap:10px;align-items:center;text-align:left;min-width:0;
-  padding:11px;background:#243931;border:1px solid #556b58;border-radius:6px;
+.campaign-setup .sheet-frame{max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.campaign-setup .sheet-head{background:#20352b}
+.campaign-setup .sheet-body{display:flex;flex-direction:column;overflow:hidden;min-height:0;padding:0}
+.loadout-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px}
+.loadout-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.loadout-group{min-width:0}
+.loadout-group-head,.setup-pager,.loadout-deploy{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.loadout-group-head{margin:0 0 7px;min-height:22px}
+.loadout-group h3{font:750 16px/1.1 var(--sans);color:var(--ink)}
+.browse-loadouts{border:0;background:transparent;color:var(--gold);font:650 12px var(--body);padding:4px}
+.setup-options{display:grid;gap:7px}
+.setup-option{
+  position:relative;width:100%;display:flex;align-items:center;gap:11px;min-width:0;min-height:70px;padding:8px 23px 8px 8px;
+  text-align:left;border-radius:5px;background:linear-gradient(105deg,#2b4234,#23362d);border:1px solid #526959;
 }
-button.setup-option{transition:background .12s,border-color .12s}
-button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.selected{background:#384839;border-color:var(--gold)}
-.setup-option .portrait,.setup-summary .portrait{
-  width:54px;height:54px;flex-basis:54px;border-color:#94a17e;background-color:#667a61;
+@media(hover:hover){.setup-option:hover{border-color:#a8b99c;background:#31483a}}
+.setup-option:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.setup-option[aria-pressed=true]{border-color:var(--gold);background:#384637;box-shadow:inset 3px 0 0 var(--gold)}
+.loadout-group .setup-option .portrait{height:54px;width:54px;flex:0 0 54px;border-color:#78856c}
+.loadout-group .setup-option .item-art{width:70px;aspect-ratio:1.65;height:auto;flex:none}
+.setup-option-body{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.setup-option strong{font:780 18px/1.1 var(--sans);color:var(--ink)}
+.setup-option-body>span{font:12px/1.35 var(--body);color:#d1d7c7}
+.choice-check{position:absolute;right:7px;top:7px;width:13px;height:13px;border:1px solid #819380;border-radius:50%}
+.setup-option[aria-pressed=true] .choice-check{border-color:var(--gold);background:var(--gold)}
+.setup-option[aria-pressed=true] .choice-check:after{content:"";position:absolute;left:3px;top:2px;width:4px;height:6px;border:solid #2b3929;border-width:0 1.75px 1.75px 0;transform:rotate(42deg)}
+.setup-pager{justify-content:center;gap:10px;margin-bottom:6px;font:700 11px var(--mono);color:var(--sub)}
+.setup-pager .small-btn{min-width:38px;min-height:30px;font-size:18px;line-height:1}
+.loadout-deploy{padding:10px 16px;flex:none;border-top:1px solid #546c59;background:#21362b}
+.loadout-deploy>div{min-width:0}
+.loadout-deploy strong,.loadout-deploy small{display:block}
+.loadout-deploy strong{font:750 16px/1.15 var(--sans);color:var(--ink)}
+.loadout-deploy small{margin-top:3px;font:12px/1.3 var(--body);color:var(--sub)}
+.loadout-deploy .primary{flex:none;min-height:40px}
+.campaign-setup .setup-replace{margin:6px 0 0;font:12px/1.3 var(--body);color:var(--sub)}
+@media(max-height:480px) and (orientation:landscape){
+  .campaign-setup .sheet-head{padding:8px 13px}
+  .loadout-scroll{padding:7px 13px 9px}
+  .loadout-groups{gap:10px}
+  .loadout-group-head{margin-bottom:4px}
+  .setup-options{gap:5px}
+  .setup-option{min-height:59px;gap:8px;padding:6px 20px 6px 7px}
+  .loadout-group .setup-option .portrait{width:45px;height:45px;flex-basis:45px}
+  .loadout-group .setup-option .item-art{width:66px}
+  .setup-option strong{font-size:16px}
+  .setup-option-body{gap:3px}
+  .loadout-deploy{padding:7px 13px}
 }
-.setup-option-body,.setup-summary>div,.setup-bag{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.setup-option small,.setup-summary small{font:700 10px/1.15 var(--mono);color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
-.setup-option strong,.setup-summary strong{font:780 19px/1.12 var(--sans);color:var(--ink)}
-.setup-option-body>span,.setup-summary>div>span,.setup-bag>span{font:12px/1.35 var(--body);color:var(--sub)}
-.setup-footer,.setup-pager{display:flex;align-items:center;gap:6px}
-.setup-footer{justify-content:space-between;margin-top:12px}
-.setup-pager span{color:var(--sub);font:700 11px var(--mono);padding:0 3px}
-.setup-pager .small-btn{min-width:41px;font-size:18px;line-height:1}
-.setup-bag{margin:10px 0 0;padding:9px 11px;border-left:2px solid var(--gold);background:#1b3028}
-.setup-bag b{font:750 13px var(--body)}
-.setup-replace{margin-top:8px;color:var(--gold)}
-.setup-footer .primary{min-width:145px}
-@media(max-height:480px) and (min-aspect-ratio:13/10){
-  .campaign-setup .sheet-body{padding:8px 13px 10px}.setup-instruction{margin-bottom:8px;font-size:12px}
-  .setup-option,.setup-summary{padding:8px;gap:8px}.setup-option .portrait,.setup-summary .portrait{height:48px;width:48px;flex-basis:48px}
-  .setup-footer{margin-top:8px}.setup-option strong,.setup-summary strong{font-size:17px}
+@media(max-width:550px) and (orientation:portrait){
+  .loadout-scroll{padding:12px}
+  .loadout-groups{grid-template-columns:1fr;gap:14px}
+  .setup-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .setup-option{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;padding:9px}
+  .loadout-group .setup-option .portrait{width:47px;height:47px;flex-basis:47px}
+  .loadout-group .setup-option .item-art{width:85px;height:47px}
+  .setup-option strong{font-size:16px}
+  .loadout-deploy{display:grid;grid-template-columns:minmax(0,1fr);padding:10px 12px}
+  .loadout-deploy .primary{min-height:42px}
 }
-@media(max-aspect-ratio:13/10){
-  .setup-options,.setup-review-grid{grid-template-columns:1fr}
-  .setup-option,.setup-summary{padding:9px}
-  .campaign-setup .sheet-body{padding:10px 12px 12px}
+@media(max-width:355px) and (orientation:portrait){
+  .loadout-scroll{padding:8px 9px}
+  .loadout-groups{gap:9px}
+  .setup-option{padding:7px;gap:4px}
+  .setup-option-body>span{font-size:11px}
+  .loadout-group .setup-option .portrait{width:39px;height:39px;flex-basis:39px}
+  .loadout-group .setup-option .item-art{width:69px;height:39px}
 }
-
 /* The camp bench puts each face of the equipped weapon within a single tap. */
 .shell[data-phase=camp] .field:has(.camp-bench){grid-template-rows:minmax(84px,1fr) auto}
 .shell[data-phase=camp] .tray:has(.camp-bench){display:block;grid-column:1;grid-row:2}
@@ -386,6 +419,11 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
 .recruit-rifle{display:flex;gap:5px;align-items:center;margin:4px 0;font:650 12px var(--body)}
 .recruit-rifle .item-art{width:45px;height:25px}
 .fort-intent{color:var(--gold);font:600 11px/1.25 var(--body);padding-top:3px}
+
+.reward-card[aria-pressed=true]{background:#394d3b;box-shadow:inset 3px 0 #e6ca85;border-color:#e6ca85}
+.reward-card[aria-pressed=true] .reward-heading::after{content:"✓";margin-left:auto;color:var(--gold);font-weight:800}
+.stop-receipt{display:grid;gap:3px;padding:6px 9px;border-left:3px solid #8ab5a1;background:#263e34;font-size:13px}
+.stop-receipt small{color:var(--sub);line-height:1.25}
 </style>
 <style>.shell[data-phase=title] .map-wrap{background:#31473f url("art/field-landing.webp") center 57%/cover no-repeat}
 .shell[data-phase=title] #terrain{visibility:hidden}
@@ -428,6 +466,129 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
 @media(prefers-reduced-motion:no-preference){
  .shell[data-phase=battle] .tray{animation:arrive-tray .28s ease-out both}
  @keyframes arrive-tray{from{transform:translateY(12px);opacity:.65}to{transform:none;opacity:1}}
+}
+</style>
+<style>/* The battlefield and command table keep their seats through every exchange. */
+.shell[data-phase=battle][data-exchange] .field{
+  --table-height:clamp(146px,32dvh,192px);
+  --felt:#1c312b; --rail:#233934;
+  grid-template-columns:minmax(0,1.65fr) minmax(246px,1fr);
+  grid-template-rows:minmax(90px,1fr) var(--table-height);
+}
+.shell[data-phase=battle][data-exchange] .map-wrap{grid-column:1/-1;grid-row:1}
+.shell[data-phase=battle][data-exchange] .map-note{left:12px;top:10px;align-items:flex-start;right:12px;justify-content:space-between}
+.fight-map-title{
+  display:flex;flex-direction:column;gap:2px;align-items:flex-start;color:#fff7da;
+  padding:5px 10px 6px;border-left:3px solid #e2c888;background:linear-gradient(90deg,#142622ee,#172a24c7 84%,#172a2450);
+  border-radius:0 4px 4px 0;text-shadow:0 1px 2px #10241f;
+}
+.fight-map-title small,.fight-kicker{font:700 10px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.07em}
+.fight-map-title small{color:#ebe2be}.fight-map-title b{font:780 clamp(16px,2.15vw,23px)/1 var(--sans)}
+.shell[data-phase=battle][data-exchange] .tray{
+  grid-column:1;grid-row:2;display:flex;flex-direction:column;justify-content:center;min-width:0;
+  padding:8px clamp(11px,2vw,26px);background:linear-gradient(130deg,#263e34,var(--felt) 74%);
+  border-top:2px solid #627665;animation:none;
+}
+.shell[data-phase=battle][data-exchange] .orders{
+  grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;gap:5px;
+  min-width:0;min-height:0;max-height:none;padding:8px clamp(10px,1.6vw,21px);background:var(--rail);
+  border-top:2px solid #657968;border-left:1px solid #52665a;
+}
+.fight-tray-heading,.fight-command-heading,.fight-tray-foot,.fight-heading-inline,.fight-extra,.fight-buttons{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;
+}
+.fight-tray-heading h3,.fight-command-heading h3,.fight-arrival h3{font:750 clamp(16px,1.85vw,22px)/1.05 var(--sans)}
+.fight-tray-heading>span,.fight-heading-inline small,.fight-tray-foot>small,.fight-boss-rule{
+  color:var(--sub);font:600 11px/1.2 var(--body);
+}
+.fight-tray-foot{min-height:21px;margin-top:2px}.fight-tray-foot>small{flex:1}
+.fight-extra{margin-left:auto;gap:9px}.fight-link{border:0;background:none;padding:5px 1px;color:#e2d8ad;font:650 11px/1.1 var(--body);white-space:nowrap}
+.fight-link:focus-visible,.fight-link:hover{text-decoration:underline}
+.fight-roll{display:grid;grid-template-columns:minmax(48px,15%) minmax(0,1fr);gap:7px;align-items:center;margin-top:6px}
+.fight-weapon{display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;gap:2px;border-right:1px solid #536757;padding-right:7px}
+.fight-weapon .item-art{width:clamp(46px,7.5vw,79px);height:clamp(26px,4.2vw,41px);max-width:100%;background-color:transparent}
+.fight-weapon>div{display:flex;align-items:center;justify-content:center;gap:4px}
+.fight-weapon-face{display:grid;place-items:center;position:relative;min-width:21px;height:21px;padding:0 4px;border-radius:4px;background:#564731;border:1px solid #d4b475;color:#ffe5a6;font:760 16px/1 var(--mono)}
+.fight-weapon-face sup{position:absolute;right:-5px;top:-4px;font-size:8px}
+.fight-weapon small{font:700 9px/1.05 var(--body);color:#e8d9a3}
+.fight-hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:space-evenly;align-items:start}
+.fight-tile{display:grid;justify-items:center;align-content:start;gap:2px;min-width:0}
+.fight-tile .die{width:clamp(43px,5.5vw,59px);height:auto;border-radius:9px;box-shadow:0 3px 0 #95866a,0 5px 7px #04161163}
+.fight-tile .die:disabled{opacity:.9}
+.fight-tile .pips{width:60%;height:60%;gap:1px}
+.fight-tile.matched .die{border-color:#f7d487;background:linear-gradient(145deg,#fff0c1,#dbbd78)}
+.fight-tile.picked .die{border-color:#cfefdd;outline:2px solid #8aceaf;outline-offset:2px;transform:translateY(-2px);background:linear-gradient(145deg,#daf0db,#90bfaa)}
+.fight-tile .fight-contribution{font:650 10px/1.1 var(--body);color:var(--ink);margin-top:2px;white-space:nowrap}
+.fight-tile small{min-height:10px;font:700 9px/1.1 var(--body);color:#d8c48e}
+.fight-tile.picked small{color:#b9eacf}
+.fight-vitals{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fight-vital{min-width:0}.fight-vital>div:first-child{display:flex;flex-direction:column;gap:2px}
+.fight-vital span{font:650 11px/1.1 var(--body);color:#d7e2d2;overflow-wrap:anywhere}
+.fight-vital b{color:#c7eac8;font:700 15px/1.1 var(--mono);white-space:nowrap}
+.fight-vital.foe b{color:#f5c0a7}
+.fight-vital .health-preview{height:4px;background:#13251e;margin:2px 0 3px;opacity:.95}
+.fight-vital.foe .health-preview i{background:#d79376}
+.fight-primary{width:100%;min-height:39px;font:750 clamp(13px,1.6vw,17px)/1.1 var(--body);line-height:1.15}
+.fight-buttons .fight-primary{flex:1}.fight-cancel{min-height:38px;font-size:12px}
+.fight-enemy-faces{display:inline-flex;align-items:center;gap:3px;color:#ffe3cf;vertical-align:middle}
+.fight-enemy-faces b{display:inline-grid;place-items:center;width:18px;height:18px;background:#63493c;border:1px solid #bc9075;border-radius:3px;font:700 11px/1 var(--mono)}
+.fight-arrival{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px)}
+.fight-roster-art{position:relative;flex:none;display:grid;justify-items:center;align-items:end;width:clamp(56px,8vw,102px);align-self:stretch;}
+.fight-roster-art .portrait{display:block;width:clamp(48px,6.8vw,76px);height:auto;aspect-ratio:1;align-self:center;border-radius:7px;border:1px solid #a8a487}
+.fight-roster-art .item-art{width:76%;height:30px;margin-top:-11px;z-index:1;border:1px solid #65725f}
+.fight-kicker{display:block;margin-bottom:6px;color:var(--gold)}
+.fight-arrival h3 span{font-weight:600;color:#e0d5b4}.fight-arrival p{margin-top:5px;color:var(--sub);font:13px/1.3 var(--body);max-width:44ch}
+.fight-receipt{display:grid;align-content:center;gap:4px}
+.fight-exchange-line{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;min-height:29px;color:#d8e6d8;font:670 14px/1.12 var(--body)}
+.fight-exchange-line>strong{font:740 clamp(15px,1.85vw,23px)/1 var(--sans);color:#d5f1cb;text-align:right}
+.fight-mark{width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#c9dfb8;color:#263a2f;font:bold 21px/.9 var(--body)}
+.return-shot .fight-mark{background:#cda187;color:#3e2b22}
+.return-shot>strong{color:#f0c3a6}.return-shot .fight-enemy-faces{margin-left:4px}
+[data-exchange="fire"] .return-shot{animation:reply-reveal 1s both}
+@keyframes reply-reveal{0%,48%{opacity:.18}68%,100%{opacity:1}}
+@media(min-width:1000px) and (min-aspect-ratio:13/10){
+ .shell[data-phase=battle][data-exchange] .tray,.shell[data-phase=battle][data-exchange] .orders{padding-inline:clamp(16px,3.1vw,54px)}
+ .fight-roll{margin-block:9px 2px}.fight-tile .fight-contribution{font-size:12px}.fight-vital span{font-size:13px}
+}
+@media(max-height:440px) and (min-aspect-ratio:13/10){
+ .shell[data-phase=battle][data-exchange] .field{--table-height:138px}
+ .fight-map-title{padding:3px 7px 4px}.fight-map-title small{font-size:9px}.fight-tray-foot{margin-top:0}
+}
+@media(max-aspect-ratio:13/10){
+ .shell[data-phase=battle][data-exchange] .field{grid-template-columns:1fr;grid-template-rows:minmax(95px,1fr) 141px 120px}
+ .shell[data-phase=battle][data-exchange] .tray{grid-column:1;grid-row:2;padding:8px 12px}
+ .shell[data-phase=battle][data-exchange] .orders{grid-column:1;grid-row:3;padding:6px 12px 8px;gap:4px;border-top:1px solid #52665a;border-left:0}
+ .fight-tile .die{width:clamp(41px,11vw,55px)}
+ .fight-vital>div:first-child{flex-direction:row;align-items:center;justify-content:space-between}
+ .fight-vital b{font-size:14px}.fight-vitals{gap:15px}
+ .fight-command-heading h3{font-size:16px}
+ .fight-receipt{gap:7px}.fight-arrival p{font-size:14px}
+}
+@media(max-width:350px) and (max-aspect-ratio:13/10){
+ .shell[data-phase=battle][data-exchange] .field{grid-template-rows:minmax(95px,1fr) 131px 124px}
+ .shell[data-phase=battle][data-exchange] .tray,.shell[data-phase=battle][data-exchange] .orders{padding-inline:8px}
+ .fight-tile .fight-contribution{font-size:9px}.fight-roll{gap:4px}
+ .fight-extra{gap:6px}.fight-tray-foot>small{font-size:10px}
+}
+
+.fight-bench-roll{width:auto;align-self:flex-start;margin-top:5px;min-width:132px;min-height:36px;padding:6px 13px}
+.fight-map-rule{max-width:clamp(160px,40vw,330px);font:700 11px/1.18 var(--body);color:#f5df98}
+[data-exchange=ready] .fight-arrival h3{font-size:16px}
+[data-exchange=ready] .fight-roster-art{width:55px}
+[data-exchange=ready] .fight-roster-art .portrait{width:45px}
+[data-exchange=ready] .fight-roster-art .item-art{height:23px}
+[data-exchange=result] .fight-exchange-line{min-height:22px}
+@media(max-aspect-ratio:13/10){
+ .fight-bench-roll{min-width:145px}
+ .fight-receipt{gap:3px}
+}
+.fight-hand-area{min-width:0}
+.fight-match-rule{margin:-2px 0 4px;text-align:center;font:600 11px/1.1 var(--body);color:var(--sub)}
+.fight-match-rule b{color:#f3d78e}
+@media(prefers-reduced-motion:no-preference){
+ [data-exchange=fire] .fight-vital.foe b{animation:exchange-impact .38s .16s ease-out}
+ [data-exchange=fire] .fight-vital.ally b{animation:exchange-impact .38s .60s ease-out}
+ @keyframes exchange-impact{35%{filter:brightness(1.45);text-shadow:0 0 3px currentColor}}
 }
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head>
@@ -1167,6 +1328,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   const sectorLength = 6;
   const weaponMatchAttack = 3;
   const supportAttack = 2;
+  const beachGroups = [{name:"Beach sentries",hp:13},{name:"Roadblock crew",hp:15}];
   const terrain = {
     road: ["Road", "Gain one extra order in the opening clash.", ["Glasshouse Lane", "Post Road", "Coal Cart Road", "West Turnpike"]],
     woods: ["Woods", "Keep two dice through a reroll for 2 extra guard.", ["Alder Wood", "Crossbill Wood", "Birch Hollow", "Hazel Copse"]],
@@ -1302,7 +1464,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     const best=meta.best;
     const selected=starter(availableCharacters(meta),characterId);
     const weapon=starter(availableWeapons(meta),weaponId);
-    const s={version,landingRouteVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
+    const s={version,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
       startingBest:best,history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta,newUnlocks:[],last:null,previous:[],lastAttack:0,
@@ -1388,6 +1550,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   }
   function startClash(s) {
     ++s.turn;
+    if(s.battleFlowVersion===1) { s.battleStep="aim"; s.battleOutcome=null; }
     const roadBonus=s.route.terrain==="road" && !(s.landingRouteVersion===1 && s.depth===0);
     s.orders=Math.min(5,2+s.nextOrders+(s.turn===1?s.openingBonus+Number(roadBonus):0));
     s.nextOrders=0; s.rerolls=0; s.equips=0;
@@ -1402,13 +1565,31 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       if(pool.length) s.kitRoll.push(makeFace(s,pick(s,pool)));
     }
     s.enemy.target=alive[(s.turn+s.depth-1)%alive.length];
-    const count=(s.route.fort || s.sector>=3)?3:2;
+    const count=(s.route.fort || s.sector>=3)?3:battleLine(s)?.index===1?1:2;
     s.enemy.dice=Array.from({length:count},()=>d6(s));
     rollSquad(s);
   }
   function defenderHealth(s,r) {
+    if(beachEncounter(s,r)) return beachGroups[0].hp+beachGroups[1].hp;
     const fortHealth=r.fort ? (r.rival?.id==="landing-bell"?20:12) : 0;
     return 15+2*r.risk+Math.floor(s.depth*.9)+fortHealth;
+  }
+  function beachEncounter(s,route) {
+    return s.battleFlowVersion===1 && s.landingRouteVersion===1 && route.sector===1 && route.step===1;
+  }
+  function battleLine(s,hp=s.enemy?.hp) {
+    if(s.enemy?.beachGroups!==true || !Number.isFinite(hp)) return null;
+    const remaining=beachGroups[1].hp,index=hp>remaining?0:1,group=beachGroups[index];
+    return {index,count:beachGroups.length,name:group.name,hp:Math.min(group.hp,Math.max(0,index===0?hp-remaining:hp)),maxHp:group.hp};
+  }
+  function canAim(s) {
+    return s.phase==="battle" && (s.battleFlowVersion!==1 || s.battleStep==="aim");
+  }
+  function adoptBattleFlow(s) {
+    if(!s || s.battleFlowVersion===1) return s;
+    s.battleFlowVersion=1;
+    if(s.phase==="battle") {s.battleStep="aim";s.battleOutcome=null;}
+    return s;
   }
   function diePoints(die) {
     const attack = die.value < 3 ? 0 : die.value > 4 ? 2 : 1;
@@ -1427,8 +1608,12 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     s.phase="battle"; s.openingBonus=s.openingOrders; s.openingOrders=0;
     const hp=defenderHealth(s,r);
     const enemyNames={road:"Road patrol",woods:"Woodland guard",ridge:"Ridge post",marsh:"Marsh patrol",village:"Village guard",bridge:"Bridge watch",depot:"Yard guard"};
-    s.enemy={name:r.fort?"Fort garrison":enemyNames[r.terrain],hp,maxHp:hp,dice:[],target:0};
-    startClash(s);
+    s.enemy={name:r.fort?"Fort garrison":enemyNames[r.terrain],hp,maxHp:hp,dice:[],target:s.actor};
+    if(beachEncounter(s,r)) s.enemy.beachGroups=true;
+    if(s.battleFlowVersion===1) {
+      s.battleStep="ready"; s.battleOutcome=null; s.orders=0; s.hand=[]; s.kitRoll=[];
+      delete s.skillRolls; delete s.wornRolls;
+    } else startClash(s);
     return true;
   }
   function pattern(values) {
@@ -1455,7 +1640,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     return base+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
   }
   function preview(s) {
-    if(s.phase!=="battle") return null;
+    if(!canAim(s)) return null;
     const cat=catalog(), actor=s.squad[s.actor], enemy=s.enemy;
     const h=s.hand;
     const gearRolls=s.kitRoll ? equippedRolls(s,s.actor) : h.filter(d=>slots[d.type]);
@@ -1563,7 +1748,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   const slots={weapon:"weapon",tactic:"tactic",supply:"gear"};
   function canEquip(s,die) {
     const key=slots[die?.type];
-    return Boolean(key && squad.available(s,s.actor,die) && squad.worn(s,s.actor,die.type)?.id!==die.id);
+    return Boolean(canAim(s) && key && squad.available(s,s.actor,die) && squad.worn(s,s.actor,die.type)?.id!==die.id);
   }
   function equip(s,die) {
     if(s.orders<=0 || !canEquip(s,die)) return false;
@@ -1572,7 +1757,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     return true;
   }
   function issueOptions(s,kind) {
-    if(s.phase!=="battle" || s.orders<=0 || !slots[kind]) return [];
+    if(!canAim(s) || s.orders<=0 || !slots[kind]) return [];
     if(!runFeatureUnlocked(s,"equipment") || (kind==="tactic" && !runFeatureUnlocked(s,"tactics"))) return [];
     if(s.kitRoll) return s.bag.filter(d=>d.type===kind && squad.available(s,s.actor,d));
     const free=s.hand.some(d=>!d.held);
@@ -1754,9 +1939,18 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     s.last={...out,casualties,exchangeId:s.sector+"/"+s.step+"/"+s.turn,appliedHeal,enemyBefore,enemyAfter:s.enemy.hp,targetBefore,targetAfter:target.hp,
       capturedBy:out.objective?.complete?"objective":(s.enemy.hp===0?"attack":null),
       turn:s.turn,routeName:s.route.name};
-    if(s.squad.every(a=>a.hp<=0)) { s.phase="over"; s.last.capturedBy=null; }
-    else if(s.enemy.hp===0 || out.objective?.complete) {
-      if(actor.hp<=0) s.actor=s.squad.findIndex(a=>a.hp>0);
+    const survivor=s.squad.findIndex(a=>a.hp>0);
+    if(survivor<0) s.last.capturedBy=null;
+    if(s.battleFlowVersion===1) {
+      s.last.actorIndex=s.actor;
+      s.last.lineBefore=battleLine(s,enemyBefore); s.last.lineAfter=battleLine(s);
+      if(!actor.hp && survivor>=0) s.actor=survivor;
+      s.battleStep="result";
+      s.battleOutcome=survivor<0?"defeat":s.last.capturedBy?"secured":"continue";
+      s.orders=0;
+    } else if(survivor<0) s.phase="over";
+    else if(s.last.capturedBy) {
+      if(!actor.hp) s.actor=survivor;
       capture(s);
     } else startClash(s);
     return true;
@@ -1765,10 +1959,13 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     if(s.phase!=="event") return false;
     const option=s.objective.choices.find(o=>o.id===id);
     if(!option || (option.cost||0)>s.coins) return false;
-    s.coins+=(option.reward||0)-(option.cost||0);
+    const hp=s.squad.reduce((total,u)=>total+u.hp,0), orders=s.openingOrders;
+    const supply=(option.reward||0)-(option.cost||0);
+    s.coins+=supply;
     if(option.heal) healAll(s,option.heal);
     s.openingOrders=Math.min(3,s.openingOrders+(option.orders||0));
-    s.last={event:option.name,routeName:s.route.name,effects:[],capturedBy:"event"};
+    s.last={event:option.name,routeName:s.route.name,effects:[],capturedBy:"event",
+      stopResult:{supply,hp:s.squad.reduce((total,u)=>total+u.hp,0)-hp,orders:s.openingOrders-orders}};
     capture(s);
     return true;
   }
@@ -1839,9 +2036,20 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     }
     if(a.type==="actor") {
       if(!["camp","battle","route"].includes(s.phase) || !Number.isInteger(a.index) || !(s.squad[a.index]?.hp>0)) return false;
+      if(s.phase==="battle" && s.battleStep==="result") return false;
       s.actor=a.index; return true;
     }
     if(s.phase==="battle") {
+      if(s.battleFlowVersion===1 && s.battleStep!=="aim") {
+        if(a.type==="roll-attack" && (s.battleStep==="ready" || s.battleOutcome==="continue")) {
+          startClash(s); return true;
+        }
+        if(a.type==="claim-position" && s.battleOutcome==="secured") capture(s);
+        else if(a.type==="end-battle" && s.battleOutcome==="defeat") s.phase="over";
+        else return false;
+        delete s.battleStep; delete s.battleOutcome;
+        return true;
+      }
       if(a.type==="hold") {
         const die=s.hand.find(d=>d.id===a.id);
         if(!die) return false;
@@ -1902,6 +2110,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       const phases=["route","battle","camp","over","event"];
       if(!s || s.version!==version || !phases.includes(s.phase) || !int(s.rng,0,4294967295) ||
         !int(s.sector,1) || !int(s.step,0,6) || !int(s.depth) || !int(s.coins) ||
+        (s.battleFlowVersion!==undefined && s.battleFlowVersion!==1) ||
         (s.basicLanding!==undefined && typeof s.basicLanding!=="boolean") ||
         (s.meta.legacyOpening!==undefined && typeof s.meta.legacyOpening!=="boolean") ||
         (s.meta.v5Best!==undefined && !int(s.meta.v5Best,0,Math.min(36,s.meta.best))) ||
@@ -1942,8 +2151,32 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
         c.weapons.some(e=>e.id===a.weapon) && (!a.gear || c.gear.some(e=>e.id===a.gear)) &&
         (!a.tactic || c.tactics.some(e=>e.id===a.tactic)))) return false;
       const living=s.squad.filter(a=>a.hp>0);
-      if(new Set(living.map(a=>a.id)).size!==living.length || (s.phase==="over")!==(living.length===0) ||
-        (s.phase!=="over" && s.squad[s.actor].hp<=0)) return false;
+      const staged=s.phase==="battle" && s.battleFlowVersion===1;
+      const awaitingRoll=staged && s.battleStep==="ready", resolved=staged && s.battleStep==="result";
+      if(staged) {
+        if(!["ready","aim","result"].includes(s.battleStep) || (!resolved && s.battleOutcome!==null)) return false;
+        if(awaitingRoll && (s.turn!==0 || s.last!==null || s.orders!==0 || s.hand.length || s.kitRoll?.length || s.enemy.hp!==s.enemy.maxHp)) return false;
+        if(!awaitingRoll && s.turn<1) return false;
+        if(resolved) {
+          const receipt=s.last;
+          const complete=s.objective?.kind==="objective" && s.objective.progress===s.objective.goal;
+          const captureBy=!living.length?null:complete?"objective":s.enemy.hp===0?"attack":null;
+          const outcome=!living.length?"defeat":captureBy?"secured":"continue";
+          if(s.battleOutcome!==outcome || s.orders!==0 || receipt?.turn!==s.turn || receipt.capturedBy!==captureBy ||
+            receipt.exchangeId!==[s.sector,s.step,s.turn].join("/") || receipt.enemyAfter!==s.enemy.hp ||
+            !int(receipt.enemyBefore,1,s.enemy.maxHp) || !int(receipt.attack) ||
+            receipt.enemyAfter!==Math.max(0,receipt.enemyBefore-receipt.attack) ||
+            !int(receipt.actorIndex,0,s.squad.length-1) || receipt.targetIndex!==s.enemy.target ||
+            receipt.targetAfter!==s.squad[s.enemy.target]?.hp || !int(receipt.targetBefore,1,s.squad[s.enemy.target].maxHp) ||
+            !int(receipt.hurt) || !int(receipt.appliedHeal) ||
+            receipt.targetAfter!==Math.max(0,receipt.targetBefore+(receipt.actorIndex===receipt.targetIndex?receipt.appliedHeal:0)-receipt.hurt) ||
+            !Array.isArray(receipt.enemyRoll) || receipt.enemyRoll.length!==s.enemy.dice.length ||
+            !receipt.enemyRoll.every((d,i)=>d===s.enemy.dice[i])) return false;
+        }
+      } else if(s.battleStep!==undefined || s.battleOutcome!==undefined) return false;
+      const defeated=s.phase==="over" || (resolved && s.battleOutcome==="defeat");
+      if(new Set(living.map(a=>a.id)).size!==living.length || defeated!==(living.length===0) ||
+        (!defeated && s.squad[s.actor].hp<=0)) return false;
       if(s.reserve!==undefined && !Array.isArray(s.reserve)) return false;
       if(s.last?.casualties!==undefined && (!Array.isArray(s.last.casualties) || s.last.casualties.length>squad.limit ||
         !s.last.casualties.every(id=>c.byId[id]?.kind==="character")))return false;
@@ -1971,10 +2204,17 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
          new Set(s.wornRolls.map(h=>h.id)).size!==s.wornRolls.length || !s.wornRolls.every(h=>slots[h.type] && int(h.value,1,6) &&
          s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
       if(new Set(allDice.map(d=>d.id)).size!==allDice.length || !s.links.every(id=>linkRules.some(l=>l.id===id))) return false;
-      if(s.phase==="battle" && (!s.route || !s.enemy || s.hand.length!==5 || !int(s.enemy.hp,1,s.enemy.maxHp) ||
-        !s.squad[s.enemy.target]?.hp || !int(s.enemy.dice.length,2,3) || !s.enemy.dice.every(n=>int(n,1,6)) ||
-        new Set(s.hand.map(h=>h.id)).size!==5 || !s.hand.every(h=>int(h.value,1,6) && typeof h.held==="boolean" && typeof h.kept==="boolean" &&
-        s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level)))) return false;
+      if(s.phase==="battle") {
+        if(!s.enemy || !int(s.enemy.maxHp,1) || !int(s.enemy.hp,resolved?0:1,s.enemy.maxHp) ||
+          !int(s.enemy.target,0,s.squad.length-1) || (!resolved && !s.squad[s.enemy.target].hp) ||
+          !Array.isArray(s.enemy.dice) || !s.enemy.dice.every(n=>int(n,1,6))) return false;
+        const lastLine=battleLine(s,resolved?s.last.enemyBefore:s.enemy.hp);
+        const minDice=lastLine?.index===1?1:2;
+        if(awaitingRoll?s.enemy.dice.length!==0:!int(s.enemy.dice.length,minDice,3)) return false;
+        if(s.hand.length!==(awaitingRoll?0:5) || new Set(s.hand.map(h=>h.id)).size!==s.hand.length ||
+          !s.hand.every(h=>int(h.value,1,6) && typeof h.held==="boolean" && typeof h.kept==="boolean" &&
+          s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))) return false;
+      }
       if(s.phase==="battle" && s.kitRoll!==undefined && (!Array.isArray(s.kitRoll) ||
       !s.hand.every(d=>d.type==="field") || new Set(s.kitRoll.map(d=>d.type)).size!==s.kitRoll.length ||
       !s.kitRoll.every(h=>slots[h.type] && int(h.value,1,6) && s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
@@ -1983,7 +2223,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       return true;
     } catch { return false; }
   }
-  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });
 </script>
@@ -2232,13 +2472,16 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     poly(g,[[x-5*s,y-17*s],[x-2*s,y-21*s],[x+4*s,y-21*s],[x+5*s,y-17*s]],'#6f725a');
   }
   const art={};
-  let artVersion=0,artStarted=false;
+  let artVersion=0,artPending=null;
   function loadArt(){
-    if(artStarted||typeof Image==='undefined')return;
-    artStarted=true;
-    for(const key of ['miniatures','field-company','pasture','campaign-regions']){
-      const im=new Image();im.onload=()=>{art[key]=im;artVersion++;};im.src='art/'+key+'.webp';
-    }
+    if(artPending || typeof Image==='undefined')return;
+    const assets=['miniatures','field-company','field-encounters','field-cover','frontline-dressing','combat-cels','pasture','campaign-regions'];
+    artPending=Promise.all(assets.map(key=>new Promise(resolve=>{
+      const im=new Image();
+      im.onload=()=>{art[key]=im;artVersion++;resolve();};
+      im.onerror=resolve;
+      im.src='art/'+key+'.webp';
+    })));
   }
   function stamp(g,id,x,y,size){
     const atlas=art.miniatures;
@@ -2385,20 +2628,26 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     poly(g,[[x+.4*sc,y-18*sc],[x+10*sc,y-17*sc],[x+7*sc,y-14*sc],[x+11*sc,y-12*sc],[x+.4*sc,y-13*sc]],col);
     if(held)path(g,[[x+3*sc,y-16.3*sc],[x+6*sc,y-15.9*sc]],'#41624e',sc);
   }
-  function soldier(g,x,y,size,side,index,walk,tick,acting=false){
+  const uniforms={
+    'char-lane':0,'char-ortiz':3,'char-reed':1,'char-pike':4,'char-keys':6,'char-wynn':4,
+    'char-noor':6,'char-ash':0,'char-park':4,'char-ford':6,'char-rook':1,'char-moss':4,
+    'char-north':2,'char-finch':5,'char-graves':5,'char-bell':6,'char-draper':3,'char-chen':1,
+    'char-long':2,'char-basri':4,'char-march':0
+  };
+  function soldier(g,x,y,size,side,index,walk,tick,acting=false,memberId=null,braced=false){
     const image=art['field-company'];
-    const phase=walk?Math.floor(tick/105+index)%4:0;
+    const stride=walk?Math.floor(tick/110+index)%3:0;
     oval(g,x+2*size,y,7.4*size,2.5*size,'rgba(34,42,32,.34)');
     if(image){
-      const cell=96,row=side==='enemy'?7+(index%2):[0,2,4][index%3];
-      const col=walk?phase:acting?1:0;
+      const cell=96,row=side==='enemy'?7+(index%2):(uniforms[memberId]??0);
+      const col=acting?2:walk?3+stride:braced?6:0;
       g.save();g.translate(x,y+(walk?Math.sin(tick/70+index)*.46*size:0));
       g.drawImage(image,col*cell,row*cell,cell,cell,-18*size,-32*size,36*size,36*size);g.restore();return;
     }
     g.save();g.translate(x,y);g.scale(side==='enemy'?-size:size,size);
     const khaki=side==='enemy'?'#77796e':'#6e744e',base=side==='enemy'?'#50595a':'#4a5640';
-    const stride=walk?Math.sin(tick/85+index)*2:0;
-    path(g,[[-1,-7],[-3-stride,-.5]],'#474a39',3);path(g,[[2,-7],[3+stride,0]],'#424837',3);
+    const swing=walk?Math.sin(tick/85+index)*2:0;
+    path(g,[[-1,-7],[-3-swing,-.5]],'#474a39',3);path(g,[[2,-7],[3+swing,0]],'#424837',3);
     poly(g,[[-3,-16],[2,-16],[4,-8],[-4,-6]],khaki);
     oval(g,0,-17,3.2,3.8,'#bb9a72');oval(g,-.6,-19,4.4,2.1,base);oval(g,-3.6,-10.7,2.6,3.7,base);
     path(g,[[1,-12],[5,-10],[9,-12]],'#605d47',1.8);g.restore();
@@ -2600,32 +2849,80 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     g.lineWidth=active?2:1;g.strokeStyle=friendly?'#9ae6c8':'#ffc7a3';
     if(!friendly)g.setLineDash([3,3]);g.stroke();g.restore();
   }
+  function effectCel(g,row,column,x,y,size,mirror=false) {
+    const atlas=art['combat-cels'];
+    if(!atlas)return;
+    const cell=atlas.width/4;
+    g.save();g.translate(x,y);g.scale(mirror?-1:1,1);
+    g.drawImage(atlas,column*cell,row*cell,cell,cell,-size/2,-size/2,size,size);
+    g.restore();
+  }
   function tracer(g,source,target,progress,reply,scale) {
     if(progress<0||progress>=1)return;
-    const color=reply?'#ffad91':'#ffe99c', flash=Math.max(0,1-progress*4);
-    const x=source.x,y=source.y,dx=target.x-x,dy=target.y-y;
+    const dx=target.x-source.x,dy=target.y-source.y;
+    const color=reply?'#ff9b77':'#fff4ae';
+    const t=clamp((progress-.08)/.45,0,1),tail=Math.max(0,t-.20);
     g.save();
-    if(flash){
-      g.globalAlpha=flash;
-      const k=(2+flash*3)*scale,dir=reply?-1:1;
-      poly(g,[[x,y-2*k],[x+dir*k,y-k*.4],[x+dir*3*k,y],[x+dir*k,y+k*.4],[x,y+1.4*k]],color);
+    if(progress<.34) {
+      const frame=Math.min(3,Math.floor(progress*12));
+      effectCel(g,0,frame,source.x+(reply?-8:8)*scale,source.y,24*scale,reply);
+      oval(g,source.x,source.y,2.6*scale,1.6*scale,'#fff0b0');
     }
-    const t=clamp((progress-.08)/.54,0,1);
-    if(t>0&&t<1){
-      g.globalAlpha=.62;
-      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],'#483930',3*scale);
-      g.globalAlpha=1;
-      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],color,1.9*scale);
+    if(t>0&&t<1) {
+      const start=[source.x+dx*tail,source.y+dy*tail],end=[source.x+dx*t,source.y+dy*t];
+      g.shadowBlur=3*scale;g.shadowColor=reply?'#bc573e':'#ae7139';
+      path(g,[start,end],color,2.3*scale);
     }
-    if(progress>.57){
-      const impact=(progress-.57)/.43;
-      g.globalAlpha=1-impact;
-      for(let i=0;i<5;i++){
-        const a=i*TWO_PI/5+.35,r=(1+impact*7)*scale,c=Math.cos(a),s=Math.sin(a);
-        path(g,[[target.x+c*r,target.y+s*r],[target.x+c*(r+2.5*scale),target.y+s*(r+2.5*scale)]],color,1.8*scale);
+    if(progress>=.48) {
+      const t=(progress-.48)/.52;
+      g.globalAlpha=Math.min(1,(1-t)*3);
+      effectCel(g,1,Math.min(3,Math.floor(t*4)),target.x,target.y,28*scale,reply);
+      for(let i=0;i<4;i++){
+        const angle=(i+.27)*TWO_PI/4,r=(1+t*5)*scale,c=Math.cos(angle),d=Math.sin(angle);
+        path(g,[[target.x+c*r,target.y+d*r],[target.x+c*(r+2*scale),target.y+d*(r+2*scale)]],color,1.2*scale);
       }
     }
     g.restore();
+  }
+  function encounterTile(s) {
+    if(s.route?.fort)return 3;
+    if(s.sector===1 && s.route?.step===1)return 0;
+    return ['bridge','marsh'].includes(s.route?.terrain)?2:1;
+  }
+  function encounterGround(g,w,h,s,focus,advance) {
+    const image=art['field-encounters'];
+    if(!image||focus<=0)return;
+    const tile=encounterTile(s),cw=image.width/2,ch=image.height/2;
+    // Retain the shoreline / bridge / fort at the top of a shallow phone viewport.
+    // Pan along the road when the second group takes over.
+    const narrow=w/h<1.25;
+    const dw=Math.max(w*(tile===0?1.32:1.11),narrow?h*1.16:0),dh=Math.max(h*1.04,Math.min(w*.54,h*1.34));
+    const x=(w-dw)*(.32+.5*advance),y=(h-dh)*.37;
+    g.save();g.globalAlpha=focus;
+    g.drawImage(image,tile%2*cw+.5,Math.floor(tile/2)*ch+.5,cw-1,ch-1,x,y,dw,dh);
+    g.restore();
+  }
+  // A low obstacle sits in front of each enemy position. Its occupied / cleared
+  // state is read from group HP so a saved result has the same visual outcome.
+  function fieldCover(g,x,y,scale,terrain) {
+    const image=art['field-cover'];if(!image)return;
+    const cw=image.width/3,ch=image.height/2,row=terrain==='village'||terrain==='bridge'?1:0;
+    const w=clamp(37*scale,25,86),h=w*ch/cw;
+    g.save();
+    oval(g,x+1.6*scale,y+scale,w*.47,2.8*scale,'rgba(65,51,29,.38)');
+    g.drawImage(image,cw,row*ch,cw,ch,x-w/2,y-h*.9,w,h);
+    g.restore();
+  }
+  function roadblock(g,x,y,scale) {
+    const image=art['frontline-dressing'];
+    if(!image) {fieldCover(g,x,y,scale,'road');return;}
+    const cw=image.width/4,ch=image.height/3,width=37*scale,height=width*ch/cw;
+    oval(g,x+2*scale,y+scale,width*.46,2.3*scale,'rgba(54,43,31,.33)');
+    g.drawImage(image,2*cw,ch,cw,ch,x-width/2,y-height*.95,width,height);
+  }
+  function fieldPlate(g,x,y,label,color,w,h,scale) {
+    const font=clamp(10*scale,10,12);
+    pill(g,x,y,label,{font,w,h,bg:'#192e29ee',border:color,color:'#fff3d3'},Math.min(148,w*.42));
   }
   function impactLabel(g,p,label,color,t,w,h){
     if(t<0||t>1)return;
@@ -2650,12 +2947,13 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     const returning=s.phase==='camp'&&last?.fromBattle;
     const current=coord(m.loc,seed),to=advancing?coord({...s.route,step:m.step+1},seed):current;
     const ease=t=>t*t*(3-2*t);
-    const t=advancing&&!reduced?clamp(elapsed/920,0,1):1;
+    const settled=reduced||defeat||v.beat==='fire';
+    const t=advancing&&!settled?clamp(elapsed/920,0,1):1;
     const walk=advancing&&t<1;
     const position=walk?roadPoint(current,to,ease(t)):to;
     // The close view is a crop of this same map. The arrival and return use
     // the same landmark, road and orientation as every exchange at this site.
-    const arrival=reduced||defeat?1:ease(clamp((elapsed-330)/800,0,1));
+    const arrival=settled?1:ease(clamp((elapsed-330)/800,0,1));
     const pullback=returning&&!reduced?1-ease(clamp((captureTime-80)/670,0,1)):0;
     const focus=v.overview?0:(battle||defeat?arrival:pullback);
     const closeZoom=2.42,zoom=lerp(1,closeZoom,focus);
@@ -2679,6 +2977,18 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     g.drawImage(v.scene.buffer,0,0,v.scene.buffer.width,v.scene.buffer.height,
       screenX(0),screenY(0),w*zoomX,h*zoomY);
     let x=screenX(pr.px(position.x)),y=screenY(pr.py(position.y));
+    const fireBeat=v.beat==='fire' || (!s.battleStep && s.last?.turn===s.turn);
+    const receipt=(fireBeat || s.battleStep==='result')?s.last:null;
+    const line=receipt?.lineBefore || root.FieldEngine?.battleLine?.(s);
+    const locationStage=line?.index || 0;
+    if(battle&&!v.overview && (v.site!==s.route.id || v.stage!==locationStage)){
+      v.stageAt=v.site===s.route.id && locationStage>0?now:-1e6;
+      v.site=s.route.id;v.stage=locationStage;
+    }
+    const movingStage=battle&&locationStage>0&&!reduced?ease(clamp((now-(v.stageAt??-1e6))/580,0,1)):1;
+    const progress=returning?(v.encounterPose?.progress||0):locationStage*movingStage;
+    const detail=ease(clamp((focus-.12)/.73,0,1));
+    if((battle||returning||defeat)&&!v.overview)encounterGround(g,w,h,s,detail,progress);
     const landing=s.phase==='route'&&s.sector===1&&!m.step&&!v.overview;
     const shoreTime=reduced?1:clamp((now-(last?.landTime??-1e6))/1250,0,1);
     if(landing){
@@ -2692,19 +3002,26 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       const disembark=clamp((shoreTime-.53)/.47,0,1);
       x=lerp(boatX,pr.px(position.x),disembark);y=lerp(by,pr.py(position.y),disembark);
     }
-    const troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0);
-    const count=defeat?troopers.length:clamp(troopers.length||1,1,5);
+    const fallen=battle&&s.battleStep==='result'&&s.last?.targetAfter===0?s.squad[s.last.targetIndex]:null;
+    const troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0||a===fallen);
+    const count=Math.min(5,troopers.length);
     const marchScale=v.overview?Math.max(.64,sc):clamp(Math.min(w/265,h/165),1.28,1.85);
-    const battleScale=clamp(Math.min(h*.012,w*.0044),.9,2.5);
+    const battleScale=clamp(Math.min(h*.012,w*.0053),.96,2.62);
     const unitScale=lerp(marchScale,handoff?handoff.unitScale*w/handoff.width:battleScale,focus);
     const actionTime=now-(last?.hitTime??-1e6);
-    const allyX=x+(handoff?handoff.dx*w/handoff.width:-w*.195)*focus;
-    const allyY=y+(handoff?handoff.dy*w/handoff.width:h*.105)*focus;
+    const activeAnchorX=w*(.23+.18*progress), activeAnchorY=h*(.68-.035*progress);
+    const allyX=handoff?x+handoff.dx*w/handoff.width*focus:lerp(x,activeAnchorX,focus);
+    const allyY=handoff?y+handoff.dy*w/handoff.width*focus:lerp(y,activeAnchorY,focus);
     if(battle&&!v.overview){
       v.encounterPose={id:s.route.id,seed:s.seed,width:w,x:tx,y:ty,pixelsPerStep:w*zoomX/pr.span,
-        mapHeight:h*zoomY,dx:allyX-tx,dy:allyY-ty,unitScale};
+        mapHeight:h*zoomY,dx:allyX-tx,dy:allyY-ty,unitScale,progress};
     }
-    const enemyX=tx+w*.19*focus+(v.overview?7:14)*(1-focus)*sc,enemyY=ty+h*.085*focus;
+    // The rear crew is seen at this same distant barricade in the first result.
+    // On the player's next roll it grows into the foreground as the squad advances.
+    const rear=line?.index===1;
+    const enemyX=lerp(tx+12*sc,w*(rear?.89-.145*progress:.675),focus);
+    const enemyY=lerp(ty,h*(rear?.39+.205*progress:.595),focus);
+    const foeScale=unitScale*(rear?.6+.4*progress:1);
     if(!v.overview&&s.objective&&advancing)objectiveMarks(g,s,tx,ty+h*.19*focus,sc*(1+.36*focus));
     const closeBattle=battle&&!v.overview;
     const activeIndex=Math.max(0,troopers.indexOf(s.squad?.[s.actor]));
@@ -2716,17 +3033,21 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     }));
     // The last exchange remains in the save while the new turn is open. Animate only
     // the on-screen exchange so loading a save never fires last turn's volley again.
-    const exchange=closeBattle&&!reduced&&s.last?.turn===s.turn?s.last:null;
-    const result=exchange&&actionTime>=0&&actionTime<950?exchange:null;
+    const exchange=closeBattle&&fireBeat&&!reduced?s.last:null;
+    const result=exchange&&actionTime>=0&&actionTime<990?exchange:null;
     const reply=result&&result.incoming>0;
     const volleyOrder=[activeIndex,...allyPoints.map((_,i)=>i).filter(i=>i!==activeIndex)];
-    for(const i of [3,1,0,2,4].filter(index=>index<count)){
+    const actorOrder=allyPoints.map((p,i)=>i).sort((a,b)=>allyPoints[a].y-allyPoints[b].y);
+    for(const i of actorOrder){
       const p=allyPoints[i];
-      allegiance(g,p,unitScale,true,i===activeIndex);
+      const down=troopers[i]===fallen;
+      if(!down)allegiance(g,p,unitScale,true,i===activeIndex);
       g.save();
+      if(down){g.globalAlpha=.63;g.filter='grayscale(1)';}
       if(i===activeIndex&&!v.overview){g.shadowColor='#243427';g.shadowBlur=unitScale*1.7;}
       const jolt=reply&&i===targetIndex&&result.hurt>0?Math.sin(Math.PI*clamp((actionTime-680)/145,0,1))*2.4:0;
-      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||pullback>.01&&captureTime>80||landing&&shoreTime>.53&&shoreTime<1)&&!result,now,Boolean(result && result.attack>0 && actionTime>=volleyOrder.indexOf(i)*66 && actionTime<volleyOrder.indexOf(i)*66+180));
+      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||movingStage<1||pullback>.01&&captureTime>80||landing&&shoreTime>.53&&shoreTime<1)&&!result,
+        now,Boolean(result&&result.attack>0&&actionTime>=volleyOrder.indexOf(i)*66&&actionTime<volleyOrder.indexOf(i)*66+225),troopers[i]?.id,down);
       g.restore();
     }
     if(!v.overview&&s.phase==='route'){
@@ -2747,54 +3068,91 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       }
     }
     if(battle||defeat){
-      const capacity=s.route.fort?4:3;
-      const hp=result?result.enemyBefore:exchange?exchange.enemyAfter:s.enemy.hp;
-      const foes=clamp(Math.ceil(capacity*hp/s.enemy.maxHp),0,capacity);
-      const laneDepth=s.route.terrain==='bridge'?.32:.76;
-      const spread=s.route.terrain==='marsh'?.62:1;
-      const positions=Array.from({length:foes},(_,i)=>{
-        const x=clamp(enemyX+[0,19,-19,32][i]*unitScale*spread,15,w-16);
-        const top=closeBattle&&x>w-98?42+24*unitScale:26;
-        return {x,y:clamp(enemyY+[0,-13,12,6][i]*unitScale*laneDepth,top,h-8)};
-      });
+      const maxHp=line?.maxHp || s.enemy.maxHp;
+      const crossed=receipt?.lineBefore && receipt.lineAfter?.index!==receipt.lineBefore.index;
+      const oldHp=receipt?.lineBefore?.hp ?? receipt?.enemyBefore ?? line?.hp ?? s.enemy.hp;
+      const newHp=crossed?0:(receipt?.lineAfter?.hp ?? receipt?.enemyAfter ?? line?.hp ?? s.enemy.hp);
+      const capacity=line?(line.index===0?2:1):(s.route.fort?4:3);
+      const countAt=hp=>clamp(Math.ceil(capacity*hp/maxHp),0,capacity);
+      const fullCapture=s.battleOutcome==='secured' || Boolean(receipt?.capturedBy);
+      const lost=s.battleOutcome==='defeat'||defeat;
+      const reducedByObjective=fullCapture&&receipt?.capturedBy==='objective';
+      const remaining=reducedByObjective?0:countAt(newHp),foes=result?countAt(oldHp):remaining;
+      const changingLine=crossed && receipt.enemyAfter>0 && !lost && !fullCapture;
+      const revealRear=changingLine && (!result || actionTime>680);
+      if(closeBattle && detail>.01 && (revealRear || rear)){
+        g.save();g.globalAlpha=detail;
+        if(revealRear) {
+          const next={x:w*.89,y:h*.39},small=unitScale*.60;
+          allegiance(g,next,small,false,false);
+          soldier(g,next.x,next.y,small*.91,'enemy',0,false,now,false);
+          roadblock(g,next.x-10*small,next.y+small,small);
+          fieldPlate(g,next.x,next.y+14*small,'Roadblock crew','#efb296',w,h,small);
+        } else {
+          const previousX=w*(.675-.19*progress),previousY=h*(.595+.095*progress),small=unitScale*(1-.24*progress);
+          fieldCover(g,previousX-14*small,previousY+small*2,small,'road');
+        }
+        g.restore();
+      }
+      const positions=Array.from({length:foes},(_,i)=>({
+        x:clamp(enemyX+[0,23,11,34][i]*foeScale,15,w-16),
+        y:clamp(enemyY+[0,-10,12,11][i]*foeScale,25,h-13)
+      }));
       const struck=Math.max(0,foes-1),response=0;
       const foe=positions[struck],gunner=positions[response];
-      const remaining=result?Math.ceil(capacity*result.enemyAfter/s.enemy.maxHp):foes;
-      const damage=result?result.enemyBefore-result.enemyAfter:0;
-      // Paint back to front so foreground characters can naturally overlap.
+      const damage=receipt?receipt.enemyBefore-receipt.enemyAfter:0;
       for(const i of [1,0,3,2].filter(i=>i<foes)){
         const p=positions[i],hit=result&&i===struck&&damage>0;
         const jolt=hit?Math.sin(Math.PI*clamp((actionTime-150)/150,0,1))*2.6:0;
-        const retreat=result&&i>=remaining?clamp((actionTime-780)/150,0,1):0;
+        const retreat=result&&i>=remaining?clamp((actionTime-700)/225,0,1):0;
         g.save();g.globalAlpha=1-retreat;
-        if(closeBattle)allegiance(g,p,.85*unitScale,false,false);
-        soldier(g,p.x+(jolt+retreat*6)*unitScale,p.y,unitScale*.84,'enemy',i,false,now,Boolean(reply&&i===response&&actionTime>=485&&actionTime<660));
+        if(closeBattle)allegiance(g,p,.87*foeScale,false,false);
+        soldier(g,p.x+(jolt+retreat*13)*foeScale,p.y,foeScale*.91,'enemy',i,retreat>0,now,
+          Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),null,i===1&&!retreat);
         g.restore();
       }
-      if(result){
-        const target=allyPoints[targetIndex];
-        const impact={x:foe.x,y:foe.y-12*unitScale};
+      if(detail>.01&&closeBattle){
+        g.save();g.globalAlpha=detail;
+        if(rear)roadblock(g,enemyX-10*foeScale,enemyY+foeScale,foeScale);
+        else fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
+        if(remaining===0 && fullCapture && (!result||actionTime>790) && !lost)
+          flag(g,enemyX+5*unitScale,enemyY,unitScale*.99,true);
+        if(allyPoints[activeIndex]) {
+          const p=allyPoints[activeIndex],name=root.FieldCatalog?.byId?.[troopers[activeIndex]?.id]?.name||'Your soldier';
+          const down=troopers[activeIndex]===fallen;
+          fieldPlate(g,p.x,Math.max(p.y+14,allyY+17*unitScale/1.5),down?name+' down':name,down?'#efa68f':'#8ee4bc',w,h,unitScale*.7);
+        }
+        let targetName=line?.name||s.enemy.name||'Enemy';
+        const finished=!remaining && (!result||actionTime>725) && !lost;
+        if(finished && fullCapture)targetName='Position secured';
+        else if(finished && changingLine)targetName='Sentries cleared';
+        fieldPlate(g,enemyX+(foes>1?7:0)*foeScale,enemyY+18*foeScale,targetName,finished?'#8ee4bc':'#efb296',w,h,foeScale*.7);
+        g.restore();
+      }
+      if(result && count && foe){
+        const target=allyPoints[targetIndex],effectScale=clamp(unitScale*.67,.8,1.52);
+        const impact={x:foe.x,y:foe.y-14*unitScale};
         if(damage>0){
           const shots=Math.max(count,Math.min(3,Math.ceil(damage/10)));
           for(let i=0;i<shots;i++){
             const shooter=allyPoints[volleyOrder[i%count]];
-            const muzzle={x:shooter.x+12*unitScale,y:shooter.y-15*unitScale};
-            tracer(g,muzzle,impact,(actionTime-66*i)/210,false,Math.max(.85,sc));
+            const muzzle={x:shooter.x+14*unitScale,y:shooter.y-21*unitScale};
+            tracer(g,muzzle,impact,(actionTime-66*i)/235,false,effectScale);
           }
-          impactLabel(g,{x:impact.x,y:foe.y-26*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-155)/665,w,h);
+          impactLabel(g,{x:impact.x,y:foe.y-31*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-145)/660,w,h);
         }
-        if(reply){
-          tracer(g,{x:gunner.x-9*unitScale,y:gunner.y-13*unitScale},
-            {x:target.x,y:target.y-15*unitScale},(actionTime-480)/300,true,Math.max(.85,sc));
+        if(reply&&gunner&&target){
+          tracer(g,{x:gunner.x-13*unitScale,y:gunner.y-18*unitScale},
+            {x:target.x,y:target.y-15*unitScale},(actionTime-475)/330,true,effectScale);
           const hpLoss=Math.min(result.hurt,result.targetBefore+(targetIndex===activeIndex?result.appliedHeal:0));
-          impactLabel(g,{x:target.x,y:target.y-32*unitScale},hpLoss?'−'+hpLoss+' HP':'Blocked',hpLoss?'#ffbda8':'#b6ead4',(actionTime-660)/345,w,h);
+          impactLabel(g,{x:target.x,y:target.y-32*unitScale},hpLoss?'−'+hpLoss+' HP':'Blocked',hpLoss?'#ffbda8':'#b6ead4',(actionTime-625)/365,w,h);
         }
       }
     }
-    compass(g,w,h);
+    if(focus<.2)compass(g,w,h);
     g.setTransform(1,0,0,1,0,0);
     v.needsAnimation=Boolean(!reduced&&((landing&&shoreTime<1)||walk||(battle&&elapsed<1140)||
-      (s.phase==='camp'&&captureTime<790)||(battle&&actionTime<1020)));
+      (s.phase==='camp'&&captureTime<790)||movingStage<1||(battle&&fireBeat&&actionTime<1020)));
   }
   function schedule(v){
     if(v.raf||!v.s)return;
@@ -2802,7 +3160,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       v.raf=0;
       if(!v.canvas.isConnected)return;
       draw(v,now);
-      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['campaign-regions'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
+      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['campaign-regions']||!art['field-encounters'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
     };
     v.raf=requestAnimationFrame(frame);
   }
@@ -2823,9 +3181,11 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       canvas.addEventListener('click',v.click);
       if(root.ResizeObserver){v.resize=new ResizeObserver(()=>schedule(v));v.resize.observe(canvas);}
       views.set(canvas,v);
+      artPending?.then(()=>{if(canvas.isConnected && views.get(canvas)===v)schedule(v);});
     }
     if(v.s?.seed!==s.seed)v.overview=false;
-    v.s=s;v.onSelect=options.onSelect||options.onRoute;v.selected=options.selectedId||null;
+    const startedFire=options.beat==='fire'&&v.beat!=='fire';
+    v.beat=options.beat||null;v.s=s;v.onSelect=options.onSelect||options.onRoute;v.selected=options.selectedId||null;
     if(typeof options.overview==='boolean')v.overview=options.overview;
     const id=s.seed,descriptor=[s.sector,s.phase,s.route?.id].join('/'),last=remembered.get(id)||{};
     if(last.descriptor!==descriptor){
@@ -2840,7 +3200,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     }
     if(s.last){
       const sig=[s.last.exchangeId||s.turn,s.last.enemyBefore,s.last.enemyAfter,s.last.targetAfter].join('/');
-      if(sig!==last.hit){last.hit=sig;last.hitTime=now;}
+      if(sig!==last.hit || startedFire){last.hit=sig;last.hitTime=now;}
     }
     remembered.set(id,last);if(remembered.size>24)remembered.delete(remembered.keys().next().value);
     draw(v,now);schedule(v);
@@ -2873,7 +3233,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const storeRead = key => {try {return JSON.parse(localStorage.getItem(key));} catch {return null;}};
   const rawRun = () => {try {return localStorage.getItem(keys.run);} catch {return undefined;}};
-  const parseRun = raw => {try {const value=JSON.parse(raw);return E.validate(value)?value:null;} catch {return null;}};
+  const parseRun = raw => {try {const value=JSON.parse(raw);if(!E.validate(value))return null;E.adoptBattleFlow(value);return value;} catch {return null;}};
   const known = id => C.byId[id] || null;
   const nameOf = id => known(id)?.name || '';
   const descOf = id => known(id)?.description || '';
@@ -2920,6 +3280,8 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   let rollFeedback = '';
   let home = true;
   let selectedRoute = null;
+  let selectedReward = null;
+  let selectedEvent = null;
   let modal = null;
   let guideTab = 'how';
   let inspectedMember = 0;
@@ -2959,7 +3321,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     if(!state) home=true;
     meta=E.mergeMeta(meta,state?.meta,storeRead(keys.meta));
     if(state)state.meta=meta;
-    selectedRoute=null;closePanel();render();
+    selectedRoute=selectedReward=selectedEvent=null;closePanel();render();
     tell('Campaign updated from another tab.');
     return true;
   }
@@ -2978,10 +3340,8 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   }
   function selected() {
     const available = state.routes || [];
-    const defaultRoute = state.depth === 0 && available.length
-      ? available.reduce((best,route)=>route.risk < best.risk ? route : best)
-      : available[0];
-    return available.find(item=>item.id===selectedRoute) || defaultRoute;
+    if(available.length===1) return available[0];
+    return available.find(item=>item.id===selectedRoute) || null;
   }
   function openPanel(type,detail) {
     modal = {type,detail};
@@ -3043,13 +3403,15 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
   }
   function render() {
     const phase = home ? 'title' : state.phase;
-    if(lastGamePhase!==phase) {$('#toast').textContent='';rewardMember=null;}
+    if(lastGamePhase!==phase) {$('#toast').textContent='';rewardMember=selectedReward=selectedEvent=null;}
     const releaseTerrain=holdTerrain(lastGamePhase,phase);
-    root.dataset.phase = phase;
+    root.dataset.phase=phase;
+    root.dataset.battleFlow=phase==='battle'?String(state.battleFlowVersion||0):'';
+    root.dataset.battleStep=phase==='battle'?(state.battleStep||'aim'):'';
     $('#location').textContent = home ? 'Western Front' : state.depth===0 ? 'Beachhead' : `${M.regionName(state.sector)} · ${state.step}/6`;
     $('#resources').innerHTML = home || state.depth<2 ? '' : `<span class="wallet">${esc(state.coins)} supply</span>`;
     const firstGrant=phase==='camp' && introReward(E.rewards(state));
-    $('#bagButton').hidden = $('#squadButton').hidden = !showFieldTools() || !state.depth || Boolean(firstGrant);
+    $('#bagButton').hidden = $('#squadButton').hidden = !showFieldTools() || !state.depth || Boolean(firstGrant) || phase==='battle';
     $('#start').hidden = !home;
     if(lastGamePhase!==phase) {
       $('#tray').innerHTML = '';
@@ -3076,45 +3438,35 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     if (modal) renderModal();
   }
   function renderRoute() {
-    const chosen=selected(); if(!chosen) return;
+    const chosen=selected();
     const step=state.step+1;
-    const opening=state.landingRouteVersion===1 && state.depth===0;
+    const opening=state.landingRouteVersion===1 && state.depth===0 && chosen;
     if(opening) {
       const lead=activeUnit();
       $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} equipped</small></span></span>`;
       $('#orders').innerHTML=`<div class="eyebrow">From the beachhead · Position 1 of 6</div>
-        <h2>${esc(chosen.name)}</h2><p class="body-copy">A patrol holds the road inland. Clear it to take your first position.</p>
+        <h2>${esc(chosen.name)}</h2><p class="body-copy">Sentries guard the beach exit. A second group holds the roadblock inland.</p>
         <div class="spacer"></div>${button('enter','Advance to '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
       return;
     }
     const firstFork=state.landingRouteVersion===1 && state.depth===1;
+    const fort=state.routes.length===1 && state.routes[0].fort;
     const options=state.routes.map(route=>{
       const quiet=route.objective?.kind==='event';
       const threat=quiet?'Quiet stop':route.fort?'Fort':'Patrol';
       const payoff=E.rewardType(route,state.meta,state);
       return button('route',`<span class="card-top"><strong class="card-name">${esc(route.name)}</strong>${chip(threat,route.fort?'hot':'')}</span>
         <small class="route-pay">${quiet?esc(route.objective.name):E.defenderHealth(state,route)+' enemy HP'} · +${route.reward} supply${firstFork?'':' · '+esc(payoff)}</small>`,
-        'route-card'+(route.id===chosen.id?' selected':''),{id:route.id,pressed:route.id===chosen.id});
+        'route-card'+(route.id===chosen?.id?' selected':''),{id:route.id,pressed:route.id===chosen?.id});
     }).join('');
     const shopDistance=state.step<3?3-state.step:6-state.step;
-    const quiet=chosen.objective?.kind==='event';
-    const location=quiet?chosen.objective.choices.map(c=>c.name).join(' or '):chosen.rival?.text || chosen.description;
+    const quiet=chosen?.objective?.kind==='event';
+    const location=quiet?chosen.objective.choices.map(c=>c.name).join(' or '):chosen?.rival?.text || chosen?.description;
     $('#orders').innerHTML=`<div class="eyebrow">${firstFork?'Beyond Beach Road':'Next position'} · ${step} of 6</div>
-      <h2>${chosen.fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
-      <div class="route-summary">${esc(location)}</div><div class="spacer"></div>
+      <h2>${fort?'Attack the fort':'Choose a route'}</h2><div class="route-list">${options}</div>
+      ${location?`<div class="route-summary">${esc(location)}</div>`:''}<div class="spacer"></div>
       ${state.depth>=2?`<div class="shop-distance">${shopDistance===1?'Shop after this position':'Shop in '+shopDistance+' positions'}</div>`:''}
-      ${button('enter',quiet?'Visit '+esc(chosen.name):'Advance to '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
-  }
-
-  function diceButton(die,weaponDie) {
-    const points=E.diePoints(die);
-    const attack=points.attack+points.bonusAttack, guard=points.guard+points.bonusGuard;
-    const amounts=[attack && attack+' attack', guard && 'Block '+guard].filter(Boolean).join(' + ');
-    const match=weaponDie?.value===die.value;
-    const picked=rerollSelection.has(die.id);
-    const bits=Array.from({length:9},(_,i)=>`<i class="${pipCells[die.value].includes(i)?'on':''}"></i>`).join('');
-    return `<div class="die-wrap${picked?' picked':''}${match?' matched':''}"><button class="die ${die.level?'hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="${esc(die.type)}" data-power="✦${die.level}" aria-pressed="${picked}" ${!state.orders?'disabled':''} aria-label="${esc(dName(die))}, ${die.value}, ${amounts}${match?', plus '+E.weaponMatchAttack+' weapon damage':''}. ${picked?'Remove from':'Select for'} reroll"><span class="pips" aria-hidden="true">${bits}</span><span class="corner-pip" aria-hidden="true">${die.value}</span></button>
-      <span class="die-impact">${amounts}</span><span class="die-mark">${picked?'↻ Reroll':match?'+'+E.weaponMatchAttack+' match':''}</span></div>`;
+      ${button('enter',chosen?(quiet?'Visit ':'Advance to ')+esc(chosen.name):'Choose a destination','primary focus-primary',{id:chosen?.id,disabled:!chosen})}`;
   }
 
   function openingGear(unit,forecast) {
@@ -3133,55 +3485,128 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     else detail='Two odd dice · heals '+Math.min(heal,unit.maxHp-unit.hp)+' HP';
     return button('slot',itemArt(id)+`<span>${esc(nameOf(id))}<small>${esc(detail)}</small></span>`,'map-chip clickable squad-overlay opening-gear',{id:kind,value:state.actor});
   }
-  function renderBattle() {
-    const f=E.preview(state), e=state.enemy, unit=activeUnit(), target=state.squad[e.target];
-    const count=rerollSelection.size, opening=state.depth===0;
-    const hpAfter=Math.max(0,Math.min(target.maxHp,target.hp+(target===unit?f.heal:0))-f.hurt);
-    const enemyAfter=Math.max(0,e.hp-f.attack);
-    const falls=hpAfter===0 && state.squad.filter(u=>u.hp>0).length===1;
-    const secured=!falls && (f.objective?.complete || enemyAfter===0);
-    const obj=state.objective?.kind==='objective'?state.objective:null;
-    const weapon=E.equippedRolls(state,state.actor).find(d=>d.type==='weapon');
-    const matches=weapon ? state.hand.filter(d=>d.value===weapon.value).length : 0;
-    const matchValue=E.weaponMatchAttack;
-    const support=state.squad.reduce((sum,member,i)=>i!==state.actor && member.hp>0?sum+E.assist(state,i).attack:sum,0);
-    const budget=opening ? state.orders+' reroll'+(state.orders===1?'':'s')+' left' : state.orders+' '+(state.orders===1?'order':'orders')+' left · 1 per reroll';
-    const risk=count>1 ? 'The enemy can reroll one die too.' : count===1 ? 'Only your selected die will change.' : 'Tap dice to reroll, or fire this roll.';
-    const instruction=state.orders ? risk : 'Fire to finish this turn.';
-    const boss=state.route.fort && state.route.rival;
-    const result=falls?'Your squad will fall.':!hpAfter?'This soldier will fall.':secured?(boss?'Fort captured.':'This shot takes the position.'):boss?'Reduce fort HP to 0 to advance.':'';
-    const otherKit=state.bag.some(d=>d.type!=='field' && (d.type!=='weapon'||d.source!==unit.weapon)) || E.canIssue(state,'weapon');
-    const gearButton=(!opening || otherKit)?button('loadout','Gear dice ›','gear-link'):'';
-    const breakdown=button('forecast','Damage breakdown ›','rule-button')+(obj?button('objective','Objective ›','rule-button'):'');
-    const detailsOpen=$('.battle-details')?.open && opening;
-    const enemyDice=e.dice.map(d=>`<span class="enemy-die">${d}</span>`).join('');
-    const enemyRoll=`<div class="enemy-strip"><span class="hint">Enemy roll</span><div class="enemy-row">${enemyDice}</div></div>`;
-    $('#tray').innerHTML=`<div class="weapon-callout">
-      ${itemArt(unit.weapon)}${weapon?`<b class="weapon-cube" aria-label="Weapon die ${weapon.value}">${weapon.value}${weapon.level?'<sup>✦</sup>':''}</b><div class="weapon-caption"><span>${esc(nameOf(unit.weapon))} · weapon die</span><strong>Each matching ${weapon.value} adds ${matchValue} attack</strong></div>`:`<div class="weapon-caption"><span>${esc(nameOf(unit.weapon))} equipped</span><strong>No weapon die this turn</strong></div>`}
-      ${opening?'':gearButton}</div>
-      <div class="hand-heading"><span>Attack dice</span><b>${opening?(matches?matches+' weapon '+(matches===1?'match':'matches'):''):(f.pattern.attack?esc(f.pattern.name)+' · +'+f.pattern.attack+' attack':'')}</b></div>
-      <div class="dice-row">${state.hand.map(d=>diceButton(d,weapon)).join('')}</div>
-      <div class="tray-tools"><div class="roll-instructions"><b>${esc(instruction)}</b><small aria-live="polite">${esc(rollFeedback||budget)}</small></div>
-      ${button('reroll',count?'Reroll '+count+(count===1?' die':' dice'):'Reroll dice','secondary reroll-control',{disabled:!state.orders||!count})}</div>`;
-    $('#orders').innerHTML=`<div class="eyebrow">${boss?'Sector boss':esc(state.route.name)} · Turn ${state.turn}</div>
-      <h2>${esc(boss?state.route.name:e.name)}</h2>
-      ${opening?'':enemyRoll}
-      <section class="fire-preview"><h3>If you fire</h3>
-        <div class="health-line"><span>${boss?'Fort HP':'Enemy HP'}</span><strong>${e.hp} → ${enemyAfter}</strong></div>${healthPreview(e.hp,enemyAfter,e.maxHp)}
-        <div class="health-line"><span>${esc(nameOf(target.id))} HP</span><strong class="${hpAfter<target.hp?'danger':''}">${target.hp} → ${hpAfter}</strong></div>${healthPreview(target.hp,hpAfter,target.maxHp)}
-        ${boss && f.fortReply?`<div class="fort-intent"><strong>${esc(boss.name)}</strong> · ${esc(f.fortReply.detail)}</div>`:''}
-        ${result?`<div class="shot-result${hpAfter===0?' danger':''}">${result}</div>`:''}</section>
-      ${opening?`<details class="battle-details"${detailsOpen?' open':''}><summary><span class="enemy-strip"><span>Enemy roll</span><span class="enemy-row">${enemyDice}</span></span><small>Details</small></summary><div class="forecast-tools">${breakdown}${gearButton}</div></details>`:`<div class="forecast-tools">${breakdown}</div>`}
-      <div class="spacer"></div>${button('commit','Fire · '+f.attack+' damage','primary focus-primary'+(falls?' final-loss':''))}`;
-    const skill=E.skillInfo(state,state.actor);
-    const skillLine=!opening && E.runFeatureUnlocked(state,'skills') && skill.value ? skill.name+' '+skill.value+(skill.level?' · '+(skill.kind==='heal' && unit.hp===unit.maxHp?'Full HP':skill.trigger):'') : unit.hp+' HP';
-    const info=mug(unit.id)+`<span>${esc(nameOf(unit.id))}${support?' · +'+support+' squad attack':''}<small>${esc(skillLine)}</small></span>`;
-    $('#mapNote').innerHTML=opening?`<span class="map-chip squad-overlay">${info}</span>`:(openingGear(unit,f) || button('squad',info,'map-chip clickable squad-overlay'));
-    if(state.last && state.turn>1 && !opening){
-      const loss=state.last.targetBefore>0 && state.last.targetAfter===0;
-      const label=loss?state.last.targetName+' fell · '+nameOf(unit.id)+' leads':'Last turn ›';
-      $('#mapNote').innerHTML+=button('last',esc(label),'map-chip clickable last-turn'+(loss?' casualty':''));
+  function encounterHealth(name,before,after,max,side) {
+    const values=before===null ? after+' / '+max : before+' → '+after;
+    return `<div class="fight-vital ${side}"><div><span>${esc(name)}</span><b>${values}</b></div>
+      ${healthPreview(before??after,after,max)}</div>`;
+  }
+  function writeEncounterVitals(forecast,last) {
+    const enemy=state.enemy;
+    const target=state.squad[last?.targetIndex ?? enemy.target];
+    const before=last?last.targetBefore:target.hp;
+    const health=forecast?Math.max(0,Math.min(target.maxHp,before+(target===activeUnit()?forecast.heal:0))-forecast.hurt):target.hp;
+    const enemyHealth=forecast?Math.max(0,enemy.hp-forecast.attack):enemy.hp;
+    const ready=!forecast && !last;
+    return `<div class="fight-vitals" aria-label="${ready?'Starting health':last?'Health after exchange':'Health if you fire'}">
+      ${encounterHealth(nameOf(target.id)+' HP',ready?null:before,last?last.targetAfter:health,target.maxHp,'ally')}
+      ${encounterHealth(enemy.name+' HP',ready?null:(last?last.enemyBefore:enemy.hp),last?last.enemyAfter:enemyHealth,enemy.maxHp,'foe')}</div>`;
+  }
+  function attackDieControl(die,weapon) {
+    const info=E.diePoints(die),chosen=rerollSelection.has(die.id), match=weapon?.value===die.value;
+    const attack=info.attack+info.bonusAttack+(match?E.weaponMatchAttack:0),block=info.guard+info.bonusGuard;
+    const parts=[attack && attack+' attack',block && block+' block'].filter(Boolean);
+    const action=rerollSelection.size?(chosen?'Reroll':'Keep'):(match?'Match':'');
+    const pips=pipCells[die.value];
+    const dots=Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('');
+    const label='Attack die showing '+die.value+', '+parts.join(' and ')+(match?', weapon match':'');
+    return `<div class="fight-tile${chosen?' picked':''}${match?' matched':''}">
+      <button class="die${die.level?' hot':''}" data-act="select-reroll" data-id="${esc(die.id)}" data-type="field"
+        aria-label="${esc(label)}. ${chosen?'Remove from':'Select for'} reroll" aria-pressed="${chosen}"${!state.orders?' disabled':''}>
+        <span class="pips" aria-hidden="true">${dots}</span></button>
+      <span class="fight-contribution">${parts.join(' + ')}</span><small>${action}</small></div>`;
+  }
+  function enemyFaces(values) {
+    return '<span class="fight-enemy-faces" aria-label="Enemy roll '+values.join(', ')+'">'+values.map(v=>`<b aria-hidden="true">${v}</b>`).join('')+'</span>';
+  }
+  function battleTools(forecast) {
+    const kit=state.bag.some(d=>d.type==='supply'||d.type==='tactic') || state.squad.length>1 || E.canIssue(state,'weapon');
+    return `<div class="fight-extra">${button('forecast','Roll details','fight-link')}
+      ${kit?button('loadout','Gear dice','fight-link'):''}${forecast.objective?button('objective','Objective','fight-link'):''}</div>`;
+  }
+  function renderBattle(beat=state.battleStep) {
+    const last=state.last,unit=activeUnit(),enemy=state.enemy;
+    const aim=beat==='aim', firing=beat==='fire',ready=beat==='ready';
+    const forecast=aim?E.preview(state):null;
+    const line=E.battleLine(state);
+    const place=state.route.name;
+    const crossed=last?.lineBefore?.index===0 && last?.lineAfter?.index===1 && last.enemyAfter>0;
+    const group=line ? ' · Group '+((firing||beat==='result'?last?.lineBefore?.index:line.index)+1)+' of '+line.count : '';
+    root.dataset.exchange=beat;
+    $('#mapNote').innerHTML=`<div class="fight-map-title"><small>Turn ${state.turn||1}${esc(group)}</small><b>${esc(place)}</b></div>`;
+    let title,controls,bench;
+    if(ready) {
+      title='Starting health';
+      const mission=line?'Clear the beach sentries, then the crew at the roadblock.':state.route.fort?'Defeat the fort garrison to open the next sector.':state.objective?.kind==='objective'?state.objective.text:'Clear the patrol to take this position.';
+      bench=`<div class="fight-arrival"><div class="fight-roster-art">${mug(unit.id)}${itemArt(unit.weapon)}</div>
+        <div><span class="fight-kicker">Your squad</span><h3>${esc(nameOf(unit.id))} <span>· ${esc(nameOf(unit.weapon))}</span></h3><p>${esc(mission)}</p></div></div>`;
+      bench+=button('roll-attack','Roll attack dice','primary fight-primary fight-bench-roll');
+      controls='';
+    } else if(aim) {
+      const picked=rerollSelection.size, count=state.hand.length, available=state.orders;
+      const weapon=E.equippedRolls(state,state.actor).find(d=>d.type==='weapon');
+      const match=weapon?.value;
+      title=picked?'Current roll':'If you fire';
+      const instruction=picked?('Keep '+(count-picked)+' · Reroll '+picked):(available?'Tap dice to reroll · '+available+' left':'Final roll');
+      const tileAttack=state.hand.reduce((sum,d)=>{
+        const points=E.diePoints(d);
+        return sum+points.attack+points.bonusAttack+(d.value===match?E.weaponMatchAttack:0);
+      },0);
+      const pattern=forecast.pattern.attack,other=forecast.attack-tileAttack-pattern;
+      const parts=['Dice '+tileAttack,pattern?forecast.pattern.name+' +'+pattern:'',other?(state.depth===0?'Squad & gear ':'Modifiers ')+(other>0?'+':'')+other:''].filter(Boolean);
+      const feedback=picked>1?'The enemy can reroll one die too.':picked===1?'Only the marked die will change.':rollFeedback || parts.join(' · ');
+      const extras=openingGear(unit,forecast);
+      if(extras)$('#mapNote').innerHTML+=extras;
+      bench=`<div class="fight-tray-heading"><h3>Attack dice</h3><span>${esc(instruction)}</span></div>
+        <div class="fight-roll">
+          <div class="fight-weapon" aria-label="${esc(nameOf(unit.weapon))} weapon die${weapon?' '+match:''}">${itemArt(unit.weapon)}
+            <div>${weapon?`<b class="fight-weapon-face">${match}${weapon.level?'<sup>★</sup>':''}</b><small>Weapon<br>die</small>`:'<small>Weapon</small>'}</div>
+          </div>
+          <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Each <b>${match}</b> you roll adds <b>${E.weaponMatchAttack} damage.</b></div>`:''}
+            <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon)).join('')}</div></div>
+        </div>
+        <div class="fight-tray-foot"><small aria-live="polite">${esc(feedback)}</small>${battleTools(forecast)}</div>`;
+      controls=picked?
+        `<div class="fight-buttons">${button('reroll','Reroll '+picked+(picked===1?' die':' dice'),'primary fight-primary')}${button('clear-rerolls','Cancel','secondary fight-cancel')}</div>`:
+        button('commit','Fire · '+Math.min(forecast.attack,enemy.hp)+' damage','primary fight-primary');
+    } else {
+      const won=state.battleOutcome==='secured', lost=state.battleOutcome==='defeat';
+      title=firing?'Exchanging fire':lost?'Squad defeated':'Health after firing';
+      const damage=last.enemyBefore-last.enemyAfter;
+      const blocked=Math.min(last.guard,last.incoming);
+      const actualHurt=Math.min(last.hurt,last.targetBefore+(last.targetIndex===last.actorIndex?last.appliedHeal:0));
+      const paid=actualHurt?actualHurt+' damage taken':last.incoming?'All damage blocked':'No damage taken';
+      const effect=last.effects.find(e=>e.id==='t-field-notes') || last.effects.find(e=>e.id.startsWith('skill-'))
+        || last.effects.find(e=>e.id==='g-dressing') || last.effects.find(e=>e.id.startsWith('assist-'));
+      const benefit=effect?.id==='g-dressing' && !last.appliedHeal?'Field Dressing · Already at full health':
+        effect?effect.name+' · '+effect.text:'';
+      const progress=crossed?'The roadblock crew rolls one die next turn.':last.capturedBy==='objective'?'Objective complete.':
+        last.targetBefore>0 && last.targetAfter===0?last.targetName+' fell.':
+        benefit || (last.appliedHeal?last.actorName+' healed '+last.appliedHeal+' HP.':'');
+      bench=`<div class="fight-receipt" aria-live="polite">
+        <div class="fight-exchange-line your-shot"><span class="fight-mark" aria-hidden="true">›</span><span>Your shot</span><strong>${damage} damage</strong></div>
+        <div class="fight-exchange-line return-shot"><span class="fight-mark" aria-hidden="true">‹</span><span>Return fire ${enemyFaces(last.enemyRoll)}</span><strong>${esc(paid)}</strong></div>
+        <div class="fight-tray-foot"><small>${esc(progress || (blocked?'You blocked '+blocked+' of '+last.incoming+' incoming damage.':''))}</small>${firing?'':button('last','Shot details','fight-link')}</div></div>`;
+      controls=won?button('claim-position','Secure '+esc(place),'primary fight-primary'):
+        lost?button('end-battle','End campaign','primary fight-primary'):'';
+      if(!won && !lost && !firing)bench+=button('roll-attack','Roll next turn','primary fight-primary fight-bench-roll');
+      if(firing) controls='';
     }
+    const hint=forecast?.fortReply?.detail || (forecast?.objective?.complete?'This roll completes the objective.':'');
+    if(hint)$('#mapNote .fight-map-title').insertAdjacentHTML('beforeend',`<span class="fight-map-rule">${esc(hint)}</span>`);
+    const heading=aim?`<span class="fight-heading-inline"><small>Enemy roll</small>${enemyFaces(enemy.dice)}</span>`:null;
+    $('#tray').setAttribute('aria-label',aim?'Attack dice and rerolls':ready?'Your arriving squad':'Exchange result');
+    $('#tray').innerHTML=bench;
+    $('#orders').innerHTML=`<div class="fight-command-heading"><h3>${esc(title)}</h3>${heading||''}</div>
+      ${writeEncounterVitals(forecast,firing||beat==='result'?last:null)}
+      ${controls}`;
+  }
+  function stopReceipt() {
+    const result=state.last;
+    if(!result?.event) return '';
+    const changes=result.stopResult;
+    const deltas=changes?Object.entries({supply:changes.supply,'squad HP':changes.hp,'extra orders next fight':changes.orders})
+      .filter(([,value])=>value).map(([label,value])=>(value>0?'+':'')+value+' '+label):[];
+    return `<div class="stop-receipt"><b>${esc(result.event)}</b>${changes?`<small>${esc(deltas.join(' · ') || 'Squad already at full strength')}</small>`:''}</div>`;
   }
   function renderCamp() {
     const index=Number.isInteger(rewardMember) && state.squad[rewardMember]?.hp?rewardMember:state.actor;
@@ -3191,17 +3616,26 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     if(issued) {
       const category=known(issued.source)?.kind==='tactic'?'tactic':'equipment';
       $('#orders').innerHTML=`<div class="eyebrow">Position ${state.depth} secured</div><h2>${esc(state.route.name)}</h2>
-        <div class="first-grant"><span class="grant-art">${itemArt(issued.source)}</span><small>Your first ${category} die</small>
+        ${stopReceipt()}<div class="first-grant"><span class="grant-art">${itemArt(issued.source)}</span><small>Your first ${category} die</small>
         <h3>${esc(issued.name)}</h3><p>${esc(issued.detail)}</p></div><div class="spacer"></div>
-        ${button('reward','Equip &amp; continue','primary focus-primary',{id:issued.id})}`;
+        ${button('reward','Equip '+esc(issued.name),'primary focus-primary',{id:issued.id})}`;
       return;
     }
+    const wasIssued=last?.kind==='item' && last.recipient && ['g-dressing','t-field-notes'].includes(last.source);
+    if(wasIssued && !shop && !choices.length) {
+      $('#orders').innerHTML=`<div class="eyebrow">Position held · ${esc(state.route.name)}</div><h2>Equipped</h2>
+        <div class="first-grant"><span class="grant-art">${itemArt(last.source)}</span><small>Carried by ${esc(nameOf(last.recipient))}</small>
+        <h3>${esc(last.name)}</h3><p>${esc(last.detail)}</p></div>
+        <div class="spacer"></div>${button('leave','Choose next route','primary focus-primary')}`;
+      return;
+    }
+    const picked=choices.find(c=>c.id===selectedReward);
     const canChoose=choices.length && ["skill","weapon","health"].includes(choices[0].kind) && state.squad.filter(u=>u.hp>0).length>1;
     const cards=choices.map(card=>{
       const hero=card.kind==='skill'||card.kind==='health', type=hero?nameOf(unit.id):card.kind==='link'?'Squad combo':card.kind==='weapon'?nameOf(unit.id)+' · weapon':card.kind==='attack'?'Attack bag':card.kind==='item'?'Equipment die':'Squad';
       const art=hero?mug(unit.id):card.source && known(card.source)?itemArt(card.source):card.face?`<span class="reward-die">${card.face}</span>`:kit(0,0);
       return button('reward',`<span class="reward-heading">${art}<span><small>${esc(type)}</small><strong>${esc(card.name)}</strong></span></span><span class="card-sub">${esc(card.detail)}</span>`,
-        'reward-card',{id:card.id});
+        'reward-card'+(card===picked?' selected':''),{id:card.id,pressed:card===picked});
     }).join('');
     const unlocked=(state.newUnlocks || []).map(known).filter(Boolean);
     const unlock=unlocked.find(item=>item.kind==='character' || item.kind==='weapon') || unlocked[0];
@@ -3215,17 +3649,25 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     $('#orders').innerHTML=`<div class="eyebrow">${state.route.fort?'Fort taken':'Position secured'} · +${gained} supply</div>
       <h2>${esc(state.route.name)}</h2>
       ${state.last?.casualties?.length?`<p class="camp-loss">${esc(state.last.casualties.map(nameOf).join(', '))} fell · ${esc(nameOf(activeUnit().id))} leads.</p>`:''}
-      ${choices.length?`<div class="reward-prompt-line"><h3 class="reward-prompt">Choose one reward</h3>${canChoose?button('recipient','For '+esc(nameOf(unit.id))+' ›','recipient-btn'):''}</div><div class="reward-grid">${cards}</div>`:
+      ${stopReceipt()}${choices.length?`<div class="reward-prompt-line"><h3 class="reward-prompt">Choose one reward</h3>${canChoose?button('recipient','For '+esc(nameOf(unit.id))+' ›','recipient-btn'):''}</div><div class="reward-grid">${cards}</div>`:
         (last?`<div class="reward-receipt"><small>${last.recipient?esc(nameOf(last.recipient))+' upgraded':'Reward taken'}</small><strong>${esc(last.name)}</strong><span>${esc(last.detail)}</span></div>`:'')}
       ${skillNotice || (unlock?button('progress','Unlocked '+esc(unlock.name)+(unlocked.length>1?' · '+(unlocked.length-1)+' more ›':' ›'),'unlock-button'):'')}
-      ${choices.length?'':`<div class="spacer"></div>${shop?button('camp-shop','Visit shop · '+state.coins+' supply','secondary shop-entry'):''}
+      ${choices.length?button('take-reward',picked?'Take '+esc(picked.name):'Select a reward','primary focus-primary',{id:picked?.id,disabled:!picked}):`<div class="spacer"></div>${shop?button('camp-shop','Visit shop · '+state.coins+' supply','secondary shop-entry'):''}
       ${button('leave',state.route.fort?'Advance to '+M.regionName(state.sector+1):'Return to map','primary focus-primary')}`}
       ${!shop?`<small class="shop-distance">Shop in ${shopIn} ${shopIn===1?'position':'positions'}</small>`:choices.length?'<small class="shop-distance">Shop open after your reward</small>':''}`;
   }
   function renderEvent() {
-    const obj = state.objective;
-    $('#orders').innerHTML = `<div class="eyebrow">Field encounter</div><h2>${esc(obj.name)}</h2><p class="body-copy">${esc(obj.text)}</p>
-      <div class="stack">${obj.choices.map(choice=>button('event',`<b class="card-name">${esc(choice.name)}</b><span class="card-sub">${esc(choice.text)}</span>`,'route-card',{id:choice.id,disabled:(choice.cost||0)>state.coins})).join('')}</div>`;
+    const obj=state.objective,picked=obj.choices.find(c=>c.id===selectedEvent);
+    const choices=obj.choices.map(choice=>{
+      const art=choice.heal>0?'g-dressing':choice.orders?'g-radio':'g-hauler';
+      const full=choice.heal>0 && state.squad.every(u=>!u.hp || u.hp===u.maxHp);
+      const detail=full?(choice.reward?'Already at full health. Gain '+choice.reward+' supply.':'Already at full health.'):choice.text;
+      return button('event',`<span class="reward-heading">${itemArt(art)}<strong>${esc(choice.name)}</strong></span><span class="card-sub">${esc(detail)}</span>`,
+        'reward-card'+(picked===choice?' selected':''),{id:choice.id,pressed:picked===choice,disabled:(choice.cost||0)>state.coins});
+    }).join('');
+    $('#orders').innerHTML=`<div class="eyebrow">Quiet stop · ${esc(state.route.name)}</div><h2>${esc(obj.name)}</h2>
+      <div class="reward-grid">${choices}</div><div class="spacer"></div>
+      ${button('confirm-event',picked?esc(picked.name):'Choose what to do','primary focus-primary',{id:picked?.id,disabled:!picked})}`;
   }
   function renderEnd() {
     const best=state.meta.best, forts=Math.floor(state.depth/E.sectorLength);
@@ -3329,7 +3771,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     const slots=exposed.map(([kind,label,key])=>button('slot',`${itemArt(unit[key])||'<span class="empty-item" aria-hidden="true">+</span>'}<span><small>${label}</small><strong>${esc(nameOf(unit[key])||'Empty')} ›</strong></span>`,
       'gear-slot',{id:kind,value:index,disabled:!unit.hp})).join('');
     const figureRow=(Math.max(0,C.characters.findIndex(c=>c.id===unit.id))%3)*25;
-    const canLead=['route','camp','battle'].includes(state.phase) && unit.hp>0;
+    const canLead=(['route','camp'].includes(state.phase) || (state.phase==='battle' && state.battleStep==='aim')) && unit.hp>0;
     panelShell(recruiting?`Squad · ${living} of ${E.squadLimit}`:'Your soldier',nameOf(unit.id),`
       ${roster?`<div class="squad-seats">${roster}</div>`:''}
       <div class="member-detail"><section class="member-profile"><div class="member-figure" aria-hidden="true" style="background-position:0 ${figureRow}%"></div>
@@ -3458,102 +3900,99 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     else if (key==='outfit') outfitPanel(reset);
     else if (key==='loadout') loadoutPanel(reset);
     else if (key==='forecast'||key==='last') forecastPanel(key==='last',reset);
-    else if (key==='objective') {const obj=state.objective;panelShell('Alternate way to secure ground',obj.name,`<p class="body-copy">${esc(obj.text)}</p><div class="paper"><b>Current forecast</b><p class="rule-line">${esc(E.preview(state).objective?.detail)}</p></div>`,reset);}
+    else if (key==='objective') {const obj=state.objective;panelShell('Alternate way to secure ground',obj.name,`<p class="body-copy">${esc(obj.text)}</p><div class="paper"><b>Current forecast</b><p class="rule-line">${esc(E.preview(state)?.objective?.detail)}</p></div>`,reset);}
   }
   const openingRules = {
-    'char-lane':'Save a reroll to block 2 damage. Spend the last one for +3 attack.',
-    'char-ortiz':'Each 1 heals 1 HP. Two 1s help protect you next turn.',
-    'char-reed':'Match the enemy’s dice to block 4 damage and earn an extra order.',
-    'char-pike':'Fire immediately to block 4 damage next turn. Reroll twice for +3 attack.',
-    'w-garand':'When its powered face rolls, a matching pair adds 6 attack.',
-    'w-carbine':'Your highest unpaired number adds that much attack.',
-    'w-sten':'Keep a 2 through a reroll to count it as a 3 for combos. Other 2s add 2 attack.',
-    'w-webley':'Equip something this turn for 6 extra attack. Otherwise a held 6 gives 3 guard.'
+    'char-lane':'Save a reroll to block 2. Spend the last for +3 damage.',
+    'char-ortiz':'Each 1 heals 1 HP. Two 1s also block 3 next turn.',
+    'char-reed':'Match every enemy die to block 4 and gain an extra reroll next turn.',
+    'char-pike':'Fire the first roll to block 4 next turn. Reroll twice for +3 damage.',
+    'w-garand':'When the weapon rolls a 4, two attack 4s add 6 damage.',
+    'w-carbine':'Your highest unpaired die adds its number to damage.',
+    'w-sten':'Keep a 2 through a reroll to count it as a 3 for combos. Other 2s add 2 damage.',
+    'w-webley':'Equip an item for 6 extra damage. Otherwise a held 6 blocks 3.'
   };
   function setupMeta() {
     return E.mergeMeta(meta,state?.meta,storeRead(keys.meta));
   }
-  function setupOptions(step) {
-    return step==='soldier'?E.availableCharacters(setupMeta()):E.availableWeapons(setupMeta());
+  function setupOptions(slot) {
+    return slot==='soldier'?E.availableCharacters(setupMeta()):E.availableWeapons(setupMeta());
   }
-  function setupOption(item,step,current) {
-    const soldier=step==='soldier',selected=item.id===current;
-    const art=soldier?mug(item.id):itemArt(item.id);
-    const label=soldier?'':`★ Powered ${item.pip}`;
+  function setupOption(item,slot,selected) {
+    const soldier=slot==='soldier';
     return button(soldier?'choose-soldier':'choose-weapon',
-      `${art}<span class="setup-option-body">${label?`<small>${esc(label)}</small>`: ''}<strong>${esc(item.name)}</strong><span>${esc(openingRules[item.id]||item.description)}</span></span>`,
-      'setup-option'+(selected?' selected':''),{id:item.id,pressed:selected});
+      `${soldier?mug(item.id):itemArt(item.id)}<span class="setup-option-body"><strong>${esc(item.name)}</strong><span>${esc(openingRules[item.id]||item.description)}</span></span><i class="choice-check" aria-hidden="true"></i>`,
+      'setup-option',{id:item.id,pressed:selected===item.id});
   }
   function draftedRun(seed,draft) {
     return E.newRun(seed,setupMeta(),draft.soldier,draft.weapon,{basicLanding:!draft.bringEarnedGear});
   }
   function startingBag(run) {
-    const bag=run.bag;
-    const extra=bag.filter(d=>d.type==='supply'||d.type==='tactic').map(d=>nameOf(d.source));
-    return [bag.filter(d=>d.type==='field').length+' attack dice','1 weapon die',...extra].join(' · ');
+    const extra=run.bag.filter(d=>d.type==='supply'||d.type==='tactic').map(d=>nameOf(d.source));
+    return [run.bag.filter(d=>d.type==='field').length+' attack dice','1 weapon die',...extra].join(' · ');
+  }
+  function setupGroup(slot,draft) {
+    const available=setupOptions(slot),expanded=draft.expanded[slot];
+    const current=available.find(item=>item.id===draft[slot]);
+    const featured=available.slice(0,2);
+    if(current && !featured.includes(current))featured[1]=current;
+    const all=expanded?available:featured, page=draft.pages[slot], pages=Math.ceil(all.length/4);
+    const heading=slot==='soldier'?'Soldier':'Weapon';
+    const browse=available.length>2?button('setup-expand',expanded?'Show fewer':'All '+available.length+' ›','browse-loadouts',{id:slot,pressed:expanded,aria:(expanded?'Show fewer ':'Browse all unlocked ')+(slot==='soldier'?'classes':'weapons')}):'';
+    const paging=pages>1?`<div class="setup-pager">${button('setup-page','‹','small-btn',{id:slot,value:page-1,disabled:page===0,aria:'Previous '+heading.toLowerCase()+' choices'})}<span>${page+1} / ${pages}</span>${button('setup-page','›','small-btn',{id:slot,value:page+1,disabled:page+1>=pages,aria:'More '+heading.toLowerCase()+' choices'})}</div>`:'';
+    return `<section class="loadout-group" aria-labelledby="${slot}Choices"><div class="loadout-group-head"><h3 id="${slot}Choices">${heading}</h3>${browse}</div>${paging}
+        <div class="setup-options">${all.slice(page*4,page*4+4).map(item=>setupOption(item,slot,draft[slot])).join('')}</div></section>`;
+  }
+  function updateLoadout(draft) {
+    const ready=Boolean(draft.soldier && draft.weapon);
+    for(const card of sheet.querySelectorAll('.setup-option')) {
+      const slot=card.dataset.act==='choose-soldier'?'soldier':'weapon';
+      card.setAttribute('aria-pressed',String(draft[slot]===card.dataset.id));
+    }
+    $('#loadoutStatus').textContent=ready?nameOf(draft.soldier)+' + '+nameOf(draft.weapon):
+      draft.soldier?'Choose a weapon':draft.weapon?'Choose a soldier':'Choose one of each';
+    $('#startingBagSummary').textContent=startingBag(draftedRun(0,draft));
+    sheet.querySelector('[data-act="deploy"]').disabled=!ready;
   }
   function setupPanel(reset) {
-    const draft=modal.detail,step=draft.step;
-    const person=known(draft.soldier),weapon=known(draft.weapon);
-    if (step==='review') {
-      const preview=draftedRun(0,draft);
-      const canBringGear=E.featureUnlocked(setupMeta(),'equipment');
-      const gearOption=canBringGear?`<details class="starting-equipment"${draft.bringEarnedGear?' open':''}><summary>Starting equipment</summary>
-          <label><input type="checkbox" id="bringEarnedGear"${draft.bringEarnedGear?' checked':''}> Bring earned gear</label></details>`:'';
-      const unit=preview.squad[0];
-      const summary=`
-        <div class="setup-review-grid">
-          <section class="setup-summary">${mug(unit.id)}<div><small>Your soldier</small><strong>${esc(person.name)}</strong><span>${unit.maxHp} HP</span></div></section>
-          <section class="setup-summary">${itemArt(weapon.id)}<div><small>Equipped weapon</small><strong>${esc(weapon.name)}</strong><span>★ Powered face ${weapon.pip}</span></div></section>
-        </div>
-        <p class="starting-bag" aria-live="polite"><b>Starting bag</b> <span id="startingBagSummary">${esc(startingBag(preview))}</span></p>
-        ${gearOption}
-        ${state && state.phase!=='over'?'<p class="setup-replace">Deploying replaces your current run. Your milestone unlocks carry over.</p>':''}
-        <div class="setup-footer">${button('setup-back','‹ Change weapon','small-btn')}${button('deploy','Land at the beachhead','primary')}</div>`;
-      panelShell('New campaign · 3 of 3','Ready to land?',summary,reset);
-      return;
-    }
-    const soldier=step==='soldier';
-    const available=setupOptions(step), expanded=draft.expanded?.[step];
-    const options=expanded?available:available.slice(0,2),pageCount=Math.ceil(options.length/4);
-    const page=Math.min(pageCount-1,Math.max(0,draft.pages[step]));
-    const cards=options.slice(page*4,page*4+4).map(item=>setupOption(item,step,draft[step])).join('');
-    const pages=pageCount>1?`<div class="setup-pager">
-      ${button('setup-page','‹','small-btn',{value:page-1,disabled:page===0,aria:'Previous options'})}
-      <span>${page+1} / ${pageCount}</span>
-      ${button('setup-page','›','small-btn',{value:page+1,disabled:page===pageCount-1,aria:'More options'})}</div>`:'';
-    const catalog=available.length>2?button('setup-expand',expanded?'Show starting choices':'All '+available.length+' unlocked '+(soldier?'classes':'weapons')+' ›','small-btn'):'';
-    const intro=soldier?'':`<p class="setup-instruction">${esc(person.name)}’s starting weapon</p>`;
-    const back=soldier?button('close','Cancel','small-btn',{aria:'Cancel campaign setup'}):button('setup-back','‹ Change class','small-btn');
-    panelShell(`New campaign · ${soldier?1:2} of 3`,soldier?'Choose your class':'Choose your weapon',
-      `${intro}<div class="setup-options">${cards}</div><div class="setup-footer">${back}${catalog}${pages}</div>`,reset);
+    const draft=modal.detail;
+    const canBringGear=E.featureUnlocked(setupMeta(),'equipment');
+    const gearOption=canBringGear?`<details class="starting-equipment"><summary>Starting equipment</summary>
+        <label><input type="checkbox" id="bringEarnedGear"${draft.bringEarnedGear?' checked':''}> Bring earned gear</label></details>`:'';
+    const replace=state && state.phase!=='over'?'<p class="setup-replace">Deploying replaces your current run. Unlocks carry over.</p>':'';
+    panelShell('New campaign','Beach landing',`<div class="loadout-scroll"><div class="loadout-groups">${setupGroup('soldier',draft)}${setupGroup('weapon',draft)}</div>${gearOption}${replace}</div>
+      <div class="loadout-deploy"><div aria-live="polite"><strong id="loadoutStatus"></strong><small id="startingBagSummary"></small></div>
+      ${button('deploy','Land at the beachhead','primary',{disabled:true})}</div>`,reset);
+    updateLoadout(draft);
   }
   function changeSetup(act,id,value) {
     if(modal?.type!=='setup')return;
     const draft=modal.detail;
-    if(act==='setup-back'){
-      draft.step=draft.step==='review'?'weapon':'soldier';
-    }else if(act==='setup-expand'){
-      draft.expanded ||= {};
-      draft.expanded[draft.step]=!draft.expanded[draft.step];
-      draft.pages[draft.step]=0;
+    if(act==='choose-soldier'||act==='choose-weapon'){
+      const slot=act==='choose-soldier'?'soldier':'weapon';
+      if(!setupOptions(slot).some(item=>item.id===id))return;
+      draft[slot]=id;
+      updateLoadout(draft);
+      return;
+    }
+    if(id!=='soldier' && id!=='weapon')return;
+    if(act==='setup-expand'){
+      const next=!draft.expanded[id];
+      const selected=setupOptions(id).findIndex(item=>item.id===draft[id]);
+      draft.expanded[id]=next;
+      draft.pages[id]=next?Math.max(0,Math.floor(selected/4)):0;
     }else if(act==='setup-page'){
       const page=Number(value);
-      if(!Number.isInteger(page)||page<0||page>=Math.ceil(setupOptions(draft.step).length/4))return;
-      draft.pages[draft.step]=page;
-    }else{
-      const step=act==='choose-soldier'?'soldier':'weapon';
-      if(step!==draft.step || !setupOptions(step).some(item=>item.id===id))return;
-      draft[step]=id;
-      draft.step=step==='soldier'?'weapon':'review';
+      if(!draft.expanded[id] || !Number.isInteger(page) || page<0 || page>=Math.ceil(setupOptions(id).length/4))return;
+      draft.pages[id]=page;
     }
-    renderModal(true);
-    const heading=$('#sheetTitle');
-    heading.tabIndex=-1;
-    heading.focus({preventScroll:true});
+    const group=sheet.querySelector('#'+id+'Choices').closest('.loadout-group');
+    group.outerHTML=setupGroup(id,draft);
+    const replaced=[...sheet.querySelectorAll('[data-act="'+act+'"]')].find(el=>el.dataset.id===id && !el.disabled);
+    replaced?.focus({preventScroll:true});
   }
   function deploy() {
-    if(modal?.type!=='setup' || modal.detail.step!=='review')return;
+    if(modal?.type!=='setup')return;
     const draft=modal.detail;
     if(!setupOptions('soldier').some(item=>item.id===draft.soldier)||
        !setupOptions('weapon').some(item=>item.id===draft.weapon))return;
@@ -3570,14 +4009,15 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     try {
       const raw=JSON.parse($('#pasteSave').value.trim());
       if (raw.format!=='foothold-field-bag' || raw.version!==1 || !E.validate(raw.run)) throw new Error();
+      E.adoptBattleFlow(raw.run);
       raw.run.meta=E.mergeMeta(raw.run.meta,raw.meta);
       openPanel('confirm-import',raw.run);
     } catch {$('#saveInfo').textContent='This backup could not be read. Paste the entire dice-bag campaign save.';}
   }
   function click(act,id,value) {
     switch (act) {
-      case 'new': openPanel('setup',{step:'soldier',soldier:null,weapon:null,pages:{soldier:0,weapon:0}}); return;
-      case 'choose-soldier':case 'choose-weapon':case 'setup-page':case 'setup-expand':case 'setup-back': changeSetup(act,id,value); return;
+      case 'new': openPanel('setup',{soldier:null,weapon:null,pages:{soldier:0,weapon:0},expanded:{soldier:false,weapon:false},bringEarnedGear:false}); return;
+      case 'choose-soldier':case 'choose-weapon':case 'setup-page':case 'setup-expand': changeSetup(act,id,value); return;
       case 'deploy': deploy(); return;
       case 'continue': if(state){home=false;closePanel();render();}return;
       case 'home': home=true;closePanel();render();return;
@@ -3596,8 +4036,14 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       case 'overview': M?.toggleOverview?.(canvas);$('#mapToggle').textContent=M?.isOverview?.(canvas)?'Zoom in':'Sector map';return;
       case 'route': selectedRoute=id;break;
       case 'enter': if (!action({type:'enter',id})) return;rerollSelection.clear();rollFeedback='';break;
+      case 'roll-attack':case 'claim-position':case 'end-battle':
+        if(!action({type:act}))return;
+        rerollSelection.clear();rollFeedback='';render();
+        if(act==='roll-attack')document.querySelectorAll('.fight-tile .die').forEach(d=>d.classList.add('settle'));
+        return;
+      case 'clear-rerolls': rerollSelection.clear();renderBattle();return;
       case 'select-reroll': {
-        if(state.phase!=='battle' || !state.orders || !state.hand.some(d=>d.id===id))return;
+        if(state.phase!=='battle' || state.battleStep!=='aim' || !state.orders || !state.hand.some(d=>d.id===id))return;
         if(rerollSelection.has(id))rerollSelection.delete(id);
         else rerollSelection.add(id);
         rollFeedback='';
@@ -3607,7 +4053,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       case 'reroll': {
         if(state.phase!=='battle' || !state.orders || !rerollSelection.size)return;
         const before=E.preview(state);
-        const chosen=[...rerollSelection];
+        const chosen=new Map(state.hand.filter(d=>rerollSelection.has(d.id)).map(d=>[d.id,d.value]));
         for(const d of state.hand){
           const keep=!rerollSelection.has(d.id);
           if(d.held!==keep)E.act(state,{type:'hold',id:d.id});
@@ -3615,24 +4061,34 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
         if(!action({type:'reroll'}))return;
         const after=E.preview(state);
         rerollSelection.clear();
-        rollFeedback=`Damage ${before.attack} → ${after.attack} · ${state.orders} ${state.depth===0?(state.orders===1?'reroll':'rerolls'):(state.orders===1?'order':'orders')} left`;
+        rollFeedback=`Damage ${Math.min(state.enemy.hp,before.attack)} → ${Math.min(state.enemy.hp,after.attack)} · ${state.orders} ${state.depth===0?(state.orders===1?'reroll':'rerolls'):(state.orders===1?'order':'orders')} left`;
         render();
-        for(const die of document.querySelectorAll('.die'))if(chosen.includes(die.dataset.id))die.classList.add('settle');
+        for(const tile of document.querySelectorAll('.fight-tile')){
+          const button=tile.querySelector('.die'),original=chosen.get(button.dataset.id);
+          if(original===undefined)continue;
+          const rolled=state.hand.find(d=>d.id===button.dataset.id);
+          button.classList.add('settle');
+          tile.querySelector('small').textContent=original+' → '+rolled.value;
+        }
         return;
       }
       case 'commit': {
+        if(rerollSelection.size)return;
         const scene=structuredClone(state);
         if(!action({type:'commit'}))return;
         rerollSelection.clear();rollFeedback='';
         if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)break;
         playback=true;root.setAttribute('aria-busy','true');
         scene.last=state.last;
-        M.render(canvas,scene,{overview:false});
-        document.querySelector('[data-act="commit"]').textContent=state.phase==='camp'?'Taking '+state.route.name+'…':'Exchanging fire…';
-        setTimeout(()=>{playback=false;root.removeAttribute('aria-busy');render();},950);
+        M.render(canvas,scene,{overview:false,beat:'fire'});
+        renderBattle('fire');
+        setTimeout(()=>{playback=false;root.removeAttribute('aria-busy');render();},1000);
         return;
       }
-      case 'event': if (!action({type:'event',id}))return;break;
+      case 'event': selectedEvent=id;break;
+      case 'confirm-event':
+        if(id!==selectedEvent || !action({type:'event',id}))return;
+        break;
       case 'leave': if (!action({type:'leave'}))return;break;
       case 'rest': if (!action({type:'rest'}))return;tell('Squad treated.');break;
       case 'actor': if (!action({type:'actor',index:Number(value)}))return;rollFeedback='';break;
@@ -3641,7 +4097,7 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       case 'slot': {
         inspectedMember=Number(value);
         if(E.hasShop(state)){openPanel('outfit',id);return;}
-        if(state.phase==='battle'){
+        if(state.phase==='battle' && state.battleStep==='aim'){
           if(inspectedMember===state.actor)openPanel('loadout',id);
           else openPanel('outfit',id);
         }
@@ -3668,17 +4124,19 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
       case 'stow': if (!action({type:act,id}))return;selectedDie=null;tell('Die stored with its upgrades.');break;
       case 'restoreDie': if (!action({type:act,id}))return;tell('Die returned to the bag.');break;
       case 'recipient': openPanel('recipient');return;
-      case 'pick-recipient': rewardMember=Number(value);closePanel();break;
+      case 'pick-recipient': rewardMember=Number(value);selectedReward=null;closePanel();break;
       case 'reward': {
-        const index=rewardMember??state.actor, grant=introReward(E.rewards(state,index));
-        if(grant) {
-          if(!E.act(state,{type:'reward',id,index}))return;
-          E.act(state,{type:'leave'});
-          selectedRoute=null;save();render();tell(grant.name+' equipped.');return;
-        }
-        if(!action({type:'reward',id,index}))return;
+        const index=rewardMember??state.actor, choices=E.rewards(state,index);
+        if(!choices.some(c=>c.id===id))return;
+        if(introReward(choices)) {
+          if(!action({type:'reward',id,index}))return;
+        } else selectedReward=id;
         break;
       }
+      case 'take-reward':
+        if(id!==selectedReward || !action({type:'reward',id,index:rewardMember??state.actor}))return;
+        selectedReward=null;
+        break;
       case 'camp-shop':if(E.hasShop(state))openPanel('shop');return;
       case 'buy':{
         const offer=state.offers.find(o=>o.id===id);
@@ -3690,15 +4148,27 @@ button.setup-option:hover,button.setup-option:focus-visible,button.setup-option.
     }
     render();
   }
-  const mutations = new Set(['reward','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
+  const mutations = new Set(['roll-attack','claim-position','end-battle','clear-rerolls','reward','take-reward','confirm-event','select-reroll','slot','outfit','train-skill','deploy','restore','enter','hold','reroll','commit','event','leave','rest','actor','equip','issue','buy','upgrade','copyDie','stow','restoreDie']);
   sheet.addEventListener('change',event=>{
-    if(event.target.id!=='bringEarnedGear' || modal?.type!=='setup' || modal.detail.step!=='review') return;
+    if(event.target.id!=='bringEarnedGear' || modal?.type!=='setup') return;
     modal.detail.bringEarnedGear=event.target.checked;
-    $('#startingBagSummary').textContent=startingBag(draftedRun(0,modal.detail));
+    updateLoadout(modal.detail);
   });
+  let lastPointerChoice=null;
+  // A touch can land on a new command where the previous command just stood.
+  // Die holds and keyboard actions stay immediate.
+  function repeatsPointerChoice(event,target) {
+    if(!event.isTrusted || !event.detail)return false;
+    const current={act:target.dataset.act,x:event.clientX,y:event.clientY,t:performance.now(),primary:target.classList.contains('primary')};
+    const previous=lastPointerChoice;
+    if(previous && previous.act!==current.act && (previous.primary || current.primary) &&
+       current.t-previous.t<420 && Math.hypot(current.x-previous.x,current.y-previous.y)<18) return true;
+    lastPointerChoice=current;
+    return false;
+  }
   document.addEventListener('click',event=>{
     const target = event.target.closest?.('[data-act]');
-    if (!target || target.disabled || playback) return;
+    if (!target || target.disabled || playback || repeatsPointerChoice(event,target)) return;
     const keyboard = event.detail===0;
     const pending = observedRun;
     const act = target.dataset.act;

@@ -1,5 +1,6 @@
 /* Assertions for mechanics that can regress independently of win-rate. */
 'use strict';
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert = require('node:assert/strict');
 const E = require('../field-engine.js');
 const C = require('../field-catalog.js');
@@ -8,13 +9,13 @@ const move = (s,type,args={})=>E.act(s,{type,...args});
 function tapped(s,type,args={}) { assert.ok(move(s,type,args), `expected ${type} ${JSON.stringify(args)} to succeed`); }
 function sampleBattle(seed=1,meta) {
   const s=E.newRun(seed,meta);
-  for(const route of s.routes) {const copy=clone(s); if(move(copy,'enter',{id:route.id}) && copy.phase==='battle') return copy;}
+  for(const route of s.routes) {const copy=clone(s); if(move(copy,'enter',{id:route.id}) && copy.phase==='battle') {tapped(copy,'roll-attack');return copy;}}
   throw Error('No entry battle for '+seed);
 }
 function sampleCamp() {
   for(let seed=1; seed<100;seed++) {
     const s=sampleBattle(seed);
-    for(let n=0;s.phase==='battle'&&n<24;n++)tapped(s,'commit');
+    for(let n=0;s.phase==='battle'&&n<40;n++)tapped(s,nextBattleAction(s));
     if(s.phase==='camp')return s;
   }
   throw Error('No reachable first camp');
@@ -24,7 +25,7 @@ function sampleShop(meta) {
     const s=E.newRun(seed,meta);
     for(let n=0;n<40 && s.phase!=='over';n++) {
       if(s.phase==='route') tapped(s,'enter',{id:s.routes[0].id});
-      else if(s.phase==='battle') tapped(s,'commit');
+      else if(s.phase==='battle') tapped(s,nextBattleAction(s));
       else if(s.phase==='event') tapped(s,'event',{id:s.objective.choices.find(c=>(c.cost || 0)<=s.coins).id});
       else if(s.phase==='camp'){
         const reward=E.rewards(s)[0];
@@ -112,7 +113,7 @@ test('simultaneous damage can still end the run on an otherwise lethal hit',()=>
   const s=sampleBattle(1); s.squad[0].hp=1;s.enemy.hp=1;s.orders=0;s.route.risk=3;s.enemy.dice=[6,6];
   for(const d of s.hand){d.value=5;d.level=0;}
   const p=E.preview(s);assert.ok(p.hurt>=1&&p.attack>=1);tapped(s,'commit');
-  assert.equal(s.phase,'over');assert.equal(s.depth,0);assert.equal(s.last.targetAfter,0);
+  assert.equal(s.battleOutcome,'defeat');tapped(s,'end-battle');assert.equal(s.phase,'over');assert.equal(s.depth,0);assert.equal(s.last.targetAfter,0);
 });
 test('a forecast and the resolved numbers agree across 180 distinct openings',()=>{
   for(let seed=1;seed<=180;seed++){
@@ -124,11 +125,11 @@ test('a forecast and the resolved numbers agree across 180 distinct openings',()
 test('recruit equips their own persistent gear and a casualty does not erase their teammate',()=>{
   const s=sampleShop({best:0,legacyBest:0});s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
   tapped(s,'buy',{id:offer.id});tapped(s,'leave');const routes=s.routes;
-  const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'actor',{index:1});
+  const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'roll-attack');tapped(s,'actor',{index:1});
   const kit=s.kitRoll.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);
   s.squad[1].hp=1;s.enemy.target=1;s.orders=0;s.route.risk=3;s.enemy.dice=[6,6];s.enemy.hp=200;s.enemy.maxHp=200;
   for(const d of s.hand){d.value=5;d.level=0;}
-  assert.ok(E.preview(s).hurt>=1);tapped(s,'commit');assert.equal(s.squad[1].hp,0);assert.equal(s.phase,'battle');assert.equal(s.actor,0);
+  assert.ok(E.preview(s).hurt>=1);tapped(s,'commit');assert.equal(s.squad[1].hp,0);assert.equal(s.phase,'battle');assert.equal(s.battleOutcome,'continue');tapped(s,'roll-attack');assert.equal(s.actor,0);
   assert.equal(move(s,'actor',{index:1}),false);
 });
 test('typed requisition spends one order and a second issue refreshes its face while preserving the number roll',()=>{

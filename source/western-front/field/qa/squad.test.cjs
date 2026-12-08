@@ -1,5 +1,6 @@
 'use strict';
 const test=require('node:test');
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert=require('node:assert/strict');
 const E=require('../field-engine.js');
 const C=require('../field-catalog.js');
@@ -8,7 +9,7 @@ const act=(run,type,details={})=>E.act(run,{type,...details});
 function step(s){
   if(s.phase==='route')return act(s,'enter',{id:s.routes[0].id});
   if(s.phase==='event')return s.objective.choices.some(c=>act(s,'event',{id:c.id}));
-  if(s.phase==='battle')return act(s,'commit');
+  if(s.phase==='battle')return act(s,nextBattleAction(s));
   return E.rewards(s).length ? act(s,'reward',{id:E.rewards(s)[0].id}) : act(s,'leave');
 }
 function firstShop(meta){
@@ -48,7 +49,7 @@ test('shop assignment, companion gear and skill rolls belong to the soldier acro
   assert.equal(act(s,'stow',{id:other}),false);
   assert.equal(E.canOutfit(s,0,kit.id),false);
   assert.ok(act(s,'reward',{id:E.rewards(s)[0].id}));assert.ok(act(s,'leave'));
-  const battle=s.routes.find(r=>r.objective?.kind!=='event');assert.ok(act(s,'enter',{id:battle.id}));
+  const battle=s.routes.find(r=>r.objective?.kind!=='event');assert.ok(act(s,'enter',{id:battle.id}));assert.ok(act(s,'roll-attack'));
   assert.equal(E.equippedRolls(s,1).length,2);
   const weapon=E.equippedRolls(s,1).find(d=>d.type==='weapon');
   const equipment=E.equippedRolls(s,1).find(d=>d.type==='supply');
@@ -81,6 +82,7 @@ test('the fifth class can join and a sixth cannot be purchased',()=>{
 });
 test('legacy class IDs acquire a skill die and an assigned weapon on the next roll',()=>{
   const s=E.newRun(14,{best:0,legacyBest:0});
+  delete s.battleFlowVersion;
   delete s.squad[0].worn;delete s.squad[0].skill;
   assert.ok(E.validate(s));
   assert.equal(E.skillInfo(s,0).rank,1);

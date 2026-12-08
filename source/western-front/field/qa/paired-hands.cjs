@@ -36,6 +36,7 @@ fixture.routes=E.routesAt(fixture,1,1);
 const route=fixture.routes.find(r=>r.terrain==='woods');
 assert.ok(route);
 E.act(fixture,{type:'enter',id:route.id});
+assert.ok(E.act(fixture,{type:'roll-attack'}));
 fixture.orders=1;fixture.rerolls=1;fixture.squad[0].hp=7;fixture.enemy.hp=fixture.enemy.maxHp=15;
 fixture.enemy.dice=[3,6];
 for(const face of fixture.hand){

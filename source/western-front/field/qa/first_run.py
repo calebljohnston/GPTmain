@@ -32,7 +32,11 @@ def press(page, action, value=None):
     wait_for_scene(page)
     selector = f'button[data-act="{action}"]' + (f'[data-id="{value}"]' if value else '')
     scope=page.locator('dialog[open]') if page.locator('dialog[open]').count() else page
-    scope.locator(selector + ':visible:not(:disabled)').first.tap(timeout=5000)
+    control=scope.locator(selector + ':visible:not(:disabled)').first
+    if control.evaluate("b=>b.classList.contains('primary')"):
+        # Allow time to read a newly offered action before intentionally confirming.
+        page.wait_for_timeout(450)
+    control.tap(timeout=5000)
     page.evaluate('(key) => navigator.locks?.request(key, () => true)', RUN_KEY)
 
 
@@ -61,6 +65,48 @@ def screenshot(page, stage):
         page.screenshot(path=str(Path(directory)/f'{stage}-{scale}.png'))
 
 
+def battle_action(run):
+    if run['battleStep']=='ready':
+        return 'roll-attack'
+    if run['battleStep']=='result':
+        return {'continue':'roll-attack','secured':'claim-position','defeat':'end-battle'}[run['battleOutcome']]
+    return 'commit'
+
+
+def confirm_event(page,id):
+    assert not buttons(page,'confirm-event').count()
+    before=raw_run(page)
+    press(page,'event',id)
+    assert raw_run(page)==before, 'Inspecting an event spent its reward'
+    press(page,'confirm-event')
+    assert json.loads(raw_run(page))['phase']=='camp'
+
+
+def collect_reward(page,choices):
+    before=raw_run(page)
+    if len(choices)>1:
+        assert not buttons(page,'take-reward').count()
+        # Reading both options must preserve the wallet, bag, and party.
+        for option in choices:
+            press(page,'reward',option)
+            assert raw_run(page)==before
+        press(page,'reward',choices[0])
+        press(page,'take-reward')
+    else:
+        press(page,'reward',choices[0])
+    claimed=json.loads(raw_run(page))
+    assert claimed['phase']=='camp' and claimed['rewardClaimed']
+    assert buttons(page,'leave').count() and not buttons(page,'reward').count()
+    return claimed
+
+
+def resume(page):
+    before=raw_run(page)
+    page.reload(wait_until='networkidle')
+    press(page,'continue')
+    assert raw_run(page)==before
+
+
 def progress_to_fort(page):
     """Reach a shop and boss from the deployed run, using touch controls only."""
     seen_shops=[]
@@ -80,19 +126,31 @@ def progress_to_fort(page):
         elif phase=='event':
             free=[c for c in s['objective']['choices'] if not c.get('cost')]
             supplies=max(free,key=lambda c:c.get('reward',0))
-            press(page,'event',supplies['id'])
+            confirm_event(page,supplies['id'])
         elif phase=='battle':
-            if s['route']['fort'] and s['turn']==1:screenshot(page,'fort')
-            press(page,'commit')
+            if s['route']['fort'] and s['battleStep']=='aim':
+                if s['turn']==1:screenshot(page,'fort')
+                bell=max(s['enemy']['dice'])
+                if s['orders'] and all(d['value']!=bell for d in s['hand']):
+                    # Answer the visible alarm. Keep dice that already block damage
+                    # or match the weapon and change the remaining attack dice.
+                    weapon=next(d for d in s['kitRoll'] if d['type']=='weapon')
+                    change=[d for d in s['hand'] if d['value']>=3 and d['value']!=weapon['value']]
+                    for die in change or [s['hand'][0]]:
+                        press(page,'select-reroll',die['id'])
+                    press(page,'reroll')
+                    continue
+            press(page,battle_action(s))
         elif phase=='camp':
             choices=ids(page,'reward')
             assert len(choices)==(1 if s['depth']==2 else 2), (s['depth'],choices)
-            press(page,'reward',choices[0])
+            collect_reward(page,choices)
             if s['depth']==2:
                 issued=json.loads(raw_run(page))
                 assert issued['squad'][0]['tactic']=='t-field-notes'
                 assert len([d for d in issued['bag'] if d['type']=='tactic'])==1
-                assert issued['phase']=='route'
+                assert issued['phase']=='camp'
+                press(page,'leave')
                 continue
             should_shop=s['step'] in (3,6)
             assert bool(buttons(page,'camp-shop').count())==should_shop
@@ -142,15 +200,17 @@ def verify_returning_landing(page):
         at=json.loads(raw_run(page))
         if at['phase']=='event':
             free=next(c for c in at['objective']['choices'] if not c.get('cost'))
-            press(page,'event',free['id'])
+            confirm_event(page,free['id'])
         else:
-            assert at['skillRolls']==[0]
-            for _ in range(15):
-                if not buttons(page,'commit').count():break
-                press(page,'commit')
+            for _ in range(30):
+                here=json.loads(raw_run(page))
+                if here['phase']!='battle':break
+                if here['battleStep']=='aim':assert here['skillRolls']==[0]
+                press(page,battle_action(here))
         earned=ids(page,'reward')
         assert len(earned)==1, (depth,earned)
-        press(page,'reward',earned[0])
+        collect_reward(page,earned)
+        press(page,'leave')
         run=json.loads(raw_run(page))
         assert run['phase']=='route' and run['depth']==depth
         assert run['squad'][0][slot]==source and len(run['bag'])==6+depth
@@ -164,23 +224,26 @@ def play(context, width, height, url):
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('response',lambda r: errors.append(f'HTTP {r.status}: {r.url}') if r.status>=400 else None)
-    page.add_init_script('Math.random = () => 0.463491;')
+    # This campaign reaches a shop with enough supply to recruit and train.
+    page.add_init_script('Math.random = () => (1990678687 + 0.25) / 0xffffffff;')
     page.goto(url,wait_until='networkidle')
     press(page,'new')
     opening=ids(page,'choose-soldier')
     assert len(opening)==2, ('No genuine soldier decision on fresh start',opening)
     assert raw_run(page) is None
     original,chosen=opening[0],opening[1]
-    press(page,'choose-soldier',original)
     weapons=ids(page,'choose-weapon')
-    assert len(weapons)==2,('No genuine weapon decision',weapons)
-    press(page,'choose-weapon',weapons[0])
-    assert in_view(page,'deploy'), 'Deployment button starts outside the phone viewport'
-    assert raw_run(page) is None
+    assert len(weapons)==2 and not buttons(page,'deploy').count()
     assert not page.locator('#bringEarnedGear').count()
-    press(page,'setup-back');press(page,'setup-back');press(page,'choose-soldier',chosen)
-    revised_weapons=ids(page,'choose-weapon');chosen_weapon=next(w for w in revised_weapons if w!='w-garand')
-    press(page,'choose-weapon',chosen_weapon)
+    chosen_weapon=next(w for w in weapons if w!='w-garand')
+    # Test reversing the nominal order. Both groups stay on screen until Deploy.
+    press(page,'choose-weapon',weapons[0]);assert not buttons(page,'deploy').count()
+    press(page,'choose-soldier',original);press(page,'choose-weapon',chosen_weapon)
+    press(page,'choose-soldier',chosen)
+    for action,selected in [('choose-soldier',chosen),('choose-weapon',chosen_weapon)]:
+        assert len(ids(page,action))==2
+        assert page.locator(f'button[data-act="{action}"][aria-pressed="true"]').get_attribute('data-id')==selected
+    assert raw_run(page) is None and in_view(page,'deploy')
     names=page.evaluate('ids=>ids.map(id=>FieldCatalog.byId[id].kind==="character"?FieldCatalog.byId[id].role:FieldCatalog.byId[id].name)',[chosen,chosen_weapon])
     review=page.locator('dialog[open]').inner_text()
     assert all(name in review for name in names), ('Confirmed selections not named in review',names,review)
@@ -209,7 +272,12 @@ def play(context, width, height, url):
     screenshot(page,'landing')
     press(page,'enter')
     assert not page.locator('.terrain-handoff').count(), 'Reduced motion should move directly to the encounter'
-    pre=json.loads(raw_run(page));assert pre['phase']=='battle' and len(pre['hand'])==5
+    ready=json.loads(raw_run(page))
+    assert ready['phase']=='battle' and ready['battleStep']=='ready' and not ready['hand']
+    assert in_view(page,'roll-attack') and not buttons(page,'commit').count()
+    screenshot(page,'ready')
+    resume(page);press(page,'roll-attack')
+    pre=json.loads(raw_run(page));assert pre['battleStep']=='aim' and len(pre['hand'])==5
     assert not any(d['source']=='w-garand' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()
     page.wait_for_timeout(1500)
@@ -218,21 +286,20 @@ def play(context, width, height, url):
     assert not any(d['type'] in ('supply','tactic') for d in pre['kitRoll'])
     assert pre['skillRolls']==[0]
     forecast=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
-    tray=page.locator('#orders').inner_text()
-    assert str(forecast['attack']) in buttons(page,'commit').first.inner_text(), ('Attack missing from action',forecast,tray)
+    tray=page.locator('main').inner_text()
+    assert str(min(forecast['attack'],pre['enemy']['hp'])) in buttons(page,'commit').first.inner_text(), ('Attack missing from action',forecast,tray)
     target=pre['squad'][pre['enemy']['target']]
     heal=forecast['heal'] if pre['enemy']['target']==pre['actor'] else 0
     hp_after=max(0,min(target['maxHp'],target['hp']+heal)-forecast['hurt'])
     expected=[f"{pre['enemy']['hp']} → {max(0,pre['enemy']['hp']-forecast['attack'])}",f"{target['hp']} → {hp_after}"]
     assert all(value in tray for value in expected), ('Visible projected health disagrees',expected,tray)
-    assert in_view(page,'reroll') and in_view(page,'commit'), 'Both combat decisions must be on screen'
+    assert in_view(page,'commit') and not buttons(page,'reroll').count()
     selected=pre['hand'][0]
-    reroll=page.locator('button[data-act="reroll"]:visible').first
-    assert reroll.is_disabled(), 'The first tap must choose which die to reroll'
     press(page,'select-reroll',selected['id'])
-    assert reroll.is_enabled()
-    press(page,'select-reroll',selected['id'])
-    assert reroll.is_disabled(), 'Deselecting should cancel the pending reroll'
+    assert in_view(page,'reroll') and not buttons(page,'commit').count()
+    assert json.loads(raw_run(page))==pre, 'Selecting dice consumed a roll or acted for the player'
+    press(page,'clear-rerolls')
+    assert in_view(page,'commit') and not buttons(page,'reroll').count()
     press(page,'select-reroll',selected['id'])
     screenshot(page,'selected')
     press(page,'reroll')
@@ -244,7 +311,7 @@ def play(context, width, height, url):
     assert rolled['kitRoll']==pre['kitRoll'] and rolled['enemy']['dice']==pre['enemy']['dice']
     assert all(d['type']=='field' for d in rolled['hand'])
     assert rolled['orders']==pre['orders']-1 and rolled['rerolls']==pre['rerolls']+1
-    assert reroll.is_disabled()
+    assert not buttons(page,'reroll').count()
     shown=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     assert in_view(page,'commit')
     press(page,'commit');after=json.loads(raw_run(page))
@@ -252,12 +319,30 @@ def play(context, width, height, url):
     assert page.locator('#game').get_attribute('aria-busy')!='true'
     for k in ('attack','hurt','incoming','targetName'):
         assert after['last'][k]==shown[k], ('Forecast and result differ',k)
-    # Start a different kit from a live run; only the final button may replace it.
-    page.wait_for_timeout(1100)
-    for _ in range(12):
-        if json.loads(raw_run(page))['phase']!='battle':break
-        press(page,'commit')
-        page.wait_for_timeout(1100)
+    assert after['battleStep']=='result' and after['hand']==rolled['hand'] and after['turn']==rolled['turn']
+    # The exchange receipt persists across idle time and reload. No additional roll,
+    # capture credit, or battle loss may happen until the corresponding player action.
+    screenshot(page,'exchange')
+    receipt=page.locator('.fight-vitals').inner_text()
+    for key in ('enemy','target'):
+        assert f"{after['last'][key+'Before']} → {after['last'][key+'After']}" in receipt,receipt
+    recorded=raw_run(page);page.wait_for_timeout(1300)
+    assert raw_run(page)==recorded
+    assert not buttons(page,'commit').count()
+    resume(page)
+    assert in_view(page,battle_action(after))
+    for _ in range(24):
+        here=json.loads(raw_run(page))
+        if here['phase']!='battle':break
+        if here['battleOutcome']=='secured':
+            page.wait_for_timeout(450)
+            box=buttons(page,'claim-position').first.bounding_box()
+            x,y=box['x']+box['width']/2,box['y']+box['height']/2
+            page.touchscreen.tap(x,y)
+            page.touchscreen.tap(x,y)
+            page.evaluate('(key)=>navigator.locks?.request(key,()=>true)',RUN_KEY)
+        else:
+            press(page,battle_action(here))
     arrived=json.loads(raw_run(page))
     assert arrived['phase']=='camp' and arrived['depth']==1, 'Opening battle should lead to secured ground'
     screenshot(page,'camp')
@@ -266,13 +351,19 @@ def play(context, width, height, url):
     before=raw_run(page)
     page.reload(wait_until='networkidle');press(page,'continue')
     assert raw_run(page)==before and ids(page,'reward')==choices
-    press(page,'reward',choices[0]);assert not ids(page,'reward')
+    collect_reward(page,choices)
     issued=json.loads(raw_run(page))
     assert issued['squad'][0]['gear']=='g-dressing' and issued['squad'][0]['tactic'] is None
     assert len(issued['bag'])==7 and issued['squad'][0]['worn']['supply']==issued['bag'][-1]['id']
-    assert issued['phase']=='route'
+    assert issued['phase']=='camp'
+    resume(page)
+    press(page,'leave')
     second=json.loads(raw_run(page))
-    assert len(second['routes'])==2
+    assert len(second['routes'])==2 and not buttons(page,'enter').count()
+    old=raw_run(page)
+    for route in second['routes']:
+        press(page,'route',route['id'])
+        assert raw_run(page)==old and buttons(page,'enter').count()==1
     if width==844:
         progress_to_fort(page)
     live=raw_run(page)
@@ -294,26 +385,26 @@ def play(context, width, height, url):
         for action,catalog_group in [('choose-soldier','characters'),('choose-weapon','weapons')]:
             catalog_ids=page.evaluate('''([group,key])=>{const meta=JSON.parse(localStorage.getItem(key));return (group==='characters'?FieldEngine.availableCharacters(meta):FieldEngine.availableWeapons(meta)).map(x=>x.id)}''',[catalog_group,META_KEY])
             assert len(ids(page,action))==2
-            press(page,'setup-expand')
+            group='soldier' if catalog_group=='characters' else 'weapon'
+            press(page,'setup-expand',group)
             seen=[];n=0
             while True:
                 seen.extend(ids(page,action));n+=1
-                more=page.locator(f'button[data-act="setup-page"][data-value="{n}"]:visible:not(:disabled)')
+                more=page.locator(f'button[data-act="setup-page"][data-id="{group}"][data-value="{n}"]:visible:not(:disabled)')
                 if not more.count():break
                 more.tap()
             assert len(seen)==len(set(seen)) and set(seen)==set(catalog_ids), ('Unavailable items in setup',action,n,seen)
             press(page,action,seen[-1])
         page.locator('details.starting-equipment summary').tap()
         page.locator('#bringEarnedGear').check()
-        press(page,'setup-back')
-        # Backtracking to another weapon leaves the equipment preference intact.
+        # Changing weapon leaves the equipment preference intact.
         press(page,'choose-weapon',ids(page,'choose-weapon')[0])
         assert page.locator('#bringEarnedGear').is_checked()
         press(page,'deploy')
         carried=json.loads(raw_run(page))
         assert len(carried['bag'])==8
         assert carried['squad'][0]['gear']=='g-dressing' and carried['squad'][0]['tactic']=='t-field-notes'
-        press(page,'enter')
+        press(page,'enter');press(page,'roll-attack')
         at=json.loads(raw_run(page))
         assert at['skillRolls'][0]>0
     assert not errors,errors

@@ -1,5 +1,6 @@
 /* Seeded black-box balance probe. Run in Node with no dependencies. */
 'use strict';
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert = require('node:assert/strict');
 const engine = require('../field-engine.js');
 const catalog = require('../field-catalog.js');
@@ -72,6 +73,8 @@ function fieldOrder(s, m) {
 function battle(s, policy, m) {
   m.encounters++;
   for(let n = 0; s.phase === 'battle' && n < 100; n++) {
+    const action=nextBattleAction(s);
+    if(action!=='commit'){assert.ok(act(s,action),action);continue;}
     if(policy==='decisions' && fieldOrder(s,m))continue;
     const current = engine.preview(s);
     assert.ok(Number.isFinite(current.attack) && Number.isFinite(current.hurt), 'preview is finite');

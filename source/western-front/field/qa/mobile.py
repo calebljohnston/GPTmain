@@ -63,7 +63,9 @@ def run():
             def tap(action,idx=0):
                 nodes=available(action)
                 if nodes.count()<=idx: return False
-                nodes.nth(idx).tap(timeout=2000)
+                control=nodes.nth(idx)
+                if control.evaluate("b=>b.classList.contains('primary')"):page.wait_for_timeout(450)
+                control.tap(timeout=2000)
                 page.evaluate("navigator.locks ? navigator.locks.request('foothold.field-bag.run.v1',()=>true) : true")
                 return True
             snap('home')
@@ -72,22 +74,25 @@ def run():
             assert tap('choose-soldier') and tap('choose-weapon') and tap('deploy')
             assert available('enter').count()==1 and not available('route').count()
             snap('route')
-            page.evaluate("""() => {
-                window.motionLog=[];
-                new MutationObserver(changes=>{
-                    for(const change of changes){
-                        if(change.type==='childList' && Array.from(change.addedNodes).some(n=>n.classList?.contains('terrain-handoff'))) window.motionLog.push('map');
-                        else if(change.attributeName==='data-phase') window.motionLog.push('phase-'+change.target.dataset.phase);
-                    }
-                }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase']});
-            }""")
             assert tap('enter')
             page.locator('#game[data-phase="battle"]').wait_for()
-            page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
+            def run_state():
+                return page.evaluate("JSON.parse(localStorage.getItem('foothold.field-bag.run.v1'))")
+            arrival=run_state()
+            assert arrival['battleStep']=='ready' and not arrival['hand']
+            snap('arrival')
+            page.wait_for_timeout(1400)
+            assert run_state()==arrival, 'Animation rolled for the player'
+            def double_tap_here(action):
+                box=available(action).first.bounding_box()
+                x,y=box['x']+box['width']/2,box['y']+box['height']/2
+                page.touchscreen.tap(x,y)
+                page.touchscreen.tap(x,y)
+                page.evaluate("navigator.locks?.request('foothold.field-bag.run.v1',()=>true)")
+            double_tap_here('roll-attack')
+            assert run_state()['battleStep']=='aim' and run_state()['turn']==1
+            assert not page.locator('[data-act=select-reroll][aria-pressed=true]').count()
             snap('battle')
-            assert not available('forecast').count()
-            page.locator('.battle-details summary').tap()
-            assert tap('forecast') and tap('close')
             assert tap('menu') and tap('guide')
             assert not available('guide-tab').filter(has_text='Tactics').count()
             for category in ['characters','weapons']:
@@ -96,17 +101,31 @@ def run():
             assert tap('close')
             assert tap('select-reroll') and tap('reroll')
             snap('rerolled')
-            assert 'map' in page.evaluate('window.motionLog')
-            assert tap('commit')
-            assert page.locator('#game').get_attribute('aria-busy')=='true'
-            assert page.locator('#game').get_attribute('data-phase')=='battle'
-            committed=page.evaluate("localStorage.getItem('foothold.field-bag.run.v1')")
-            # A double tap during the exchange must not burn a turn or skip the reward.
-            page.locator('[data-act="commit"]').evaluate('(button)=>button.click()')
-            assert page.evaluate("localStorage.getItem('foothold.field-bag.run.v1')")==committed
+            aimed=run_state()
+            page.evaluate('''() => {
+                window.shotLabels = new Set();
+                const paint = CanvasRenderingContext2D.prototype.fillText;
+                CanvasRenderingContext2D.prototype.fillText = function(label,...args) {
+                    if (this.canvas.id === 'terrain') window.shotLabels.add(String(label));
+                    return paint.call(this,label,...args);
+                };
+            }''')
+            # A real second tap lands on the same screen coordinate, including
+            # any control that may have replaced the first after the shot.
+            page.wait_for_timeout(450)
+            double_tap_here('commit')
             page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
-            assert page.locator('#game').get_attribute('data-phase')==json.loads(committed)['phase']
-            page.wait_for_function("()=>!document.querySelector('.terrain-handoff')")
+            committed=run_state()
+            assert committed['battleStep']=='result' and committed['phase']=='battle'
+            assert committed['turn']==aimed['turn'] and committed['hand']==aimed['hand']
+            assert not available('commit').count()
+            page.wait_for_timeout(1400)
+            assert run_state()==committed
+            snap('exchange')
+            last=committed['last']
+            if committed['battleOutcome']=='continue' and last.get('lineAfter') and last['lineBefore']['index']!=last['lineAfter']['index']:
+                labels=page.evaluate('Array.from(window.shotLabels)')
+                assert 'Roadblock crew' in labels and 'Position clear' not in labels,labels
 
             # Resume a real previous-release save mid-roll. Its Sten and old three-lane
             # battlefield are absent from a new player's opening.
@@ -142,14 +161,17 @@ def run():
                 expected=page.locator('[data-act=commit]').inner_text()
                 second.wait_for_function("v=>document.querySelector('[data-act=commit]').innerText===v",arg=expected)
                 second.close()
-            page.locator('.battle-details summary').tap()
             assert tap('loadout')
-            if not tap('equip'): assert tap('close')
-            for _ in range(15):
-                if not tap('commit'): break
-                page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]') && !document.querySelector('[data-act=commit]')?.textContent.includes('Resolving')")
+            if not tap('equip'):assert tap('close')
+            for _ in range(24):
+                at=run_state()
+                if at['phase']!='battle':break
+                if at['battleStep']=='aim':assert tap('commit')
+                elif at.get('battleOutcome')=='secured':assert tap('claim-position')
+                else:assert tap('roll-attack')
+                page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
             snap('resolved')
-            assert available('reward').count()==2 and tap('reward')
+            assert available('reward').count()==2 and tap('reward') and tap('take-reward')
             assert tap('leave')
             snap('next-route')
             assert not errors, errors

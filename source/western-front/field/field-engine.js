@@ -12,6 +12,7 @@
   const sectorLength = 6;
   const weaponMatchAttack = 3;
   const supportAttack = 2;
+  const beachGroups = [{name:"Beach sentries",hp:13},{name:"Roadblock crew",hp:15}];
   const terrain = {
     road: ["Road", "Gain one extra order in the opening clash.", ["Glasshouse Lane", "Post Road", "Coal Cart Road", "West Turnpike"]],
     woods: ["Woods", "Keep two dice through a reroll for 2 extra guard.", ["Alder Wood", "Crossbill Wood", "Birch Hollow", "Hazel Copse"]],
@@ -147,7 +148,7 @@
     const best=meta.best;
     const selected=starter(availableCharacters(meta),characterId);
     const weapon=starter(availableWeapons(meta),weaponId);
-    const s={version,landingRouteVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
+    const s={version,landingRouteVersion:1,battleFlowVersion:1,seed,rng:hash(seed),serial:0,phase:"route",sector:1,step:0,depth:0,
       startingBest:best,history:[],routes:[],route:null,objective:null,squad:[soldier(selected.id,weapon.id)],actor:0,
       bag:[],reserve:[],hand:[],orders:0,rerolls:0,equips:0,enemy:null,turn:0,coins:3,
       links:[],offers:[],meta,newUnlocks:[],last:null,previous:[],lastAttack:0,
@@ -233,6 +234,7 @@
   }
   function startClash(s) {
     ++s.turn;
+    if(s.battleFlowVersion===1) { s.battleStep="aim"; s.battleOutcome=null; }
     const roadBonus=s.route.terrain==="road" && !(s.landingRouteVersion===1 && s.depth===0);
     s.orders=Math.min(5,2+s.nextOrders+(s.turn===1?s.openingBonus+Number(roadBonus):0));
     s.nextOrders=0; s.rerolls=0; s.equips=0;
@@ -247,13 +249,31 @@
       if(pool.length) s.kitRoll.push(makeFace(s,pick(s,pool)));
     }
     s.enemy.target=alive[(s.turn+s.depth-1)%alive.length];
-    const count=(s.route.fort || s.sector>=3)?3:2;
+    const count=(s.route.fort || s.sector>=3)?3:battleLine(s)?.index===1?1:2;
     s.enemy.dice=Array.from({length:count},()=>d6(s));
     rollSquad(s);
   }
   function defenderHealth(s,r) {
+    if(beachEncounter(s,r)) return beachGroups[0].hp+beachGroups[1].hp;
     const fortHealth=r.fort ? (r.rival?.id==="landing-bell"?20:12) : 0;
     return 15+2*r.risk+Math.floor(s.depth*.9)+fortHealth;
+  }
+  function beachEncounter(s,route) {
+    return s.battleFlowVersion===1 && s.landingRouteVersion===1 && route.sector===1 && route.step===1;
+  }
+  function battleLine(s,hp=s.enemy?.hp) {
+    if(s.enemy?.beachGroups!==true || !Number.isFinite(hp)) return null;
+    const remaining=beachGroups[1].hp,index=hp>remaining?0:1,group=beachGroups[index];
+    return {index,count:beachGroups.length,name:group.name,hp:Math.min(group.hp,Math.max(0,index===0?hp-remaining:hp)),maxHp:group.hp};
+  }
+  function canAim(s) {
+    return s.phase==="battle" && (s.battleFlowVersion!==1 || s.battleStep==="aim");
+  }
+  function adoptBattleFlow(s) {
+    if(!s || s.battleFlowVersion===1) return s;
+    s.battleFlowVersion=1;
+    if(s.phase==="battle") {s.battleStep="aim";s.battleOutcome=null;}
+    return s;
   }
   function diePoints(die) {
     const attack = die.value < 3 ? 0 : die.value > 4 ? 2 : 1;
@@ -272,8 +292,12 @@
     s.phase="battle"; s.openingBonus=s.openingOrders; s.openingOrders=0;
     const hp=defenderHealth(s,r);
     const enemyNames={road:"Road patrol",woods:"Woodland guard",ridge:"Ridge post",marsh:"Marsh patrol",village:"Village guard",bridge:"Bridge watch",depot:"Yard guard"};
-    s.enemy={name:r.fort?"Fort garrison":enemyNames[r.terrain],hp,maxHp:hp,dice:[],target:0};
-    startClash(s);
+    s.enemy={name:r.fort?"Fort garrison":enemyNames[r.terrain],hp,maxHp:hp,dice:[],target:s.actor};
+    if(beachEncounter(s,r)) s.enemy.beachGroups=true;
+    if(s.battleFlowVersion===1) {
+      s.battleStep="ready"; s.battleOutcome=null; s.orders=0; s.hand=[]; s.kitRoll=[];
+      delete s.skillRolls; delete s.wornRolls;
+    } else startClash(s);
     return true;
   }
   function pattern(values) {
@@ -300,7 +324,7 @@
     return base+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
   }
   function preview(s) {
-    if(s.phase!=="battle") return null;
+    if(!canAim(s)) return null;
     const cat=catalog(), actor=s.squad[s.actor], enemy=s.enemy;
     const h=s.hand;
     const gearRolls=s.kitRoll ? equippedRolls(s,s.actor) : h.filter(d=>slots[d.type]);
@@ -408,7 +432,7 @@
   const slots={weapon:"weapon",tactic:"tactic",supply:"gear"};
   function canEquip(s,die) {
     const key=slots[die?.type];
-    return Boolean(key && squad.available(s,s.actor,die) && squad.worn(s,s.actor,die.type)?.id!==die.id);
+    return Boolean(canAim(s) && key && squad.available(s,s.actor,die) && squad.worn(s,s.actor,die.type)?.id!==die.id);
   }
   function equip(s,die) {
     if(s.orders<=0 || !canEquip(s,die)) return false;
@@ -417,7 +441,7 @@
     return true;
   }
   function issueOptions(s,kind) {
-    if(s.phase!=="battle" || s.orders<=0 || !slots[kind]) return [];
+    if(!canAim(s) || s.orders<=0 || !slots[kind]) return [];
     if(!runFeatureUnlocked(s,"equipment") || (kind==="tactic" && !runFeatureUnlocked(s,"tactics"))) return [];
     if(s.kitRoll) return s.bag.filter(d=>d.type===kind && squad.available(s,s.actor,d));
     const free=s.hand.some(d=>!d.held);
@@ -599,9 +623,18 @@
     s.last={...out,casualties,exchangeId:s.sector+"/"+s.step+"/"+s.turn,appliedHeal,enemyBefore,enemyAfter:s.enemy.hp,targetBefore,targetAfter:target.hp,
       capturedBy:out.objective?.complete?"objective":(s.enemy.hp===0?"attack":null),
       turn:s.turn,routeName:s.route.name};
-    if(s.squad.every(a=>a.hp<=0)) { s.phase="over"; s.last.capturedBy=null; }
-    else if(s.enemy.hp===0 || out.objective?.complete) {
-      if(actor.hp<=0) s.actor=s.squad.findIndex(a=>a.hp>0);
+    const survivor=s.squad.findIndex(a=>a.hp>0);
+    if(survivor<0) s.last.capturedBy=null;
+    if(s.battleFlowVersion===1) {
+      s.last.actorIndex=s.actor;
+      s.last.lineBefore=battleLine(s,enemyBefore); s.last.lineAfter=battleLine(s);
+      if(!actor.hp && survivor>=0) s.actor=survivor;
+      s.battleStep="result";
+      s.battleOutcome=survivor<0?"defeat":s.last.capturedBy?"secured":"continue";
+      s.orders=0;
+    } else if(survivor<0) s.phase="over";
+    else if(s.last.capturedBy) {
+      if(!actor.hp) s.actor=survivor;
       capture(s);
     } else startClash(s);
     return true;
@@ -610,10 +643,13 @@
     if(s.phase!=="event") return false;
     const option=s.objective.choices.find(o=>o.id===id);
     if(!option || (option.cost||0)>s.coins) return false;
-    s.coins+=(option.reward||0)-(option.cost||0);
+    const hp=s.squad.reduce((total,u)=>total+u.hp,0), orders=s.openingOrders;
+    const supply=(option.reward||0)-(option.cost||0);
+    s.coins+=supply;
     if(option.heal) healAll(s,option.heal);
     s.openingOrders=Math.min(3,s.openingOrders+(option.orders||0));
-    s.last={event:option.name,routeName:s.route.name,effects:[],capturedBy:"event"};
+    s.last={event:option.name,routeName:s.route.name,effects:[],capturedBy:"event",
+      stopResult:{supply,hp:s.squad.reduce((total,u)=>total+u.hp,0)-hp,orders:s.openingOrders-orders}};
     capture(s);
     return true;
   }
@@ -684,9 +720,20 @@
     }
     if(a.type==="actor") {
       if(!["camp","battle","route"].includes(s.phase) || !Number.isInteger(a.index) || !(s.squad[a.index]?.hp>0)) return false;
+      if(s.phase==="battle" && s.battleStep==="result") return false;
       s.actor=a.index; return true;
     }
     if(s.phase==="battle") {
+      if(s.battleFlowVersion===1 && s.battleStep!=="aim") {
+        if(a.type==="roll-attack" && (s.battleStep==="ready" || s.battleOutcome==="continue")) {
+          startClash(s); return true;
+        }
+        if(a.type==="claim-position" && s.battleOutcome==="secured") capture(s);
+        else if(a.type==="end-battle" && s.battleOutcome==="defeat") s.phase="over";
+        else return false;
+        delete s.battleStep; delete s.battleOutcome;
+        return true;
+      }
       if(a.type==="hold") {
         const die=s.hand.find(d=>d.id===a.id);
         if(!die) return false;
@@ -747,6 +794,7 @@
       const phases=["route","battle","camp","over","event"];
       if(!s || s.version!==version || !phases.includes(s.phase) || !int(s.rng,0,4294967295) ||
         !int(s.sector,1) || !int(s.step,0,6) || !int(s.depth) || !int(s.coins) ||
+        (s.battleFlowVersion!==undefined && s.battleFlowVersion!==1) ||
         (s.basicLanding!==undefined && typeof s.basicLanding!=="boolean") ||
         (s.meta.legacyOpening!==undefined && typeof s.meta.legacyOpening!=="boolean") ||
         (s.meta.v5Best!==undefined && !int(s.meta.v5Best,0,Math.min(36,s.meta.best))) ||
@@ -787,8 +835,32 @@
         c.weapons.some(e=>e.id===a.weapon) && (!a.gear || c.gear.some(e=>e.id===a.gear)) &&
         (!a.tactic || c.tactics.some(e=>e.id===a.tactic)))) return false;
       const living=s.squad.filter(a=>a.hp>0);
-      if(new Set(living.map(a=>a.id)).size!==living.length || (s.phase==="over")!==(living.length===0) ||
-        (s.phase!=="over" && s.squad[s.actor].hp<=0)) return false;
+      const staged=s.phase==="battle" && s.battleFlowVersion===1;
+      const awaitingRoll=staged && s.battleStep==="ready", resolved=staged && s.battleStep==="result";
+      if(staged) {
+        if(!["ready","aim","result"].includes(s.battleStep) || (!resolved && s.battleOutcome!==null)) return false;
+        if(awaitingRoll && (s.turn!==0 || s.last!==null || s.orders!==0 || s.hand.length || s.kitRoll?.length || s.enemy.hp!==s.enemy.maxHp)) return false;
+        if(!awaitingRoll && s.turn<1) return false;
+        if(resolved) {
+          const receipt=s.last;
+          const complete=s.objective?.kind==="objective" && s.objective.progress===s.objective.goal;
+          const captureBy=!living.length?null:complete?"objective":s.enemy.hp===0?"attack":null;
+          const outcome=!living.length?"defeat":captureBy?"secured":"continue";
+          if(s.battleOutcome!==outcome || s.orders!==0 || receipt?.turn!==s.turn || receipt.capturedBy!==captureBy ||
+            receipt.exchangeId!==[s.sector,s.step,s.turn].join("/") || receipt.enemyAfter!==s.enemy.hp ||
+            !int(receipt.enemyBefore,1,s.enemy.maxHp) || !int(receipt.attack) ||
+            receipt.enemyAfter!==Math.max(0,receipt.enemyBefore-receipt.attack) ||
+            !int(receipt.actorIndex,0,s.squad.length-1) || receipt.targetIndex!==s.enemy.target ||
+            receipt.targetAfter!==s.squad[s.enemy.target]?.hp || !int(receipt.targetBefore,1,s.squad[s.enemy.target].maxHp) ||
+            !int(receipt.hurt) || !int(receipt.appliedHeal) ||
+            receipt.targetAfter!==Math.max(0,receipt.targetBefore+(receipt.actorIndex===receipt.targetIndex?receipt.appliedHeal:0)-receipt.hurt) ||
+            !Array.isArray(receipt.enemyRoll) || receipt.enemyRoll.length!==s.enemy.dice.length ||
+            !receipt.enemyRoll.every((d,i)=>d===s.enemy.dice[i])) return false;
+        }
+      } else if(s.battleStep!==undefined || s.battleOutcome!==undefined) return false;
+      const defeated=s.phase==="over" || (resolved && s.battleOutcome==="defeat");
+      if(new Set(living.map(a=>a.id)).size!==living.length || defeated!==(living.length===0) ||
+        (!defeated && s.squad[s.actor].hp<=0)) return false;
       if(s.reserve!==undefined && !Array.isArray(s.reserve)) return false;
       if(s.last?.casualties!==undefined && (!Array.isArray(s.last.casualties) || s.last.casualties.length>squad.limit ||
         !s.last.casualties.every(id=>c.byId[id]?.kind==="character")))return false;
@@ -816,10 +888,17 @@
          new Set(s.wornRolls.map(h=>h.id)).size!==s.wornRolls.length || !s.wornRolls.every(h=>slots[h.type] && int(h.value,1,6) &&
          s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
       if(new Set(allDice.map(d=>d.id)).size!==allDice.length || !s.links.every(id=>linkRules.some(l=>l.id===id))) return false;
-      if(s.phase==="battle" && (!s.route || !s.enemy || s.hand.length!==5 || !int(s.enemy.hp,1,s.enemy.maxHp) ||
-        !s.squad[s.enemy.target]?.hp || !int(s.enemy.dice.length,2,3) || !s.enemy.dice.every(n=>int(n,1,6)) ||
-        new Set(s.hand.map(h=>h.id)).size!==5 || !s.hand.every(h=>int(h.value,1,6) && typeof h.held==="boolean" && typeof h.kept==="boolean" &&
-        s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level)))) return false;
+      if(s.phase==="battle") {
+        if(!s.enemy || !int(s.enemy.maxHp,1) || !int(s.enemy.hp,resolved?0:1,s.enemy.maxHp) ||
+          !int(s.enemy.target,0,s.squad.length-1) || (!resolved && !s.squad[s.enemy.target].hp) ||
+          !Array.isArray(s.enemy.dice) || !s.enemy.dice.every(n=>int(n,1,6))) return false;
+        const lastLine=battleLine(s,resolved?s.last.enemyBefore:s.enemy.hp);
+        const minDice=lastLine?.index===1?1:2;
+        if(awaitingRoll?s.enemy.dice.length!==0:!int(s.enemy.dice.length,minDice,3)) return false;
+        if(s.hand.length!==(awaitingRoll?0:5) || new Set(s.hand.map(h=>h.id)).size!==s.hand.length ||
+          !s.hand.every(h=>int(h.value,1,6) && typeof h.held==="boolean" && typeof h.kept==="boolean" &&
+          s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))) return false;
+      }
       if(s.phase==="battle" && s.kitRoll!==undefined && (!Array.isArray(s.kitRoll) ||
       !s.hand.every(d=>d.type==="field") || new Set(s.kitRoll.map(d=>d.type)).size!==s.kitRoll.length ||
       !s.kitRoll.every(h=>slots[h.type] && int(h.value,1,6) && s.bag.some(d=>d.id===h.id && d.source===h.source && d.type===h.type && d.levels[h.value-1]===h.level))))return false;
@@ -828,6 +907,6 @@
       return true;
     } catch { return false; }
   }
-  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {supportAttack,mergeMeta,isUnlocked,featureUnlocked,runFeatureUnlocked,adoptBattleFlow,recruitWeapon,squadLimit:squad.limit,skillInfo,skillFaceInfo,skillCost,canOutfit,equippedRolls,assist,shopStep,hasShop,rewardType,rewards,version,sectorLength,weaponMatchAttack,defenderHealth,battleLine,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });

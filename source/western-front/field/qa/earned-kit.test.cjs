@@ -1,4 +1,5 @@
 const test=require('node:test');
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert=require('node:assert/strict');
 const E=require('../field-engine.js');
 const C=require('../field-catalog.js');
@@ -11,9 +12,9 @@ function takePosition(run) {
     assert.ok(E.act(run,{type:'event',id:choice.id}));
   }
   for(let turn=0;run.phase==='battle' && turn<20;turn++){
-    assert.deepEqual(run.skillRolls,[0]);
+    if(run.battleStep==='aim') assert.deepEqual(run.skillRolls,[0]);
     assert.ok(E.validate(run));
-    assert.ok(E.act(run,{type:'commit'}));
+    assert.ok(E.act(run,{type:nextBattleAction(run)}));
   }
   assert.equal(run.phase,'camp');
 }

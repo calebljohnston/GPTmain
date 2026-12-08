@@ -37,6 +37,11 @@ with sync_playwright() as pw:
         assert f.locator('#game').get_attribute('data-phase')=='route'
         f.locator('[data-act="enter"]').tap()
         f.locator('#game[data-phase="battle"]').wait_for()
+        assert f.locator('button[data-act="select-reroll"]').count()==0
+        arrival=f.locator('[data-act="roll-attack"]');arrival.wait_for(state='visible')
+        tab.wait_for_timeout(450)
+        arrival.tap()
+        f.locator('#game[data-exchange="aim"]').wait_for(state='visible')
         assert f.locator('button[data-act="select-reroll"]').count()==5
         assert not errors,errors
         print(json.dumps({'lookup':'unavailable' if failed else 'success','frame':tab.locator('iframe').get_attribute('src'),'phase':'battle','errors':errors}))

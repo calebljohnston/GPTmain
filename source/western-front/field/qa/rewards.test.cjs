@@ -1,4 +1,5 @@
 const test=require('node:test');
+const {nextBattleAction}=require('./battle-action.cjs');
 const assert=require('node:assert/strict');
 const E=require('../field-engine.js');
 
@@ -9,7 +10,7 @@ function visitNextCamp(s) {
     const gratis=s.objective.choices.find(choice=>!choice.cost);
     assert.ok(E.act(s,{type:'event',id:gratis.id}));
   }
-  for(let i=0;i<20 && s.phase==='battle';i++) assert.ok(E.act(s,{type:'commit'}));
+  for(let i=0;i<20 && s.phase==='battle';i++) assert.ok(E.act(s,{type:nextBattleAction(s)}));
   assert.equal(s.phase,'camp');
 }
 

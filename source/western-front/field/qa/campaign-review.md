@@ -1,5 +1,26 @@
 # Foothold campaign playtest
 
+## Player-controlled exchanges · December 7, 2026
+
+Browser playthroughs followed one soldier from selection to contact, roll, shot, and the captured position. Swapping the class or gun left deployment open. Arriving at a fight, selecting dice for a reroll, reading a reward, and inspecting a route all left the saved position and health intact. Reloading a paused exchange preserved its dice, damage, and next available action. Returning saves kept the original physical dice and enemy.
+
+The visual review caught an incorrect capture flag after the beach sentries fell while the roadblock crew still had health. The battlefield now shows the remaining crew, and a browser regression check reads the labels actually painted on the canvas. The campaign test uses both quiet and contested ground, recruits and trains a second soldier, plays the first fort, and takes the road into the Hedgerows.
+
+| Pass | Friction | Change checked through play |
+|---|---|---|
+| 1. Pick the kit | Reading a class card sent the player to the weapon screen. | Choose a weapon first, change both picks, then deploy. One sheet stays open and both selected items reach the beach. |
+| 2. Meet the enemy | Entering the road also rolled both sides’ dice. | Wait at contact and reload. The patrol and its health are visible while the attack hand remains empty until Roll. |
+| 3. Decide what to reroll | Selecting dice still left Fire available beside Reroll. | Mark one die, cancel, then mark and reroll. The unmarked dice, gear face and enemy dice stay fixed. |
+| 4. Read the shot | The forecast disappeared as the next hand appeared. | Compare the forecast with both sides’ health at the end of the exchange. Wait and reload. The receipt and next action persist. |
+| 5. Recognize a partial victory | An early playthrough planted a capture flag with 13 enemy HP left. | The cleared sandbags and the surviving roadblock crew now have different map labels. The next exchange faces one enemy die. |
+| 6. Finish the fight | A winning shot also moved the squad into camp. | After a win, wait at the battlefield and explicitly secure the position. Only then does the capture reward appear. |
+| 7. Equip a first find | Taking the dressing also moved the player to the fork. | Equip the dressing, inspect the receipt and reload. The same soldier owns it before the player returns to the map. |
+| 8. Pick a road | A fork could send the player to its preselected destination. | Check that neither branch is selected. Inspect both and confirm one. Ground and supplies stay fixed during inspection. |
+| 9. Compare rewards | Touching an unfamiliar choice spent it immediately. | Inspect both reward cards, switch back and take the chosen one. Quiet encounters also require the player to confirm. |
+| 10. Keep an ongoing game | Existing players already had a dealt hand under the older rules. | Resume a previous Sten fight, reroll one number, take the shot and read the new receipt. Check its original equipment and route, then copy and restore the save. |
+
+Across 2,000 simulated openings spread equally over the four starting combinations, 1,930 ended in two or three exchanges, 18 ended in one, and 52 ended in four. All four starting builds survived those opening fights. In separate 150-seed campaigns, firing immediately cleared the first fort 102 times. Aggressively rerolling cleared it 84 times. These checks cover observable behavior and balance. They do not measure enjoyment for a first-time player.
+
 ## Revised beachhead opening · December 7, 2026
 
 Automated touch playthroughs on 844 × 390, 667 × 375 and 390 × 844 screens covered the fresh opening, a previously saved Sten fight, and campaign setup for a returning player. A Field medic carrying the Carbine reached the Hedgerows. At the ferry, taking the cargo paid for both a recruit and a skill upgrade at the first shop.

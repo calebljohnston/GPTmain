@@ -243,13 +243,16 @@
     poly(g,[[x-5*s,y-17*s],[x-2*s,y-21*s],[x+4*s,y-21*s],[x+5*s,y-17*s]],'#6f725a');
   }
   const art={};
-  let artVersion=0,artStarted=false;
+  let artVersion=0,artPending=null;
   function loadArt(){
-    if(artStarted||typeof Image==='undefined')return;
-    artStarted=true;
-    for(const key of ['miniatures','field-company','pasture','campaign-regions']){
-      const im=new Image();im.onload=()=>{art[key]=im;artVersion++;};im.src='art/'+key+'.webp';
-    }
+    if(artPending || typeof Image==='undefined')return;
+    const assets=['miniatures','field-company','field-encounters','field-cover','frontline-dressing','combat-cels','pasture','campaign-regions'];
+    artPending=Promise.all(assets.map(key=>new Promise(resolve=>{
+      const im=new Image();
+      im.onload=()=>{art[key]=im;artVersion++;resolve();};
+      im.onerror=resolve;
+      im.src='art/'+key+'.webp';
+    })));
   }
   function stamp(g,id,x,y,size){
     const atlas=art.miniatures;
@@ -396,20 +399,26 @@
     poly(g,[[x+.4*sc,y-18*sc],[x+10*sc,y-17*sc],[x+7*sc,y-14*sc],[x+11*sc,y-12*sc],[x+.4*sc,y-13*sc]],col);
     if(held)path(g,[[x+3*sc,y-16.3*sc],[x+6*sc,y-15.9*sc]],'#41624e',sc);
   }
-  function soldier(g,x,y,size,side,index,walk,tick,acting=false){
+  const uniforms={
+    'char-lane':0,'char-ortiz':3,'char-reed':1,'char-pike':4,'char-keys':6,'char-wynn':4,
+    'char-noor':6,'char-ash':0,'char-park':4,'char-ford':6,'char-rook':1,'char-moss':4,
+    'char-north':2,'char-finch':5,'char-graves':5,'char-bell':6,'char-draper':3,'char-chen':1,
+    'char-long':2,'char-basri':4,'char-march':0
+  };
+  function soldier(g,x,y,size,side,index,walk,tick,acting=false,memberId=null,braced=false){
     const image=art['field-company'];
-    const phase=walk?Math.floor(tick/105+index)%4:0;
+    const stride=walk?Math.floor(tick/110+index)%3:0;
     oval(g,x+2*size,y,7.4*size,2.5*size,'rgba(34,42,32,.34)');
     if(image){
-      const cell=96,row=side==='enemy'?7+(index%2):[0,2,4][index%3];
-      const col=walk?phase:acting?1:0;
+      const cell=96,row=side==='enemy'?7+(index%2):(uniforms[memberId]??0);
+      const col=acting?2:walk?3+stride:braced?6:0;
       g.save();g.translate(x,y+(walk?Math.sin(tick/70+index)*.46*size:0));
       g.drawImage(image,col*cell,row*cell,cell,cell,-18*size,-32*size,36*size,36*size);g.restore();return;
     }
     g.save();g.translate(x,y);g.scale(side==='enemy'?-size:size,size);
     const khaki=side==='enemy'?'#77796e':'#6e744e',base=side==='enemy'?'#50595a':'#4a5640';
-    const stride=walk?Math.sin(tick/85+index)*2:0;
-    path(g,[[-1,-7],[-3-stride,-.5]],'#474a39',3);path(g,[[2,-7],[3+stride,0]],'#424837',3);
+    const swing=walk?Math.sin(tick/85+index)*2:0;
+    path(g,[[-1,-7],[-3-swing,-.5]],'#474a39',3);path(g,[[2,-7],[3+swing,0]],'#424837',3);
     poly(g,[[-3,-16],[2,-16],[4,-8],[-4,-6]],khaki);
     oval(g,0,-17,3.2,3.8,'#bb9a72');oval(g,-.6,-19,4.4,2.1,base);oval(g,-3.6,-10.7,2.6,3.7,base);
     path(g,[[1,-12],[5,-10],[9,-12]],'#605d47',1.8);g.restore();
@@ -611,32 +620,80 @@
     g.lineWidth=active?2:1;g.strokeStyle=friendly?'#9ae6c8':'#ffc7a3';
     if(!friendly)g.setLineDash([3,3]);g.stroke();g.restore();
   }
+  function effectCel(g,row,column,x,y,size,mirror=false) {
+    const atlas=art['combat-cels'];
+    if(!atlas)return;
+    const cell=atlas.width/4;
+    g.save();g.translate(x,y);g.scale(mirror?-1:1,1);
+    g.drawImage(atlas,column*cell,row*cell,cell,cell,-size/2,-size/2,size,size);
+    g.restore();
+  }
   function tracer(g,source,target,progress,reply,scale) {
     if(progress<0||progress>=1)return;
-    const color=reply?'#ffad91':'#ffe99c', flash=Math.max(0,1-progress*4);
-    const x=source.x,y=source.y,dx=target.x-x,dy=target.y-y;
+    const dx=target.x-source.x,dy=target.y-source.y;
+    const color=reply?'#ff9b77':'#fff4ae';
+    const t=clamp((progress-.08)/.45,0,1),tail=Math.max(0,t-.20);
     g.save();
-    if(flash){
-      g.globalAlpha=flash;
-      const k=(2+flash*3)*scale,dir=reply?-1:1;
-      poly(g,[[x,y-2*k],[x+dir*k,y-k*.4],[x+dir*3*k,y],[x+dir*k,y+k*.4],[x,y+1.4*k]],color);
+    if(progress<.34) {
+      const frame=Math.min(3,Math.floor(progress*12));
+      effectCel(g,0,frame,source.x+(reply?-8:8)*scale,source.y,24*scale,reply);
+      oval(g,source.x,source.y,2.6*scale,1.6*scale,'#fff0b0');
     }
-    const t=clamp((progress-.08)/.54,0,1);
-    if(t>0&&t<1){
-      g.globalAlpha=.62;
-      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],'#483930',3*scale);
-      g.globalAlpha=1;
-      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],color,1.9*scale);
+    if(t>0&&t<1) {
+      const start=[source.x+dx*tail,source.y+dy*tail],end=[source.x+dx*t,source.y+dy*t];
+      g.shadowBlur=3*scale;g.shadowColor=reply?'#bc573e':'#ae7139';
+      path(g,[start,end],color,2.3*scale);
     }
-    if(progress>.57){
-      const impact=(progress-.57)/.43;
-      g.globalAlpha=1-impact;
-      for(let i=0;i<5;i++){
-        const a=i*TWO_PI/5+.35,r=(1+impact*7)*scale,c=Math.cos(a),s=Math.sin(a);
-        path(g,[[target.x+c*r,target.y+s*r],[target.x+c*(r+2.5*scale),target.y+s*(r+2.5*scale)]],color,1.8*scale);
+    if(progress>=.48) {
+      const t=(progress-.48)/.52;
+      g.globalAlpha=Math.min(1,(1-t)*3);
+      effectCel(g,1,Math.min(3,Math.floor(t*4)),target.x,target.y,28*scale,reply);
+      for(let i=0;i<4;i++){
+        const angle=(i+.27)*TWO_PI/4,r=(1+t*5)*scale,c=Math.cos(angle),d=Math.sin(angle);
+        path(g,[[target.x+c*r,target.y+d*r],[target.x+c*(r+2*scale),target.y+d*(r+2*scale)]],color,1.2*scale);
       }
     }
     g.restore();
+  }
+  function encounterTile(s) {
+    if(s.route?.fort)return 3;
+    if(s.sector===1 && s.route?.step===1)return 0;
+    return ['bridge','marsh'].includes(s.route?.terrain)?2:1;
+  }
+  function encounterGround(g,w,h,s,focus,advance) {
+    const image=art['field-encounters'];
+    if(!image||focus<=0)return;
+    const tile=encounterTile(s),cw=image.width/2,ch=image.height/2;
+    // Retain the shoreline / bridge / fort at the top of a shallow phone viewport.
+    // Pan along the road when the second group takes over.
+    const narrow=w/h<1.25;
+    const dw=Math.max(w*(tile===0?1.32:1.11),narrow?h*1.16:0),dh=Math.max(h*1.04,Math.min(w*.54,h*1.34));
+    const x=(w-dw)*(.32+.5*advance),y=(h-dh)*.37;
+    g.save();g.globalAlpha=focus;
+    g.drawImage(image,tile%2*cw+.5,Math.floor(tile/2)*ch+.5,cw-1,ch-1,x,y,dw,dh);
+    g.restore();
+  }
+  // A low obstacle sits in front of each enemy position. Its occupied / cleared
+  // state is read from group HP so a saved result has the same visual outcome.
+  function fieldCover(g,x,y,scale,terrain) {
+    const image=art['field-cover'];if(!image)return;
+    const cw=image.width/3,ch=image.height/2,row=terrain==='village'||terrain==='bridge'?1:0;
+    const w=clamp(37*scale,25,86),h=w*ch/cw;
+    g.save();
+    oval(g,x+1.6*scale,y+scale,w*.47,2.8*scale,'rgba(65,51,29,.38)');
+    g.drawImage(image,cw,row*ch,cw,ch,x-w/2,y-h*.9,w,h);
+    g.restore();
+  }
+  function roadblock(g,x,y,scale) {
+    const image=art['frontline-dressing'];
+    if(!image) {fieldCover(g,x,y,scale,'road');return;}
+    const cw=image.width/4,ch=image.height/3,width=37*scale,height=width*ch/cw;
+    oval(g,x+2*scale,y+scale,width*.46,2.3*scale,'rgba(54,43,31,.33)');
+    g.drawImage(image,2*cw,ch,cw,ch,x-width/2,y-height*.95,width,height);
+  }
+  function fieldPlate(g,x,y,label,color,w,h,scale) {
+    const font=clamp(10*scale,10,12);
+    pill(g,x,y,label,{font,w,h,bg:'#192e29ee',border:color,color:'#fff3d3'},Math.min(148,w*.42));
   }
   function impactLabel(g,p,label,color,t,w,h){
     if(t<0||t>1)return;
@@ -661,12 +718,13 @@
     const returning=s.phase==='camp'&&last?.fromBattle;
     const current=coord(m.loc,seed),to=advancing?coord({...s.route,step:m.step+1},seed):current;
     const ease=t=>t*t*(3-2*t);
-    const t=advancing&&!reduced?clamp(elapsed/920,0,1):1;
+    const settled=reduced||defeat||v.beat==='fire';
+    const t=advancing&&!settled?clamp(elapsed/920,0,1):1;
     const walk=advancing&&t<1;
     const position=walk?roadPoint(current,to,ease(t)):to;
     // The close view is a crop of this same map. The arrival and return use
     // the same landmark, road and orientation as every exchange at this site.
-    const arrival=reduced||defeat?1:ease(clamp((elapsed-330)/800,0,1));
+    const arrival=settled?1:ease(clamp((elapsed-330)/800,0,1));
     const pullback=returning&&!reduced?1-ease(clamp((captureTime-80)/670,0,1)):0;
     const focus=v.overview?0:(battle||defeat?arrival:pullback);
     const closeZoom=2.42,zoom=lerp(1,closeZoom,focus);
@@ -690,6 +748,18 @@
     g.drawImage(v.scene.buffer,0,0,v.scene.buffer.width,v.scene.buffer.height,
       screenX(0),screenY(0),w*zoomX,h*zoomY);
     let x=screenX(pr.px(position.x)),y=screenY(pr.py(position.y));
+    const fireBeat=v.beat==='fire' || (!s.battleStep && s.last?.turn===s.turn);
+    const receipt=(fireBeat || s.battleStep==='result')?s.last:null;
+    const line=receipt?.lineBefore || root.FieldEngine?.battleLine?.(s);
+    const locationStage=line?.index || 0;
+    if(battle&&!v.overview && (v.site!==s.route.id || v.stage!==locationStage)){
+      v.stageAt=v.site===s.route.id && locationStage>0?now:-1e6;
+      v.site=s.route.id;v.stage=locationStage;
+    }
+    const movingStage=battle&&locationStage>0&&!reduced?ease(clamp((now-(v.stageAt??-1e6))/580,0,1)):1;
+    const progress=returning?(v.encounterPose?.progress||0):locationStage*movingStage;
+    const detail=ease(clamp((focus-.12)/.73,0,1));
+    if((battle||returning||defeat)&&!v.overview)encounterGround(g,w,h,s,detail,progress);
     const landing=s.phase==='route'&&s.sector===1&&!m.step&&!v.overview;
     const shoreTime=reduced?1:clamp((now-(last?.landTime??-1e6))/1250,0,1);
     if(landing){
@@ -703,19 +773,26 @@
       const disembark=clamp((shoreTime-.53)/.47,0,1);
       x=lerp(boatX,pr.px(position.x),disembark);y=lerp(by,pr.py(position.y),disembark);
     }
-    const troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0);
-    const count=defeat?troopers.length:clamp(troopers.length||1,1,5);
+    const fallen=battle&&s.battleStep==='result'&&s.last?.targetAfter===0?s.squad[s.last.targetIndex]:null;
+    const troopers=(s.squad||[]).filter(a=>a.hp===undefined||a.hp>0||a===fallen);
+    const count=Math.min(5,troopers.length);
     const marchScale=v.overview?Math.max(.64,sc):clamp(Math.min(w/265,h/165),1.28,1.85);
-    const battleScale=clamp(Math.min(h*.012,w*.0044),.9,2.5);
+    const battleScale=clamp(Math.min(h*.012,w*.0053),.96,2.62);
     const unitScale=lerp(marchScale,handoff?handoff.unitScale*w/handoff.width:battleScale,focus);
     const actionTime=now-(last?.hitTime??-1e6);
-    const allyX=x+(handoff?handoff.dx*w/handoff.width:-w*.195)*focus;
-    const allyY=y+(handoff?handoff.dy*w/handoff.width:h*.105)*focus;
+    const activeAnchorX=w*(.23+.18*progress), activeAnchorY=h*(.68-.035*progress);
+    const allyX=handoff?x+handoff.dx*w/handoff.width*focus:lerp(x,activeAnchorX,focus);
+    const allyY=handoff?y+handoff.dy*w/handoff.width*focus:lerp(y,activeAnchorY,focus);
     if(battle&&!v.overview){
       v.encounterPose={id:s.route.id,seed:s.seed,width:w,x:tx,y:ty,pixelsPerStep:w*zoomX/pr.span,
-        mapHeight:h*zoomY,dx:allyX-tx,dy:allyY-ty,unitScale};
+        mapHeight:h*zoomY,dx:allyX-tx,dy:allyY-ty,unitScale,progress};
     }
-    const enemyX=tx+w*.19*focus+(v.overview?7:14)*(1-focus)*sc,enemyY=ty+h*.085*focus;
+    // The rear crew is seen at this same distant barricade in the first result.
+    // On the player's next roll it grows into the foreground as the squad advances.
+    const rear=line?.index===1;
+    const enemyX=lerp(tx+12*sc,w*(rear?.89-.145*progress:.675),focus);
+    const enemyY=lerp(ty,h*(rear?.39+.205*progress:.595),focus);
+    const foeScale=unitScale*(rear?.6+.4*progress:1);
     if(!v.overview&&s.objective&&advancing)objectiveMarks(g,s,tx,ty+h*.19*focus,sc*(1+.36*focus));
     const closeBattle=battle&&!v.overview;
     const activeIndex=Math.max(0,troopers.indexOf(s.squad?.[s.actor]));
@@ -727,17 +804,21 @@
     }));
     // The last exchange remains in the save while the new turn is open. Animate only
     // the on-screen exchange so loading a save never fires last turn's volley again.
-    const exchange=closeBattle&&!reduced&&s.last?.turn===s.turn?s.last:null;
-    const result=exchange&&actionTime>=0&&actionTime<950?exchange:null;
+    const exchange=closeBattle&&fireBeat&&!reduced?s.last:null;
+    const result=exchange&&actionTime>=0&&actionTime<990?exchange:null;
     const reply=result&&result.incoming>0;
     const volleyOrder=[activeIndex,...allyPoints.map((_,i)=>i).filter(i=>i!==activeIndex)];
-    for(const i of [3,1,0,2,4].filter(index=>index<count)){
+    const actorOrder=allyPoints.map((p,i)=>i).sort((a,b)=>allyPoints[a].y-allyPoints[b].y);
+    for(const i of actorOrder){
       const p=allyPoints[i];
-      allegiance(g,p,unitScale,true,i===activeIndex);
+      const down=troopers[i]===fallen;
+      if(!down)allegiance(g,p,unitScale,true,i===activeIndex);
       g.save();
+      if(down){g.globalAlpha=.63;g.filter='grayscale(1)';}
       if(i===activeIndex&&!v.overview){g.shadowColor='#243427';g.shadowBlur=unitScale*1.7;}
       const jolt=reply&&i===targetIndex&&result.hurt>0?Math.sin(Math.PI*clamp((actionTime-680)/145,0,1))*2.4:0;
-      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||pullback>.01&&captureTime>80||landing&&shoreTime>.53&&shoreTime<1)&&!result,now,Boolean(result && result.attack>0 && actionTime>=volleyOrder.indexOf(i)*66 && actionTime<volleyOrder.indexOf(i)*66+180));
+      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,(walk||movingStage<1||pullback>.01&&captureTime>80||landing&&shoreTime>.53&&shoreTime<1)&&!result,
+        now,Boolean(result&&result.attack>0&&actionTime>=volleyOrder.indexOf(i)*66&&actionTime<volleyOrder.indexOf(i)*66+225),troopers[i]?.id,down);
       g.restore();
     }
     if(!v.overview&&s.phase==='route'){
@@ -758,54 +839,91 @@
       }
     }
     if(battle||defeat){
-      const capacity=s.route.fort?4:3;
-      const hp=result?result.enemyBefore:exchange?exchange.enemyAfter:s.enemy.hp;
-      const foes=clamp(Math.ceil(capacity*hp/s.enemy.maxHp),0,capacity);
-      const laneDepth=s.route.terrain==='bridge'?.32:.76;
-      const spread=s.route.terrain==='marsh'?.62:1;
-      const positions=Array.from({length:foes},(_,i)=>{
-        const x=clamp(enemyX+[0,19,-19,32][i]*unitScale*spread,15,w-16);
-        const top=closeBattle&&x>w-98?42+24*unitScale:26;
-        return {x,y:clamp(enemyY+[0,-13,12,6][i]*unitScale*laneDepth,top,h-8)};
-      });
+      const maxHp=line?.maxHp || s.enemy.maxHp;
+      const crossed=receipt?.lineBefore && receipt.lineAfter?.index!==receipt.lineBefore.index;
+      const oldHp=receipt?.lineBefore?.hp ?? receipt?.enemyBefore ?? line?.hp ?? s.enemy.hp;
+      const newHp=crossed?0:(receipt?.lineAfter?.hp ?? receipt?.enemyAfter ?? line?.hp ?? s.enemy.hp);
+      const capacity=line?(line.index===0?2:1):(s.route.fort?4:3);
+      const countAt=hp=>clamp(Math.ceil(capacity*hp/maxHp),0,capacity);
+      const fullCapture=s.battleOutcome==='secured' || Boolean(receipt?.capturedBy);
+      const lost=s.battleOutcome==='defeat'||defeat;
+      const reducedByObjective=fullCapture&&receipt?.capturedBy==='objective';
+      const remaining=reducedByObjective?0:countAt(newHp),foes=result?countAt(oldHp):remaining;
+      const changingLine=crossed && receipt.enemyAfter>0 && !lost && !fullCapture;
+      const revealRear=changingLine && (!result || actionTime>680);
+      if(closeBattle && detail>.01 && (revealRear || rear)){
+        g.save();g.globalAlpha=detail;
+        if(revealRear) {
+          const next={x:w*.89,y:h*.39},small=unitScale*.60;
+          allegiance(g,next,small,false,false);
+          soldier(g,next.x,next.y,small*.91,'enemy',0,false,now,false);
+          roadblock(g,next.x-10*small,next.y+small,small);
+          fieldPlate(g,next.x,next.y+14*small,'Roadblock crew','#efb296',w,h,small);
+        } else {
+          const previousX=w*(.675-.19*progress),previousY=h*(.595+.095*progress),small=unitScale*(1-.24*progress);
+          fieldCover(g,previousX-14*small,previousY+small*2,small,'road');
+        }
+        g.restore();
+      }
+      const positions=Array.from({length:foes},(_,i)=>({
+        x:clamp(enemyX+[0,23,11,34][i]*foeScale,15,w-16),
+        y:clamp(enemyY+[0,-10,12,11][i]*foeScale,25,h-13)
+      }));
       const struck=Math.max(0,foes-1),response=0;
       const foe=positions[struck],gunner=positions[response];
-      const remaining=result?Math.ceil(capacity*result.enemyAfter/s.enemy.maxHp):foes;
-      const damage=result?result.enemyBefore-result.enemyAfter:0;
-      // Paint back to front so foreground characters can naturally overlap.
+      const damage=receipt?receipt.enemyBefore-receipt.enemyAfter:0;
       for(const i of [1,0,3,2].filter(i=>i<foes)){
         const p=positions[i],hit=result&&i===struck&&damage>0;
         const jolt=hit?Math.sin(Math.PI*clamp((actionTime-150)/150,0,1))*2.6:0;
-        const retreat=result&&i>=remaining?clamp((actionTime-780)/150,0,1):0;
+        const retreat=result&&i>=remaining?clamp((actionTime-700)/225,0,1):0;
         g.save();g.globalAlpha=1-retreat;
-        if(closeBattle)allegiance(g,p,.85*unitScale,false,false);
-        soldier(g,p.x+(jolt+retreat*6)*unitScale,p.y,unitScale*.84,'enemy',i,false,now,Boolean(reply&&i===response&&actionTime>=485&&actionTime<660));
+        if(closeBattle)allegiance(g,p,.87*foeScale,false,false);
+        soldier(g,p.x+(jolt+retreat*13)*foeScale,p.y,foeScale*.91,'enemy',i,retreat>0,now,
+          Boolean(reply&&i===response&&actionTime>=470&&actionTime<740),null,i===1&&!retreat);
         g.restore();
       }
-      if(result){
-        const target=allyPoints[targetIndex];
-        const impact={x:foe.x,y:foe.y-12*unitScale};
+      if(detail>.01&&closeBattle){
+        g.save();g.globalAlpha=detail;
+        if(rear)roadblock(g,enemyX-10*foeScale,enemyY+foeScale,foeScale);
+        else fieldCover(g,enemyX-14*unitScale,enemyY+2*unitScale,unitScale,s.route.terrain);
+        if(remaining===0 && fullCapture && (!result||actionTime>790) && !lost)
+          flag(g,enemyX+5*unitScale,enemyY,unitScale*.99,true);
+        if(allyPoints[activeIndex]) {
+          const p=allyPoints[activeIndex],name=root.FieldCatalog?.byId?.[troopers[activeIndex]?.id]?.name||'Your soldier';
+          const down=troopers[activeIndex]===fallen;
+          fieldPlate(g,p.x,Math.max(p.y+14,allyY+17*unitScale/1.5),down?name+' down':name,down?'#efa68f':'#8ee4bc',w,h,unitScale*.7);
+        }
+        let targetName=line?.name||s.enemy.name||'Enemy';
+        const finished=!remaining && (!result||actionTime>725) && !lost;
+        if(finished && fullCapture)targetName='Position secured';
+        else if(finished && changingLine)targetName='Sentries cleared';
+        fieldPlate(g,enemyX+(foes>1?7:0)*foeScale,enemyY+18*foeScale,targetName,finished?'#8ee4bc':'#efb296',w,h,foeScale*.7);
+        g.restore();
+      }
+      if(result && count && foe){
+        const target=allyPoints[targetIndex],effectScale=clamp(unitScale*.67,.8,1.52);
+        const impact={x:foe.x,y:foe.y-14*unitScale};
         if(damage>0){
           const shots=Math.max(count,Math.min(3,Math.ceil(damage/10)));
           for(let i=0;i<shots;i++){
             const shooter=allyPoints[volleyOrder[i%count]];
-            const muzzle={x:shooter.x+12*unitScale,y:shooter.y-15*unitScale};
-            tracer(g,muzzle,impact,(actionTime-66*i)/210,false,Math.max(.85,sc));
+            const muzzle={x:shooter.x+14*unitScale,y:shooter.y-21*unitScale};
+            tracer(g,muzzle,impact,(actionTime-66*i)/235,false,effectScale);
           }
-          impactLabel(g,{x:impact.x,y:foe.y-26*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-155)/665,w,h);
+          impactLabel(g,{x:impact.x,y:foe.y-31*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-145)/660,w,h);
         }
-        if(reply){
-          tracer(g,{x:gunner.x-9*unitScale,y:gunner.y-13*unitScale},
-            {x:target.x,y:target.y-15*unitScale},(actionTime-480)/300,true,Math.max(.85,sc));
+        if(reply&&gunner&&target){
+          tracer(g,{x:gunner.x-13*unitScale,y:gunner.y-18*unitScale},
+            {x:target.x,y:target.y-15*unitScale},(actionTime-475)/330,true,effectScale);
           const hpLoss=Math.min(result.hurt,result.targetBefore+(targetIndex===activeIndex?result.appliedHeal:0));
-          impactLabel(g,{x:target.x,y:target.y-32*unitScale},hpLoss?'−'+hpLoss+' HP':'Blocked',hpLoss?'#ffbda8':'#b6ead4',(actionTime-660)/345,w,h);
+          impactLabel(g,{x:target.x,y:target.y-32*unitScale},hpLoss?'−'+hpLoss+' HP':'Blocked',hpLoss?'#ffbda8':'#b6ead4',(actionTime-625)/365,w,h);
         }
       }
     }
-    compass(g,w,h);
+    if(focus<.2)compass(g,w,h);
     g.setTransform(1,0,0,1,0,0);
     v.needsAnimation=Boolean(!reduced&&((landing&&shoreTime<1)||walk||(battle&&elapsed<1140)||
-      (s.phase==='camp'&&captureTime<790)||(battle&&actionTime<1020)));
+      (s.phase==='camp'&&captureTime<790)||movingStage<1||(battle&&fireBeat&&actionTime<1020)));
   }
   function schedule(v){
     if(v.raf||!v.s)return;
@@ -813,7 +931,7 @@
       v.raf=0;
       if(!v.canvas.isConnected)return;
       draw(v,now);
-      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['campaign-regions'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
+      if(v.needsAnimation||(!art.miniatures||!art['field-company']||!art['campaign-regions']||!art['field-encounters'])&&now-v.firstPaint<4400)v.raf=requestAnimationFrame(frame);
     };
     v.raf=requestAnimationFrame(frame);
   }
@@ -834,9 +952,11 @@
       canvas.addEventListener('click',v.click);
       if(root.ResizeObserver){v.resize=new ResizeObserver(()=>schedule(v));v.resize.observe(canvas);}
       views.set(canvas,v);
+      artPending?.then(()=>{if(canvas.isConnected && views.get(canvas)===v)schedule(v);});
     }
     if(v.s?.seed!==s.seed)v.overview=false;
-    v.s=s;v.onSelect=options.onSelect||options.onRoute;v.selected=options.selectedId||null;
+    const startedFire=options.beat==='fire'&&v.beat!=='fire';
+    v.beat=options.beat||null;v.s=s;v.onSelect=options.onSelect||options.onRoute;v.selected=options.selectedId||null;
     if(typeof options.overview==='boolean')v.overview=options.overview;
     const id=s.seed,descriptor=[s.sector,s.phase,s.route?.id].join('/'),last=remembered.get(id)||{};
     if(last.descriptor!==descriptor){
@@ -851,7 +971,7 @@
     }
     if(s.last){
       const sig=[s.last.exchangeId||s.turn,s.last.enemyBefore,s.last.enemyAfter,s.last.targetAfter].join('/');
-      if(sig!==last.hit){last.hit=sig;last.hitTime=now;}
+      if(sig!==last.hit || startedFire){last.hit=sig;last.hitTime=now;}
     }
     remembered.set(id,last);if(remembered.size>24)remembered.delete(remembered.keys().next().value);
     draw(v,now);schedule(v);
