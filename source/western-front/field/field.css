@@ -217,3 +217,6 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
 @media(max-height:480px) and (orientation:landscape){.weapon-callout{padding-bottom:4px;margin-bottom:4px}.fire-preview{padding:7px}.tray-tools{margin-top:2px;padding-top:2px}.die-mark{min-height:11px}.weapon-caption strong{font-size:12px}.weapon-cube{height:26px;flex-basis:26px;font-size:17px}}
 .health-preview{display:flex;height:5px;overflow:hidden;border-radius:2px;background:#0f1c16}.health-preview i{background:#a6c6a2}.health-preview em{background:repeating-linear-gradient(125deg,#d78c71 0 3px,#a66250 3px 5px)}.health-preview em.healed{background:#85d7ad}
 .equip-prompt{display:block;margin-top:6px;color:var(--gold);font:700 12px var(--body)}
+
+/* Keep the route action in reading order when the reward list needs scrolling. */
+.orders .focus-primary {position:static}

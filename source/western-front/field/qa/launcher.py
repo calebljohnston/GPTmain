@@ -37,10 +37,6 @@ with sync_playwright() as pw:
         assert f.locator('#game').get_attribute('data-phase')=='route'
         f.locator('[data-act="enter-gear"]').tap()
         f.locator('#game[data-phase="battle"]').wait_for()
-        assert f.locator('button[data-act="select-reroll"]').count()==0
-        attack=f.locator('[data-act="roll-attack"]');attack.wait_for(state='visible')
-        assert f.locator('button[data-act="select-reroll"]').count()==0
-        tab.wait_for_timeout(450);attack.tap()
         f.locator('#game[data-exchange="aim"]').wait_for(state='visible')
         assert f.locator('button[data-act="select-reroll"]').count()==5
         assert not errors,errors

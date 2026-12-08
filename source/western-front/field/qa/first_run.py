@@ -327,11 +327,11 @@ def play(context, width, height, url):
     press(page,'enter-gear')
     assert not page.locator('.terrain-handoff').count(), 'Reduced motion should move directly to the encounter'
     gear=json.loads(raw_run(page))
-    assert gear['battleStep']=='gear' and not gear['hand'] and not gear['enemy']['dice']
+    assert gear['battleStep']=='aim' and len(gear['hand'])==5 and gear['enemy']['dice']
     assert [d['id'] for d in gear['kitRoll']]==[weapon_dice[0]['id']]
     assert names[1] in page.locator('main').inner_text()
-    assert in_view(page,'roll-attack') and not buttons(page,'commit').count()
-    screenshot(page,'gear');resume(page);press(page,'roll-attack')
+    assert in_view(page,'commit') and not buttons(page,'roll-attack').count()
+    resume(page)
     pre=json.loads(raw_run(page));assert pre['battleStep']=='aim' and len(pre['hand'])==5
     assert pre['kitRoll']==gear['kitRoll'] and all(d['type']=='field' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()

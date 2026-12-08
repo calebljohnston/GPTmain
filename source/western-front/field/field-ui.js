@@ -236,7 +236,7 @@
       $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} · ${esc(C.statLabel(lead.weapon))}</small></span></span>`;
       $('#orders').innerHTML=`<div class="eyebrow">From the beachhead · Position 1 of 6</div>
         <h2>${esc(chosen.name)}</h2><p class="body-copy">Sentries guard the beach exit. A second group holds the roadblock inland.</p>
-        <div class="spacer"></div>${button('enter-gear','Roll gear at '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
+        <div class="spacer"></div>${button('enter-gear',(onlyStarterWeapon()?'Roll attack at ':'Roll gear at ')+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
       return;
     }
     const firstFork=state.landingRouteVersion===1 && state.depth===1;
@@ -325,16 +325,25 @@
     return `<div class="fight-extra">${button('forecast','Roll details','fight-link')}
       ${legacyGear?button('loadout','Gear dice','fight-link'):''}${forecast.objective?button('objective','Objective','fight-link'):''}</div>`;
   }
+  function onlyStarterWeapon(index=state.actor) {
+    return E.gearPool(state,'weapon',index).length===1 &&
+      !['supply','tactic'].some(type=>E.gearPool(state,type,index).length);
+  }
+  function rollTurnGear(index) {
+    if(!action({type:'roll-gear',index}))return false;
+    if(onlyStarterWeapon())return action({type:'roll-attack'});
+    return true;
+  }
   function gearRollControl(next=false) {
     const party=state.squad.filter(unit=>unit.hp>0);
-    const label=next?'Roll gear for turn '+(state.turn+1):'Roll gear dice';
+    const label= (onlyStarterWeapon()?'Roll attack':'Roll gear')+(next?' · Turn '+(state.turn+1):' dice');
     const change=party.length>1?button('lead-picker','Change lead','fight-link'):'';
     return `<div class="gear-roll-actions">${button('roll-gear',label,'primary fight-primary fight-bench-roll')}${change}</div>`;
   }
   function leadPanel(reset) {
     const cards=state.squad.map((unit,index)=>unit.hp>0?button('roll-gear',mug(unit.id)+
-      `<span><b>${esc(nameOf(unit.id))}</b><small>${unit.hp} / ${unit.maxHp} HP</small></span><strong>Roll gear ›</strong>`,
-      'gear-lead-option',{value:index,aria:'Roll gear for '+nameOf(unit.id)}):'').join('');
+      `<span><b>${esc(nameOf(unit.id))}</b><small>${unit.hp} / ${unit.maxHp} HP</small></span><strong>${onlyStarterWeapon(index)?'Roll attack':'Roll gear'} ›</strong>`,
+      'gear-lead-option',{value:index,aria:'Roll for '+nameOf(unit.id)}):'').join('');
     panelShell(state.route.name,'Who takes this turn?',`<div class="gear-lead-list">${cards}</div>`,reset);
   }
   function renderBattle(beat=state.battleStep) {
@@ -394,7 +403,7 @@
             <b class="fight-gun-name">${esc(weapon?dName(weapon):nameOf(unit.weapon))}</b>
             ${weapon && staged?`<small>${esc(gearStatsText(E.itemRollStats(weapon)))}</small>`:''}
           </div>
-          <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Each <b>${match}</b> you roll adds <b>${E.weaponMatchAttack} damage.</b></div>`:''}
+          <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Weapon rolled <b>${match}</b> · Each matching die adds <b>${E.weaponMatchAttack} damage</b></div>`:''}
             <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon)).join('')}</div></div>
         </div>
         <div class="fight-tray-foot"><small aria-live="polite">${esc(feedback)}</small>${battleTools(forecast)}</div>`;
@@ -548,7 +557,7 @@
   }
   function rulesGuide(unlocked) {
     const rules=[
-      ['Roll gear','Draw and roll a die from each available gear bag. The pictured items are yours for this turn. Each has a printed power. A star adds the bonus on that face.'],
+      ['Roll gear','With only a weapon die, its face rolls alongside your attack dice. Otherwise draw and roll a die from each available gear bag. The pictured items are yours for this turn. Each has a printed power. A star adds the bonus on that face.'],
       ['Roll attack dice','Roll five dice with that gear. High numbers attack, low numbers block and each die matching your weapon number adds '+E.weaponMatchAttack+' attack. Pairs and longer runs can add more.'],
       ['Fire or reroll','Fire to use the result shown. To try again, tap the dice to change. Reroll two or more and the enemy can improve one die.']
     ];
@@ -920,11 +929,11 @@
       case 'enter-gear':
         if(!action({type:'enter',id}))return;
         rerollSelection.clear();rollFeedback='';
-        if(state.battleStep==='ready')action({type:'roll-gear'});
+        if(state.battleStep==='ready')rollTurnGear();
         break;
       case 'lead-picker':openPanel('lead-picker');return;
       case 'roll-gear':case 'roll-attack':case 'claim-position':case 'end-battle':
-        if(!action(act==='roll-gear' && value!=null?{type:act,index:Number(value)}:{type:act}))return;
+        if(!(act==='roll-gear'?rollTurnGear(value==null?undefined:Number(value)):action({type:act})))return;
         if(modal?.type==='lead-picker')closePanel();
         rerollSelection.clear();rollFeedback='';render();
         if(act==='roll-attack')document.querySelectorAll('.fight-tile .die').forEach(d=>d.classList.add('settle'));

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-foothold-build="field-bag-9">
+<html lang="en" data-foothold-build="field-bag-10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
@@ -227,6 +227,9 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
 @media(max-height:480px) and (orientation:landscape){.weapon-callout{padding-bottom:4px;margin-bottom:4px}.fire-preview{padding:7px}.tray-tools{margin-top:2px;padding-top:2px}.die-mark{min-height:11px}.weapon-caption strong{font-size:12px}.weapon-cube{height:26px;flex-basis:26px;font-size:17px}}
 .health-preview{display:flex;height:5px;overflow:hidden;border-radius:2px;background:#0f1c16}.health-preview i{background:#a6c6a2}.health-preview em{background:repeating-linear-gradient(125deg,#d78c71 0 3px,#a66250 3px 5px)}.health-preview em.healed{background:#85d7ad}
 .equip-prompt{display:block;margin-top:6px;color:var(--gold);font:700 12px var(--body)}
+
+/* Keep the route action in reading order when the reward list needs scrolling. */
+.orders .focus-primary {position:static}
 </style>
 <style>.campaign-setup{
   width:min(830px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
@@ -682,6 +685,19 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
  .fight-exchange-line{grid-template-columns:22px minmax(0,1fr) auto}
 }
 .gear-budget{font:600 13px/1.3 var(--body);color:var(--sub);margin-top:9px}
+
+/* Let the dice table grow when a bonus, longer name or larger font wraps. */
+.shell[data-phase=battle][data-exchange] .field {
+  grid-template-rows:minmax(70px,1fr) minmax(var(--table-height),max-content);
+}
+.fight-tile .fight-contribution {white-space:normal;text-align:center;overflow-wrap:anywhere}
+.fight-tile .die {max-width:100%}
+.fight-hand {column-gap:4px}
+.fight-tray-heading,.fight-tray-foot,.fight-command-heading,.fight-extra {flex-wrap:wrap}
+.fight-vital>div:first-child {flex-wrap:wrap}
+@media(max-aspect-ratio:13/10){
+  .shell[data-phase=battle][data-exchange] .field {grid-template-rows:minmax(70px,1fr) auto auto}
+}
 </style>
 <script>if (['#position','#combo','#barrage'].includes(location.hash)) location.replace('field-company.html' + location.hash);else if (location.hash === '#triads') location.replace('triads.html#triads');</script></head>
 <body>
@@ -3658,7 +3674,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       $('#mapNote').innerHTML=`<span class="map-chip deployment-chip">${mug(lead.id)} <span>${esc(nameOf(lead.id))}<small>${esc(nameOf(lead.weapon))} · ${esc(C.statLabel(lead.weapon))}</small></span></span>`;
       $('#orders').innerHTML=`<div class="eyebrow">From the beachhead · Position 1 of 6</div>
         <h2>${esc(chosen.name)}</h2><p class="body-copy">Sentries guard the beach exit. A second group holds the roadblock inland.</p>
-        <div class="spacer"></div>${button('enter-gear','Roll gear at '+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
+        <div class="spacer"></div>${button('enter-gear',(onlyStarterWeapon()?'Roll attack at ':'Roll gear at ')+esc(chosen.name),'primary focus-primary',{id:chosen.id})}`;
       return;
     }
     const firstFork=state.landingRouteVersion===1 && state.depth===1;
@@ -3747,16 +3763,25 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
     return `<div class="fight-extra">${button('forecast','Roll details','fight-link')}
       ${legacyGear?button('loadout','Gear dice','fight-link'):''}${forecast.objective?button('objective','Objective','fight-link'):''}</div>`;
   }
+  function onlyStarterWeapon(index=state.actor) {
+    return E.gearPool(state,'weapon',index).length===1 &&
+      !['supply','tactic'].some(type=>E.gearPool(state,type,index).length);
+  }
+  function rollTurnGear(index) {
+    if(!action({type:'roll-gear',index}))return false;
+    if(onlyStarterWeapon())return action({type:'roll-attack'});
+    return true;
+  }
   function gearRollControl(next=false) {
     const party=state.squad.filter(unit=>unit.hp>0);
-    const label=next?'Roll gear for turn '+(state.turn+1):'Roll gear dice';
+    const label= (onlyStarterWeapon()?'Roll attack':'Roll gear')+(next?' · Turn '+(state.turn+1):' dice');
     const change=party.length>1?button('lead-picker','Change lead','fight-link'):'';
     return `<div class="gear-roll-actions">${button('roll-gear',label,'primary fight-primary fight-bench-roll')}${change}</div>`;
   }
   function leadPanel(reset) {
     const cards=state.squad.map((unit,index)=>unit.hp>0?button('roll-gear',mug(unit.id)+
-      `<span><b>${esc(nameOf(unit.id))}</b><small>${unit.hp} / ${unit.maxHp} HP</small></span><strong>Roll gear ›</strong>`,
-      'gear-lead-option',{value:index,aria:'Roll gear for '+nameOf(unit.id)}):'').join('');
+      `<span><b>${esc(nameOf(unit.id))}</b><small>${unit.hp} / ${unit.maxHp} HP</small></span><strong>${onlyStarterWeapon(index)?'Roll attack':'Roll gear'} ›</strong>`,
+      'gear-lead-option',{value:index,aria:'Roll for '+nameOf(unit.id)}):'').join('');
     panelShell(state.route.name,'Who takes this turn?',`<div class="gear-lead-list">${cards}</div>`,reset);
   }
   function renderBattle(beat=state.battleStep) {
@@ -3816,7 +3841,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
             <b class="fight-gun-name">${esc(weapon?dName(weapon):nameOf(unit.weapon))}</b>
             ${weapon && staged?`<small>${esc(gearStatsText(E.itemRollStats(weapon)))}</small>`:''}
           </div>
-          <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Each <b>${match}</b> you roll adds <b>${E.weaponMatchAttack} damage.</b></div>`:''}
+          <div class="fight-hand-area">${weapon?`<div class="fight-match-rule">Weapon rolled <b>${match}</b> · Each matching die adds <b>${E.weaponMatchAttack} damage</b></div>`:''}
             <div class="fight-hand">${state.hand.map(d=>attackDieControl(d,weapon)).join('')}</div></div>
         </div>
         <div class="fight-tray-foot"><small aria-live="polite">${esc(feedback)}</small>${battleTools(forecast)}</div>`;
@@ -3970,7 +3995,7 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
   }
   function rulesGuide(unlocked) {
     const rules=[
-      ['Roll gear','Draw and roll a die from each available gear bag. The pictured items are yours for this turn. Each has a printed power. A star adds the bonus on that face.'],
+      ['Roll gear','With only a weapon die, its face rolls alongside your attack dice. Otherwise draw and roll a die from each available gear bag. The pictured items are yours for this turn. Each has a printed power. A star adds the bonus on that face.'],
       ['Roll attack dice','Roll five dice with that gear. High numbers attack, low numbers block and each die matching your weapon number adds '+E.weaponMatchAttack+' attack. Pairs and longer runs can add more.'],
       ['Fire or reroll','Fire to use the result shown. To try again, tap the dice to change. Reroll two or more and the enemy can improve one die.']
     ];
@@ -4342,11 +4367,11 @@ dialog::backdrop{background:rgba(8,19,16,.77)}
       case 'enter-gear':
         if(!action({type:'enter',id}))return;
         rerollSelection.clear();rollFeedback='';
-        if(state.battleStep==='ready')action({type:'roll-gear'});
+        if(state.battleStep==='ready')rollTurnGear();
         break;
       case 'lead-picker':openPanel('lead-picker');return;
       case 'roll-gear':case 'roll-attack':case 'claim-position':case 'end-battle':
-        if(!action(act==='roll-gear' && value!=null?{type:act,index:Number(value)}:{type:act}))return;
+        if(!(act==='roll-gear'?rollTurnGear(value==null?undefined:Number(value)):action({type:act})))return;
         if(modal?.type==='lead-picker')closePanel();
         rerollSelection.clear();rollFeedback='';render();
         if(act==='roll-attack')document.querySelectorAll('.fight-tile .die').forEach(d=>d.classList.add('settle'));

@@ -197,3 +197,16 @@
  .fight-exchange-line{grid-template-columns:22px minmax(0,1fr) auto}
 }
 .gear-budget{font:600 13px/1.3 var(--body);color:var(--sub);margin-top:9px}
+
+/* Let the dice table grow when a bonus, longer name or larger font wraps. */
+.shell[data-phase=battle][data-exchange] .field {
+  grid-template-rows:minmax(70px,1fr) minmax(var(--table-height),max-content);
+}
+.fight-tile .fight-contribution {white-space:normal;text-align:center;overflow-wrap:anywhere}
+.fight-tile .die {max-width:100%}
+.fight-hand {column-gap:4px}
+.fight-tray-heading,.fight-tray-foot,.fight-command-heading,.fight-extra {flex-wrap:wrap}
+.fight-vital>div:first-child {flex-wrap:wrap}
+@media(max-aspect-ratio:13/10){
+  .shell[data-phase=battle][data-exchange] .field {grid-template-rows:minmax(70px,1fr) auto auto}
+}
