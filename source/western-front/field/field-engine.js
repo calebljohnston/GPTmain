@@ -10,6 +10,7 @@
 
   const version = 1;
   const sectorLength = 6;
+  const weaponMatchAttack = 3;
   const terrain = {
     road: ["Road", "Gain one extra order in the opening clash.", ["Glasshouse Lane", "Post Road", "Coal Cart Road", "West Turnpike"]],
     woods: ["Woods", "Keep two dice through a reroll for 2 extra guard.", ["Alder Wood", "Crossbill Wood", "Birch Hollow", "Hazel Copse"]],
@@ -142,7 +143,7 @@
     s.enemy.dice=Array.from({length:count},()=>d6(s));
   }
   function defenderHealth(s,r) {
-    return 8+2*r.risk+Math.floor(s.depth*1.15)+(r.fort?12:0);
+    return 15+2*r.risk+Math.floor(s.depth*.9)+(r.fort?12:0);
   }
   function diePoints(die) {
     const attack = die.value < 3 ? 0 : die.value > 4 ? 2 : 1;
@@ -185,21 +186,19 @@
     return {name,attack,counts,groups,longest,four,five,triple,fullHouse,twoPair,pair:groups[0]>=2,values};
   }
   function threat(s) {
-    const base=(s.depth===0?0:2)+2*(s.route.risk-1)+Math.floor(s.depth*.7)+(s.route.fort?4:0);
+    const base=2+2*(s.route.risk-1)+Math.floor(s.depth*.7)+(s.route.fort?4:0);
     return base+s.enemy.dice.reduce((n,d)=>n+Math.floor((d-1)/2),0);
   }
   function preview(s) {
     if(s.phase!=="battle") return null;
     const cat=catalog(), actor=s.squad[s.actor], enemy=s.enemy;
     const h=s.hand.map(d=>({...d}));
-    const matchesKit=[];
     for(const item of s.kitRoll || []){
       if(actor[slots[item.type]]!==item.source) continue;
       const number=h.find(d=>d.type==="field" && d.value===item.value);
       if(number) {
         number.type=item.type; number.source=item.source;
         number.level=Math.max(number.level,item.level);
-        matchesKit.push(item);
       }
     }
     const squadSize=s.squad.filter(x=>x.hp>0).length, target=s.squad[enemy.target];
@@ -222,9 +221,13 @@
     if(p.attack) { attack+=p.attack; add("pattern",p.name,"+"+p.attack+" attack"); }
     for(const item of s.kitRoll || []){
       if(actor[slots[item.type]]!==item.source) continue;
-      const power=diePoints(item), matched=matchesKit.includes(item);
-      const hit=power.bonusAttack+(matched && item.type!=="supply"?2:0);
-      const block=power.bonusGuard+(matched && item.type==="supply"?2:0);
+      const power=diePoints(item);
+      const matchCount=s.hand.filter(d=>d.value===item.value).length;
+      const matchAttack=item.type==="weapon"
+        ? weaponMatchAttack*matchCount
+        : Number(matchCount>0 && item.type==="tactic")*2;
+      const hit=power.bonusAttack+matchAttack;
+      const block=power.bonusGuard+(matchCount>0 && item.type==="supply"?2:0);
       attack+=hit; guard+=block;
       if(hit || block) add(item.id,cat.byId[item.source].name+" "+item.value,[hit && "+"+hit+" attack",block && "+"+block+" guard"].filter(Boolean).join(", "));
     }
@@ -559,6 +562,6 @@
       return true;
     } catch { return false; }
   }
-  return {version,sectorLength,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
+  return {version,sectorLength,weaponMatchAttack,defenderHealth,diePoints,links:linkRules.map(({id,name,text})=>({id,name,text})),terrain,newRun,availableCharacters,availableWeapons,act,preview,
     event:chooseEvent,validate,upgradeCost,restCost,routesAt,pattern,canEquip,canIssue};
 });

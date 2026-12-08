@@ -35,8 +35,20 @@ def ids(page, action):
 
 
 def in_view(page, action):
-    box=buttons(page,action).first.bounding_box()
-    return box and box['x']>=0 and box['y']>=0 and box['y']+box['height']<=page.viewport_size['height']
+    control=page.locator(f'button[data-act="{action}"]:visible').first
+    return control.evaluate("""button=>{
+        const r=button.getBoundingClientRect();
+        const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        return r.x>=0 && r.y>=0 && r.right<=innerWidth && r.bottom<=innerHeight && button.contains(top);
+    }""")
+
+
+def screenshot(page, stage):
+    directory=os.environ.get('FOOTHOLD_SHOTS')
+    if directory:
+        Path(directory).mkdir(parents=True,exist_ok=True)
+        scale=f"{page.viewport_size['width']}x{page.viewport_size['height']}"
+        page.screenshot(path=str(Path(directory)/f'{stage}-{scale}.png'))
 
 
 def play(context, width, height, url):
@@ -90,6 +102,8 @@ def play(context, width, height, url):
     pre=json.loads(raw_run(page));assert pre['phase']=='battle' and len(pre['hand'])==5
     assert not any(d['source']=='w-garand' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()
+    page.wait_for_timeout(1500)
+    screenshot(page,'opening')
     if width==844:
         press(page,'squad')
         assert page.locator('.doll-figure:visible').count()==1 and page.locator('.gear-slot:visible').count()==3
@@ -99,7 +113,7 @@ def play(context, width, height, url):
         pre=json.loads(raw_run(page))
         assert pre['squad'][0]['gear'] and pre['hand']==number_roll
         page.wait_for_timeout(1400)
-        page.screenshot(path='/tmp/foothold-battle.png')
+        screenshot(page,'equipped')
     forecast=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     tray=page.locator('#orders').inner_text()
     assert str(forecast['attack']) in buttons(page,'commit').first.inner_text(), ('Attack missing from action',forecast,tray)
@@ -109,12 +123,25 @@ def play(context, width, height, url):
     expected=[f"{pre['enemy']['hp']} → {max(0,pre['enemy']['hp']-forecast['attack'])}",f"{target['hp']} → {hp_after}"]
     assert all(value in tray for value in expected), ('Visible projected health disagrees',expected,tray)
     assert in_view(page,'reroll') and in_view(page,'commit'), 'Both combat decisions must be on screen'
-    held=pre['hand'][0]
-    press(page,'hold',held['id']);press(page,'reroll')
-    rolled=json.loads(raw_run(page));retained=next(d for d in rolled['hand'] if d['id']==held['id'])
-    assert retained['held'] and retained['kept'] and retained['value']==held['value']
-    assert rolled['kitRoll']==pre['kitRoll'] and all(d['type']=='field' for d in rolled['hand'])
+    selected=pre['hand'][0]
+    reroll=page.locator('button[data-act="reroll"]:visible').first
+    assert reroll.is_disabled(), 'The first tap must choose which die to reroll'
+    press(page,'select-reroll',selected['id'])
+    assert reroll.is_enabled()
+    press(page,'select-reroll',selected['id'])
+    assert reroll.is_disabled(), 'Deselecting should cancel the pending reroll'
+    press(page,'select-reroll',selected['id'])
+    screenshot(page,'selected')
+    press(page,'reroll')
+    rolled=json.loads(raw_run(page))
+    for prior,live in zip(pre['hand'],rolled['hand']):
+        assert live['id']==prior['id']
+        if live['id']!=selected['id']:
+            assert live['kept'] and live['value']==prior['value'], 'Unselected die changed'
+    assert rolled['kitRoll']==pre['kitRoll'] and rolled['enemy']['dice']==pre['enemy']['dice']
+    assert all(d['type']=='field' for d in rolled['hand'])
     assert rolled['orders']==pre['orders']-1 and rolled['rerolls']==pre['rerolls']+1
+    assert reroll.is_disabled()
     shown=page.evaluate('key=>FieldEngine.preview(JSON.parse(localStorage.getItem(key)))',RUN_KEY)
     assert in_view(page,'commit')
     press(page,'commit');after=json.loads(raw_run(page))
@@ -122,6 +149,27 @@ def play(context, width, height, url):
         assert after['last'][k]==shown[k], ('Forecast and result differ',k)
     # Start a different kit from a live run; only the final button may replace it.
     page.wait_for_timeout(1100)
+    for _ in range(12):
+        if json.loads(raw_run(page))['phase']!='battle':break
+        press(page,'commit')
+        page.wait_for_timeout(1100)
+    arrived=json.loads(raw_run(page))
+    assert arrived['phase']=='camp' and arrived['depth']==1, 'Opening battle should lead to secured ground'
+    screenshot(page,'camp')
+    assert in_view(page,'leave')
+    bench=buttons(page,'inspect-face')
+    assert bench.count()==6
+    die_id=bench.first.get_attribute('data-id')
+    face=int(bench.first.get_attribute('data-value'))
+    before_face=next(d for d in arrived['bag'] if d['id']==die_id)['levels'][face-1]
+    bench.first.tap()
+    press(page,'upgrade')
+    upgraded=json.loads(raw_run(page))
+    assert upgraded['coins']<arrived['coins']
+    assert next(d for d in upgraded['bag'] if d['id']==die_id)['levels'][face-1]==before_face+1
+    press(page,'close')
+    press(page,'leave')
+    assert json.loads(raw_run(page))['phase']=='route'
     live=raw_run(page)
     press(page,'menu');press(page,'new');press(page,'choose-soldier',original);press(page,'choose-weapon',weapons[0])
     assert raw_run(page)==live
@@ -146,7 +194,7 @@ def play(context, width, height, url):
             press(page,action,seen[-1])
         press(page,'deploy')
     assert not errors,errors
-    print(json.dumps({'phone':[width,height],'selected':names,'signature':signature,'openingSoldiers':len(opening),'openingWeapons':len(weapons),'deployedDice':len(run['bag']),'cancelFrom':3,'restoredPhase':pre['phase'],'heldPip':held['value'],'afterCommit':after['phase'],'errors':errors}),flush=True)
+    print(json.dumps({'phone':[width,height],'selected':names,'signature':signature,'openingSoldiers':len(opening),'openingWeapons':len(weapons),'deployedDice':len(run['bag']),'cancelFrom':3,'restoredPhase':pre['phase'],'rerolledPip':selected['value'],'afterCommit':after['phase'],'errors':errors}),flush=True)
 
 
 def run():

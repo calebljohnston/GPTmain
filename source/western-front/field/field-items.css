@@ -1,0 +1,27 @@
+.item-art {
+  display:inline-block;
+  flex:none;
+  width:54px;
+  height:32px;
+  vertical-align:middle;
+  background:#243930 url("art/field-items.webp") var(--item-x) var(--item-y)/500% 600% no-repeat;
+  border-radius:4px;
+}
+.item-art.order-art {
+  background-image:url("art/kit.webp");
+  background-size:300% 200%;
+  background-position:0 0;
+  width:36px;
+  height:36px;
+}
+.item-heading,.gear-slot {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.gear-slot .item-art{width:47px;height:29px}
+.gear-slot .order-art{width:29px;height:29px}
+.gear-slot>span:last-child{min-width:0}
+.item-heading .item-art,.mug-row .item-art{width:68px;height:40px}
+.item-heading .order-art,.mug-row .order-art{width:40px;height:40px}
+.setup-option .item-art,.setup-summary .item-art{width:clamp(56px,9vw,96px);height:auto;aspect-ratio:1.8}

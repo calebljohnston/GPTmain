@@ -423,7 +423,7 @@
     // Fit a wide painted slice of the actual landmark. Its ground line remains
     // stable at every aspect ratio, including the short landscape battle tray.
     const sw=cell,sh=clamp(cell/ratioWH,cell*.26,cell);
-    const focus={woods:.21,road:.17,bridge:.46,marsh:.17,village:.23,depot:.23,ridge:.31,fort:.28}[terrain]??.46;
+    const focus={woods:.29,road:.25,bridge:.465,marsh:.69,village:.40,depot:.40,ridge:.46,fort:.44}[terrain]??.46;
     const sy=clamp(cell*focus-sh*.5,0,cell-sh);
     g.drawImage(atlas,tile%3*cell,Math.floor(tile/3)*cell+sy,sw,sh,0,0,w,h);
     const rng=random(seed,r.id,'close');const sc=clamp(Math.min(h/145,w/500),.68,1.5);
@@ -457,7 +457,9 @@
     if(terrain==='ridge')tower(g,w*.12,h*.29,1.6*sc);
     const fog=g.createLinearGradient(0,0,0,h);fog.addColorStop(0,'rgba(170,159,120,.19)');fog.addColorStop(.42,'rgba(156,145,100,.025)');fog.addColorStop(1,'rgba(45,50,29,.16)');
     g.fillStyle=fog;g.fillRect(0,0,w,h);
-    const rx=w*.26,ex=w*.73,gy=h*(terrain==='bridge'?.59:.65);
+    const rx=w*(terrain==='marsh'?.21:.26),ex=w*(terrain==='marsh'?.79:.68);
+    // Fix actors to walkable ground in the crop, including the narrow bridge deck.
+    const gy=terrain==='bridge' ? (cell*.474-sy)/sh*h : h*.66;
     if(terrain==='marsh'){
       for(let i=0;i<8;i++){
         const xx=w*(.31+i*.052),yy=gy+Math.sin(i*.7)*3*sc;
@@ -570,19 +572,46 @@
       }
     }
   }
-  function damageFlare(g,x,y,t,value,color,sc) {
-    if(t<0||t>1||!value)return;
-    g.save();g.globalAlpha=Math.min(1,(1-t)*2.5);
-    if(t<.55){
-      const rr=(2+15*t)*sc;
-      for(let j=0;j<7;j++){
-        const a=j*TWO_PI/7+.25;
-        path(g,[[x+Math.cos(a)*rr,y+Math.sin(a)*rr],[x+Math.cos(a)*(rr+3*sc),y+Math.sin(a)*(rr+3*sc)]],'#f8df97',1.3*sc);
+  function allegiance(g,p,scale,friendly,active) {
+    // A broken ellipse sits on the ground plane and stays readable over painted terrain.
+    g.save();
+    g.beginPath();g.ellipse(p.x,p.y+scale,8.5*scale,2.9*scale,0,0,TWO_PI);
+    g.fillStyle=friendly?'rgba(28,66,59,.65)':'rgba(94,42,35,.58)';g.fill();
+    g.lineWidth=active?2:1;g.strokeStyle=friendly?'#9ae6c8':'#ffc7a3';
+    if(!friendly)g.setLineDash([3,3]);g.stroke();g.restore();
+  }
+  function tracer(g,source,target,progress,reply,scale) {
+    if(progress<0||progress>=1)return;
+    const color=reply?'#ffad91':'#ffe99c', flash=Math.max(0,1-progress*4);
+    const x=source.x,y=source.y,dx=target.x-x,dy=target.y-y;
+    g.save();
+    if(flash){
+      g.globalAlpha=flash;
+      const k=(2+flash*3)*scale,dir=reply?-1:1;
+      poly(g,[[x,y-2*k],[x+dir*k,y-k*.4],[x+dir*3*k,y],[x+dir*k,y+k*.4],[x,y+1.4*k]],color);
+    }
+    const t=clamp((progress-.08)/.54,0,1);
+    if(t>0&&t<1){
+      g.globalAlpha=.62;
+      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],'#483930',3*scale);
+      g.globalAlpha=1;
+      path(g,[[x+dx*Math.max(0,t-.26),y+dy*Math.max(0,t-.26)],[x+dx*t,y+dy*t]],color,1.9*scale);
+    }
+    if(progress>.57){
+      const impact=(progress-.57)/.43;
+      g.globalAlpha=1-impact;
+      for(let i=0;i<5;i++){
+        const a=i*TWO_PI/5+.35,r=(1+impact*7)*scale,c=Math.cos(a),s=Math.sin(a);
+        path(g,[[target.x+c*r,target.y+s*r],[target.x+c*(r+2.5*scale),target.y+s*(r+2.5*scale)]],color,1.8*scale);
       }
     }
-    g.textAlign='center';g.font='bold '+Math.round(13*sc+2)+'px system-ui,sans-serif';g.lineWidth=2.7;
-    g.strokeStyle='#322e26';g.fillStyle=color;const text='−'+value;
-    g.strokeText(text,x,y-(8+14*t)*sc);g.fillText(text,x,y-(8+14*t)*sc);g.restore();
+    g.restore();
+  }
+  function impactLabel(g,p,label,color,t,w,h){
+    if(t<0||t>1)return;
+    g.save();g.globalAlpha=Math.min(1,t*14,(1-t)*7);
+    pill(g,p.x,p.y-8*t,label,{font:12,w,h,bg:'#25312b',border:color,color},108);
+    g.restore();
   }
   function draw(v,now){
     const canvas=v.canvas,s=v.s;
@@ -614,43 +643,66 @@
     const allyX=lerp(x-offset,close?.rx??x,blend),allyY=lerp(y,close?.gy??y,blend);
     const enemyX=lerp(tx+(v.overview?5:47)*sc,close?.ex??tx,blend),enemyY=lerp(ty,close?.gy??ty,blend);
     if(!v.overview&&s.objective&&advancing)objectiveMarks(g,s,lerp(tx,w*.5,blend),lerp(ty,h*.69,blend),lerp(sc,sc*1.4,blend));
-    // Cooler silhouette and soft ellipse anchor the group to the same ground as the village.
+    const closeBattle=battle&&!v.overview;
+    const activeIndex=Math.max(0,troopers.indexOf(s.squad?.[s.actor]));
+    const targetIndex=Math.max(0,troopers.indexOf(s.squad?.[s.enemy?.target]));
+    const allyPoints=Array.from({length:count},(_,i)=>({
+      x:allyX-i*(closeBattle?13:7.7)*unitScale,
+      y:allyY+[.2,-7,5][i]*unitScale
+    }));
+    // The last exchange remains in the save while the new turn is open. Animate only
+    // the on-screen exchange so loading a save never fires last turn's volley again.
+    const result=closeBattle&&!reduced&&s.last?.turn===s.turn&&actionTime>=0&&actionTime<950?s.last:null;
+    const reply=result&&result.incoming>0;
     for(let i=count-1;i>=0;i--){
-      const ux=allyX-i*7.7*unitScale,uy=allyY+(i===0?.2:i===1?-4:4)*unitScale;
-      soldier(g,ux,uy,unitScale,'ally',i,walk,now,battle&&actionTime>=0&&actionTime<540);
+      const p=allyPoints[i];
+      if(closeBattle)allegiance(g,p,unitScale,true,i===activeIndex);
+      const jolt=reply&&i===targetIndex&&result.hurt>0?Math.sin(Math.PI*clamp((actionTime-680)/145,0,1))*2.4:0;
+      soldier(g,p.x-jolt*unitScale,p.y,unitScale,'ally',i,walk&&!result,now,Boolean(result&&i===activeIndex&&actionTime<410));
     }
     if(!v.overview&&s.phase==='route'){
-      const name='Your squad';
-      pill(g,x,y+17*sc,name,{font:clamp(h*.037,9,10.7),w,h,bg:'#324a3d',border:'#a4ae84',color:'#f4e9bf'},82);
+      pill(g,x,y+17*sc,'Your squad',{font:clamp(h*.037,9,10.7),w,h,bg:'#324a3d',border:'#a4ae84',color:'#f4e9bf'},82);
     }
     if(battle){
-      if(!v.overview){
-        const fx=enemyX,fy=enemyY-28*unitScale;
-        poly(g,[[fx-3.2*sc,fy-3.5*sc],[fx+3.2*sc,fy-3.5*sc],[fx,fy]],'#943f32','#e7af89',.8*sc);
+      const capacity=s.route.fort?4:3;
+      const hp=result?result.enemyBefore:s.enemy.hp;
+      const foes=clamp(Math.ceil(capacity*hp/s.enemy.maxHp),1,capacity);
+      const laneDepth=s.route.terrain==='bridge'?.32:.76;
+      const spread=s.route.terrain==='marsh'?.62:1;
+      const positions=Array.from({length:foes},(_,i)=>{
+        const x=clamp(enemyX+[0,19,-19,32][i]*unitScale*spread,15,w-16);
+        const top=closeBattle&&x>w-98?42+24*unitScale:26;
+        return {x,y:clamp(enemyY+[0,-13,12,6][i]*unitScale*laneDepth,top,h-8)};
+      });
+      const struck=Math.max(0,foes-1),response=0;
+      const foe=positions[struck],gunner=positions[response];
+      const remaining=result?Math.ceil(capacity*result.enemyAfter/s.enemy.maxHp):foes;
+      const damage=result?result.enemyBefore-result.enemyAfter:0;
+      // Paint back to front so foreground characters can naturally overlap.
+      for(const i of [1,0,3,2].filter(i=>i<foes)){
+        const p=positions[i],hit=result&&i===struck&&damage>0;
+        const jolt=hit?Math.sin(Math.PI*clamp((actionTime-150)/150,0,1))*2.6:0;
+        const retreat=result&&i>=remaining?clamp((actionTime-780)/150,0,1):0;
+        g.save();g.globalAlpha=1-retreat;
+        if(closeBattle)allegiance(g,p,.85*unitScale,false,false);
+        soldier(g,p.x+(jolt+retreat*6)*unitScale,p.y,unitScale*.84,'enemy',i,false,now,Boolean(reply&&i===response&&actionTime>=485&&actionTime<660));
+        g.restore();
       }
-      const foes=s.route.fort?4:3;
-      const positions=Array.from({length:foes},(_,i)=>({
-        x:clamp(enemyX+[0,25,-22,42][i]*unitScale,15,w-16),
-        y:clamp(enemyY+[0,-19,18,11][i]*unitScale,26,h-8)
-      }));
-      for(const [i,p] of positions.entries())soldier(g,p.x,p.y,unitScale*.84,'enemy',i,false,now,actionTime>500&&actionTime<850);
-      if(!v.overview && !reduced && s.last && actionTime>=0 && actionTime<900){
-        const beat=Math.floor(actionTime/150),t=(actionTime%150)/150;
-        const foe=positions[beat%foes],reply=beat>=4;
-        const activeIndex=Math.max(0,troopers.indexOf(s.squad[s.actor])),targetIndex=Math.max(0,troopers.indexOf(s.squad[s.enemy.target]));
-        const soldierPoint=i=>[allyX-i*7.7*unitScale,allyY+(i===0?.2:i===1?-4:4)*unitScale];
-        const shooter=soldierPoint(activeIndex),target=soldierPoint(targetIndex);
-        const from=reply?[foe.x-4*sc,foe.y-14*unitScale]:[shooter[0]+7*sc,shooter[1]-16*unitScale];
-        const to=reply?[target[0],target[1]-15*unitScale]:[foe.x,foe.y-15*unitScale];
-        const tip=[lerp(from[0],to[0],t),lerp(from[1],to[1],t)];
-        path(g,[[lerp(from[0],to[0],Math.max(0,t-.17)),lerp(from[1],to[1],Math.max(0,t-.17))],tip],reply?'#ffa889':'#fff1a4',1.7*sc);
-        if(t<.3)oval(g,...from,4*sc,2*sc,'#ffdf81');
-        if(t>.78)oval(g,...to,4*sc,2.6*sc,'#e6cda4');
-      }
-      const hitTime=now-(last?.hitTime??-1e6);
-      if(!v.overview&&!reduced&&hitTime>=0&&s.last){
-        damageFlare(g,enemyX,enemyY-19*unitScale,hitTime/740,(s.last.enemyBefore||0)-(s.last.enemyAfter||0),'#ffd58b',sc);
-        damageFlare(g,allyX,allyY-18*unitScale,(hitTime-450)/740,(s.last.targetBefore||0)-(s.last.targetAfter||0),'#ffac91',sc);
+      if(result){
+        const shooter=allyPoints[activeIndex],target=allyPoints[targetIndex];
+        const muzzle={x:shooter.x+12*unitScale,y:shooter.y-15*unitScale};
+        const impact={x:foe.x,y:foe.y-12*unitScale};
+        if(damage>0){
+          const shots=Math.min(3,Math.ceil(damage/10));
+          for(let i=0;i<shots;i++)tracer(g,muzzle,impact,(actionTime-100*i)/228,false,Math.max(.85,sc));
+          impactLabel(g,{x:impact.x,y:foe.y-26*unitScale},'−'+damage+' HP','#ffe6a4',(actionTime-155)/665,w,h);
+        }
+        if(reply){
+          tracer(g,{x:gunner.x-9*unitScale,y:gunner.y-13*unitScale},
+            {x:target.x,y:target.y-15*unitScale},(actionTime-480)/300,true,Math.max(.85,sc));
+          const hpLoss=Math.min(result.hurt,result.targetBefore+(targetIndex===activeIndex?result.appliedHeal:0));
+          impactLabel(g,{x:target.x,y:target.y-32*unitScale},hpLoss?'−'+hpLoss+' HP':'Blocked',hpLoss?'#ffbda8':'#b6ead4',(actionTime-660)/345,w,h);
+        }
       }
     }
     g.setTransform(1,0,0,1,0,0);

@@ -36,6 +36,32 @@ test('held dice keep face and only retained dice earn held status',()=>{
   const held=s.hand.find(d=>d.id===id); assert.ok(held.kept);assert.equal(held.value,original.value);assert.ok(s.orders<orders);
   assert.ok(!s.hand.filter(d=>d.id!==id).some(d=>d.kept));
 });
+test('each matching number activates the equipped weapon, with an independent engraved-face bonus',()=>{
+  const s=sampleBattle(6),weapon=s.kitRoll.find(d=>d.type==='weapon');
+  weapon.value=4;
+  for(const level of [0,1]) {
+    weapon.level=level;
+    for(let count=0;count<=5;count++) {
+      s.hand.forEach((d,i)=>{d.value=i<count?4:1;d.level=0;});
+      const bonus=E.preview(s).effects.find(effect=>effect.id===weapon.id);
+      const total=count*E.weaponMatchAttack+E.diePoints(weapon).bonusAttack;
+      assert.equal(bonus?.text,total ? '+'+total+' attack' : undefined);
+    }
+  }
+  s.squad[0].weapon='w-sten';
+  assert.ok(!E.preview(s).effects.some(effect=>effect.id===weapon.id));
+});
+test('rerolling a single number keeps enemy and gear faces in place',()=>{
+  for(let seed=5;seed<45;seed++) {
+    const s=sampleBattle(seed);
+    for(const d of s.hand.slice(1)) tapped(s,'hold',{id:d.id});
+    const gear=clone(s.kitRoll),enemy=clone(s.enemy.dice),numbers=s.hand.slice(1).map(d=>d.value);
+    tapped(s,'reroll');
+    assert.deepEqual(s.kitRoll,gear);
+    assert.deepEqual(s.enemy.dice,enemy);
+    assert.deepEqual(s.hand.slice(1).map(d=>d.value),numbers);
+  }
+});
 test('holding all makes reroll a cost-free invalid action',()=>{
   const s=sampleBattle(9);for(const d of s.hand)tapped(s,'hold',{id:d.id});const before=clone(s);
   assert.equal(move(s,'reroll'),false);assert.deepEqual(s,before);

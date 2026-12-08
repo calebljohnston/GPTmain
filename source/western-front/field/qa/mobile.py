@@ -80,7 +80,7 @@ def run():
                         page.locator(f'button[data-act="guide-tab"][data-id="{category}"]').tap()
                         assert page.locator('article.catalog-item').count()>=20
                     assert tap('close')
-                    if tap('hold') and tap('reroll'): snap('rerolled')
+                    if tap('select-reroll') and tap('reroll'): snap('rerolled')
                     assert tap('menu') and tap('save-panel') and tap('copy')
                     backup=page.evaluate('navigator.clipboard.readText()')
                     assert json.loads(backup)['run']['phase']=='battle'
@@ -93,10 +93,10 @@ def run():
                     assert page.locator('#game').get_attribute('data-phase')=='battle'
                     if w==844:
                         second=context.new_page();second.goto(url,wait_until='networkidle');second.locator('[data-act="continue"]').tap()
-                        b=page.locator('[data-act="hold"]').first
-                        die=b.get_attribute('data-id');old=b.get_attribute('aria-pressed');assert tap('hold')
-                        other=second.locator(f'[data-act="hold"][data-id="{die}"]')
-                        other.wait_for();second.wait_for_function('(v)=>document.querySelector(`[data-act="hold"][data-id="${v[0]}"]`).getAttribute("aria-pressed")!==v[1]',arg=[die,old]);second.close()
+                        assert tap('select-reroll') and tap('reroll')
+                        expected=page.locator('[data-act=commit]').inner_text()
+                        second.wait_for_function("v=>document.querySelector('[data-act=commit]').innerText===v",arg=expected)
+                        second.close()
                     if not available('loadout').count(): assert tap('squad')
                     assert tap('loadout')
                     if not tap('equip'): assert tap('close')

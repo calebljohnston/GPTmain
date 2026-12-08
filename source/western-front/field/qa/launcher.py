@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         assert f.locator('#game').get_attribute('data-phase')=='route'
         f.locator('[data-act="enter"]').tap()
         f.locator('#game[data-phase="battle"]').wait_for()
-        assert f.locator('button[data-act="hold"]').count()==5
+        assert f.locator('button[data-act="select-reroll"]').count()==5
         assert not errors,errors
         print(json.dumps({'lookup':'unavailable' if failed else 'success','frame':tab.locator('iframe').get_attribute('src'),'phase':'battle','errors':errors}))
         context.close()
