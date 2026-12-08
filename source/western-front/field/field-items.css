@@ -25,3 +25,12 @@
 .item-heading .item-art,.mug-row .item-art{width:68px;height:40px}
 .item-heading .order-art,.mug-row .order-art{width:40px;height:40px}
 .setup-option .item-art,.setup-summary .item-art{width:clamp(56px,9vw,96px);height:auto;aspect-ratio:1.8}
+.item-stat{
+  display:inline-block;
+  white-space:nowrap;
+  color:#f0d49b;
+  font:750 12px/1.25 var(--body);
+  font-variant-numeric:tabular-nums;
+}
+.mug-info .item-stat,.item-heading .item-stat,.unlock-group .item-stat{display:block}
+.setup-option strong .item-stat,.first-grant h3 .item-stat{margin-inline-start:3px}

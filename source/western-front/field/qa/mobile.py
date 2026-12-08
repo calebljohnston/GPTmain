@@ -89,7 +89,15 @@ def run():
                 page.touchscreen.tap(x,y)
                 page.touchscreen.tap(x,y)
                 page.evaluate("navigator.locks?.request('foothold.field-bag.run.v1',()=>true)")
+            double_tap_here('roll-gear')
+            gear=run_state()
+            assert gear['battleStep']=='gear' and not gear['hand'] and not gear['enemy']['dice']
+            assert [d['source'] for d in gear['kitRoll']]==[arrival['squad'][0]['weapon']]
+            assert not available('select-reroll').count() and not available('commit').count()
+            snap('gear')
+            page.wait_for_timeout(450)
             double_tap_here('roll-attack')
+            assert run_state()['kitRoll']==gear['kitRoll']
             assert run_state()['battleStep']=='aim' and run_state()['turn']==1
             assert not page.locator('[data-act=select-reroll][aria-pressed=true]').count()
             snap('battle')
@@ -98,6 +106,11 @@ def run():
             for category in ['characters','weapons']:
                 page.locator(f'button[data-act="guide-tab"][data-id="{category}"]').tap()
                 assert page.locator('article.catalog-item').count()==2
+                if category=='weapons':
+                    for card in page.locator('article.catalog-item').all():
+                        name=card.locator('.mug-info>b').inner_text()
+                        label=page.evaluate('name=>FieldCatalog.statLabel(FieldCatalog.weapons.find(w=>w.name===name).id)',name)
+                        assert label.lower() in card.inner_text().lower(),(name,label,card.inner_text())
             assert tap('close')
             assert tap('select-reroll') and tap('reroll')
             snap('rerolled')
@@ -168,7 +181,8 @@ def run():
                 if at['phase']!='battle':break
                 if at['battleStep']=='aim':assert tap('commit')
                 elif at.get('battleOutcome')=='secured':assert tap('claim-position')
-                else:assert tap('roll-attack')
+                elif at['battleStep']=='gear':assert tap('roll-attack')
+                else:assert tap('roll-gear')
                 page.wait_for_function("()=>!document.querySelector('#game').matches('[aria-busy=true]')")
             snap('resolved')
             assert available('reward').count()==2 and tap('reward') and tap('take-reward')

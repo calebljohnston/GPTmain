@@ -37,9 +37,10 @@ for(let seed=1;seed<=4200 && seen.size<C.all.length;seed++){
   [hero,weapon,tactic,gear].forEach(e=>tested.add(e.id));
   for(let round=0;round<3 && s.phase==='battle' && s.actor===0;round++){
     if(s.battleOutcome && s.battleOutcome!=='continue') break;
+    assert.ok(act(s,'roll-gear'));
+    if(seed%4===0 && E.canIssue(s,'supply')) assert.ok(act(s,'issue',{kind:'supply'}));
     assert.ok(act(s,'roll-attack'));
     inspect(s);
-    if(seed%4===0 && E.canIssue(s,'supply')){act(s,'issue',{kind:'supply'});inspect(s);}
     let count=0;
     while(s.orders && count++<4){
       const keep=(seed+count)%5;

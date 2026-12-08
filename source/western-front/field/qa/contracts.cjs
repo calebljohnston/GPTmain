@@ -7,9 +7,13 @@ const C = require('../field-catalog.js');
 const clone = x=>JSON.parse(JSON.stringify(x));
 const move = (s,type,args={})=>E.act(s,{type,...args});
 function tapped(s,type,args={}) { assert.ok(move(s,type,args), `expected ${type} ${JSON.stringify(args)} to succeed`); }
-function sampleBattle(seed=1,meta) {
+function sampleBattle(seed=1,meta,step='aim') {
   const s=E.newRun(seed,meta);
-  for(const route of s.routes) {const copy=clone(s); if(move(copy,'enter',{id:route.id}) && copy.phase==='battle') {tapped(copy,'roll-attack');return copy;}}
+  for(const route of s.routes) {const copy=clone(s); if(move(copy,'enter',{id:route.id}) && copy.phase==='battle') {
+      tapped(copy,'roll-gear');
+      if(step==='aim')tapped(copy,'roll-attack');
+      return copy;
+    }}
   throw Error('No entry battle for '+seed);
 }
 function sampleCamp() {
@@ -66,8 +70,7 @@ test('each matching number activates the equipped weapon, with an independent en
       assert.equal(bonus?.text,total ? '+'+total+' attack' : undefined);
     }
   }
-  s.squad[0].weapon='w-sten';
-  assert.ok(!E.preview(s).effects.some(effect=>effect.id===weapon.id));
+  assert.equal(E.preview(s).base.gearAttack,C.itemStats(weapon.source).attack);
 });
 test('rerolling a single number keeps enemy and gear faces in place',()=>{
   for(let seed=5;seed<45;seed++) {
@@ -122,19 +125,34 @@ test('a forecast and the resolved numbers agree across 180 distinct openings',()
     assert.equal(s.last.enemyAfter, Math.max(0,s.last.enemyBefore-p.attack));
   }
 });
-test('recruit equips their own persistent gear and a casualty does not erase their teammate',()=>{
-  const s=sampleShop({best:0,legacyBest:0});s.coins=30;const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);const lead=clone(s.squad[0]);
-  tapped(s,'buy',{id:offer.id});tapped(s,'leave');const routes=s.routes;
-  const battle=routes.find(r=>r.objective?.kind!=='event');tapped(s,'enter',{id:battle.id});tapped(s,'roll-attack');tapped(s,'actor',{index:1});
-  const kit=s.kitRoll.find(d=>d.type==='supply');tapped(s,'equip',{id:kit.id});assert.equal(s.squad[1].gear,kit.source);assert.equal(s.squad[0].gear,lead.gear);
+test('the next lead draws their own weapon and a casualty leaves a living teammate in control',()=>{
+  const s=sampleShop({best:0,legacyBest:0});s.coins=30;
+  const offer=s.offers.find(o=>o.kind==='recruit');assert.ok(offer);
+  tapped(s,'buy',{id:offer.id});tapped(s,'leave');
+  const battle=s.routes.find(r=>r.objective?.kind!=='event');
+  tapped(s,'enter',{id:battle.id});tapped(s,'actor',{index:1});
+  const equipped=clone(s.squad.map(unit=>unit.worn));
+  tapped(s,'roll-gear');
+  assert.equal(s.kitRoll.find(d=>d.type==='weapon').id,equipped[1].weapon);
+  assert.deepEqual(s.squad.map(unit=>unit.worn),equipped);
+  tapped(s,'roll-attack');
+  assert.equal(move(s,'actor',{index:0}),false);
   s.squad[1].hp=1;s.enemy.target=1;s.orders=0;s.route.risk=3;s.enemy.dice=[6,6];s.enemy.hp=200;s.enemy.maxHp=200;
   for(const d of s.hand){d.value=5;d.level=0;}
-  assert.ok(E.preview(s).hurt>=1);tapped(s,'commit');assert.equal(s.squad[1].hp,0);assert.equal(s.phase,'battle');assert.equal(s.battleOutcome,'continue');tapped(s,'roll-attack');assert.equal(s.actor,0);
+  assert.ok(E.preview(s).hurt>=1);tapped(s,'commit');assert.equal(s.squad[1].hp,0);assert.equal(s.phase,'battle');assert.equal(s.battleOutcome,'continue');
+  tapped(s,'roll-gear');assert.equal(s.actor,0);
   assert.equal(move(s,'actor',{index:1}),false);
 });
-test('typed requisition spends one order and a second issue refreshes its face while preserving the number roll',()=>{
-  const s=sampleBattle(1,{best:0,legacyBest:0});const orders=s.orders;tapped(s,'issue',{kind:'supply'});assert.equal(s.orders,orders-1);assert.equal(s.squad[0].gear,'g-dressing');
-  const before=clone(s);tapped(s,'issue',{kind:'supply'});assert.deepEqual(s.hand,before.hand);assert.equal(s.orders,before.orders-1);
+test('redrawing equipment spends a gear order, then the attack roll locks it in',()=>{
+  const s=sampleBattle(1,{best:0,legacyBest:0},'gear'),orders=s.orders;
+  const weapon=clone(s.kitRoll.find(d=>d.type==='weapon'));
+  tapped(s,'issue',{kind:'supply'});assert.equal(s.orders,orders-1);
+  assert.equal(s.kitRoll.find(d=>d.type==='supply').source,'g-dressing');
+  assert.deepEqual(s.kitRoll.find(d=>d.type==='weapon'),weapon);
+  assert.deepEqual(s.hand,[]);assert.deepEqual(s.enemy.dice,[]);
+  const gear=clone(s.kitRoll);tapped(s,'roll-attack');
+  assert.deepEqual(s.kitRoll,gear);
+  assert.equal(move(s,'issue',{kind:'supply'}),false);
 });
 test('milestones disclose newly unlocked entries once and make a starter selectable',()=>{
   const s=sampleCamp();const names=s.newUnlocks.map(id=>C.byId[id]);assert.ok(names.length&&names.every(e=>e.unlock===1));

@@ -1,5 +1,21 @@
 # Foothold campaign playtest
 
+## Gear before attack · December 7, 2026
+
+In a 300-seed test bag with two weapons, two equipment items and two tactics, the previous edition resolved the three items it drew together on just 37 turns. The revised edition used the drawn items on all 300 turns. Rerolling attack dice kept every gear die and face fixed, including upgraded faces.
+
+An ordinary campaign check started 300 Field medics with Carbines, took quiet stops for supply, and bought a Garand when the first shop offered one. In the revised edition 200 shops offered an affordable Garand. On their next contested position, 91 of those soldiers drew and used the Garand. The other 109 used their Carbine. In the previous edition, all 195 buyers on that route still fired the Carbine.
+
+| Opening check | Previous edition | Gear-first edition |
+|---|---:|---:|
+| Garand stronger on the same first hand, out of 1,000 | 27 | 432 |
+| Carbine stronger on the same first hand, out of 1,000 | 944 | 421 |
+| Equal damage on the same first hand, out of 1,000 | 29 | 147 |
+| Beach fights lasting two or three exchanges, out of 2,000 | 1,928 | 1,958 |
+| First forts cleared, out of 600 | 463 | 515 |
+
+The paired-hand check used a Scout and identical attack dice and weapon faces for the two starting guns. The campaign samples used both starter classes and weapons equally. The fort policy fired immediately, chose quiet or lower-risk routes, took the first reward and hired a recruit at the first shop. All 2,000 starters survived the opening in both editions. These are automated gameplay measurements.
+
 ## Player-controlled exchanges · December 7, 2026
 
 Browser playthroughs followed one soldier from selection to contact, roll, shot, and the captured position. Swapping the class or gun left deployment open. Arriving at a fight, selecting dice for a reroll, reading a reward, and inspecting a route all left the saved position and health intact. Reloading a paused exchange preserved its dice, damage, and next available action. Returning saves kept the original physical dice and enemy.

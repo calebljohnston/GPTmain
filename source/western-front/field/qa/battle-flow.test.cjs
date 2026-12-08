@@ -16,13 +16,14 @@ function blocked(s,actions) {
 }
 
 test('arrival waits, a shot persists, and the remaining group has fewer dice',()=>{
-  const s=E.newRun(0,{},'char-lane','w-carbine'), originalRng=s.rng;
+  const s=E.newRun(2,{},'char-lane','w-carbine'), originalRng=s.rng;
   checked(s,'enter',{id:s.routes[0].id});
   assert.equal(s.battleStep,'ready');
   assert.equal(s.rng,originalRng);
   assert.deepEqual(s.hand,[]);assert.deepEqual(s.enemy.dice,[]);
   assert.equal(E.preview(s),null);
   blocked(s,['commit','reroll','equip','end-battle','claim-position']);
+  checked(s,'roll-gear');
   checked(s,'roll-attack');
   assert.equal(s.turn,1);assert.equal(s.hand.length,5);assert.equal(s.enemy.dice.length,2);
   blocked(s,['roll-attack','claim-position']);
@@ -35,10 +36,11 @@ test('arrival waits, a shot persists, and the remaining group has fewer dice',()
   assert.equal(s.turn,1);assert.equal(s.depth,0);assert.equal(E.preview(s),null);
   assert.deepEqual([s.hand,s.kitRoll,s.enemy.dice],faceSnapshot);
   blocked(s,['commit','hold','reroll','equip','issue','actor','end-battle','claim-position']);
+  checked(s,'roll-gear');
   checked(s,'roll-attack');
   assert.equal(s.battleStep,'aim');assert.equal(s.turn,2);assert.equal(s.enemy.dice.length,1);
   checked(s,'commit');
-  while(s.battleOutcome==='continue' && s.turn<10){checked(s,'roll-attack');checked(s,'commit');}
+  while(s.battleOutcome==='continue' && s.turn<10){checked(s,'roll-gear');checked(s,'roll-attack');checked(s,'commit');}
   assert.equal(s.battleOutcome,'secured');
   const coins=s.coins;
   blocked(s,['commit','roll-attack','end-battle','reward','leave']);
@@ -50,7 +52,7 @@ test('arrival waits, a shot persists, and the remaining group has fewer dice',()
 
 test('a last soldier can fall in a saved exchange with both sides eliminated',()=>{
   const s=E.newRun(4,{},'char-lane','w-garand');
-  checked(s,'enter',{id:s.routes[0].id});checked(s,'roll-attack');
+  checked(s,'enter',{id:s.routes[0].id});checked(s,'roll-gear');checked(s,'roll-attack');
   s.squad[0].hp=1;s.enemy.hp=1;s.orders=0;s.enemy.dice=[6];
   for(const d of s.hand){d.value=5;d.level=0;}
   assert.ok(E.preview(s).hurt>=1);
@@ -82,4 +84,21 @@ test('adopting existing prepared dice preserves the exact roll and the original 
     assert.equal(s.last.lineBefore,null);
     blocked(s,['commit']);
   }
+});
+
+test('continuing a published v7 attack honors its dealt forecast before the next gear roll',()=>{
+  const s=structuredClone(require('./previous-exchange.json'));
+  const hand=structuredClone(s.hand),kit=structuredClone(s.kitRoll),enemy=structuredClone(s.enemy),rng=s.rng;
+  assert.ok(E.validate(s));
+  E.adoptBattleFlow(s);
+  assert.deepEqual([s.hand,s.kitRoll,s.enemy,s.rng],[hand,kit,enemy,rng]);
+  assert.equal(E.preview(s).attack,18);assert.equal(E.preview(s).guard,3);
+  checked(s,'commit');
+  assert.equal(s.last.enemyBefore-s.last.enemyAfter,18);
+  assert.equal(s.battleOutcome,'continue');
+  blocked(s,['roll-attack','commit']);
+  checked(s,'roll-gear');
+  assert.equal(s.battleStep,'gear');assert.deepEqual(s.hand,[]);
+  checked(s,'roll-attack');
+  assert.equal(s.battleStep,'aim');assert.equal(s.turn,2);
 });

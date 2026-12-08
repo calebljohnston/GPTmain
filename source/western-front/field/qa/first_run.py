@@ -67,9 +67,11 @@ def screenshot(page, stage):
 
 def battle_action(run):
     if run['battleStep']=='ready':
+        return 'roll-gear'
+    if run['battleStep']=='gear':
         return 'roll-attack'
     if run['battleStep']=='result':
-        return {'continue':'roll-attack','secured':'claim-position','defeat':'end-battle'}[run['battleOutcome']]
+        return {'continue':'roll-gear','secured':'claim-position','defeat':'end-battle'}[run['battleOutcome']]
     return 'commit'
 
 
@@ -216,6 +218,53 @@ def verify_returning_landing(page):
         assert run['squad'][0][slot]==source and len(run['bag'])==6+depth
 
 
+def check_alternate_gear(page):
+    # Fund the inventory in a test shop; every die is bought and rolled by the game.
+    # Seed 1 will draw the purchased Carbine and Radio instead of the default outfit.
+    page.evaluate("""(key)=>{
+        const e=FieldEngine,c=FieldCatalog;
+        const run=e.newRun(1,{best:36,legacyBest:0},'char-lane','w-garand',{basicLanding:false});
+        const shop=structuredClone(run);
+        shop.phase='camp';shop.step=3;shop.coins=50;
+        for(const id of ['w-carbine','g-radio']){
+            shop.offers.push({id,kind:'die',source:id,cost:4,name:c.byId[id].name});
+            if(!e.act(shop,{type:'buy',id}))throw Error('Could not buy '+id);
+        }
+        run.bag=shop.bag;run.coins=shop.coins;run.serial=shop.serial;
+        const fight=run.routes.find(r=>r.objective?.kind!=='event');
+        if(!e.act(run,{type:'enter',id:fight.id}) || !e.validate(run))throw Error('Invalid test encounter');
+        localStorage.setItem(key,JSON.stringify(run));
+    }""",RUN_KEY)
+    page.reload(wait_until='networkidle');press(page,'continue');press(page,'roll-gear')
+    drawn=json.loads(raw_run(page))
+    assert drawn['squad'][0]['weapon']=='w-garand' and drawn['squad'][0]['gear']=='g-dressing'
+    assert [d['source'] for d in drawn['kitRoll']]==['w-carbine','g-radio','t-field-notes']
+    assert not drawn['hand'] and not drawn['enemy']['dice']
+    assert in_view(page,'roll-attack') and not buttons(page,'commit').count()
+    names=page.evaluate('ds=>ds.map(d=>FieldCatalog.byId[d.source].name)',drawn['kitRoll'])
+    for die,name in zip(drawn['kitRoll'],names):
+        card=page.locator(f'.gear-reveal-card[data-gear-source="{die["source"]}"]')
+        label=page.evaluate('id=>FieldCatalog.statLabel(id)',die['source'])
+        assert name in card.inner_text() and label.lower() in card.inner_text().lower(),(name,label,card.inner_text())
+        assert str(die['value'])==card.locator('.rolled-face b').inner_text()
+    screenshot(page,'drawn-equipment')
+    resume(page);press(page,'roll-attack')
+    aimed=json.loads(raw_run(page));assert aimed['kitRoll']==drawn['kitRoll']
+    assert aimed['squad'][0]==drawn['squad'][0]
+    for die,name in zip(aimed['kitRoll'],names):
+        active=page.locator(f'main [data-gear-source="{die["source"]}"]')
+        assert active.is_visible() and name in active.inner_text(),(die['source'],page.locator('#tray').inner_text())
+    press(page,'select-reroll',aimed['hand'][0]['id']);press(page,'reroll')
+    assert json.loads(raw_run(page))['kitRoll']==drawn['kitRoll']
+    shot=buttons(page,'commit').inner_text()
+    press(page,'commit')
+    last=json.loads(raw_run(page))['last']
+    assert last['turn']==aimed['turn']
+    damage=str(last['enemyBefore']-last['enemyAfter'])+' damage'
+    assert damage in shot and damage in page.locator('.your-shot').inner_text()
+    assert names[0] in page.locator('.your-shot').inner_text()
+
+
 def play(context, width, height, url):
     page=context.new_page()
     if width==844:
@@ -234,6 +283,10 @@ def play(context, width, height, url):
     original,chosen=opening[0],opening[1]
     weapons=ids(page,'choose-weapon')
     assert len(weapons)==2 and not buttons(page,'deploy').count()
+    for weapon in weapons:
+        label=page.evaluate('id=>FieldCatalog.statLabel(id)',weapon)
+        card=page.locator(f'[data-act="choose-weapon"][data-id="{weapon}"]')
+        assert label.lower() in card.inner_text().lower(),(label,card.inner_text())
     assert not page.locator('#bringEarnedGear').count()
     chosen_weapon=next(w for w in weapons if w!='w-garand')
     # Test reversing the nominal order. Both groups stay on screen until Deploy.
@@ -274,11 +327,18 @@ def play(context, width, height, url):
     assert not page.locator('.terrain-handoff').count(), 'Reduced motion should move directly to the encounter'
     ready=json.loads(raw_run(page))
     assert ready['phase']=='battle' and ready['battleStep']=='ready' and not ready['hand']
-    assert in_view(page,'roll-attack') and not buttons(page,'commit').count()
+    assert in_view(page,'roll-gear') and not buttons(page,'roll-attack').count()
+    assert not buttons(page,'commit').count()
     screenshot(page,'ready')
-    resume(page);press(page,'roll-attack')
+    resume(page);press(page,'roll-gear')
+    gear=json.loads(raw_run(page))
+    assert gear['battleStep']=='gear' and not gear['hand'] and not gear['enemy']['dice']
+    assert [d['id'] for d in gear['kitRoll']]==[weapon_dice[0]['id']]
+    assert names[1] in page.locator('main').inner_text()
+    assert in_view(page,'roll-attack') and not buttons(page,'commit').count()
+    screenshot(page,'gear');resume(page);press(page,'roll-attack')
     pre=json.loads(raw_run(page));assert pre['battleStep']=='aim' and len(pre['hand'])==5
-    assert not any(d['source']=='w-garand' for d in pre['hand'])
+    assert pre['kitRoll']==gear['kitRoll'] and all(d['type']=='field' for d in pre['hand'])
     if chosen_weapon!='w-garand':assert 'garand' not in page.locator('main').inner_text().lower()
     page.wait_for_timeout(1500)
     screenshot(page,'opening')
@@ -404,9 +464,13 @@ def play(context, width, height, url):
         carried=json.loads(raw_run(page))
         assert len(carried['bag'])==8
         assert carried['squad'][0]['gear']=='g-dressing' and carried['squad'][0]['tactic']=='t-field-notes'
-        press(page,'enter');press(page,'roll-attack')
+        press(page,'enter');press(page,'roll-gear')
+        gear=json.loads(raw_run(page)); assert not gear['hand']
+        assert {d['type'] for d in gear['kitRoll']}=={'weapon','supply','tactic'}
+        press(page,'roll-attack')
         at=json.loads(raw_run(page))
         assert at['skillRolls'][0]>0
+    check_alternate_gear(page)
     assert not errors,errors
     print(json.dumps({'phone':[width,height],'selected':names,'signature':signature,'openingSoldiers':len(opening),'openingWeapons':len(weapons),'deployedDice':len(run['bag']),'cancelFrom':3,'restoredPhase':pre['phase'],'rerolledPip':selected['value'],'afterCommit':after['phase'],'errors':errors}),flush=True)
 

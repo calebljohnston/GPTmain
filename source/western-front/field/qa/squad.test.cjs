@@ -49,7 +49,8 @@ test('shop assignment, companion gear and skill rolls belong to the soldier acro
   assert.equal(act(s,'stow',{id:other}),false);
   assert.equal(E.canOutfit(s,0,kit.id),false);
   assert.ok(act(s,'reward',{id:E.rewards(s)[0].id}));assert.ok(act(s,'leave'));
-  const battle=s.routes.find(r=>r.objective?.kind!=='event');assert.ok(act(s,'enter',{id:battle.id}));assert.ok(act(s,'roll-attack'));
+  const battle=s.routes.find(r=>r.objective?.kind!=='event');assert.ok(act(s,'enter',{id:battle.id}));
+  assert.ok(act(s,'roll-gear'));assert.ok(act(s,'roll-attack'));
   assert.equal(E.equippedRolls(s,1).length,2);
   const weapon=E.equippedRolls(s,1).find(d=>d.type==='weapon');
   const equipment=E.equippedRolls(s,1).find(d=>d.type==='supply');

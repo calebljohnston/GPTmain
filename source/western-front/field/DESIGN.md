@@ -1,14 +1,14 @@
 # Foothold · Western Front
 
-Choose one soldier and one weapon before deploying. A fresh campaign offers four of each. Your soldier carries the selected weapon, and its signature die joins the five-die starting bag. The question on the first turn is whether the squad can afford to accept what it rolled. The question at camp is which future rolls are worth buying.
+## The gear roll and the attack roll
 
-## What a turn asks of you
+A fresh campaign starts with one soldier, one chosen weapon die and five attack dice. The first gear roll draws that weapon and rolls one of its six faces. After Beach Road, the player can add a second weapon die to the bag for free. Leaving it behind keeps the original weapon guaranteed.
 
-You see the enemy's dice, its target and the projected exchange before you act. Matching one of its printed numbers can block incoming damage. You can keep the entire roll or hold particular dice and reroll the rest. A reroll costs one order and gives the enemy another roll of its weakest die, keeping the higher result. A displayed lethal attack can still cost a soldier because both sides resolve their rolls.
+1. **Roll gear dice.** Draw one physical die for each available type. The lead can draw their assigned items or spares in the bag. Other living soldiers keep their own assigned dice. The draw shows each active item's name, printed power and rolled face. A powered face adds its engraved bonus. Where available, redrawing a gear type costs one order.
+2. **Roll attack dice.** Draw five dice from the attack bag. Each attack die matching the weapon face adds 3 attack. The enemy roll and the forecast are visible before firing. A one-die reroll leaves the enemy dice alone. Rerolling two or more gives the enemy a chance to improve one die. The gear and its faces stay fixed.
+3. **Fire.** The lead's rolled weapon, gear, skills and attack dice determine the exchange. The enemy fires back. The battlefield holds the result until the player chooses the next action.
 
-An order can also put equipment on a soldier. An item you see in the tray can be equipped directly. You can also ask for a particular type from your bag. The item stays on that soldier, which makes spending the order early worth considering even when a reroll would win the current exchange. Up to three soldiers have separate health, loadouts and lead abilities. Support troops and vehicles occupy the equipment slot.
-
-A pair, two pairs, a straight and other patterns contribute automatically. The printed numbers also belong to other systems. A 1 can guard the squad, match an enemy die, advance a marsh crossing and trigger a medic. A power on a face keeps the printed number.
+The following notes document earlier editions and their playtests. Current balance and phone playthrough results are in [the campaign playtest](qa/campaign-review.md).
 
 ## What changes a run
 

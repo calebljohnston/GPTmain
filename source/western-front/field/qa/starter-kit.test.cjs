@@ -29,12 +29,14 @@ test('all fresh-start combinations bring their selected weapon and its physical 
     verifyKit(s,person,weapon);
     assert.ok(E.act(s,{type:'enter',id:s.routes[0].id}));
     assert.equal(s.battleStep,'ready');
-    assert.ok(E.act(s,{type:'roll-attack'}));
+    assert.ok(E.act(s,{type:'roll-gear'}));
+    assert.deepEqual(s.hand,[]);
     const kit=s.kitRoll.find(d=>d.type==='weapon');
     assert.equal(kit.source,weapon.id);
     assert.equal(kit.level,Number(kit.value===weapon.pip));
     assert.ok(E.validate(JSON.parse(JSON.stringify(s))));
-    E.act(s,{type:'commit'});
+    assert.ok(E.act(s,{type:'roll-attack'}));
+    assert.ok(E.act(s,{type:'commit'}));
     assert.equal(s.squad[0].weapon,weapon.id);
   }
 });

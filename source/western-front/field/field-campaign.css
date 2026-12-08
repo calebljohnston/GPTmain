@@ -33,6 +33,12 @@
 .first-grant small{color:var(--gold);font:650 11px var(--body)}
 .first-grant h3{font:750 18px var(--sans)}
 .first-grant p,.skill-discovery{font:13px/1.4 var(--body);color:var(--sub);margin:0}
+.spare-weapon{display:flex;align-items:center;gap:7px;text-align:left;border:1px solid #948661;border-radius:5px;background:#2c4137;color:var(--ink);padding:6px 8px}
+.spare-weapon .item-art{flex:none;width:46px;height:31px}
+.spare-weapon strong,.spare-weapon small,.spare-weapon b{display:block}
+.spare-weapon strong{font:700 15px var(--sans)}.spare-weapon b{font:700 12px var(--body);color:var(--gold)}
+.spare-weapon small,.spare-weapon.packed>span>span{font:600 11px var(--body);color:var(--sub)}
+.spare-weapon.packed{border-color:var(--border)}
 .skill-discovery{padding-left:7px;border-left:2px solid var(--gold)}
 .terrain-handoff{position:fixed;z-index:3;pointer-events:none;transform-origin:top left}
 .departing-tray{display:block;position:fixed;z-index:3;pointer-events:none;overflow:hidden}

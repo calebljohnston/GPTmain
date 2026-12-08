@@ -32,6 +32,18 @@ assert.equal(C.all.filter(e => e.family==='Vehicle').length,4);
 for (const card of C.all) {
   assert.equal(C.byId[card.id],card);
   assert.ok(card.name && card.description && card.pip >= 1 && card.pip <= 6 && Number.isInteger(card.unlock));
+  const stats = C.itemStats(card.id);
+  assert.ok(Object.isFrozen(stats));
+  const positive = Object.entries(stats).filter(([,value])=>value>0);
+  assert.ok(Object.values(stats).every(value=>Number.isInteger(value) && value>=0),card.id);
+  if(card.kind==='character') {
+    assert.equal(C.statLabel(card.id),'');
+  } else {
+    assert.ok(positive.length>0,card.name+' needs a combat contribution before its special effect');
+    if(card.kind==='weapon') assert.ok(stats.attack>0,card.name+' needs attack power');
+    const units={attack:n=>n+' attack',guard:n=>n+' block',heal:n=>'Heal '+n+' HP'};
+    assert.equal(C.statLabel(card.id),positive.map(([key,value])=>units[key](value)).join(' · '));
+  }
 }
 
 // Three build reversals on identical hands, checking the public hooks used by combat.
